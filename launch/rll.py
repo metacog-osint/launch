@@ -10,7 +10,7 @@ Each launch becomes a row in the store's field names (launch/schedule.py FIELDS)
   - status is left empty: RocketLaunch.Live publishes no go/hold state on this tier.
 
 A record that RocketLaunch.Live and Launch Library 2 both list is one launch (`pairs()`): the same place (a shared
-place word, `place_words()`), NETs within JOIN_HOURS, and vehicles that do not differ (`same_vehicle()`, an
+place word, `place_words()`, with `_PLACE_ALIASES` for places the two name differently), NETs within JOIN_HOURS, and vehicles that do not differ (`same_vehicle()`, an
 unconfirmed vehicle differs from none). When more than one LL2 record qualifies, the nearest NET wins only if it is
 the only one that near; otherwise nothing is joined and both records stay. Joining keeps the id seen first
 (schedule.join()).
@@ -38,6 +38,9 @@ _STOP = {"launch", "complex", "center", "centre", "site", "space", "spaceport", 
          "offshore", "platform", "island", "range", "area", "facility", "the", "of", "and", "pad", "national",
          "test", "flight", "air", "sfb", "sfs", "afb", "afs", "spaceflight", "commercial", "federation", "russian",
          "state", "united", "states", "new", "zealand", "india", "japan", "france", "kazakhstan", "korea"}
+# Places the two sources name with no shared word: a word on the left also stands for the place on the right.
+# RocketLaunch.Live gives Haiyang's sea launches as "Yellow Sea"; Launch Library 2 as Haiyang Oriental Spaceport.
+_PLACE_ALIASES = {"yellow": "haiyang"}
 _UNCONFIRMED = re.compile(r"\bunconfirmed\b|\btbd\b|\bunknown\b", re.I)
 
 
@@ -112,6 +115,8 @@ def place_words(*names) -> set[str]:
         for w in re.findall(r"[a-z0-9']+", (n or "").lower()):
             if len(w) >= 4 and not w.isdigit() and w not in _STOP:
                 words.add(w)
+                if w in _PLACE_ALIASES:
+                    words.add(_PLACE_ALIASES[w])
     return words
 
 
