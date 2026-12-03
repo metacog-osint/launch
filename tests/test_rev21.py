@@ -53,6 +53,16 @@ class Items(unittest.TestCase):
         self.assertEqual((p["event_start"], p["event_end"], p["last_change"]),
                          ("2026-11-25T00:08:00Z", "2026-11-25T00:48:00Z", "none"))
 
+    def test_data_as_of_never_after_published_at(self):
+        later = "2026-11-23T12:00:11Z"  # the schedule or TFR read finished after the build stamp
+        items = [feed._match_item(match(), {"ring": RING, "source": "faa-nms"}, NOW, later),
+                 feed._tfr_item(tfr(), NOW, later)]
+        for p in (i["properties"] for i in items):
+            self.assertLessEqual(p["data_as_of"], p["published_at"])
+            self.assertEqual(p["data_as_of"], NOW)
+        p = feed._match_item(match(), {"ring": RING, "source": "faa-nms"}, NOW, "2026-11-23T11:00:00Z")["properties"]
+        self.assertEqual(p["data_as_of"], "2026-11-23T11:00:00Z")
+
     def test_header(self):
         doc = feed.build_feed({"generated_at": NOW})
         self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.1", KIT))
