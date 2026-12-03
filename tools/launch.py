@@ -18,7 +18,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
+import tarfile
+import tempfile
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -45,9 +48,12 @@ STORE = {"upcoming": "upcoming-store.json", "ll2": ll2ledger.ASSET, "compare": "
 # The launch ledger and the NMS closure ledger are on the release too (ideas#222, 24 Nov 2026): before that they
 # lived only on the deployed site and in the Actions cache. The release copy is a third source in their union, so
 # a site that answers 404 or an emptied cache restores from it, not from empty. data/ledger.json is uploaded as
-# launch-ledger.json beside ll2-ledger.json; dated copies go to release `ledger-YYYY-qN` (kept for good).
+# launch-ledger.json beside ll2-ledger.json. The dated copies in releases `ledger-YYYY-qN` (one a day until 3 Dec
+# 2026) stay and are still read; since then every run's copy goes to the private archive's state lane instead.
 RELEASE_COPY = {"ledger": "launch-ledger.json", "closures": "nms-closures.json"}
-DATED_DAYS = 7   # how far back update_ledger looks for the newest dated copy (one is uploaded a day)
+DATED_DAYS = 7   # how far back update_ledger looks for the newest dated copy (one a day was uploaded)
+# The file each dated copy's stem has in the private archive's state lane (data/ as collect left it).
+ARCHIVE_STATE = {"launch-ledger": "ledger.json", "nms-closures": "nms-closures.json"}
 # A release asset's download URL answers 404 both when the asset is absent and when the repository cannot be seen (a
 # private repository read without a token). A 404 counts as "no copy yet" only when the GitHub API, read with the
 # token in GH_TOKEN or GITHUB_TOKEN, lists the release without that asset, or shows the repository without that
@@ -237,14 +243,15 @@ def _sites_from_orbit(launches: list[dict]) -> dict:
 
 
 def update_ledger(snap: dict, areas: list[dict], data_dir: Path, root: Path, getter=None,
-                  ll2_led: dict | None = None) -> dict:
+                  ll2_led: dict | None = None, archive=None) -> dict:
     """Baseline (committed) + last run's ledger (Actions cache) + the published copy + this run's launches. The LL2
     ledger's launches since GCAT's newest launch go in as provisional records (catalog.flown_from_ll2), which a GCAT
-    launch joins once GCAT lists it. The newest dated copy of the last DATED_DAYS days (release `ledger-YYYY-qN`) is
-    read too: a failed `gh release upload --clobber` leaves the release copy missing (a 404), and the dated copy still
-    holds what it held. The workflow uploads what is written here over the release's copy and that day's dated copy,
-    so when the release copy is unreadable (anything but a 404, which is no copy yet) and no dated copy can be read,
-    the run stops before writing, as the NMS closure ledger and the Ascent stores do: the local copy may be older than
+    launch joins once GCAT lists it. When the release copy cannot be read, the newest dated copy is read too: one
+    of the last DATED_DAYS days in release `ledger-YYYY-qN`, else the newest copy in the private archive's state lane
+    (dated_copy). A failed `gh release upload --clobber` leaves the release copy missing (a 404), and that copy still
+    holds what it held. The workflow uploads what is written here over the release's copy, so when the release copy is
+    unreadable (anything but a 404, which is no copy yet) and neither a dated nor an archived copy can be read, the
+    run stops before writing, as the NMS closure ledger and the Ascent stores do: the local copy may be older than
     the release (a restored or stale cache), and so may the published copy (a run can upload the release copy and then
     fail to deploy). The run also stops if the merged ledger lacks a launch id any copy it read holds."""
     def read(p: Path):
@@ -261,12 +268,15 @@ def update_ledger(snap: dict, areas: list[dict], data_dir: Path, root: Path, get
     except Exception as exc:  # the published copy is a safety net; the cache and the baseline still hold
         status = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"[:200], "failed_at": snap["generated_at"]}
     released, rel_exc = release_copy(RELEASE_COPY["ledger"], data_dir, getter)   # the durable copy
-    dated, dated_day, dated_exc = dated_copy("launch-ledger", snap["generated_at"], data_dir, getter)
+    dated, dated_day, dated_exc = None, None, None
+    if released is None:
+        dated, dated_day, dated_exc = dated_copy("launch-ledger", snap["generated_at"], data_dir, getter,
+                                                 _archive_for(archive, getter))
     if released is None and dated is None and rel_exc is not None and getattr(rel_exc, "code", None) != 404:
         why = f"; the dated copies: {_err(dated_exc)}" if dated_exc else ""
         raise RuntimeError(f"launch ledger: the release copy is unreadable ({type(rel_exc).__name__}: {rel_exc}) and "
-                           f"no dated copy of the last {DATED_DAYS} days can be read{why}; not writing a ledger that "
-                           "could be smaller than the release's") from rel_exc
+                           f"no dated copy of the last {DATED_DAYS} days nor an archived copy can be read{why}; not "
+                           "writing a ledger that could be smaller than the release's") from rel_exc
     orb = snap.get("orbit") or {}
     now = snap["generated_at"]
     gcat_now = catalog.from_orbit(orb.get("launches") or [], now)
@@ -327,9 +337,12 @@ def release_copy(name: str, data_dir: Path, getter=None) -> tuple[dict | None, E
         return None, exc
 
 
-def dated_copy(stem: str, now_iso: str, data_dir: Path, getter=None):
+def dated_copy(stem: str, now_iso: str, data_dir: Path, getter=None, archive=None):
     """(the newest readable dated copy `<stem>-YYYY-MM-DD.json` of the last DATED_DAYS days in release
-    `ledger-YYYY-qN`, or None; its day; the first error that was not a confirmed absence, or None)."""
+    `ledger-YYYY-qN`, or None; its day, or `archive <stamp>`; the first error that was not a confirmed absence, or
+    None). With no dated copy readable, `archive(name)` (archive_state_file, when given) is asked for the newest copy
+    of ARCHIVE_STATE[stem] in the private archive's state lane: the workflow stopped uploading dated copies on 3 Dec
+    2026, so within DATED_DAYS days the archive is where the last runs' copies are."""
     try:
         day0 = datetime.fromisoformat(str(now_iso).replace("Z", "+00:00")).date()
     except ValueError:
@@ -344,7 +357,69 @@ def dated_copy(stem: str, now_iso: str, data_dir: Path, getter=None):
         except Exception as exc:  # noqa: BLE001
             if err is None and getattr(exc, "code", None) != 404:
                 err = exc
+    if archive is not None:
+        try:
+            doc, stamp = archive(ARCHIVE_STATE[stem])
+            if doc is not None:
+                return doc, f"archive {stamp}", None
+        except Exception as exc:  # noqa: BLE001  an unreadable archive is one more unreadable copy
+            if err is None:
+                err = exc
     return None, None, err
+
+
+def _gh_runner(token: str):
+    """A tic_archive.GhStore runner that gives gh the archive token, only for that call: the job's own GH_TOKEN
+    (github.token, which lists this repository's releases) stays as it is for every other read."""
+    import tic_archive as ta
+    env = {**os.environ, "GH_TOKEN": token}
+
+    def run(args: list[str]) -> str:
+        try:
+            r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               env=env, timeout=120)
+        except subprocess.TimeoutExpired as exc:
+            raise ta.ArchiveError(f"gh {args[0]} timed out") from exc
+        if r.returncode != 0:
+            raise ta.ArchiveError(f"gh {args[0]} {args[1] if len(args) > 1 else ''} failed: {r.stderr.strip()[:400]}")
+        return r.stdout
+    return run
+
+
+def archive_state_file(name: str, store=None) -> tuple[dict | None, str | None]:
+    """(data/<name> in the newest snapshot of the private archive's state lane, or None when that snapshot lacks it;
+    the snapshot's stamp, or None when the lane has none). Only that one file is downloaded, and its sha256 is checked
+    against the snapshot's list. Raises when the archive cannot be read, or, with no `store`, when ARCHIVE_TOKEN (the
+    workflow's name for secret TIC_ARCHIVE_TOKEN in the collect step) is not set."""
+    sys.path.append(str(Path(__file__).resolve().parent))   # after ROOT: this file must not shadow the package
+    import hashlib
+    import tic_archive as ta
+    if store is None:
+        token = os.environ.get("ARCHIVE_TOKEN")
+        if not token:
+            raise RuntimeError("ARCHIVE_TOKEN is not set, so the private archive cannot be read")
+        store = ta.GhStore(runner=_gh_runner(token))
+    with tempfile.TemporaryDirectory(prefix="launch-archive-") as td:
+        work = Path(td)
+        doc = ta.Archive(store, ARCHIVE_PROGRAM, "state").latest(work)
+        if doc is None:
+            return None, None
+        f = next((f for f in doc["files"] if f["path"] == name), None)
+        if f is None:
+            return None, doc["stamp"]
+        with tarfile.open(store.download(f["release"], f["asset"], work), "r:gz") as tar:
+            data = tar.extractfile(f["member"]).read()
+        if hashlib.sha256(data).hexdigest() != f["sha256"]:
+            raise RuntimeError(f"archive {doc['stamp']}: sha256 mismatch for {name}")
+        return json.loads(data), doc["stamp"]
+
+
+def _archive_for(archive, getter):
+    """The archive reader for dated_copy: the one given, else archive_state_file for a live run (no getter). A test
+    that passes a getter and no reader reads no archive, which counts as an archive that cannot be read."""
+    if archive is not None:
+        return archive
+    return archive_state_file if getter is None else None
 
 
 def _write(p: Path, doc) -> None:
@@ -507,9 +582,10 @@ def update_compare(snap: dict, store: dict, led: dict | None, orbit_doc: dict | 
     return {"status": "ok", "verdict": row["verdict"], "runs": len(doc["runs"]), "started_at": doc["started_at"]}
 
 
-def update_nms_ledger(snap: dict, data_dir: Path, getter=None) -> dict:
-    """Every NMS closure notice ever kept (launch/nms.py ledger()): the cache's copy, the published copy and this
-    run's notices (only when the nms lane succeeded), a union. With no cached copy and the published one unreadable
+def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None) -> dict:
+    """Every NMS closure notice ever kept (launch/nms.py ledger()): the cache's copy, the published copy, the release
+    copy and this run's notices (only when the nms lane succeeded), a union. When the release copy cannot be read, the
+    newest dated or archived copy is read too (dated_copy). With no cached copy and every other copy unreadable
     (anything but a 404, which is a first run), the run stops: publishing now would publish less than the site
     holds, and a later run tries again."""
     path = data_dir / "nms-closures.json"
@@ -524,8 +600,12 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None) -> dict:
     except Exception as exc:  # noqa: BLE001
         pub_exc = exc
     released, rel_exc = release_copy(RELEASE_COPY["closures"], data_dir, getter)   # the durable copy (ideas#222)
+    dated, dated_day = None, None
+    if released is None:
+        dated, dated_day, _ = dated_copy("nms-closures", snap["generated_at"], data_dir, getter,
+                                         _archive_for(archive, getter))
     unreadable = [e for e in (pub_exc, rel_exc) if e is not None and getattr(e, "code", None) != 404]
-    if prev is None and published is None and released is None and unreadable:
+    if prev is None and published is None and released is None and dated is None and unreadable:
         e = unreadable[0]
         raise RuntimeError(f"NMS closure ledger: no cached copy, and neither the published nor the release copy "
                            f"is readable ({type(e).__name__}: {e}); not publishing a smaller ledger") from e
@@ -537,12 +617,12 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None) -> dict:
     lane = (snap.get("lanes") or {}).get("nms") or {}
     fresh = (snap.get("nms") or {}).get("notices") or []
     seen_at = lane.get("fetched_at") or snap["generated_at"]
-    before = len({nms.ledger_key(e) for d in (prev, published, released) if d for e in d.get("notices") or []})
-    led = nms.ledger([published, released, prev], fresh, seen_at)
+    before = len({nms.ledger_key(e) for d in (prev, published, released, dated) if d for e in d.get("notices") or []})
+    led = nms.ledger([published, released, dated, prev], fresh, seen_at)
     led["generated_at"] = snap["generated_at"]
     path.write_text(dump(led, compact=True), encoding="utf-8", newline="\n")
     status.update({"records": led["n"], "added": led["n"] - before, "cache": prev is not None,
-                   "published": published is not None, "release": released is not None})
+                   "published": published is not None, "release": released is not None, "dated": dated_day})
     return status
 
 

@@ -141,6 +141,9 @@ jobs:
         run: python tools/launch.py collect
         env:
           GH_TOKEN: ${{ github.token }}   # confirms a release asset's 404 against the release listing
+          # Read only when release `ledger` lacks a ledger and no dated copy is readable (tools/launch.py dated_copy),
+          # and given to gh only for those archive reads.
+          ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
       - name: Keep the schedule, the LL2 ledger and the comparison for good (release `ledger`)
         id: stores
         env:
@@ -154,36 +157,27 @@ jobs:
           done
           if [ -n "$files" ]; then gh release upload ledger $files --clobber; fi
       # The launch ledger and the NMS closure ledger lived only on the site and in the Actions cache until 24 Nov 2026
-      # (ideas#222). Now the newest copy goes to release `ledger` (collect reads it back, so a lost cache or a site
-      # that answers 404 restores from it), and one dated copy a day to release `ledger-YYYY-qN`, kept for good (about
-      # 184 assets a quarter against the 1,000 limit; a same-day run replaces that day's copy). Nothing is deleted.
-      - name: Keep the launch ledger and the NMS closure ledger for good (releases `ledger` and `ledger-YYYY-qN`)
+      # (ideas#222). The newest copy goes to release `ledger` (collect reads it back, so a lost cache or a site that
+      # answers 404 restores from it). From 24 Nov to 3 Dec 2026 one dated copy a day also went to release
+      # `ledger-YYYY-qN`; those copies stay, and nothing is deleted. Every run's copy now goes to the private
+      # archive's state lane instead (the last step), which collect reads when the release copy is missing.
+      - name: Keep the launch ledger and the NMS closure ledger for good (release `ledger`)
         id: copies
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           out=data/release-copy
           mkdir -p "$out"
-          day=$(date -u +%Y-%m-%d)
           now=""
-          dated=""
           if [ -f data/ledger.json ]; then
             cp data/ledger.json "$out/launch-ledger.json"
-            cp data/ledger.json "$out/launch-ledger-$day.json"
-            now="$now $out/launch-ledger.json"; dated="$dated $out/launch-ledger-$day.json"
+            now="$now $out/launch-ledger.json"
           fi
           if [ -f data/nms-closures.json ]; then
             cp data/nms-closures.json "$out/nms-closures.json"
-            cp data/nms-closures.json "$out/nms-closures-$day.json"
-            now="$now $out/nms-closures.json"; dated="$dated $out/nms-closures-$day.json"
+            now="$now $out/nms-closures.json"
           fi
           if [ -n "$now" ]; then gh release upload ledger $now --clobber; fi
-          if [ -n "$dated" ]; then
-            q="ledger-$(date -u +%Y)-q$(( (10#$(date -u +%m) - 1) / 3 + 1 ))"
-            gh release view "$q" >/dev/null 2>&1 || gh release create "$q" --prerelease --latest=false --title "$q" \
-              --notes "Launch's dated copies for one quarter, kept for good (nothing is deleted): launch-ledger-YYYY-MM-DD.json (every launch Launch holds, with its closures) and nms-closures-YYYY-MM-DD.json (every NOTAM closure notice Launch kept, read through Cordon from the FAA NOTAM service; not FAA data, and not authoritative for notices issued outside the United States). Public with the repository."
-            gh release upload "$q" $dated --clobber
-          fi
       - name: Build site/
         run: python tools/launch.py build
       - name: Feed check
@@ -244,8 +238,9 @@ jobs:
       #            collect fetched any, even in a run that failed later.
       #   state    data/ without data/raw and the release copies (byte copies of data/ files): the snapshot, the
       #            launch ledger, the NMS closure ledger, the GNSS NOTAM store and day files, and the Ascent stores.
-      #            The Actions cache keeps them 7 days, release `ledger` replaces them each run, a same-day run
-      #            replaces that day's dated copy, and the GNSS store trims its run log. Once collect succeeded; the
+      #            The Actions cache keeps them 7 days, release `ledger` replaces them each run, and the GNSS
+      #            store trims its run log. collect reads this lane's launch and closure ledgers when release
+      #            `ledger` lacks them and no dated copy is readable. Once collect succeeded; the
       #            step before collect reads this lane back.
       #   history  history/ as checked out: the committed baseline and the charted, NotamForChina, Joey0609 and
       #            Internet Archive histories, with their licence files. A run with no change uploads nothing.
