@@ -310,16 +310,22 @@ class TestWorkflowLanes(unittest.TestCase):
                          cached)
         for p in cached:
             self.assertTrue(p.startswith("data/") and not p.startswith(("data/raw", "data/release-copy")), p)
-        # Release `ledger` is replaced each run (--clobber), and so is a day's dated copy: data/ holds every one.
+        # Release `ledger` is replaced each run (--clobber): data/ holds every copy it gets. No dated copy is
+        # uploaded any more (the state lane holds every run's ledgers; existing `ledger-YYYY-qN` assets stay).
         stores = step("Keep the schedule, the LL2 ledger and the comparison")
         self.assertIn("for f in upcoming-store.json ll2-ledger.json ascent-compare.json; do", stores)
         self.assertIn('files="$files data/$f"', stores)
         copies = step("Keep the launch ledger and the NMS closure ledger")
-        for line in ('cp data/ledger.json "$out/launch-ledger.json"', 'cp data/ledger.json "$out/launch-ledger-$day.json"',
-                     'cp data/nms-closures.json "$out/nms-closures.json"',
-                     'cp data/nms-closures.json "$out/nms-closures-$day.json"'):
+        for line in ('cp data/ledger.json "$out/launch-ledger.json"',
+                     'cp data/nms-closures.json "$out/nms-closures.json"'):
             self.assertIn(line, copies)                     # what release_copies() above makes
         self.assertIn("out=data/release-copy", copies)
+        for gone in ("$day", "ledger-$(date", 'gh release upload "$q"', "gh release create"):
+            self.assertNotIn(gone, copies)
+        # collect gets the archive token under its own name; gh's own GH_TOKEN there stays the job's token.
+        collect = step("Live collection")
+        self.assertIn("ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}", collect)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", collect)
         self.assertIn("pages deploy site --project-name launch", step("Deploy site/"))
 
 
