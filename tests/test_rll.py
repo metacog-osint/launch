@@ -131,6 +131,19 @@ class Join(unittest.TestCase):
         schedule.ingest(store, "rll", rll.parse(reply(launch(9, "2026-11-25T05:30Z"))), READ)
         self.assertEqual(rll.pairs(store), [])
 
+    def test_place_alias_joins_a_sea_launch(self):
+        # 1 Dec 2026: RocketLaunch.Live's CAS Space launch from the "Yellow Sea" is LL2's Kinetica 1 from Haiyang.
+        self.assertEqual(rll.place_words("Yellow Sea", "Sea Launch"), {"yellow", "haiyang"})
+        store = schedule.empty()
+        schedule.ingest(store, "ll2", [ll2(1, "2026-12-01T01:45:00Z", vehicle="Kinetica 1",
+                                           location="Haiyang Oriental Spaceport",
+                                           pad="South China Sea (launch location 4)", lat=36.7, lon=121.2,
+                                           precision="Hour")],
+                        "2026-11-26T20:00:00Z")
+        schedule.ingest(store, "rll", rll.parse(reply(launch(6327, "2026-12-01T01:45Z", vehicle="",
+                                                             location="Yellow Sea", pad="Sea Launch"))), READ)
+        self.assertEqual(rll.pairs(store), [("upcoming:rll:6327", "upcoming:ll2:ll2-1")])
+
     def test_two_equal_candidates_join_neither(self):
         store = schedule.empty()
         schedule.ingest(store, "ll2", [ll2(1, "2026-11-29T04:00:00Z"), ll2(2, "2026-11-29T05:00:00Z")],
