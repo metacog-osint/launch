@@ -2,9 +2,14 @@ name: update
 # Written 13 Nov 2026 from Orbit's update.yml. It deploys nothing until the Cloudflare Pages project `launch`
 # exists and the secrets below are set.
 #
-# Every 6 hours at :11 (offset from Orbit :41, Headwind :23, Blackout :53, COP :17), on every push to main, and by
-# hand. Each run is short: three FAA TFR requests plus one XML per space-operations TFR (5 on 13 Nov 2026), and one
-# request for Orbit's published snapshot. About 4 runs a day, a minute or two each.
+# Every hour (27 Nov 2026; every 6 hours before), on every push to main, and by hand. The hub's tic-dispatch Worker
+# starts it at :45 past each UTC hour, or :55 at 01, 05, 09, 13, 17 and 21 UTC, because GitHub fires this account's
+# schedules 4-9 hours late; the cron below (:11) is only the fallback. Each run is short: three FAA TFR requests plus
+# one XML per space-operations TFR (5 on 13 Nov 2026), one request for Orbit's published snapshot, Cordon's published
+# NOTAM and NGA sets, and one RocketLaunch.Live request (launch/rll.py). About 24 runs a day, a minute or two each;
+# the repository is public, so its Actions minutes are free. Each deploy is a Wrangler direct upload: Cloudflare's
+# Pages limits page (developers.cloudflare.com/pages/platform/limits/) counts builds from Git pushes against the
+# Free plan's 500 builds a month and does not mention direct uploads.
 #
 # State: the last snapshot and the launch ledger are kept in this repository's private Actions cache, so a failed
 # lane keeps its last good copy and every launch already seen stays. Each run merges the committed baseline
@@ -23,16 +28,24 @@ name: update
 # an entry's version on it, so a changed list finds no earlier state (19 Nov 2026, run 44461432466).
 #
 # Ascent move (19 Nov 2026): the schedule lane makes one Launch Library 2 upcoming request a run, the LL2 ledger one
-# pull and at most one by-id lookup, and the news lane one Spaceflight News request. While Orbit's own LL2 lanes
-# still run (1-2 an hour plus 4 a day) the two stay well under LL2's 15 requests an hour without a key. Their stores
+# pull and at most one by-id lookup, and the news lane one Spaceflight News request. That is at most 3 LL2 requests a
+# run (Orbit's own LL2 lanes are retired). The hourly run plus the runs that pushes, manual starts and the fallback
+# cron add stay within LL2's 15 requests an hour without a key while no more than five runs fall in one hour; a 429
+# fails only that lane, which keeps its last good copy until the next run. Their stores
 # (the multi-source schedule, the LL2 ledger and the side-by-side check with Orbit) are kept for good on this
 # repository's public release `ledger`, uploaded after collect; collect reads them back from there (a 404 is a
-# first run; anything else with no local copy stops the run). That is why this job may write contents.
+# first run only when the GitHub API, read with the job's token, lists the release without that asset; anything else
+# with no local copy stops the run). That is why this job may write contents.
+#
+# Private archive (the last step): every run's source replies, run state, history/ and deployed site/ also go to the
+# PRIVATE repo metacog-osint/tic-archive (tools/tic_archive.py), where nothing is replaced or deleted. When the
+# Actions cache or release `ledger` lacks part of the state, the step before collect reads the newest archived copy
+# back. Secret TIC_ARCHIVE_TOKEN: a fine-grained token with contents read/write on tic-archive only.
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "11 */6 * * *"
+    - cron: "11 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -64,9 +77,75 @@ jobs:
       - name: Say so when there was no state
         if: steps.state.outputs.cache-matched-key == ''
         run: echo "::warning::No state in the Actions cache, so this run has no last good copy to fall back on."
+      # The private archive's lane `state` holds the state of every run whose collect succeeded (the last step). The
+      # archive's newest copy can be older than release `ledger` (a run whose archive step failed after it uploaded
+      # the release), so it fills only what neither the cache nor the release can give:
+      #   - the cache's snapshot.json and ledger.json where data/ has none, which is a cache miss. collect unions the
+      #     ledger with the release and published copies, the newer record winning. The cache's gnss/ is never
+      #     filled: gnss.restore rebuilds it from the published site, and stops the run when there is no local copy
+      #     and the site is unreadable, which an older archived copy would switch off;
+      #   - a store release `ledger` holds (upcoming store, LL2 ledger, NMS closure ledger, comparison) only when the
+      #     release was listed and lacks it. When the release cannot be listed, none is filled, so collect's guard
+      #     (no local copy and an unreadable release stops the run) still holds and an older copy never goes over a
+      #     newer release copy.
+      # A file goes into data/ only where data/ has none. A restore that fails, hangs or is not possible never stops
+      # the run (continue-on-error, 5-minute limit): the cache, the release and the published copies still hold.
+      - name: Fill gaps in the state from the private archive (when the cache or release `ledger` lacks them)
+        timeout-minutes: 5
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+          CACHED: ${{ steps.state.outputs.cache-matched-key }}
+        run: |
+          fill=""
+          for f in snapshot.json ledger.json; do
+            [ -e "data/$f" ] || fill="$fill $f"
+          done
+          if have=$(gh release view ledger --json assets --jq '.assets[].name'); then
+            for f in upcoming-store.json ll2-ledger.json nms-closures.json ascent-compare.json; do
+              printf '%s\n' "$have" | grep -qx "$f" || fill="$fill $f"
+            done
+          else
+            echo "::warning::release ledger could not be listed, so none of its stores is filled from the archive"
+          fi
+          fill="${fill# }"
+          if [ -z "$fill" ]; then echo "state: the cache and release ledger hold it; the archive is not read"; exit 0; fi
+          echo "state: data/ and release ledger lack: $fill (cache key: ${CACHED:-none})"
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::warning::secret TIC_ARCHIVE_TOKEN is not set, so no state was read back from the private archive"
+            exit 0
+          fi
+          if GH_TOKEN="$ARCHIVE_TOKEN" python tools/tic_archive.py restore --program launch --lane state \
+               --dest "$RUNNER_TEMP/archive-state"; then
+            python - "$RUNNER_TEMP/archive-state" data $fill <<'PY' || echo "::warning::the archived state was not copied into data/"
+          import shutil, sys
+          from pathlib import Path
+          src, dest, names = Path(sys.argv[1]), Path(sys.argv[2]), set(sys.argv[3:])
+          n = 0
+          for p in sorted(src.rglob("*")):
+              rel = p.relative_to(src)
+              q = dest / rel
+              if p.is_file() and rel.parts[0] in names and not q.exists():
+                  q.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(p, q)
+                  n += 1
+          print(f"state: {n} files from the private archive, where data/ had none")
+          PY
+            echo "::warning::filled gaps in the state from the newest copy in the private archive ($fill)"
+          else
+            echo "::warning::the private archive's state could not be read; collect goes on with the cache, release ledger and the published copies"
+          fi
       - name: Live collection (a failed lane keeps its last good copy and says so on the page)
+        id: collect
         run: python tools/launch.py collect
+        env:
+          GH_TOKEN: ${{ github.token }}   # confirms a release asset's 404 against the release listing
+          # Read only when release `ledger` lacks a ledger and no dated copy is readable (tools/launch.py dated_copy),
+          # and given to gh only for those archive reads.
+          ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
       - name: Keep the schedule, the LL2 ledger and the comparison for good (release `ledger`)
+        id: stores
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,35 +157,27 @@ jobs:
           done
           if [ -n "$files" ]; then gh release upload ledger $files --clobber; fi
       # The launch ledger and the NMS closure ledger lived only on the site and in the Actions cache until 24 Nov 2026
-      # (ideas#222). Now the newest copy goes to release `ledger` (collect reads it back, so a lost cache or a site
-      # that answers 404 restores from it), and one dated copy a day to release `ledger-YYYY-qN`, kept for good (about
-      # 184 assets a quarter against the 1,000 limit; a same-day run replaces that day's copy). Nothing is deleted.
-      - name: Keep the launch ledger and the NMS closure ledger for good (releases `ledger` and `ledger-YYYY-qN`)
+      # (ideas#222). The newest copy goes to release `ledger` (collect reads it back, so a lost cache or a site that
+      # answers 404 restores from it). From 24 Nov to 3 Dec 2026 one dated copy a day also went to release
+      # `ledger-YYYY-qN`; those copies stay, and nothing is deleted. Every run's copy now goes to the private
+      # archive's state lane instead (the last step), which collect reads when the release copy is missing.
+      - name: Keep the launch ledger and the NMS closure ledger for good (release `ledger`)
+        id: copies
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           out=data/release-copy
           mkdir -p "$out"
-          day=$(date -u +%Y-%m-%d)
           now=""
-          dated=""
           if [ -f data/ledger.json ]; then
             cp data/ledger.json "$out/launch-ledger.json"
-            cp data/ledger.json "$out/launch-ledger-$day.json"
-            now="$now $out/launch-ledger.json"; dated="$dated $out/launch-ledger-$day.json"
+            now="$now $out/launch-ledger.json"
           fi
           if [ -f data/nms-closures.json ]; then
             cp data/nms-closures.json "$out/nms-closures.json"
-            cp data/nms-closures.json "$out/nms-closures-$day.json"
-            now="$now $out/nms-closures.json"; dated="$dated $out/nms-closures-$day.json"
+            now="$now $out/nms-closures.json"
           fi
           if [ -n "$now" ]; then gh release upload ledger $now --clobber; fi
-          if [ -n "$dated" ]; then
-            q="ledger-$(date -u +%Y)-q$(( (10#$(date -u +%m) - 1) / 3 + 1 ))"
-            gh release view "$q" >/dev/null 2>&1 || gh release create "$q" --prerelease --latest=false --title "$q" \
-              --notes "Launch's dated copies for one quarter, kept for good (nothing is deleted): launch-ledger-YYYY-MM-DD.json (every launch Launch holds, with its closures) and nms-closures-YYYY-MM-DD.json (every NOTAM closure notice Launch kept, read through Cordon from the FAA NOTAM service; not FAA data, and not authoritative for notices issued outside the United States). Public with the repository."
-            gh release upload "$q" $dated --clobber
-          fi
       - name: Build site/
         run: python tools/launch.py build
       - name: Feed check
@@ -120,6 +191,7 @@ jobs:
             data/gnss
           key: launch-state-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Deploy site/ to Cloudflare Pages
+        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -133,7 +205,79 @@ jobs:
             if [ "$wait" != 0 ]; then echo "::warning::Cloudflare deploy failed; trying again in ${wait} s"; sleep "$wait"; fi
             if npx --yes wrangler@4.151.3 pages deploy site --project-name launch --branch main \
                  --commit-hash "$GITHUB_SHA" --commit-message "update $GITHUB_SHA" --commit-dirty=true; then
+              echo "deployed=true" >> "$GITHUB_OUTPUT"   # the site lane archives site/ only after a real deploy
               exit 0
             fi
           done
           echo "::error::Cloudflare Pages deploy failed three times"; exit 1
+      # Every release gets SHA256SUMS and launch-manifest.json (tools/release_manifest.py): a file uploaded in this run
+      # is hashed here and must match GitHub's digest of the upload, the others are taken from GitHub's digest, and the
+      # two files are uploaded only when they changed. They are written under data/manifest/, so the private archive's
+      # lane `state` keeps every version. Runs after both uploads, even if a later step failed; nothing is deleted.
+      - name: Release checksums
+        if: ${{ !cancelled() && steps.stores.outcome == 'success' && steps.copies.outcome == 'success' }}
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh release list --limit 200 --json tagName --jq '.[].tagName')
+          for tag in $tags; do
+            out="data/manifest/$tag"
+            res=$(python tools/release_manifest.py release "$tag" --repo "$GITHUB_REPOSITORY" --out-dir "$out" \
+              --local-dir data/release-copy --local-dir data) || {
+              echo "::error::release $tag: checksums not written (see above)"; exit 1; }
+            if [ "$res" = "changed" ]; then
+              gh release upload "$tag" "$out/SHA256SUMS" "$out/launch-manifest.json" --clobber
+            fi
+            echo "release $tag: checksums $res"
+          done
+      # What this public repository discards, keeps only for a while or replaces goes to the PRIVATE repo
+      # metacog-osint/tic-archive (tools/tic_archive.py), one lane each, release launch-<lane>-YYYY-MM: a snapshot per
+      # run, only changed files uploaded, nothing replaced or deleted.
+      #   raw      data/raw: this run's source replies and their fetch index, which the runner discards. Whenever
+      #            collect fetched any, even in a run that failed later.
+      #   state    data/ without data/raw and the release copies (byte copies of data/ files): the snapshot, the
+      #            launch ledger, the NMS closure ledger, the GNSS NOTAM store and day files, and the Ascent stores.
+      #            The Actions cache keeps them 7 days, release `ledger` replaces them each run, and the GNSS
+      #            store trims its run log. collect reads this lane's launch and closure ledgers when release
+      #            `ledger` lacks them and no dated copy is readable. Once collect succeeded; the
+      #            step before collect reads this lane back.
+      #   history  history/ as checked out: the committed baseline and the charted, NotamForChina, Joey0609 and
+      #            Internet Archive histories, with their licence files. A run with no change uploads nothing.
+      #   site     site/ as deployed: every published file, each replaced by the next deploy. Only once wrangler
+      #            deployed it (the deploy step's `deployed` output; a run without the Cloudflare secrets skips it).
+      # No source Launch reads takes a key, so nothing is redacted and the archived bytes match the files here.
+      # Each lane is tried even if another failed; a missing token or any failed lane turns the run red after the
+      # live site is updated.
+      - name: Private archive (raw replies, run state, history and site, to tic-archive)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+          COLLECTED: ${{ steps.collect.outcome }}
+          DEPLOYED: ${{ steps.deploy.outputs.deployed }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so nothing went to the private archive"; exit 1
+          fi
+          failed=0
+          if [ -d data/raw ]; then
+            python tools/tic_archive.py put --program launch --lane raw --src data/raw || failed=1
+          else
+            echo "raw: collect fetched nothing this run, so there are no replies to archive"
+          fi
+          if [ "$COLLECTED" = "success" ]; then
+            python tools/tic_archive.py put --program launch --lane state --src data --exclude 'raw/*' \
+              --exclude 'release-copy/*' || failed=1
+          else
+            echo "state: collect did not succeed this run, so the state was not archived"
+          fi
+          python tools/tic_archive.py put --program launch --lane history --src history || failed=1
+          if [ "$DEPLOYED" = "true" ]; then
+            python tools/tic_archive.py put --program launch --lane site --src site || failed=1
+          else
+            echo "site: not deployed this run, so not archived"
+          fi
+          if [ "$failed" != 0 ]; then
+            echo "::error::a lane did not reach the private archive this run (see above)"; exit 1
+          fi

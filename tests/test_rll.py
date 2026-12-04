@@ -9,7 +9,9 @@ import sys
 import tempfile
 import unittest
 import urllib.error
-from datetime import datetime, timezone
+
+import gh_api
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +54,8 @@ def ll2(i, net, vehicle="Falcon 9 Block 5", location="Vandenberg SFB, CA, USA", 
 
 
 def no_release(url, timeout=120):
+    if (api := gh_api.answer(url)) is not None:   # the release is listed without the asset: a first run
+        return api
     raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
 
 
@@ -127,6 +131,19 @@ class Join(unittest.TestCase):
         schedule.ingest(store, "rll", rll.parse(reply(launch(9, "2026-11-25T05:30Z"))), READ)
         self.assertEqual(rll.pairs(store), [])
 
+    def test_place_alias_joins_a_sea_launch(self):
+        # 1 Dec 2026: RocketLaunch.Live's CAS Space launch from the "Yellow Sea" is LL2's Kinetica 1 from Haiyang.
+        self.assertEqual(rll.place_words("Yellow Sea", "Sea Launch"), {"yellow", "haiyang"})
+        store = schedule.empty()
+        schedule.ingest(store, "ll2", [ll2(1, "2026-12-01T01:45:00Z", vehicle="Kinetica 1",
+                                           location="Haiyang Oriental Spaceport",
+                                           pad="South China Sea (launch location 4)", lat=36.7, lon=121.2,
+                                           precision="Hour")],
+                        "2026-11-26T20:00:00Z")
+        schedule.ingest(store, "rll", rll.parse(reply(launch(6327, "2026-12-01T01:45Z", vehicle="",
+                                                             location="Yellow Sea", pad="Sea Launch"))), READ)
+        self.assertEqual(rll.pairs(store), [("upcoming:rll:6327", "upcoming:ll2:ll2-1")])
+
     def test_two_equal_candidates_join_neither(self):
         store = schedule.empty()
         schedule.ingest(store, "ll2", [ll2(1, "2026-11-29T04:00:00Z"), ll2(2, "2026-11-29T05:00:00Z")],
@@ -170,7 +187,9 @@ class Wiring(unittest.TestCase):
 
         def get(url, timeout=120):
             seen.append(url)
-            return reply(launch(1, "2026-11-28T00:00Z"))
+            # The lane keeps launches ahead of the real clock, so the fixture is dated from it.
+            soon = datetime.now(timezone.utc) + timedelta(days=1)
+            return reply(launch(1, soon.strftime("%Y-%m-%dT%H:%MZ")))
         with tempfile.TemporaryDirectory() as tmp:
             out, recs = cli._lane_rll(Path(tmp), {}, get)
         self.assertEqual(seen, [rll.API])

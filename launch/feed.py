@@ -123,7 +123,7 @@ def _tfr_item(t: dict, generated: str, accessed: str) -> dict:
                     + (" The notice names an amateur rocketry group as its contact: high-power hobby rocketry, not an "
                        "orbital launch closure." if activity else "")
                     + " Not for navigation."),
-        "data_as_of": accessed,
+        "data_as_of": min(accessed, generated),  # a read after the build stamp is dated to it, never past published_at
         "countries": ["US"],
         "requirement_ids": ["LA-PIR-1"],
         "coverage_fraction": 1.0,
@@ -163,7 +163,7 @@ def _match_item(m: dict, area: dict, generated: str, accessed: str, cordon_at: s
                     f"{m['distance_nm']} NM from the pad on azimuth {m['azimuth']} degrees (implied inclination about "
                     f"{m['inclination_est']} degrees): {what}. A coincidence, not a finding that the area is for "
                     "this launch."),
-        "data_as_of": accessed,
+        "data_as_of": min(accessed, generated),  # a read after the build stamp is dated to it, never past published_at
         "valid_until": _iso(max(end + timedelta(hours=6), _dt(generated) + timedelta(hours=6))),
         "countries": _countries(*(area.get("countries") or [])),
         "requirement_ids": ["LA-PIR-2"],
