@@ -296,6 +296,36 @@ def _parts(parts: list[str] | None) -> str:
 LEVEL_RANK = {"grouped": 0, "time and place": 1, "time": 2}
 
 
+# The lanes that read a source (tools/launch.py LANES); the others in snapshot lanes are Launch's own ledgers.
+SOURCE_LANES = ("tfr", "orbit", "cordon", "nms", "schedule", "news", "rll")
+
+
+def feed_health(lanes: dict, generated: str) -> dict:
+    """The feed header's health member (contract revision 2.1 F6, required at 2.2): one entry per source lane, from
+    the collect step's lane record. A lane read this run is "up" (it answered; Launch does not judge each source's
+    data age here), a failed read is "failing" with its error and the time of its last good read, and a lane not
+    read yet is "never". A lane carried from the run before (collect --only) keeps that run's read time."""
+    out = {}
+    for lane in SOURCE_LANES:
+        e = lanes.get(lane)
+        if not isinstance(e, dict) or not e:
+            continue
+        status, last_ok = e.get("status"), e.get("fetched_at")
+        if status == "ok":
+            entry = {"state": "up", "checked_at": last_ok or generated, "last_ok": last_ok}
+            if e.get("from_previous"):
+                entry["detail"] = "not read this run; the last good copy is used"
+        elif status == "failed":
+            entry = {"state": "failing", "checked_at": e.get("failed_at") or generated, "last_ok": last_ok,
+                     "last_error": str(e.get("error") or "failed")}
+        else:
+            entry = {"state": "failing" if last_ok else "never", "checked_at": generated, "last_ok": last_ok}
+            if e.get("note"):
+                entry["detail"] = str(e["note"])
+        out[lane] = entry
+    return out
+
+
 def build_feed(snap: dict) -> dict:
     generated = snap["generated_at"]
     lanes = snap.get("lanes") or {}
@@ -333,7 +363,7 @@ def build_feed(snap: dict) -> dict:
         if item:
             features.append(item)
     return {
-        "type": "FeatureCollection", "contract": CONTRACT, "contract_rev": "2.1", "kit": KIT_VERSION,
+        "type": "FeatureCollection", "contract": CONTRACT, "contract_rev": "2.2", "kit": KIT_VERSION,
         "program": "launch", "generated_at": generated,
         "method_version": METHOD,
         "licence": "FAA TFRs and NGA warnings: US Government works. NOTAMs read through the FAA NOTAM Management "
@@ -344,5 +374,5 @@ def build_feed(snap: dict) -> dict:
                        "Service API via Cordon (not FAA data, and not authoritative for notices issued outside the "
                        "United States); NGA navigational warnings via Cordon; Launch Library 2 "
                        "(The Space Devs); Data by RocketLaunch.Live; Orbit (GCAT by J. McDowell)",
-        "language_key": LANGUAGE_KEY, "features": features,
+        "language_key": LANGUAGE_KEY, "health": feed_health(lanes, generated), "features": features,
     }

@@ -65,7 +65,33 @@ class Items(unittest.TestCase):
 
     def test_header(self):
         doc = feed.build_feed({"generated_at": NOW})
-        self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.1", KIT))
+        self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.2", KIT))
+        self.assertEqual(doc["health"], {})
+
+    def test_health_from_lanes(self):
+        lanes = {"tfr": {"status": "ok", "fetched_at": NOW, "from_previous": False},
+                 "rll": {"status": "failed", "error": "HTTPError: 503", "failed_at": NOW,
+                         "fetched_at": "2026-11-23T10:00:00Z", "from_previous": True},
+                 "nms": {"status": "waiting", "note": "no key yet"},
+                 "ledger": {"status": "ok", "fetched_at": NOW}}
+        doc = feed.build_feed({"generated_at": NOW, "lanes": lanes})
+        h = doc["health"]
+        self.assertEqual(sorted(h), ["nms", "rll", "tfr"])
+        self.assertEqual((h["tfr"]["state"], h["tfr"]["last_ok"]), ("up", NOW))
+        self.assertEqual((h["rll"]["state"], h["rll"]["last_ok"], h["rll"]["last_error"]),
+                         ("failing", "2026-11-23T10:00:00Z", "HTTPError: 503"))
+        self.assertEqual((h["nms"]["state"], h["nms"]["last_ok"]), ("never", None))
+        from tic_doctrine import contract
+        self.assertEqual([x for x in contract.check_header(doc) if x[1] == "error"], [])
+
+    def test_source_lanes_match_collect(self):
+        import importlib.util
+        root = Path(__file__).resolve().parents[1]
+        sys.path.append(str(root / "tools"))   # after the root: tools/launch.py must not shadow the package
+        spec = importlib.util.spec_from_file_location("launch_cli_rev22", root / "tools" / "launch.py")
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        self.assertEqual(set(feed.SOURCE_LANES), set(tool.LANES))
 
 
 if __name__ == "__main__":
