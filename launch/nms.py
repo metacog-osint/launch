@@ -69,6 +69,8 @@ OFF_LIVE = [
     # Added 24 Nov 2026 from that day's live list (M1055/26 RJJJ, N4141/26 YBBB).
     ("explosives demolition", re.compile(r"\bEOD\b|DEMOLITION|EXPLOSIVE ORDNANCE")),
     ("navaid flight inspection", re.compile(r"(?:FLT|FLIGHT) (?:INSP|INSPECTION|CHECK)|\bNAVAID\b")),
+    # Added 5 Dec 2026 from that day's live list (M1399/26 RJJJ, a landing zone on a taxiway at RJTY).
+    ("aerodrome notice", re.compile(r"\bTAXIWAY\b|\bTWY\b|LANDING ZONE")),
 ]
 # A prohibited area with no launch, rocket or space word (D3693/26 RKRR, 24 Nov 2026): launch closures are
 # danger or restricted areas, or closed airspace.

@@ -102,6 +102,15 @@ class Keep(unittest.TestCase):
                   "PROHIBITED AREA ACT DUE TO ROCKET LAUNCH", "SFC TO 60,000 FT AMSL ROCKET LAUNCH"):
             self.assertIsNone(nms.off_live(t), t)
 
+    def test_off_live_5_dec(self):
+        """5 Dec 2026's live list: a landing zone on a taxiway (M1399/26 RJJJ, at RJTY) was a live closure area.
+        A notice with space words stays live whatever else it names."""
+        self.assertEqual(nms.off_live("FOXTROT TAXIWAY LANDING ZONE OPERATIONS IN PROGRESS"), "aerodrome notice")
+        self.assertEqual(nms.off_live("TWY F CLSD DUE TO LANDING ZONE OPS"), "aerodrome notice")
+        for t in ("TEMPORARY DANGER AREA DUE TO SPACE DEBRIS RETURN. LANDING ZONE OF SPACE VEHICLE",
+                  "TEMPO DANGER AREA ACT:", "A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: 400000N1100000E"):
+            self.assertIsNone(nms.off_live(t), t)
+
     def test_recurring(self):
         t = icao(fir="ULLL", a="ULLL", q="QRTCA", e="AIRSPACE CLSD WI AREA: 691700N0340000E-690000N0340000E-"
                  "690000N0325000E-691300N0331500E-691700N0340000E.", g="FL230", up="230",
