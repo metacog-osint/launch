@@ -11,6 +11,7 @@ import * as LY from "./layers.js";
 import * as BD from "./board.js";
 import * as SM from "./same.js";
 import * as LC from "./livecard.js";
+import * as NL from "./nextlaunch.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -93,24 +94,73 @@ function tiles() {
   const box = $("tiles"); box.textContent = "";
   const lv = {};   // one per launch and notice, as the list and the feed count them
   LP.groupMatches(snap.matches || [], snap.areas || []).forEach((m) => { lv[m.level] = (lv[m.level] || 0) + 1; });
+  // One row of small figures under the map, each label first so a screen reader hears what the number is.
   const items = [
-    ["Live closure areas (NGA warnings, NOTAMs, TFRs; Orbit counts warnings)", (snap.areas || []).filter((a) => !a.off_live).length],
+    ["live closure areas", (snap.areas || []).filter((a) => !a.off_live).length],
     ["FAA space-operations TFRs", (snap.tfr || []).length + (snap.tfr_unshaped || []).length],
-    ["Scheduled launches, 14 days", upcomingRows().length],
-    ["Coincidences: time / time and place / grouped", `${lv.time || 0} / ${lv["time and place"] || 0} / ${lv.grouped || 0}`],
-    [`Launches since ${(ix.ledger_since || "2012").slice(0, 4)}`, ix.records.filter((r) => r.status === "launched" && (r.time || "") >= (ix.ledger_since || "2012")).length],
-    ["Recurring drop zones", pat.recurring.length],
+    ["launches scheduled, 14 days", upcomingRows().length],
+    ["coincidences in time and place", lv["time and place"] || 0],
+    ["in time only", lv.time || 0],
+    ["grouped", lv.grouped || 0],
+    [`launches since ${(ix.ledger_since || "2012").slice(0, 4)}`, whole(ix.records.filter((r) => r.status === "launched" && (r.time || "") >= (ix.ledger_since || "2012")).length)],
+    ["recurring drop zones", pat.recurring.length],
   ];
-  items.forEach(([k, v]) => { const t = el("div", "tile"); t.append(el("span", "k", k), el("span", "v", String(v))); box.appendChild(t); });
-  $("asof").textContent = "Live areas read " + fmt(snap.generated_at) + ".";
+  items.forEach(([k, v]) => { const t = el("div", "fig"); t.append(el("span", "visually-hidden", k + ": "), el("b", "v", String(v)), el("span", "k", " " + k)); t.lastChild.setAttribute("aria-hidden", "true"); box.appendChild(t); });
   // Today's reading (tic-shell): this run's counts. A closure announces intent, so a coincidence is only that.
   const num = (v) => el("b", "", String(v));
   const areas = (snap.areas || []).filter((a) => !a.off_live).length, tfr = (snap.tfr || []).length + (snap.tfr_unshaped || []).length, up = upcomingRows().length, both = lv["time and place"] || 0;
   $("reading").replaceChildren(el("span", "tic-reading-k", "Today\u2019s reading"),
     num(areas), ` live closure area${areas === 1 ? "" : "s"}, `, num(tfr), ` FAA space-operations TFR${tfr === 1 ? "" : "s"} and `,
     num(up), ` launch${up === 1 ? "" : "es"} scheduled in the next 14 days. `, num(both),
-    ` coincidence${both === 1 ? "" : "s"} between a scheduled launch and a closure, in both time and place.`);
+    ` coincidence${both === 1 ? "" : "s"} between a scheduled launch and a closure, in both time and place. `,
+    el("span", "tic-reading-at", "Live areas read " + fmt(snap.generated_at) + "."));
   laneNote();
+}
+
+/* The "Next launch" card over the map (nextlaunch.js): the soonest scheduled launch, the time to its NET in the
+   viewer's zone, its pad and the closures that coincide with it. A click opens its card and fits the map to it.
+   Redrawn every 30 seconds, so a NET that passes while the page is open turns into a note. */
+let nextTimer = null;
+function nextCard() {
+  const box = $("next-launch");
+  if (!box || !ix) return;
+  const m = NL.nextLaunch(ix.records, { now: Date.now(), readAt: snap.generated_at, staleH: LC.STALE_H });
+  const parts = [];
+  if (m.state === "none") {
+    parts.push(el("p", "nl-none", "Next launch: no launch is scheduled in the next 14 days in this reading."));
+  } else {
+    const r = m.r, b = el("button", "nl-go");
+    b.type = "button";
+    const pad = r.site || r.pad_name || "an unnamed pad";
+    const sp = () => document.createTextNode(" "); // spoken between the parts; a flex row draws no space for it
+    b.append(el("span", "nl-k", "Next launch:"), sp(), el("b", "nl-name", r.label || r.vehicle || "Scheduled launch"), document.createTextNode(` from ${pad}.`), sp());
+    const when = el("span", "nl-when");
+    const net = netText(r.time, r.net_precision);
+    if (m.count) when.append(el("b", "", "NET " + m.count), document.createTextNode(` (${net.replace(/ \(([^()]*)\)$/, ", $1")})`));
+    else when.append(document.createTextNode(`NET ${net}` + (m.why ? `; no countdown: ${m.why}` : "")));
+    if (r.ll2_status && !/^go$/i.test(r.ll2_status)) when.append(document.createTextNode(` · status ${r.ll2_status}`));
+    when.append(".");
+    b.append(when, sp(), el("span", "nl-cl", NL.closureWords(m.closures) + "."));
+    b.setAttribute("aria-label", b.textContent.replace(/\s+/g, " ").trim());
+    b.addEventListener("click", () => nextOpen(r));
+    parts.push(b);
+    if (m.closures.path || m.closures.pad || m.closures.other)
+      parts.push(el("p", "nl-note", "A coincidence in time and place, which does not show a closure is for this launch."));
+  }
+  m.passed.forEach((x) => parts.push(el("p", "nl-note", `${x.r.label}: its NET passed ${NL.agoWords(x.agoMin)}. The schedule was read before then, so this page does not show whether it flew.`)));
+  box.replaceChildren(...parts);
+  box.hidden = false;
+  if (!nextTimer) nextTimer = setInterval(() => { if (document.body.dataset.tab === "live" && !document.hidden) nextCard(); }, 30e3);
+}
+function nextOpen(r) {
+  launchCard(r);
+  if (map && !LP.hasLivePath(r)) {   // no path drawn: fit the pad and the closures that coincide with it
+    const feats = Array.isArray(r.pad) ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: r.pad } }] : [];
+    ((r.live || {}).closures || []).forEach((c) => { const a = (snap.areas || [])[c.i]; if (a && (c.role === "path" || c.role === "pad")) feats.push(poly(a.ring, {})); });
+    if (feats.length) map.fit({ type: "FeatureCollection", features: feats });
+  }
+  const info = $("map-info");
+  if (info && info.scrollIntoView && info.getBoundingClientRect().top > innerHeight) info.scrollIntoView({ block: "nearest" });
 }
 
 /* What on this page is not this run's reading (livecard.js laneNotes): a failed or waiting lane, a lane's last good
@@ -473,13 +523,35 @@ function writeAddress() {
 }
 // The map's home view (map.js homeView): the scheduled pads and the areas on their paths first, then every area drawn.
 const homePoints = () => {
+  if (document.body.dataset.tab === "patterns" && pat) { // Patterns: the recurring drop zones
+    const pts = pat.recurring.flatMap((z) => z.ring);
+    return { core: pts, all: pts };
+  }
   if (!liveM) return {};
   const core = liveM.pads.features.map((f) => f.geometry.coordinates), all = [...core];
   liveM.live.features.forEach((f) => f.geometry.coordinates[0].forEach((c) => { all.push(c); if (f.properties.tied) core.push(c); }));
   return { core, all };
 };
-const zonesFc = () => (lay.show.includes("zones") ? { type: "FeatureCollection", features: pat.recurring.map((z, i) => poly(z.ring, { key: "zone:" + i })) } : null);
+const allZones = () => ({ type: "FeatureCollection", features: pat.recurring.map((z, i) => poly(z.ring, { key: "zone:" + i })) });
+const zonesFc = () => (lay.show.includes("zones") ? allZones() : null);
 let zonesDrawn = false;
+/* What the shared map draws on each tab. Patterns shows the recurring drop zones alone (its tables are about past
+   closures), and fits them on the way in; Live and Paste show the live layers as the layer choice has them. */
+let mapTab = null;
+function tabLayers(tab) {
+  if (!map || !liveM) return;
+  if (tab === "patterns") {
+    ["live", "paths", "pads", "recent"].forEach((k) => map.set(k, null));
+    map.set("zones", allZones()); zonesDrawn = true;
+    if (mapTab !== "patterns") map.home();
+  } else if (mapTab === "patterns" || mapTab === null) { redraw(); if (mapTab === "patterns") map.home(); }
+  else map.set("paths", tab === "live" ? liveM.paths : null); // the launch paths belong to the Live tab
+  mapTab = tab;
+}
+const zoneHover = (k) => {
+  const z = pat.recurring[Number(k.slice(5))];
+  return z ? `Recurring drop zone ${Number(k.slice(5)) + 1}: ${z.events} closure${z.events === 1 ? "" : "s"}` + (z.latest && z.latest.time ? `, latest ${fmt(z.latest.time, { time: false })}` : "") : "";
+};
 function redraw() {
   liveM = liveModel();
   ["live", "pads", "recent"].forEach((k) => map.set(k, liveM[k]));
@@ -727,7 +799,8 @@ async function showTab() {
     else if (card.parentElement !== panel) panel.prepend(card);
     if (map) map.resize();
   }
-  if (map && liveM) map.set("paths", tab === "live" ? liveM.paths : null); // the launch paths belong to the Live tab
+  tabLayers(tab);
+  if (tab === "live") nextCard();
   if (tab === "history") {
     if (!H) H = await (Hstart = Hstart || initHistory(ix, hist));
     // A History address with filters (a link from Live, a bookmark) takes that view; the bare tab link keeps the last one.
@@ -743,7 +816,7 @@ async function main() {
   const hq = location.hash.match(/^#live\?(.*)$/);
   if (hq) lay = LY.parse(hq[1]);
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
-  tiles(); liveTables(); board(); sourcesBox(); related();
+  tiles(); nextCard(); liveTables(); board(); sourcesBox(); related();
   // Address changes (tab links, a pasted or hand-edited History address) are taken from the start: waiting for the
   // maps to load left every tab link dead until then, and for good where a map never loads.
   window.addEventListener("hashchange", () => {
@@ -754,14 +827,14 @@ async function main() {
   const model = liveM = liveModel();
   try {
     map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack):/.test(k)) pickLive(k); },
-      onHover: (k) => (/^(live|pad|path|recent|stack):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : ""), home: homePoints });
+      onHover: (k) => (/^(live|pad|path|recent|stack):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints });
   } catch (err) { // no map (no WebGL 2, or the map failed): every tab still works, and every area is in the tables
     $("map").textContent = "The map could not load: " + err.message + ". Every area and launch is listed on this page.";
     map = { set() {}, fit() {}, pickPoint() {}, home() {}, resize() {} };
   }
   if (document.body.dataset.tab !== "live") map.set("paths", null);
   patterns(); paste(); trajSetup(); savedSetup();
-  layersUi(); redraw();
+  layersUi(); redraw(); mapTab = "live"; tabLayers(document.body.dataset.tab);
   $("layers").addEventListener("change", (e) => {
     // A site and a launch replace each other, so the two never cancel out; the map moves to what was chosen.
     const id = (e.target || {}).id, moved = id === "layers-site" || id === "layers-launch";
@@ -774,6 +847,6 @@ async function main() {
   $("layers-reset").addEventListener("click", () => { lay = LY.parse(""); layersUi(); redraw(); writeAddress(); });
   map.resize();
   await shown;
-  if (T && T.onChange) T.onChange(() => { tiles(); pickOptions(); liveTables(); board(); sourcesBox(); if (openCard) launchCard(openCard, false); });
+  if (T && T.onChange) T.onChange(() => { tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (openCard) launchCard(openCard, false); });
 }
 main().catch((err) => { document.querySelector("main").prepend(el("p", "notice", "Launch could not load its data: " + err.message)); });

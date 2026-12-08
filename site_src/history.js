@@ -101,6 +101,12 @@ function zoneDay(iso) {
 }
 function rekey() { dayFmt = null; IX.records.forEach((r) => { r._day = zoneDay(r.time); r._month = r._day.slice(0, 7); }); }
 const zoneName = () => (T && T.zoneLabel ? T.zoneLabel() : "UTC");
+/* The tab opens on the last 12 months (the "Last 12 months" preset: a year back to today, in the viewer's zone).
+   An address that names dates, a launch or a place (from, to, sel, cmp, near) takes those instead, so links to an
+   older launch still show it; "Any date" is written as an empty from= so a reload keeps it. */
+const backDay = (days) => zoneDay(new Date(Date.now() - days * 864e5).toISOString());
+const defaultDates = () => [backDay(365), zoneDay(new Date().toISOString())];
+const NAMES_VIEW = ["from", "to", "sel", "cmp", "near"];
 
 /* ---------- the address ---------- */
 /* Addresses written before 15 Nov 2026 used other words for the charted source (src=) and for its flight paths
@@ -116,8 +122,9 @@ function readHash() {
   const h = location.hash.replace(/^#/, "");
   const [tab, qs] = h.split("?");
   const s = { f: {}, r: {}, q: "", from: "", to: "", sel: "", sort: "time", dir: -1, shown: PAGE, areas: true, cmp: [], chart: null, near: [] };
-  if (tab !== "history" || !qs) { s.f = JSON.parse(JSON.stringify(DEFAULT)); return s; }
+  if (tab !== "history" || !qs) { s.f = JSON.parse(JSON.stringify(DEFAULT)); [s.from, s.to] = defaultDates(); return s; }
   const p = new URLSearchParams(qs);
+  if (!NAMES_VIEW.some((k) => p.has(k))) [s.from, s.to] = defaultDates();
   FACETS.forEach((f) => { if (p.has(f.k)) s.f[f.k] = p.get(f.k).split("|").filter((x) => x !== "").map((x) => legacy(f.k, x)); });
   if (!p.has("st")) s.f.st = DEFAULT.st.slice();
   RANGES.forEach((g) => {
@@ -125,7 +132,7 @@ function readHash() {
     const lo = m ? num(m[1]) : null, hi = m ? num(m[2]) : null;
     if (lo !== null || hi !== null) s.r[g.k] = lo !== null && hi !== null && lo > hi ? [hi, lo] : [lo, hi];
   });
-  s.q = p.get("q") || ""; s.from = p.get("from") || ""; s.to = p.get("to") || ""; s.sel = p.get("sel") || ""; if (byId.get(s.sel)) s.sel = byId.get(s.sel).id;
+  s.q = p.get("q") || ""; if (p.has("from") || p.has("to")) { s.from = p.get("from") || ""; s.to = p.get("to") || ""; } s.sel = p.get("sel") || ""; if (byId.get(s.sel)) s.sel = byId.get(s.sel).id;
   if (p.get("areas") === "0") s.areas = false;
   s.near = SM.read(p.get("near"));
   s.cmp = [...new Set(CMP.parseIds(p.get("cmp")).filter((id) => byId.has(id)).map((id) => byId.get(id).id))];
@@ -139,8 +146,10 @@ function writeHash() {
   if (!state.f.st || !state.f.st.length) p.set("st", "");
   RANGES.forEach((g) => { const v = state.r[g.k]; if (v) p.set(g.k, `${v[0] ?? ""}-${v[1] ?? ""}`); });
   if (state.q) p.set("q", state.q);
-  if (state.from) p.set("from", state.from);
-  if (state.to) p.set("to", state.to);
+  const [d0, d1] = defaultDates();
+  if (state.from === d0 && state.to === d1) { /* the default view: no dates in the address */ }
+  else if (!state.from && !state.to) p.set("from", "");   // any date
+  else { if (state.from) p.set("from", state.from); if (state.to) p.set("to", state.to); }
   if (state.sel) p.set("sel", state.sel);
   if (!state.areas) p.set("areas", "0");
   if (state.near.length) p.set("near", SM.write(state.near));
@@ -205,6 +214,7 @@ const facetOpen = {};
 function renderFacets() {
   const box = $("h-facets"); box.textContent = "";
   FACETS.forEach((f) => {
+    if (f.k === "kind") return; // launch kinds are the chips over the map (kindToggles)
     const counts = new Map();
     filtered(f.k).forEach((r) => vals(f, r).forEach((v) => counts.set(v, (counts.get(v) || 0) + 1)));
     const sel = state.f[f.k] || [];
@@ -322,11 +332,10 @@ function setDates(from, to) {
 function presets() {
   const box = $("h-presets"); box.textContent = "";
   const today = zoneDay(new Date().toISOString());
-  const back = (days) => zoneDay(new Date(Date.now() - days * 864e5).toISOString());
+  const back = backDay;
   const yr = today.slice(0, 4);
-  const items = [["Last 7 days", back(7), today], ["Last 30 days", back(30), today], ["Last 12 months", back(365), today]];
+  const items = [["Last 7 days", back(7), today], ["Last 30 days", back(30), today], ["Last 12 months", back(365), today], ["Any date", "", ""]];
   for (let y = Number(yr); y >= FIRST_YEAR; y--) items.push([String(y), `${y}-01-01`, `${y}-12-31`]);
-  items.push(["Any date", "", ""]);
   items.forEach(([t, a, b]) => {
     const btn = el("button", "chip-btn" + (state.from === a && state.to === b ? " on" : ""), t); btn.type = "button";
     btn.addEventListener("click", () => setDates(a, b));
