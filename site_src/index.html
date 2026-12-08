@@ -40,25 +40,29 @@
 
 <main id="main" class="wrap">
   <noscript><p class="noscript">This page needs JavaScript to draw its maps and lists.</p></noscript>
-  <p class="notice small">Not for navigation or flight planning. Shapes are read from the notices' text or charted
-    by hand, and either can be wrong; every area says which. Flight paths are estimates
-    from an inferred azimuth, and each says what it was inferred from. Worldwide NOTAMs come from the FAA's
-    NOTAM service, read through Cordon; they are not the authoritative source for notices issued outside the
-    United States.</p>
+  <details class="notice small caution" id="caution">
+    <summary><b>Not for navigation or flight planning.</b> Shapes and paths can be wrong, and NOTAMs from the FAA's
+      service are not authoritative outside the US. <span class="more">More</span></summary>
+    <p>Shapes are read from the notices' text or charted by hand, and either can be wrong; every area says which.
+      Flight paths are estimates from an inferred azimuth, and each says what it was inferred from. Worldwide NOTAMs
+      come from the FAA's NOTAM service, read through Cordon; they are not the authoritative source for notices issued
+      outside the United States.</p>
+  </details>
 
   <section class="panel" id="live" role="tabpanel" aria-labelledby="tab-live">
     <div class="hero">
-      <h1>Where states close the sky and sea for launches.</h1>
-      <p class="lede">Launch and reentry closure areas from NOTAMs and navigational warnings: what is announced now,
-        which scheduled launches coincide with it, every launch since 2012, and where each pad's closures fall.
-        Every area shows the issuer's own text. A closure announces intent: some are cancelled, some are never
-        used. <span id="asof"></span></p>
+      <h1 class="visually-hidden">Where states close the sky and sea for launches</h1>
       <p class="tic-reading" id="reading" aria-live="polite"></p>
       <p class="small lane-note" id="lane-note" hidden></p>
-      <p class="small muted caveat">A closure announces intent, and shapes are read from notice text or charted by hand,
+      <details class="about small" id="about">
+        <summary>What is this?</summary>
+        <p class="lede">Launch and reentry closure areas from NOTAMs and navigational warnings: what is announced now,
+        which scheduled launches coincide with it, every launch since 2012, and where each pad's closures fall.
+        Every area shows the issuer's own text. A closure announces intent: some are cancelled, some are never
+        used.</p>
+        <p class="small muted caveat">A closure announces intent, and shapes are read from notice text or charted by hand,
         so either can be wrong. <a href="https://github.com/metacog-osint/launch/blob/main/doctrine/method.md">How Launch reads notices</a>.</p>
-      <details class="terms" id="terms">
-        <summary>Terms on this page</summary>
+        <h2 class="sub-h">Terms on this page</h2>
         <dl>
           <dt>NOTAM</dt><dd>Notice to Air Missions: a short official notice that a state issues to pilots, here
             announcing that an area is closed for a launch or reentry.</dd>
@@ -73,26 +77,28 @@
           <dt>GCAT</dt><dd>Jonathan McDowell's General Catalog of Artificial Space Objects, the source of the launch history.</dd>
         </dl>
       </details>
-      <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
-      <p class="legend small muted" aria-label="Country colours">
-        <span><span class="sw g-us"></span>United States</span>
-        <span><span class="sw g-cn"></span>China</span>
-        <span><span class="sw g-ru"></span>Russia</span>
-        <span><span class="sw g-other"></span>Everyone else, by flag and code</span>
-      </p>
     </div>
 
     <section class="card" id="map-card" aria-labelledby="map-h">
-      <div class="card-head">
-        <h2 id="map-h">Map</h2>
+      <h2 id="map-h" class="visually-hidden">Map</h2>
+      <div class="next-launch" id="next-launch" hidden></div>
+      <div class="map-stage"><div id="map" data-sitecheck=".maplibregl-map" class="map"></div></div>
+      <div class="small" id="map-info" aria-live="polite"></div>
+      <div class="map-foot">
         <ul class="map-key small" id="map-key" aria-label="What the map shows">
           <li><span class="k k-tied"></span>Closure on a launch's path</li>
           <li><span class="k k-area"></span>Closure on no path</li>
           <li><span class="k k-path"></span>Estimated launch path</li>
           <li><span class="k k-pad"></span>Pad, launch in 14 days</li>
           <li><span class="k k-recent"></span>Launched, past 7 days</li>
-          <li><span class="k k-zone"></span>Recurring drop zone</li>
+          <li class="key-zone"><span class="k k-zone"></span>Recurring drop zone</li>
         </ul>
+        <p class="legend small muted" id="map-colours" aria-label="Country colours">
+          <span><span class="sw g-us"></span>United States</span>
+          <span><span class="sw g-cn"></span>China</span>
+          <span><span class="sw g-ru"></span>Russia</span>
+          <span><span class="sw g-other"></span>Everyone else, by flag and code</span>
+        </p>
         <p class="muted small" id="map-note">Point at a shape to name it; click it for its card. A closure on a path fits
           the launch in time and place, which does not show it is for that launch.</p>
         <details class="small map-how">
@@ -149,9 +155,8 @@
             the coincidence list. The address keeps your choice, so you can share this view.</p>
         </details>
       </div>
-      <div class="map-stage"><div id="map" data-sitecheck=".maplibregl-map" class="map"></div></div>
-      <div class="small" id="map-info" aria-live="polite"></div>
     </section>
+    <div class="figs" id="tiles" aria-label="This reading in figures"></div>
 
     <section class="card" id="board-card" aria-labelledby="board-h">
       <div class="card-head">

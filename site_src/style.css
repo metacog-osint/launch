@@ -393,3 +393,41 @@ details.layers select { min-width: 0; max-width: 100%; margin-left: 6px; }
   padding: 5px 8px; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .la-hover .maplibregl-popup-tip { display: none; }
 .la-hover { pointer-events: none; }
+
+/* Live tab, map first: a one-line caution (the rest folds), the reading, "What is this?", then the map with the
+   Next launch card over it, and the reading's figures in one row under the map. */
+.caution { padding: 6px 12px; margin: 0 0 10px; }
+.caution summary { cursor: pointer; list-style: none; }
+.caution summary::-webkit-details-marker { display: none; }
+.caution summary .more { color: var(--link); text-decoration: underline; white-space: nowrap; }
+.caution[open] summary .more { display: none; }
+.caution p { margin: 6px 0 2px; }
+.hero { padding: 8px 0 4px; }
+.hero .tic-reading { margin: 0 0 6px; max-width: none; padding: 8px 12px; }
+.tic-reading-at { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.about { margin: 0 0 10px; }
+.about summary { cursor: pointer; min-height: 24px; padding: 2px 0; }
+.about[open] { max-width: 80ch; }
+.about .lede { margin: 6px 0 8px; }
+.about dl { margin: 4px 0 0; }
+.about dt { font-weight: 600; margin-top: 6px; }
+.about dd { margin: 2px 0 0; color: var(--muted); }
+#map-card { padding-top: 10px; }
+.next-launch { margin: 0 0 8px; }
+.nl-go { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; text-align: left; cursor: pointer;
+  background: var(--badge); color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  border-radius: 6px; padding: 7px 12px; }
+.nl-go:hover { border-color: var(--accent); }
+.nl-go:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.nl-k { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.nl-when b { font-variant-numeric: tabular-nums; }
+.nl-cl { color: var(--muted); font-size: 0.9rem; }
+.nl-none, .nl-note { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+.map-foot { margin-top: 6px; }
+.figs { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: -6px 0 16px; padding: 0 4px; font-size: 0.85rem; color: var(--muted); }
+.figs .fig b { color: var(--text); font-variant-numeric: tabular-nums; }
+/* The Next launch card and the live layer controls belong to the Live tab; Patterns shows drop zones only. */
+body:not([data-tab="live"]) .next-launch { display: none; }
+body[data-tab="patterns"] #layers, body[data-tab="patterns"] #map-colours, body[data-tab="patterns"] .map-how,
+body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.key-zone) { display: none; }
+@media (max-width: 520px) { .nl-go { padding: 6px 10px; } .figs { gap: 2px 12px; } }
