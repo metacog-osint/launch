@@ -13,6 +13,7 @@ import * as SM from "./same.js";
 import * as LP from "./livepaths.js";
 import * as CH from "./chart.js";
 import * as CMP from "./sidebyside.js";
+import { safeUrl } from "./livecard.js";
 
 const T = window.TicTime;
 const BIG = { US: "us", CN: "cn", RU: "ru" };
@@ -596,7 +597,7 @@ function detail(r) {
   if (r.chart_joins) fact(dl, "Charted notices joined", r.chart.map((id, i) => `${(chartById.get(id) || [{}])[0].label || id}: ${joinText(r.chart_joins[i])}`).join("; "));
   else if (r.join && r.gcat) fact(dl, "Charted notices joined", joinText(r.join));
   if (r.gcat) fact(dl, "GCAT", r.gcat);
-  if (r.ll2_url) { const a = el("a", "", "Launch Library 2 record (JSON)"); a.href = r.ll2_url; a.rel = "noopener"; fact(dl, "Schedule", a); }
+  if (safeUrl(r.ll2_url)) { const a = el("a", "", "Launch Library 2 record (JSON)"); a.href = safeUrl(r.ll2_url); a.rel = "noopener"; fact(dl, "Schedule", a); }
   fact(dl, "Sources", r.sources.map((s) => SOURCES[s] || s).join(" · "));
   box.appendChild(dl);
   const q = el("p", "quick small"); q.appendChild(document.createTextNode("Show only: "));
@@ -633,7 +634,7 @@ function detail(r) {
       });
       e.texts.forEach((t) => { const d = el("details", "notam"); d.append(el("summary", "", "Warning or note"), el("pre", "", t)); box.appendChild(d); });
     });
-    const links = [...new Set(evs.flatMap((e) => e.links))];
+    const links = [...new Set(evs.flatMap((e) => e.links))].filter(safeUrl);
     if (links.length) {
       const p = el("p", "small"); p.appendChild(document.createTextNode("Sources: "));
       links.forEach((u, i) => { try { const a = el("a", "", new URL(u).hostname); a.href = u; a.rel = "noopener"; if (i) p.appendChild(document.createTextNode(" · ")); p.appendChild(a); } catch { /* bad link */ } });
@@ -644,7 +645,7 @@ function detail(r) {
   }
   if ((r.forum || []).length) {
     const p = el("p", "small"); p.appendChild(document.createTextNode(`Forum thread${r.forum.length > 1 ? "s" : ""}: `));
-    r.forum.forEach((f, i) => { const a = el("a", "", f.title); a.href = f.url; a.rel = "noopener"; if (i) p.appendChild(document.createTextNode(" · ")); p.appendChild(a); });
+    r.forum.forEach((f, i) => { const a = el(safeUrl(f.url) ? "a" : "span", "", f.title); if (safeUrl(f.url)) { a.href = safeUrl(f.url); a.rel = "noopener"; } if (i) p.appendChild(document.createTextNode(" · ")); p.appendChild(a); });
     p.appendChild(document.createTextNode(" (NASASpaceflight forum, from NotamForChina's list of its threads; linked, not read)"));
     box.appendChild(p);
   }
@@ -748,7 +749,7 @@ function archiveSection(box, all) {
     if (n.location) d.appendChild(el("p", "small", n.location + (n.reason ? ` · ${n.reason}` : "")));
     if (n.chart) d.appendChild(el("p", "small muted", "Check: the charted notices hold this warning too."));
     if (n.text) d.appendChild(el("pre", "", n.text));
-    if (n.source) { const p = el("p", "small"); const a = el("a", "", "Archived copy"); a.href = n.source; a.rel = "noopener"; p.appendChild(a); d.appendChild(p); }
+    if (safeUrl(n.source)) { const p = el("p", "small"); const a = el("a", "", "Archived copy"); a.href = safeUrl(n.source); a.rel = "noopener"; p.appendChild(a); d.appendChild(p); }
     box.appendChild(d);
   });
   box.appendChild(el("p", "small muted", "Read from the Internet Archive's copies of tfr.faa.gov and msi.nga.mil: samples, not a complete record."));
@@ -763,7 +764,7 @@ function publishedSection(box, all) {
     if (n.schedule) d.appendChild(el("p", "small", `Daily ${n.schedule} UTC.`));
     if (n.note) d.appendChild(el("p", "small muted", n.note));
     const s = n.source || {};
-    if (s.url) { const p = el("p", "small"); p.appendChild(document.createTextNode("Copied from: ")); const a = el("a", "", `${s.publisher}, ${s.title}` + (s.date ? ` (${s.date})` : "")); a.href = s.url; a.rel = "noopener"; p.appendChild(a); d.appendChild(p); }
+    if (safeUrl(s.url)) { const p = el("p", "small"); p.appendChild(document.createTextNode("Copied from: ")); const a = el("a", "", `${s.publisher}, ${s.title}` + (s.date ? ` (${s.date})` : "")); a.href = safeUrl(s.url); a.rel = "noopener"; p.appendChild(a); d.appendChild(p); }
     box.appendChild(d);
   });
   box.appendChild(el("p", "small muted", "Checked against the published copy " + (all[0].reviewed || "") + "; the notice's own text is the record."));

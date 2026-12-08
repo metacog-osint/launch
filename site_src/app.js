@@ -10,6 +10,7 @@ import * as LP from "./livepaths.js";
 import * as LY from "./layers.js";
 import * as BD from "./board.js";
 import * as SM from "./same.js";
+import * as LC from "./livecard.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -94,7 +95,7 @@ function tiles() {
   LP.groupMatches(snap.matches || [], snap.areas || []).forEach((m) => { lv[m.level] = (lv[m.level] || 0) + 1; });
   const items = [
     ["Live closure areas (NGA warnings, NOTAMs, TFRs; Orbit counts warnings)", (snap.areas || []).filter((a) => !a.off_live).length],
-    ["FAA space-operations TFRs", (snap.tfr || []).length],
+    ["FAA space-operations TFRs", (snap.tfr || []).length + (snap.tfr_unshaped || []).length],
     ["Scheduled launches, 14 days", upcomingRows().length],
     ["Coincidences: time / time and place / grouped", `${lv.time || 0} / ${lv["time and place"] || 0} / ${lv.grouped || 0}`],
     [`Launches since ${(ix.ledger_since || "2012").slice(0, 4)}`, ix.records.filter((r) => r.status === "launched" && (r.time || "") >= (ix.ledger_since || "2012")).length],
@@ -104,11 +105,29 @@ function tiles() {
   $("asof").textContent = "Live areas read " + fmt(snap.generated_at) + ".";
   // Today's reading (tic-shell): this run's counts. A closure announces intent, so a coincidence is only that.
   const num = (v) => el("b", "", String(v));
-  const areas = (snap.areas || []).filter((a) => !a.off_live).length, tfr = (snap.tfr || []).length, up = upcomingRows().length, both = lv["time and place"] || 0;
+  const areas = (snap.areas || []).filter((a) => !a.off_live).length, tfr = (snap.tfr || []).length + (snap.tfr_unshaped || []).length, up = upcomingRows().length, both = lv["time and place"] || 0;
   $("reading").replaceChildren(el("span", "tic-reading-k", "Today\u2019s reading"),
     num(areas), ` live closure area${areas === 1 ? "" : "s"}, `, num(tfr), ` FAA space-operations TFR${tfr === 1 ? "" : "s"} and `,
     num(up), ` launch${up === 1 ? "" : "es"} scheduled in the next 14 days. `, num(both),
     ` coincidence${both === 1 ? "" : "s"} between a scheduled launch and a closure, in both time and place.`);
+  laneNote();
+}
+
+/* What on this page is not this run's reading (livecard.js laneNotes): a failed or waiting lane, a lane's last good
+   copy older than LC.STALE_H hours, the whole reading when it is that old; and FAA space-operations TFRs the FAA
+   lists but its map service has no shape for (counted, not drawn). Hidden when there is nothing to say. */
+function laneNote() {
+  const box = $("lane-note");
+  if (!box) return;
+  const n = LC.laneNotes(snap, nowIso()), parts = [];
+  if (n.old) parts.push(`This reading is ${n.reading_h} hours old: Launch reads its sources every 6 hours, so the latest runs have not published.`);
+  n.lanes.forEach((x) => parts.push(x.kind === "waiting" ? `${x.name}: not read yet.`
+    : x.kind === "failed" ? `${x.name}: the last read failed; ` + (x.at ? `shown from the last good copy, read ${fmt(x.at)} (${x.hours} h ago).` : "none shown.")
+    : `${x.name}: shown from a copy read ${fmt(x.at)} (${x.hours} h ago).`));
+  const un = snap.tfr_unshaped || [];
+  if (un.length) parts.push(`${un.length} FAA space-operations TFR${un.length === 1 ? " is" : "s are"} on the FAA's list without a shape on its map service, so ${un.length === 1 ? "it is" : "they are"} counted but not drawn: ` + un.map((t) => `FDC ${t.id}${t.description ? " (" + t.description + ")" : ""}`).join("; ") + ".");
+  box.hidden = !parts.length;
+  box.replaceChildren(...(parts.length ? [el("b", "", "Not current: "), document.createTextNode(parts.join(" "))] : []));
 }
 
 // NOTAMs whose text says they are not a launch (nms.off_live: exercises, airdrops, missile firings...) are areas with
@@ -295,7 +314,7 @@ function pickLive(key) {
   const x = byKey.get(key);
   if (!x) return;
   if (x.kind === "launch" || (x.kind === "pad" && x.r)) { launchCard(x.r); return; }
-  openCard = null;
+  openCard = null; openArea = null;
   const box = $("map-info"); box.textContent = "";
   if (x.kind === "recent") {
     const r = x.r, a = el("a", "", "Open in History"); a.href = LP.historyHref(r);
@@ -317,28 +336,55 @@ function pickLive(key) {
     box.append(el("b", "", x.u.name), document.createTextNode(` · NET ${netText(x.u.net, x.u.net_precision)} · ${x.u.pad || ""}, ${x.u.location || ""} · `), mark((x.u.provider_countries || [])[0]));
     return;
   }
-  const a = x.a;
-  box.append(el("b", "", (a.source === "faa-tfr" ? "FAA TFR " : a.source === "faa-nms" ? "NOTAM " : "") + (a.key || a.id)), document.createTextNode(" · " + (a.hazard || a.label || "") + ((a.detail || {}).activity ? " · " + a.detail.activity : "")));
-  if (a.off_live) box.append(el("br"), document.createTextNode(`Not a launch notice (${a.off_live}): it matches no launch.`));
-  if (a.source === "faa-nms") box.append(el("br"), document.createTextNode("Kept: " + (KEPT[a.kept] || a.kept) + (a.expect ? "; " + expectText(a.expect) : "") + ". " + ((snap.nms || {}).source_note || "")));
+  areaCard(key, x, null);
+  map.fit({ type: "FeatureCollection", features: [poly(x.a.ring, {})] });
+  // false: read, and no record for this notice (or the file failed); the card then says so.
+  if (x.a.source === "faa-nms") nmsNotices().then((ns) => LC.nmsRecord(ns, x.a) || false, () => false).then((full) => { if (openArea === key) areaCard(key, x, full); });
+}
+
+/* NOTAMs' full records (data/nms-closures.json, about 0.5 MB), read on the first click on a NOTAM area. */
+let nmsLoad = null, openArea = null;
+const nmsNotices = () => (nmsLoad = nmsLoad || getJSON("data/nms-closures.json").then((d) => d.notices || []).catch((err) => { nmsLoad = null; throw err; }));
+
+/* A live area's card (livecard.js areaCard): windows, altitude, issuer, shape basis, the launches whose path it is
+   on, and the notice's own text when it has been read. */
+function areaCard(key, x, full) {
+  openArea = key;
+  const a = x.a, c = LC.areaCard(a, full || null, srcLabel(a)), box = $("map-info"), card = el("div", "launch-card"), dl = el("dl", "facts");
+  const head = el("h3", "", c.title);
+  card.appendChild(head);
+  if (a.label && a.source !== "cordon-navwarn" && !c.text) card.appendChild(el("p", "small", a.label));
+  if (a.off_live) card.appendChild(el("p", "small badge-warn", `Not a launch notice (${a.off_live}): it matches no launch.`));
+  const fact = (k, v) => { const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; dl.append(el("dt", "", k), d); };
+  if (c.windows.length) fact(c.windows.length + c.more === 1 ? "Window" : "Windows", c.windows.map((w) => span(w.start, w.end)).join("; ") + (c.more ? ` and ${c.more} more` : ""));
+  else fact("Window", "none read from the notice: see its text");
+  c.facts.forEach(([k, v]) => fact(k, v));
+  if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + expectText(a.expect) : ""));
   (x.launches || []).forEach((r) => {
     const b = el("button", "linkish", r.label); b.type = "button";
     b.addEventListener("click", () => launchCard(r));
-    box.append(el("br"), document.createTextNode("On the estimated path of "), b);
+    fact("On the path of", b);
   });
+  card.appendChild(dl);
+  if (c.text) { const d = el("details", "notam"); d.open = true; d.append(el("summary", "", "The notice's text"), el("pre", "", c.text)); card.appendChild(d); }
+  else if (a.source === "faa-nms") card.appendChild(el("p", "small muted", full === false ? "The notice's full text could not be read here." : "Reading the notice's full text…"));
+  const links = el("p", "small");
+  if (c.link) { const l = el("a", "", c.link.label); l.href = c.link.href; l.rel = "noopener"; links.append(l, document.createTextNode(" · ")); }
   // Same closures (same.js): History's past launches with a notice area centred within SIG_NM of this one's centre.
   if (a.ring && a.ring.length >= 3) {
     const h = el("a", "", "Past launches with notices here");
     h.href = "#history?" + new URLSearchParams({ st: "launched", near: SM.write([SM.centroid(a.ring)]) }).toString();
     h.title = `Launches in History with a notice area whose centre lies within ${SM.SIG_NM} NM of this area's centre`;
-    box.append(el("br"), h);
+    links.append(h);
   }
-  map.fit({ type: "FeatureCollection", features: [poly(a.ring, {})] });
+  card.appendChild(links);
+  if (a.source === "faa-nms") card.appendChild(el("p", "small muted", (snap.nms || {}).source_note || ""));
+  box.replaceChildren(card);
 }
 
 /* The card for a scheduled launch: what is scheduled, how the path was estimated, and each closure that coincides. */
 function launchCard(r, fit = true) {
-  openCard = r;
+  openCard = r; openArea = null;
   const box = $("map-info"), u = scheduled(r) || {}, card = el("div", "launch-card"), dl = el("dl");
   const fact = (k, v) => { if (v === null || v === undefined || v === "") return; const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; dl.append(el("dt", "", k), d); };
   const head = el("h3", "", r.label); head.append(" ", mark(r.actor));
@@ -425,6 +471,13 @@ function writeAddress() {
   if (location.hash === want || (!q && !location.hash)) return;
   try { history.replaceState(null, "", want); } catch { /* address not kept; the view still changes */ }
 }
+// The map's home view (map.js homeView): the scheduled pads and the areas on their paths first, then every area drawn.
+const homePoints = () => {
+  if (!liveM) return {};
+  const core = liveM.pads.features.map((f) => f.geometry.coordinates), all = [...core];
+  liveM.live.features.forEach((f) => f.geometry.coordinates[0].forEach((c) => { all.push(c); if (f.properties.tied) core.push(c); }));
+  return { core, all };
+};
 const zonesFc = () => (lay.show.includes("zones") ? { type: "FeatureCollection", features: pat.recurring.map((z, i) => poly(z.ring, { key: "zone:" + i })) } : null);
 let zonesDrawn = false;
 function redraw() {
@@ -623,7 +676,8 @@ function sourcesBox() {
   const ul = el("ul", "plain");
   (srcs.sources || []).forEach((s) => {
     const li = el("li");
-    const a = el("a", "", s.name); a.href = s.url; a.rel = "noopener";
+    const href = LC.safeUrl(s.url), a = href ? el("a", "", s.name) : el("span", "", s.name);
+    if (href) { a.href = href; a.rel = "noopener"; }
     li.append(a, document.createTextNode(` · ${s.use === "ingest" ? "read" : s.use === "link" ? "linked, not collected" : "not read yet"}` + (s.grade ? ` · grade ${s.grade} (${s.reliability}; ${s.credibility})` : "") + ` · ${s.licence}`));
     ul.appendChild(li);
   });
@@ -699,10 +753,11 @@ async function main() {
   const shown = showTab();
   const model = liveM = liveModel();
   try {
-    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack):/.test(k)) pickLive(k); } });
+    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack):/.test(k)) pickLive(k); },
+      onHover: (k) => (/^(live|pad|path|recent|stack):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : ""), home: homePoints });
   } catch (err) { // no map (no WebGL 2, or the map failed): every tab still works, and every area is in the tables
     $("map").textContent = "The map could not load: " + err.message + ". Every area and launch is listed on this page.";
-    map = { set() {}, fit() {}, pickPoint() {}, resize() {} };
+    map = { set() {}, fit() {}, pickPoint() {}, home() {}, resize() {} };
   }
   if (document.body.dataset.tab !== "live") map.set("paths", null);
   patterns(); paste(); trajSetup(); savedSetup();
