@@ -37,11 +37,11 @@ from tic_doctrine import contract, registers  # noqa: E402
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
 # Not imported: the exercise layer holds scenario text, not public notices.
 EXCLUDED_LAYERS = {"Previous Exercise NOTAMs"}
-LANE_FIELDS = {"tfr": ["tfr"], "orbit": ["orbit"], "cordon": ["cordon"], "nms": ["nms"], "schedule": ["schedule"],
+LANE_FIELDS = {"tfr": ["tfr", "tfr_unshaped"], "orbit": ["orbit"], "cordon": ["cordon"], "nms": ["nms"], "schedule": ["schedule"],
                "news": ["news"], "rll": ["rll"]}
 # The published ledger, read back on each run so a lost Actions cache loses no launch (merge is a union).
 LIVE_LEDGER = "https://launch.theintelligence.company/data/ledger.json"
-EMPTY = {"tfr": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}}
+EMPTY = {"tfr": [], "tfr_unshaped": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}}
 # The Ascent move's stores (19 Nov 2026), kept for good on this repository's public release `ledger`: the workflow
 # uploads them after each collect, and collect reads them back from there (a local copy, when there is one, too).
 STORE = {"upcoming": "upcoming-store.json", "ll2": ll2ledger.ASSET, "compare": "ascent-compare.json"}
@@ -630,7 +630,8 @@ def _lane_tfr(raw_dir: Path, prev: dict, getter):
     lst, r1 = fetch.fetch("faa-tfr-list", live.TFR_LIST, raw_dir, "json", getter=getter)
     shp, r2 = fetch.fetch("faa-tfr-shapes", live.TFR_SHAPES, raw_dir, "json", getter=getter)
     recs = [r1, r2]
-    tfrs = live.tfr_space_ops(lst, shp)
+    unshaped = []  # space-operations TFRs on the FAA list with no shape on its map service: counted, not drawn
+    tfrs = live.tfr_space_ops(lst, shp, unshaped)
     for t in tfrs:
         url = live.tfr_xml_url(t["id"])
         t["page"] = live.TFR_PAGE.format(a=t["id"][0], b=t["id"][2:]) if url else None
@@ -641,7 +642,7 @@ def _lane_tfr(raw_dir: Path, prev: dict, getter):
                 t["detail"] = live.tfr_detail(body)
             except Exception as exc:  # one TFR's XML failing leaves its shape
                 t["detail_error"] = f"{type(exc).__name__}: {exc}"[:160]
-    return {"tfr": tfrs}, recs
+    return {"tfr": tfrs, "tfr_unshaped": unshaped}, recs
 
 
 def _lane_orbit(raw_dir: Path, prev: dict, getter):

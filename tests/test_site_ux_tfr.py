@@ -1,9 +1,16 @@
 """live.tfr_space_ops: a space-operations TFR the FAA lists without a map-service shape is kept apart, not dropped
 unseen, and a change to the list's or the map service's fields fails the lane instead of reading as zero TFRs."""
+import importlib.util
 import json
+import pathlib
 import unittest
 
 from launch import live
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("launch_cli_tfr_unshaped", ROOT / "tools" / "launch.py")
+cli = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cli)
 
 SQ = [[-97.2, 26.0], [-97.1, 26.0], [-97.1, 26.1], [-97.2, 26.0]]
 LIST = [{"notam_id": "6/7131", "type": "SPACE OPERATIONS", "facility": "ZHU", "state": "TX", "description": "STARBASE",
@@ -48,6 +55,22 @@ class TfrUnshaped(unittest.TestCase):
         other = {"features": [{"properties": {"NOTAM_KEY": "FDC_6_7131"}, "geometry": {"type": "Polygon", "coordinates": [SQ]}}]}
         with self.assertRaises(live.TfrFormatChanged):
             live.tfr_space_ops(enc(LIST), enc(other))
+
+
+class TfrLane(unittest.TestCase):
+    def test_lane_writes_tfr_unshaped(self):
+        def getter(url, timeout):
+            if url == live.TFR_LIST:
+                return enc(LIST)
+            if url == live.TFR_SHAPES:
+                return enc(SHAPES)
+            raise OSError("no XML in this test")  # one TFR's XML failing leaves its shape
+        out, recs = cli._lane_tfr(None, {}, getter)
+        self.assertEqual([t["id"] for t in out["tfr"]], ["6/7131"])
+        self.assertEqual([t["id"] for t in out["tfr_unshaped"]], ["6/7200"])
+        self.assertEqual(len(recs), 2)
+        self.assertIn("tfr_unshaped", cli.LANE_FIELDS["tfr"])
+        self.assertEqual(cli.EMPTY["tfr_unshaped"], [])
 
 
 if __name__ == "__main__":
