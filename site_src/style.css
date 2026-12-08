@@ -371,3 +371,25 @@ details.layers legend { float: left; font-weight: 600; margin-right: 10px; paddi
 details.layers p { margin: 6px 0 0; }
 details.layers fieldset, details.layers label { min-width: 0; max-width: 100%; }
 details.layers select { min-width: 0; max-width: 100%; margin-left: 6px; }
+
+/* Live map key (index.html #map-key): each swatch drawn like its layer in map.js. */
+.map-key { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 8px 0 4px; }
+.map-key li { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 520px) { .map-key { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; } }
+.map-key .k { flex: none; display: inline-block; width: 18px; height: 12px; box-sizing: border-box; }
+.map-key .k-tied { border: 2px solid var(--g-cn); background: color-mix(in srgb, var(--g-cn) 24%, transparent); }
+.map-key .k-area { border: 1.5px solid var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); opacity: 0.85; }
+.map-key .k-path { height: 0; border-top: 2.5px dashed var(--g-us); }
+.map-key .k-pad { width: 12px; height: 12px; border-radius: 50%; border: 2.6px solid var(--g-us); background: var(--panel); }
+.map-key .k-recent { width: 9px; height: 9px; border-radius: 50%; background: var(--g-us); }
+.map-key .k-zone { border: 1px dashed var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.map-how summary { cursor: pointer; }
+.map-how p { margin: 4px 0 8px; }
+.lane-note { border-left: 3px solid var(--warn); padding: 4px 10px; margin: 8px 0; }
+.lane-note[hidden] { display: none; }
+/* Map controls: the "Whole map" button, and the hover label. */
+.la-home button { width: auto !important; padding: 0 8px; font: inherit; font-size: 12px; color: #333; }
+.la-hover .maplibregl-popup-content { background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  padding: 5px 8px; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.la-hover .maplibregl-popup-tip { display: none; }
+.la-hover { pointer-events: none; }

@@ -54,6 +54,7 @@
         Every area shows the issuer's own text. A closure announces intent: some are cancelled, some are never
         used. <span id="asof"></span></p>
       <p class="tic-reading" id="reading" aria-live="polite"></p>
+      <p class="small lane-note" id="lane-note" hidden></p>
       <p class="small muted caveat">A closure announces intent, and shapes are read from notice text or charted by hand,
         so either can be wrong. <a href="https://github.com/metacog-osint/launch/blob/main/doctrine/method.md">How Launch reads notices</a>.</p>
       <details class="terms" id="terms">
@@ -84,11 +85,26 @@
     <section class="card" id="map-card" aria-labelledby="map-h">
       <div class="card-head">
         <h2 id="map-h">Map</h2>
-        <p class="muted small" id="map-note">Dashed lines: estimated paths of scheduled launches through the live
-          closure areas that coincide with them; those areas take the launch's country colour. A closure on a path
-          fits in time and place, which does not show it is for that launch. Grey: closure areas on no launch's path.
-          Rings: pads scheduled in the next 14 days. Click a line or pad for the launch. Filled dots, when shown: launches of the past seven days; a dot inside a ring: both at one pad. Launches within 5 km share one marker, and its card lists each. Amber dashed: recurring drop
-          zones. Purple: what you paste. Ctrl and scroll (or two fingers) to zoom.</p>
+        <ul class="map-key small" id="map-key" aria-label="What the map shows">
+          <li><span class="k k-tied"></span>Closure on a launch's path</li>
+          <li><span class="k k-area"></span>Closure on no path</li>
+          <li><span class="k k-path"></span>Estimated launch path</li>
+          <li><span class="k k-pad"></span>Pad, launch in 14 days</li>
+          <li><span class="k k-recent"></span>Launched, past 7 days</li>
+          <li><span class="k k-zone"></span>Recurring drop zone</li>
+        </ul>
+        <p class="muted small" id="map-note">Point at a shape to name it; click it for its card. A closure on a path fits
+          the launch in time and place, which does not show it is for that launch.</p>
+        <details class="small map-how">
+          <summary>How to read the map</summary>
+          <p class="muted">Dashed lines are estimated paths of scheduled launches through the live closure areas that
+            coincide with them; those areas take the launch's country colour. Grey areas are closures on no launch's
+            path. Rings are pads with a launch scheduled in the next 14 days; click a line or pad for the launch. Filled
+            dots, when shown, are launches of the past seven days, and a dot inside a ring means both at one pad.
+            Launches within 5 km share one marker, and its card lists each. Amber dashed areas are recurring drop
+            zones; purple is what you paste. Ctrl and scroll (or two fingers) to zoom; "Whole map" goes back to the
+            first view.</p>
+        </details>
         <details class="layers small" id="layers">
           <summary>Layers and filters <span class="muted" id="layers-sum"></span></summary>
           <fieldset><legend>Show</legend>
