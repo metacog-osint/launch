@@ -21,9 +21,15 @@ export function nm(a, b) {
   return 2 * R_NM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/* A ring of [lon, lat] -> [lat, lon], the closing point left out, longitude wrapped to -180..180. */
+/* A ring of [lon, lat] -> [lat, lon], the closing point left out, longitude wrapped to -180..180. Longitudes are made
+   continuous first, so a ring across the antimeridian averages near 180, not near 0. */
 export function centroid(ring) {
-  const pts = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring;
+  const raw = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring;
+  const pts = [];
+  raw.forEach(([x, y], i) => {
+    if (i) { const prev = pts[i - 1][0]; while (x - prev > 180) x -= 360; while (x - prev < -180) x += 360; }
+    pts.push([x, y]);
+  });
   const lon = pts.reduce((s, p) => s + p[0], 0) / pts.length, lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
   return [lat, ((lon + 540) % 360) - 180];
 }

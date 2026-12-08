@@ -1,4 +1,4 @@
-# Launch method (`launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -10,6 +10,13 @@ history, and says which scheduled launches coincide with them. Observations only
 2. **Parser** (`launch/notam.py`): ICAO NOTAM header, Q-line and items A-G; shapes from the E) text (polygons,
    circles) or, only when the text has none, the Q-line circle marked approximate. Unreadable coordinates are
    listed, never guessed. "Relayed" means the text names a state other than the issuing FIR's.
+   **launch-1.1** (8 Dec 2026): also read are dashed degrees-minutes-seconds (35-52-59N/126-47-40E), decimal degrees
+   (22.545113N 091.333112E), a radius written first ("2NM RADIUS OF <coord>", "2 NMR <coord>"), "CENTERED AT <coord>
+   WITH RADIUS OF 50KM", and an arc inside a boundary ("CLOCKWISE ON A 20NM ARC CENTERED ON <coord> TO"), which is
+   drawn as an arc and no longer splits the boundary or makes its centre a vertex. A labelled list ("AREA 1: ...
+   AREA 2: ...", "A: ... B: ...") is one area per label. Any other coordinate-like token (a degree sign, a garbled
+   symbol) is listed as unread. A circle near the antimeridian stays one continuous ring and its centre is taken
+   across it. The browser copy (`site_src/notam.js`) reads the same forms.
 3. **Patterns** (`launch/patterns.py`): per pad, closure azimuths in 5-degree bands with the inclination each
    implies (cos i = cos(lat) sin(az), LA-ASM-1); drop zones used by three or more events within 25 NM; window
    lengths; notices per FIR per year; launch hour by actor. Counted, not predicted.
@@ -23,6 +30,11 @@ history, and says which scheduled launches coincide with them. Observations only
    10 to 110 minutes after NET, over a rotating earth: an upper stage's disposal area, added 24 Nov 2026 after
    NG-25's South Pacific areas read time only; a launch with no place match has no direction and gets none); grouped (GCAT has since dated a launch from that site inside the window).
    None says an area is for a launch.
+   **Windows** (launch-1.1, 8 Dec 2026): an NMS notice's windows are its D) schedule read as dated windows
+   (`notam.schedule_windows`: "15 2325-2359, 16 0000-0040", "16-20 0500-1900", "DLY 1500-0300", "BTN 0435-0530 ON
+   19,22,24 NOV"), else B) to C). A notice of several days with short daily windows now matches a launch in one of
+   them, and a launch between them matches none; a notice naming the mission still counts over its whole B) to C)
+   span. Back-test: `docs/validation/backtest.md`.
    **Named** (22 Nov 2026), beside the level: the notice's text has the launch's mission designator (a word of letters
    and digits in LL2's mission name, hyphens ignored, such as NROL-136), which also lets a window of up to 7 days
    match; or the vehicle's name (ARIANE 6 for an Ariane 64) where the place fits too. A match named by its mission is

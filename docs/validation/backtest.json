@@ -1,0 +1,2416 @@
+{
+ "summary": {
+  "version": "backtest-1.0",
+  "a1": {
+   "n": 62,
+   "outcomes": {
+    "flew outside window": 10,
+    "flew in window": 46,
+    "pending": 6
+   },
+   "nearer_flown": 1,
+   "lead_recorded_h_median": 92.1,
+   "lead_issued_h_median": 117.3
+  },
+  "a2": {
+   "notices": 357,
+   "areas": 349,
+   "areas_on": 245,
+   "span": [
+    "2026-10-19T23:08:00+00:00",
+    "2027-01-21T21:00:00+00:00"
+   ],
+   "flown": 43,
+   "flown_placed": 16,
+   "flown_not_placed": [
+    "Ariane 64 Block 2 | Amazon Leo (LE-04)",
+    "Ceres-1S | Xiguang-4 01",
+    "Ceres-2 | 4 satellites",
+    "Electron | The Mountain God Rises (iQPS Launch 10)",
+    "Electron | The Sea God Surveys (iQPS Launch 9)",
+    "Electron | We're Not Hawking Around (3x HawkEye 360)",
+    "Falcon 9 Block 5 | Bandwagon 5 (Dedicated Mid-Inclination Rideshare)",
+    "Falcon 9 Block 5 | CHORUS",
+    "Falcon 9 Block 5 | Starlink Group 15-15",
+    "Falcon 9 Block 5 | Starlink Group 15-16",
+    "Falcon 9 Block 5 | Starlink Group 15-18",
+    "Falcon 9 Block 5 | USSF-266",
+    "Falcon 9 Block 5 | USSF-432",
+    "Falcon 9 Block 5 | USSF-627",
+    "GSLV Mk II | IRNSS-1L (NVS-03)",
+    "Kinetica 2 | SpaceSail Polar Group #17",
+    "Long March 12 | SatNet LEO Group 29",
+    "Long March 2C | Yaogan 51-07 to 09",
+    "Long March 2D | CAS Pathfinder-1",
+    "Long March 2D | Shijian 24",
+    "Long March 4B | Yaogan 53-07 to 09/56-19 to 21",
+    "Long March 6A | Yaogan 50-03",
+    "Long March 8A | SatNet LEO Group 28",
+    "Soyuz 2.1b/Fregat | Glonass-K1? (Kosmos 2621?)",
+    "Soyuz 2.1b/Fregat-M | MKA Kinosputnik, KOEN and others",
+    "Starship | Starlink Group 31-2 (Starship Flight 15)",
+    "Vulcan VC6L | Amazon Leo (LV-01)"
+   ],
+   "areas_one": 58,
+   "areas_several": 3,
+   "areas_none": 184,
+   "areas_multi_window": 45,
+   "areas_multi_window_placed": 2,
+   "named": 29,
+   "named_placed": 17
+  },
+  "b": {
+   "n": 700,
+   "outcomes": {
+    "right": 612,
+    "none": 73,
+    "wrong": 15
+   },
+   "with_area": {
+    "right": 595,
+    "none": 65,
+    "wrong": 15
+   },
+   "lead_h_median": 130.4
+  },
+  "c": {
+   "n": 852
+  }
+ },
+ "inputs": {
+  "launches.json": "2026-12-08T19:46:07Z",
+  "launch-ledger.json": "2026-12-08T19:46:07Z",
+  "ll2-ledger.json": "2026-12-08T19:46:23Z",
+  "nms-closures.json": "2026-12-08T19:46:07Z",
+  "joey.json": "8c4b7c8d97"
+ },
+ "a1": [
+  {
+   "area": "A5992/26 ZPKM",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "13270554-4bdb-42ae-916f-1bb54492204f",
+   "window": [
+    "2026-11-21T03:46:00Z",
+    "2026-11-21T04:15:00Z"
+   ],
+   "launch": "Long March 6C | 4 satellites",
+   "country": "CN",
+   "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 244.4,
+   "lead_issued_h": 309.8
+  },
+  {
+   "area": "A5993/26 ZPKM",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "13270554-4bdb-42ae-916f-1bb54492204f",
+   "window": [
+    "2026-11-21T03:47:00Z",
+    "2026-11-21T04:19:00Z"
+   ],
+   "launch": "Long March 6C | 4 satellites",
+   "country": "CN",
+   "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 244.4,
+   "lead_issued_h": 309.8
+  },
+  {
+   "area": "A6105/26 ZPKM",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "13270554-4bdb-42ae-916f-1bb54492204f",
+   "window": [
+    "2026-11-29T03:46:00Z",
+    "2026-11-29T04:15:00Z"
+   ],
+   "launch": "Long March 6C | 4 satellites",
+   "country": "CN",
+   "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 200.6,
+   "lead_issued_h": 208.4
+  },
+  {
+   "area": "A6106/26 ZPKM",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "13270554-4bdb-42ae-916f-1bb54492204f",
+   "window": [
+    "2026-11-29T03:47:00Z",
+    "2026-11-29T04:19:00Z"
+   ],
+   "launch": "Long March 6C | 4 satellites",
+   "country": "CN",
+   "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 200.6,
+   "lead_issued_h": 208.4
+  },
+  {
+   "area": "B5735/26 NZZC",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "2093e4fc-ac8c-4296-a1b5-deececee6a72",
+   "window": [
+    "2026-11-26T23:30:00Z",
+    "2026-11-27T01:35:00Z"
+   ],
+   "launch": "Electron | Night Owls Never Sleep (StriX Launch 14)",
+   "country": "NZ",
+   "location": "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand",
+   "region": "other",
+   "outcome": "flew in window",
+   "lead_recorded_h": 45.5,
+   "lead_issued_h": 46.0
+  },
+  {
+   "area": "A6358/26 ZLHW",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "269aaac7-1875-4fd8-88df-dadfdea16c50",
+   "window": [
+    "2026-12-09T23:19:00Z",
+    "2026-12-09T23:41:00Z"
+   ],
+   "outcome": "pending",
+   "region": "unknown"
+  },
+  {
+   "area": "A6359/26 ZLHW",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "269aaac7-1875-4fd8-88df-dadfdea16c50",
+   "window": [
+    "2026-12-09T23:20:00Z",
+    "2026-12-09T23:45:00Z"
+   ],
+   "outcome": "pending",
+   "region": "unknown"
+  },
+  {
+   "area": "P6153/26 RJJJ",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "269aaac7-1875-4fd8-88df-dadfdea16c50",
+   "window": [
+    "2026-12-09T23:21:00Z",
+    "2026-12-09T23:48:00Z"
+   ],
+   "outcome": "pending",
+   "region": "unknown"
+  },
+  {
+   "area": "A6387/26 ZXXX",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "4fa7ff46-0475-41a1-ab4b-3eeea7386f54",
+   "window": [
+    "2026-12-11T03:03:00Z",
+    "2026-12-11T03:31:00Z"
+   ],
+   "outcome": "pending",
+   "region": "unknown"
+  },
+  {
+   "area": "A6388/26 ZHWH",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "4fa7ff46-0475-41a1-ab4b-3eeea7386f54",
+   "window": [
+    "2026-12-11T03:04:00Z",
+    "2026-12-11T03:36:00Z"
+   ],
+   "outcome": "pending",
+   "region": "unknown"
+  },
+  {
+   "area": "A1538/26 NTTT",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-02T22:17:00Z",
+    "2026-12-09T00:31:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 115.1,
+   "lead_issued_h": 239.1
+  },
+  {
+   "area": "A1563/26 NTTT",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-03T22:03:00Z",
+    "2026-12-09T00:31:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 93.2,
+   "lead_issued_h": 98.5
+  },
+  {
+   "area": "A1565/26 NTTT",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-04T21:49:00Z",
+    "2026-12-09T00:31:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 26.2,
+   "lead_issued_h": 74.7
+  },
+  {
+   "area": "A1574/26 NTTT",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-05T21:35:00Z",
+    "2026-12-09T00:31:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 2.2,
+   "lead_issued_h": 25.7
+  },
+  {
+   "area": "B4981/26",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-02T20:30:00Z",
+    "2026-12-08T22:49:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 238.6,
+   "lead_issued_h": 239.8
+  },
+  {
+   "area": "B5029/26",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-02T20:30:00Z",
+    "2026-12-08T22:49:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 211.7,
+   "lead_issued_h": 212.2
+  },
+  {
+   "area": "hydropac-3503-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-05T21:35:00Z",
+    "2026-12-06T01:13:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 2.2
+  },
+  {
+   "area": "navarea-xii-847-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-02T20:30:00Z",
+    "2026-12-03T00:13:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 196.1
+  },
+  {
+   "area": "navarea-xii-847-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-02T20:30:00Z",
+    "2026-12-03T00:13:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 196.1
+  },
+  {
+   "area": "navarea-xii-847-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "window": [
+    "2026-12-02T20:30:00Z",
+    "2026-12-03T00:13:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 196.1
+  },
+  {
+   "area": "B6480/26 RPHI",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "5ce59e3a-c343-430f-ae4e-e608ba536754",
+   "window": [
+    "2026-12-14T07:18:00Z",
+    "2026-12-14T07:48:00Z"
+   ],
+   "outcome": "pending",
+   "region": "unknown"
+  },
+  {
+   "area": "A2812/26 VHHK",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T01:39:00Z",
+    "2026-12-01T02:05:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 13.0,
+   "lead_issued_h": 13.3
+  },
+  {
+   "area": "A2813/26 VHHK",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T01:38:00Z",
+    "2026-12-01T02:03:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 13.0,
+   "lead_issued_h": 13.3
+  },
+  {
+   "area": "A3590/26 WSJC",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T01:41:00Z",
+    "2026-12-01T02:28:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 156.6,
+   "lead_issued_h": 157.0
+  },
+  {
+   "area": "A3591/26 WSJC",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T01:40:00Z",
+    "2026-12-01T02:13:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 156.6,
+   "lead_issued_h": 157.0
+  },
+  {
+   "area": "A6142/26 ZGZU",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T01:38:00Z",
+    "2026-12-01T02:03:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 174.6,
+   "lead_issued_h": 191.0
+  },
+  {
+   "area": "A6238/26 ZLHW",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T02:15:00Z",
+    "2026-12-01T03:30:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 84.6,
+   "lead_issued_h": 88.7
+  },
+  {
+   "area": "F4755/26 YMMM",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T01:42:00Z",
+    "2026-12-01T02:30:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 145.6,
+   "lead_issued_h": 164.1
+  },
+  {
+   "area": "hydropac-3489-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T00:01:00Z",
+    "2026-12-01T06:00:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 80.9
+  },
+  {
+   "area": "hydropac-3489-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "8b46d360-6b3b-423f-9036-d5568e485624",
+   "window": [
+    "2026-12-01T00:01:00Z",
+    "2026-12-01T06:00:00Z"
+   ],
+   "launch": "Kinetica 1 | Tiangang Group 01",
+   "country": "CN",
+   "location": "Haiyang Oriental Spaceport",
+   "region": "China sea",
+   "outcome": "flew in window",
+   "lead_recorded_h": 80.9
+  },
+  {
+   "area": "FDC 6/0513",
+   "source": "faa-tfr",
+   "level": "time and place",
+   "ll2": "8bf5f61e-a7e1-41e6-aede-7b87e4beebab",
+   "window": [
+    "2026-12-04T12:35:00Z",
+    "2026-12-04T14:17:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | CHORUS",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 45.3
+  },
+  {
+   "area": "FDC 6/0518",
+   "source": "faa-tfr",
+   "level": "time and place",
+   "ll2": "8bf5f61e-a7e1-41e6-aede-7b87e4beebab",
+   "window": [
+    "2026-12-04T12:35:00Z",
+    "2026-12-04T14:17:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | CHORUS",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 45.1
+  },
+  {
+   "area": "navarea-iv-1141-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "8bf5f61e-a7e1-41e6-aede-7b87e4beebab",
+   "window": [
+    "2026-12-04T13:41:00Z",
+    "2026-12-04T14:44:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | CHORUS",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 209.7
+  },
+  {
+   "area": "navarea-iv-1141-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "8bf5f61e-a7e1-41e6-aede-7b87e4beebab",
+   "window": [
+    "2026-12-04T13:41:00Z",
+    "2026-12-04T14:44:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | CHORUS",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 209.7
+  },
+  {
+   "area": "navarea-iv-1161-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "8bf5f61e-a7e1-41e6-aede-7b87e4beebab",
+   "window": [
+    "2026-12-04T12:45:00Z",
+    "2026-12-04T14:17:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | CHORUS",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 91.0
+  },
+  {
+   "area": "navarea-iv-1161-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "8bf5f61e-a7e1-41e6-aede-7b87e4beebab",
+   "window": [
+    "2026-12-04T12:45:00Z",
+    "2026-12-04T14:17:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | CHORUS",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 91.0
+  },
+  {
+   "area": "B6120/26 RPHI",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "a2975167-7c6f-4403-99e1-b40df17c8140",
+   "window": [
+    "2026-11-20T11:51:00Z",
+    "2026-11-20T12:17:00Z"
+   ],
+   "launch": "Long March 8A | SatNet LEO Group 30",
+   "country": "CN",
+   "location": "Wenchang Space Launch Site, People's Republic of China",
+   "region": "China coastal",
+   "outcome": "flew in window",
+   "lead_recorded_h": 36.5,
+   "lead_issued_h": 104.3
+  },
+  {
+   "area": "B6122/26 RPHI",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "a2975167-7c6f-4403-99e1-b40df17c8140",
+   "window": [
+    "2026-11-20T11:52:00Z",
+    "2026-11-20T12:28:00Z"
+   ],
+   "launch": "Long March 8A | SatNet LEO Group 30",
+   "country": "CN",
+   "location": "Wenchang Space Launch Site, People's Republic of China",
+   "region": "China coastal",
+   "outcome": "flew in window",
+   "lead_recorded_h": 36.5,
+   "lead_issued_h": 104.2
+  },
+  {
+   "area": "A6107/26 ZLHW",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "a6421db3-7c8a-4cf7-a659-cec195140f7f",
+   "window": [
+    "2026-11-27T12:53:00Z",
+    "2026-11-27T13:15:00Z"
+   ],
+   "launch": "Long March 6A | Yaogan 50-04",
+   "country": "CN",
+   "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 161.8,
+   "lead_issued_h": 169.6
+  },
+  {
+   "area": "A6099/26 ZPKM",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "b00f0e9a-48d6-4f26-9cb5-7d19169ff7c4",
+   "window": [
+    "2026-11-26T09:30:00Z",
+    "2026-11-26T09:52:00Z"
+   ],
+   "launch": "Long March 2D | Yaogan 49 Group 01",
+   "country": "CN",
+   "location": "Xichang Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 140.4,
+   "lead_issued_h": 149.4
+  },
+  {
+   "area": "A6100/26 ZGZU",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "b00f0e9a-48d6-4f26-9cb5-7d19169ff7c4",
+   "window": [
+    "2026-11-26T09:31:00Z",
+    "2026-11-26T09:57:00Z"
+   ],
+   "launch": "Long March 2D | Yaogan 49 Group 01",
+   "country": "CN",
+   "location": "Xichang Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 140.4,
+   "lead_issued_h": 149.4
+  },
+  {
+   "area": "navarea-xii-836-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "b0d27def-0a88-44c3-a947-1fd5b8503e2c",
+   "window": [
+    "2026-11-29T04:39:00Z",
+    "2026-11-29T09:22:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | USSF-380",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 124.4
+  },
+  {
+   "area": "navarea-xii-836-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "b0d27def-0a88-44c3-a947-1fd5b8503e2c",
+   "window": [
+    "2026-11-29T04:39:00Z",
+    "2026-11-29T09:22:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | USSF-380",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 124.4
+  },
+  {
+   "area": "navarea-xii-836-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "b0d27def-0a88-44c3-a947-1fd5b8503e2c",
+   "window": [
+    "2026-11-29T04:39:00Z",
+    "2026-11-29T09:22:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | USSF-380",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 124.4
+  },
+  {
+   "area": "navarea-xii-857-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "b0dc988c-ea4a-423f-81b6-6b0fbe7cc17c",
+   "window": [
+    "2026-12-06T15:44:00Z",
+    "2026-12-06T16:48:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | OneWeb 21",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 145.1
+  },
+  {
+   "area": "navarea-xii-857-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "b0dc988c-ea4a-423f-81b6-6b0fbe7cc17c",
+   "window": [
+    "2026-12-06T15:44:00Z",
+    "2026-12-06T16:48:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | OneWeb 21",
+   "country": "US",
+   "location": "Vandenberg SFB, CA, USA",
+   "region": "US",
+   "outcome": "flew outside window",
+   "lead_recorded_h": 145.1
+  },
+  {
+   "area": "A6094/26 ZXXX",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "c9605b67-8a53-4239-a8ae-577fe3b79799",
+   "window": [
+    "2026-11-25T00:08:00Z",
+    "2026-11-25T00:48:00Z"
+   ],
+   "launch": "Long March 2F/G | Shenzhou 24",
+   "country": "CN",
+   "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 115.3,
+   "lead_issued_h": 117.3
+  },
+  {
+   "area": "A6095/26 ZSHA",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "c9605b67-8a53-4239-a8ae-577fe3b79799",
+   "window": [
+    "2026-11-25T00:08:00Z",
+    "2026-11-25T00:50:00Z"
+   ],
+   "launch": "Long March 2F/G | Shenzhou 24",
+   "country": "CN",
+   "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 115.3,
+   "lead_issued_h": 117.3
+  },
+  {
+   "area": "A1217/26",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T15:40:00Z",
+    "2026-11-29T16:43:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 50.5,
+   "lead_issued_h": 51.7
+  },
+  {
+   "area": "A1517/26 NTTT",
+   "source": "faa-nms",
+   "level": "time",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T16:46:00Z",
+    "2026-12-05T15:16:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 113.0,
+   "lead_issued_h": 139.2,
+   "nearer_flown": [
+    "Falcon 9 Block 5 | USSF-380"
+   ]
+  },
+  {
+   "area": "A3065/26",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T15:40:00Z",
+    "2026-11-29T16:43:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 50.5,
+   "lead_issued_h": 51.7
+  },
+  {
+   "area": "A3116/26",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T15:40:00Z",
+    "2026-11-29T16:43:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 50.5,
+   "lead_issued_h": 51.7
+  },
+  {
+   "area": "B5727/26 NZZO",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T16:45:00Z",
+    "2026-11-29T17:40:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 111.6,
+   "lead_issued_h": 134.1
+  },
+  {
+   "area": "FDC 6/9861",
+   "source": "faa-tfr",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T15:30:00Z",
+    "2026-11-29T16:43:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 62.5
+  },
+  {
+   "area": "FDC 6/9862",
+   "source": "faa-tfr",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T15:30:00Z",
+    "2026-11-29T16:43:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 62.5
+  },
+  {
+   "area": "hydropac-3462-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T16:46:00Z",
+    "2026-11-29T17:37:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 111.6
+  },
+  {
+   "area": "navarea-iv-1141-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T15:40:00Z",
+    "2026-11-29T16:43:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 111.8
+  },
+  {
+   "area": "navarea-iv-1141-26",
+   "source": "cordon-navwarn",
+   "level": "time and place",
+   "ll2": "d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "window": [
+    "2026-11-29T15:40:00Z",
+    "2026-11-29T16:43:00Z"
+   ],
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "country": "US",
+   "location": "Cape Canaveral SFS, FL, USA",
+   "region": "US",
+   "outcome": "flew in window",
+   "lead_recorded_h": 111.8
+  },
+  {
+   "area": "A6234/26 ZSHA",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "e2523821-9760-4cb4-ad1f-7ce2e30419bd",
+   "window": [
+    "2026-12-02T11:48:00Z",
+    "2026-12-02T12:33:00Z"
+   ],
+   "launch": "Kuaizhou 11 | DEAR-6 & DEAR-11",
+   "country": "CN",
+   "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 125.6,
+   "lead_issued_h": 126.5
+  },
+  {
+   "area": "B5819/26 NZZO",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "e2523821-9760-4cb4-ad1f-7ce2e30419bd",
+   "window": [
+    "2026-12-02T11:50:00Z",
+    "2026-12-02T12:55:00Z"
+   ],
+   "launch": "Kuaizhou 11 | DEAR-6 & DEAR-11",
+   "country": "CN",
+   "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 63.2,
+   "lead_issued_h": 63.6
+  },
+  {
+   "area": "P0591/26 NZZO",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "e2523821-9760-4cb4-ad1f-7ce2e30419bd",
+   "window": [
+    "2026-12-02T11:50:00Z",
+    "2026-12-02T12:55:00Z"
+   ],
+   "launch": "Kuaizhou 11 | DEAR-6 & DEAR-11",
+   "country": "CN",
+   "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 63.2,
+   "lead_issued_h": 63.5
+  },
+  {
+   "area": "P0592/26 NZZO",
+   "source": "faa-nms",
+   "level": "time and place",
+   "ll2": "e2523821-9760-4cb4-ad1f-7ce2e30419bd",
+   "window": [
+    "2026-12-02T11:50:00Z",
+    "2026-12-02T12:55:00Z"
+   ],
+   "launch": "Kuaizhou 11 | DEAR-6 & DEAR-11",
+   "country": "CN",
+   "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+   "region": "China inland",
+   "outcome": "flew in window",
+   "lead_recorded_h": 62.0,
+   "lead_issued_h": 63.2
+  }
+ ],
+ "a2_named": [
+  {
+   "area": "B4383/26",
+   "launch": "Falcon 9 Block 5 | USSF-317",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1488/26 NTTT",
+   "launch": "Falcon 9 Block 5 | USSF-317",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "B4576/26 area 1",
+   "launch": "Falcon 9 Block 5 | NROL-136",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "B4576/26 area 2",
+   "launch": "Falcon 9 Block 5 | NROL-136",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "B4654/26 area 1",
+   "launch": "Falcon 9 Block 5 | NROL-136",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "B4654/26 area 2",
+   "launch": "Falcon 9 Block 5 | NROL-136",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1466/26 NTTT",
+   "launch": "Falcon 9 Block 5 | NROL-136",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1508/26 NTTT",
+   "launch": "Falcon 9 Block 5 | NROL-136",
+   "by": "mission",
+   "placed": false
+  },
+  {
+   "area": "A1864/26 TTZP",
+   "launch": "Ariane 64 Block 2 | Amazon Leo (LE-04)",
+   "by": "vehicle",
+   "placed": false
+  },
+  {
+   "area": "A6439/26 LPPO",
+   "launch": "Ariane 64 Block 2 | Amazon Leo (LE-04)",
+   "by": "vehicle",
+   "placed": false
+  },
+  {
+   "area": "B4504/26",
+   "launch": "Falcon 9 Block 5 | USSF-266",
+   "by": "mission",
+   "placed": false
+  },
+  {
+   "area": "A1483/26 NTTT",
+   "launch": "Falcon 9 Block 5 | USSF-266",
+   "by": "mission",
+   "placed": false
+  },
+  {
+   "area": "R3515/26 SOOO",
+   "launch": "Ariane 64 Block 2 | Amazon Leo (LE-04)",
+   "by": "vehicle",
+   "placed": false
+  },
+  {
+   "area": "A6727/26 LPPO",
+   "launch": "Ariane 64 Block 2 | Amazon Leo (LE-04)",
+   "by": "vehicle",
+   "placed": false
+  },
+  {
+   "area": "A1510/26 NTTT",
+   "launch": "Falcon 9 Block 5 | USSF-266",
+   "by": "mission",
+   "placed": false
+  },
+  {
+   "area": "A1217/26",
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A3065/26",
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A3116/26",
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1517/26 NTTT",
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1220/26",
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "by": "mission",
+   "placed": false
+  },
+  {
+   "area": "A3067/26",
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "by": "mission",
+   "placed": false
+  },
+  {
+   "area": "A3117/26",
+   "launch": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James \u201cJim\u201d A. Lovell)",
+   "by": "mission",
+   "placed": false
+  },
+  {
+   "area": "B4981/26",
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "B5029/26",
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1538/26 NTTT",
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1563/26 NTTT",
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1565/26 NTTT",
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A1574/26 NTTT",
+   "launch": "Falcon 9 Block 5 | NROL-132",
+   "by": "mission",
+   "placed": true
+  },
+  {
+   "area": "A2010/26 TTZP",
+   "launch": "Ariane 64 Block 2 | Amazon Leo (LE-04)",
+   "by": "vehicle",
+   "placed": false
+  }
+ ],
+ "b_not_right": [
+  {
+   "id": "joey:A0042-23-ZPKM",
+   "fir": "ZPKM",
+   "q": "QRD",
+   "true": "2023-005",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0043-23-ZGZU",
+   "fir": "ZGZU",
+   "q": "QRD",
+   "true": "2023-005",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F0320-23-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2023-034",
+   "got": "2023-036",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:F0892-23-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2023-049",
+   "got": "2023-048",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:A1721-23-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2023-097",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0203-23-VYYF",
+   "fir": "VYYF",
+   "q": "QWE",
+   "true": "2023-136",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0223-23-VYYF",
+   "fir": "VYYF",
+   "q": "QWE",
+   "true": "2023-136",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A3774-23-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2023-187",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A3775-23-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2023-187",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0707-23-VCCF",
+   "fir": "VCCF",
+   "q": "QRD",
+   "true": "2023-199",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F4383-23-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2023-205",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F4384-23-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2023-208",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F4393-23-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2024-008",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F0092-24-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2024-008",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0209-24-VVHM",
+   "fir": "VVHM",
+   "q": "QAF",
+   "true": "2024-024",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yangjiang (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F0332-24-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2024-024",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China sea",
+   "site": "Yangjiang (sea launch)",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0255-24-ZGZU",
+   "fir": "ZGZU",
+   "q": "QRD",
+   "true": "2024-024",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yangjiang (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F0419-24-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2024-024",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yangjiang (sea launch)",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0498-24-ZPKM",
+   "fir": "ZPKM",
+   "q": "QRD",
+   "true": "2024-048",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0499-24-ZGZU-ZSHA-ZXXX",
+   "fir": "ZXXX",
+   "q": "QRD",
+   "true": "2024-048",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B0926-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-051",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B0928-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-051",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B0932-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-051",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B0927-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-051",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B0930-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-051",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B1485-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-083",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B1484-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-083",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B1187-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-083",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B1346-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-083",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B1186-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-083",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F1675-24-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2024-095",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:N3713-24-YBBB",
+   "fir": "YBBB",
+   "q": "QWM",
+   "true": "2024-153",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1631-24-RCAA",
+   "fir": "RCAA",
+   "q": "QXX",
+   "true": "2024-153",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:N3700-24-YBBB",
+   "fir": "YBBB",
+   "q": "QWM",
+   "true": "2024-153",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A2892-24-RCAA",
+   "fir": "RCAA",
+   "q": "QXX",
+   "true": "2024-173",
+   "got": "2024-176",
+   "why": null,
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:N4199-24-YBBB",
+   "fir": "YBBB",
+   "q": "QWM",
+   "true": "2024-173",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 0,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A3054-24-ZGZU",
+   "fir": "ZGZU",
+   "q": "QRD",
+   "true": "2024-S55",
+   "got": "2024-174",
+   "why": null,
+   "region": "China coastal",
+   "site": "NE Hainan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:B3891-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-S55",
+   "got": "2024-174",
+   "why": null,
+   "region": "China coastal",
+   "site": "NE Hainan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:B3892-24-RPHI",
+   "fir": "RPHI",
+   "q": "QRA",
+   "true": "2024-S55",
+   "got": "2024-174",
+   "why": null,
+   "region": "China coastal",
+   "site": "NE Hainan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:F4160-24-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2024-205",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A3409-24-1-2-OF-PART-VVHM",
+   "fir": "VVHM",
+   "q": "QAF",
+   "true": "2024-208",
+   "got": "2024-211",
+   "why": null,
+   "region": "China inland",
+   "site": "Taiyuan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:A4087-24-ZBPE",
+   "fir": "ZBPE",
+   "q": "QRD",
+   "true": "2024-232",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Taiyuan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A4088-24-ZGZU",
+   "fir": "ZGZU",
+   "q": "QRD",
+   "true": "2024-232",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Taiyuan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A4089-24-ZJSA",
+   "fir": "ZJSA",
+   "q": "QRD",
+   "true": "2024-232",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Taiyuan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A4230-24-ZHWH-ZLHW-ZXXX",
+   "fir": "ZXXX",
+   "q": "QRD",
+   "true": "2024-241",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Taiyuan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A4231-24-ZHWH",
+   "fir": "ZHWH",
+   "q": "QRD",
+   "true": "2024-241",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Taiyuan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F4970-24-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2024-F05",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B0480-25-NZZO",
+   "fir": "NZZO",
+   "q": "QRD",
+   "true": "2025-026",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "Russia",
+   "site": "Plesetsk",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B1196-25-NZZO",
+   "fir": "NZZO",
+   "q": "QRD",
+   "true": "2025-042",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "Russia",
+   "site": "Plesetsk",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1167-25-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2025-100",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:B3530-25-NZZO",
+   "fir": "NZZO",
+   "q": "QRD",
+   "true": "2025-109",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "Russia",
+   "site": "Plesetsk",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1407-25-ZPKM",
+   "fir": "ZPKM",
+   "q": "QRD",
+   "true": "2025-114",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1408-25-ZGZU",
+   "fir": "ZGZU",
+   "q": "QRD",
+   "true": "2025-114",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1409-25-ZGZU-ZSHA-ZXXX",
+   "fir": "ZXXX",
+   "q": "QRD",
+   "true": "2025-114",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A2653-25-KZAK",
+   "fir": null,
+   "q": "",
+   "true": "2025-131",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "Russia",
+   "site": "Plesetsk",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0490-25-VCCF",
+   "fir": "VCCF",
+   "q": "QRD",
+   "true": "2025-160",
+   "got": "2025-159",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:B6838-25-NZZO",
+   "fir": "NZZO",
+   "q": "QRD",
+   "true": "2025-206",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "Russia",
+   "site": "Plesetsk",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F3488-25-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2025-206",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "Russia",
+   "site": "Plesetsk",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:E3160-25-YMMM",
+   "fir": "YMMM",
+   "q": "QRD",
+   "true": "2025-234",
+   "got": "2025-238",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:E3443-25-YMMM",
+   "fir": "YMMM",
+   "q": "QRD",
+   "true": "2025-U05",
+   "got": "2025-258",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:E3440-25-YMMM",
+   "fir": "YMMM",
+   "q": "QRD",
+   "true": "2025-U05",
+   "got": "2025-258",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:A4477-25-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2025-282",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A4478-25-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2025-282",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:E3772-25-YMMM",
+   "fir": "YMMM",
+   "q": "QRD",
+   "true": "2025-284",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P0084-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-010",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P0148-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-010",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P5960-25-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-F02",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P0159-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-F02",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0408-26-ZWUQ",
+   "fir": "ZWUQ",
+   "q": "QRD",
+   "true": "2026-023",
+   "got": "2026-024",
+   "why": null,
+   "region": "Russia",
+   "site": "Plesetsk",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:A0435-26-ZJSA",
+   "fir": "ZJSA",
+   "q": "QRD",
+   "true": "2026-S08",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Wenchang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0433-26-WSJC",
+   "fir": "WSJC",
+   "q": "QRA",
+   "true": "2026-027",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yangjiang (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:F1015-26-YMMM",
+   "fir": "YMMM",
+   "q": "QWM",
+   "true": "2026-052",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P1361-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-060",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P1362-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-060",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0907-26-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2026-F05",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A0908-26-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2026-F05",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1115-26-WSJC",
+   "fir": "WSJC",
+   "q": "QRA",
+   "true": "2026-078",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China sea",
+   "site": "Yangjiang (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1116-26-WSJC",
+   "fir": "WSJC",
+   "q": "QRA",
+   "true": "2026-078",
+   "got": null,
+   "why": "several launches in the window",
+   "region": "China sea",
+   "site": "Yangjiang (sea launch)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1801-26-ZGZU-ZJSA-ZXXX",
+   "fir": "ZXXX",
+   "q": "QRD",
+   "true": "2026-091",
+   "got": "2026-120",
+   "why": null,
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:A1437-26-ZLHW",
+   "fir": "ZLHW",
+   "q": "QRD",
+   "true": "2026-105",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A1438-26-ZPKM",
+   "fir": "ZPKM",
+   "q": "QRD",
+   "true": "2026-105",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A2185-26-ZHWH",
+   "fir": "ZHWH",
+   "q": "QRD",
+   "true": "2026-138",
+   "got": "2026-137",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "wrong"
+  },
+  {
+   "id": "joey:A2186-26-1-2-OF-PART-VVHM",
+   "fir": "VVHM",
+   "q": "QAF",
+   "true": "2026-155",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China coastal",
+   "site": "Hainan commercial (Wenchang)",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P3438-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-168",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "East China Sea (sea launch)",
+   "rings": 2,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P3221-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-169",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Xichang",
+   "rings": 1,
+   "lead_h": null,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P3715-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-178",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China sea",
+   "site": "Yellow Sea (sea launch)",
+   "rings": 1,
+   "lead_h": 136.2,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:P4432-26-RJJJ",
+   "fir": "RJJJ",
+   "q": "QXX",
+   "true": "2026-205",
+   "got": null,
+   "why": "no launch in the window",
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": 75.6,
+   "outcome": "none"
+  },
+  {
+   "id": "joey:A4454-26-ZHWH",
+   "fir": "ZHWH",
+   "q": "QRD",
+   "true": "2026-215",
+   "got": "2026-213",
+   "why": null,
+   "region": "China inland",
+   "site": "Jiuquan",
+   "rings": 1,
+   "lead_h": 142.2,
+   "outcome": "wrong"
+  }
+ ]
+}
