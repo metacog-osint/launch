@@ -5,6 +5,7 @@
 // paths through them, scheduled launch pads, launches of the past seven days,
 // recurring drop zones, pasted notices. The History tab has its own map (hmap.js).
 import * as ml from "./vendor/maplibre-gl/maplibre-gl.mjs";
+import { lonArc } from "./livecard.js";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const DETAIL_ZOOM = 3.5;
@@ -169,7 +170,34 @@ export function addProjectionToggle(map) {
   });
 }
 
-export async function createMap(container, model, { onPick }) {
+/* The "Whole map" button: back to the map's home view (home(), below) after a click has zoomed in on one area. */
+class HomeControl {
+  constructor(go) { this._go = go; }
+  onAdd() {
+    this._el = document.createElement("div");
+    this._el.className = "maplibregl-ctrl maplibregl-ctrl-group la-home";
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "Whole map"; b.title = "Back to the whole map"; b.setAttribute("aria-label", "Back to the whole map");
+    b.addEventListener("click", () => this._go());
+    this._el.appendChild(b);
+    return this._el;
+  }
+  onRemove() { this._el.remove(); }
+}
+
+/* The home view, at the world zoom, centred on the middle of the shortest span of longitude (lonArc) through `core`
+   ([lon, lat]: the scheduled pads and the areas on their paths), else through `all` (every area drawn): a phone,
+   too narrow for the whole world, opens on the pads rather than on one side of them, and a wide map keeps them
+   away from its edge. Globe: fitCoords. Nothing: the old default. */
+export function homeView(map, { core = [], all = [] } = {}, duration = 600) {
+  const c = map.getContainer(), wz = worldZoom(c, 20), points = core.length ? core : all;
+  if (!points.length) { map.easeTo({ center: [110, 20], zoom: wz, duration }); return; }
+  if (isGlobe()) { fitCoords(map, points, { padding: 30, maxZoom: wz, duration }); return; }
+  const [west, east] = lonArc(points.map((p) => p[0]));
+  map.easeTo({ center: [((((west + east) / 2) + 540) % 360) - 180, 20], zoom: wz, duration });
+}
+
+export async function createMap(container, model, { onPick, onHover, home }) {
   if (!hasWebGL2()) throw new Error(NO_WEBGL2);
   const first = await buildStyle();
   const map = new ml.Map({
@@ -180,6 +208,8 @@ export async function createMap(container, model, { onPick }) {
   map.touchZoomRotate.disableRotation();
   map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
   addProjectionToggle(map);
+  const goHome = () => homeView(map, (home && home()) || {});
+  map.addControl(new HomeControl(goHome), "top-right");
   collapseAttribution(map);
   map.getCanvas().setAttribute("aria-label", "Map of launch and reentry closure areas. Every item on it is also listed on this page.");
   const data = { live: model.live, paths: model.paths || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY };
@@ -232,7 +262,22 @@ export async function createMap(container, model, { onPick }) {
     if (armed) { const f = armed; armed = null; map.getCanvas().style.cursor = ""; f([e.lngLat.wrap().lng, e.lngLat.lat]); return; }
     const k = pick(e.point); if (k) onPick(k);
   });
-  map.on("mousemove", (e) => { map.getCanvas().style.cursor = armed ? "crosshair" : pick(e.point) ? "pointer" : ""; });
+  // A label for the shape under the pointer (onHover gives its text), on screens with a pointer that hovers.
+  const hovers = matchMedia("(hover: hover)").matches && onHover;
+  const tip = hovers ? new ml.Popup({ closeButton: false, closeOnClick: false, className: "la-hover", offset: 12, maxWidth: "320px" }) : null;
+  let tipKey = null;
+  const hideTip = () => { if (tip) tip.remove(); tipKey = null; };
+  map.on("mousemove", (e) => {
+    const k = armed ? null : pick(e.point);
+    map.getCanvas().style.cursor = armed ? "crosshair" : k ? "pointer" : "";
+    if (!tip) return;
+    const text = k ? onHover(k) : "";
+    if (!text) { hideTip(); return; }
+    if (k !== tipKey) { tip.setText(text); tipKey = k; if (!tip.isOpen()) tip.addTo(map); }
+    tip.setLngLat(e.lngLat);
+  });
+  map.on("mouseout", hideTip);
+  map.on("movestart", hideTip);
   const pickPoint = (cb) => { armed = cb; map.getCanvas().style.cursor = cb ? "crosshair" : ""; };
 
   function set(name, fc) {
@@ -246,5 +291,7 @@ export async function createMap(container, model, { onPick }) {
     (fc.features || []).forEach((f) => f.geometry && add(f.geometry.coordinates));
     fitCoords(map, pts, { padding: 40, maxZoom: 7, duration: 700 });
   }
-  return { set, fit, pickPoint, resize: () => map.resize() };
+  // The first view: home, once the map has its size and its style.
+  map.once("load", () => homeView(map, (home && home()) || {}, 0));
+  return { set, fit, pickPoint, home: goHome, resize: () => map.resize() };
 }

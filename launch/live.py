@@ -80,24 +80,43 @@ def _iso(d: datetime) -> str:
 
 # ---------- FAA TFRs ----------
 
-def tfr_space_ops(list_body: bytes, shapes_body: bytes) -> list[dict]:
+class TfrFormatChanged(ValueError):
+    """The FAA's TFR list or map service no longer has the fields Launch reads: no reading, not zero TFRs."""
+
+
+def tfr_space_ops(list_body: bytes, shapes_body: bytes, unshaped: list | None = None) -> list[dict]:
     """Active SPACE OPERATIONS TFRs from the FAA list, joined to their shapes. A shape whose NOTAM is not in the
-    active list is dropped (the map service keeps some old shapes: 5/6914 of May 2025 was there on 13 Nov 2026)."""
+    active list is dropped (the map service keeps some old shapes: 5/6914 of May 2025 was there on 13 Nov 2026).
+    A space-operations TFR the list has but the map service has no shape for is not dropped unseen: it goes into
+    `unshaped` (when given) with `rings` empty, for the page to count and name.
+    Raises TfrFormatChanged when no row of the list has `notam_id` or `type`, when no shape has `NOTAM_KEY`, or when
+    no shape joins any TFR on a non-empty list: a renamed field would otherwise read as "lane ok, 0 TFRs"."""
     lst = json.loads(list_body)
     shapes = json.loads(shapes_body).get("features", [])
-    want = {x["notam_id"]: x for x in lst if (x.get("type") or "").upper() == "SPACE OPERATIONS"}
+    if not isinstance(lst, list):
+        raise TfrFormatChanged("the FAA TFR list is not a list")
+    lst = [x for x in lst if isinstance(x, dict)]
+    for k in ("notam_id", "type"):
+        if lst and not any(x.get(k) for x in lst):
+            raise TfrFormatChanged(f"no row of the FAA TFR list has {k}")
+    keys = [((f.get("properties") or {}).get("NOTAM_KEY") or "").split("-")[0] for f in shapes]
+    if shapes and not any(keys):
+        raise TfrFormatChanged("the FAA TFR map service's features lack NOTAM_KEY")
+    listed = {x.get("notam_id") for x in lst} - {None, ""}
+    if lst and shapes and not listed.intersection(keys):
+        raise TfrFormatChanged(f"none of the map service's {len(shapes)} shapes joins any of the list's {len(lst)} TFRs")
+    want = {x["notam_id"]: x for x in lst if x.get("notam_id") and (x.get("type") or "").upper() == "SPACE OPERATIONS"}
+    row = lambda nid: {"id": nid, "facility": want[nid].get("facility"), "state": want[nid].get("state"),
+                       "description": want[nid].get("description"), "created": want[nid].get("creation_date"), "rings": []}
     out = {}
-    for f in shapes:
-        p = f.get("properties") or {}
-        nid = (p.get("NOTAM_KEY") or "").split("-")[0]
+    for f, nid in zip(shapes, keys):
         if nid not in want or not f.get("geometry"):
             continue
         g = f["geometry"]
         rings = [g["coordinates"][0]] if g["type"] == "Polygon" else [poly[0] for poly in g["coordinates"]]
-        row = out.setdefault(nid, {"id": nid, "facility": want[nid].get("facility"), "state": want[nid].get("state"),
-                                   "description": want[nid].get("description"), "created": want[nid].get("creation_date"),
-                                   "rings": []})
-        row["rings"] += rings
+        out.setdefault(nid, row(nid))["rings"] += rings
+    if unshaped is not None:
+        unshaped += [{**row(nid), "no_shape": True} for nid in want if nid not in out]
     return list(out.values())
 
 

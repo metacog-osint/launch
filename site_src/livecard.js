@@ -1,0 +1,124 @@
+/* The Live tab's reading aids, kept apart from the page so they run in Node (tests/test_site_ux.py):
+   safeUrl()     a link built from another source's data is used only when it is http(s); anything else is no link.
+   areaCard()    what a clicked closure area's card says: its windows, altitude, issuer, how its shape was read and
+                 the notice's own text (a NOTAM's from data/nms-closures.json, fetched on the first click).
+   hoverText()   the one-line label shown while the pointer is over a shape on the map.
+   laneNotes()   the lanes whose reading on the page is not this run's: a failed or waiting lane, or a last good
+                 copy older than STALE_H hours; and the age of the whole reading.
+   lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
+                 scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
+   Times stay UTC strings here; the page formats them in the viewer's zone. */
+
+export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.test(u.trim()) ? u.trim() : null);
+
+// The lanes the page reads (tools/launch.py LANES), named for a reader.
+export const LANE_NAMES = {
+  tfr: "FAA TFRs", orbit: "Orbit's launch list", cordon: "NGA navigational warnings (via Cordon)",
+  nms: "NOTAMs (FAA NMS-API via Cordon)", schedule: "Launch Library 2 schedule", news: "launch news links",
+  rll: "RocketLaunch.Live schedule",
+};
+export const STALE_H = 13; // a run every 6 hours: two missed runs and some slack
+
+const hoursBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 3.6e6;
+
+/* [{lane, name, kind: "failed" | "waiting" | "old", at, hours}] for the lanes a reader should know about, and
+   `reading_h`, the hours since the page's data was read. `at` is when the copy shown was fetched (null if never). */
+export function laneNotes(snap, now) {
+  const lanes = (snap && snap.lanes) || {}, out = [];
+  for (const [lane, name] of Object.entries(LANE_NAMES)) {
+    const v = lanes[lane];
+    if (!v) continue;
+    const at = v.fetched_at || null, hours = at ? Math.round(hoursBetween(at, now)) : null;
+    if (v.status === "failed") out.push({ lane, name, kind: "failed", at, hours });
+    else if (v.status === "waiting") out.push({ lane, name, kind: "waiting", at: null, hours: null });
+    else if (v.status === "ok" && hours !== null && hours > STALE_H) out.push({ lane, name, kind: "old", at, hours });
+  }
+  const reading_h = snap && snap.generated_at ? Math.round(hoursBetween(snap.generated_at, now)) : null;
+  return { lanes: out, reading_h, old: reading_h !== null && reading_h > STALE_H };
+}
+
+const BASIS = { text: "read from the notice's coordinates", "Q-line circle (approximate)": "the Q-line's circle (approximate): the text gave no shape" };
+export const basisText = (b) => (!b ? "" : BASIS[b] || b);
+
+/* The full NMS record for a live area: same number and FIR, the one seen last (a notice revised in place has a row
+   per revision). */
+export function nmsRecord(notices, a) {
+  const [number, fir] = String(a.id || a.key || "").split(" ");
+  let best = null;
+  (notices || []).forEach((n) => {
+    if (n.number !== number || (fir && n.fir !== fir)) return;
+    if (!best || (n.last_seen || "") > (best.last_seen || "")) best = n;
+  });
+  return best;
+}
+
+/* The card's content for a live area `a` (snap.areas[i]); `full` is its NMS record when one was found. Returns
+   { title, facts: [[label, text]], windows: [{start, end}], more, text, link: {href, label} | null }. */
+export function areaCard(a, full, srcLabel, maxWindows = 3) {
+  const prefix = a.source === "faa-tfr" ? "FAA TFR " : a.source === "faa-nms" ? "NOTAM " : "";
+  const facts = [];
+  const add = (k, v) => { if (v !== null && v !== undefined && v !== "") facts.push([k, String(v)]); };
+  add("Source", srcLabel);
+  if (a.source === "cordon-navwarn") {
+    add("Hazard", a.hazard);
+    add("Where", (a.regions || []).join(", "));
+    if (a.label && /^[A-Z]{1,2}$/.test(a.label)) add("Area", a.label);
+  }
+  const d = a.detail || {};
+  if (full) {
+    add("Issued by", [full.issuing_state, full.fir].filter(Boolean).join(", FIR "));
+    if (full.lower || full.upper) add("Altitude", `${full.lower || "?"} to ${full.upper || "?"}`);
+    if (full.schedule) add("Daily times (UTC)", full.schedule);
+  } else {
+    add("Issued by", a.state);
+    const alt = (d.areas || []).map((x) => `${x.lower} to ${x.upper}`).join("; ");
+    add("Altitude", alt);
+  }
+  if (d.activity) add("Activity", d.activity);
+  add("Shape", basisText(a.ring_basis || (full && full.ring_basis)) || (a.source === "cordon-navwarn" ? "read from the warning's coordinates (Cordon)" : ""));
+  const all = a.windows || [];
+  const b = ((a.broadcasts || [])[0] || {});
+  const href = safeUrl(b.url) || safeUrl(a.page);
+  return {
+    title: prefix + (a.key || a.id),
+    facts,
+    windows: all.slice(0, maxWindows),
+    more: Math.max(all.length - maxWindows, 0),
+    text: (full && full.text) || "",
+    link: href ? { href, label: a.source === "cordon-navwarn" ? "NGA's navigational warnings" : "The FAA's page" } : null,
+  };
+}
+
+/* One line for the shape under the pointer. `x` is the page's record for a map key (app.js byKey); `fmt` formats a
+   UTC time in the viewer's zone. */
+export function hoverText(x, fmt) {
+  if (!x) return "";
+  if (x.kind === "live") {
+    const a = x.a, w = (a.windows || [])[0], n = (a.windows || []).length;
+    const id = a.key || a.id;
+    const what = a.hazard || (a.source === "faa-tfr" ? "FAA TFR" : a.source === "faa-nms" ? "NOTAM" : "warning");
+    return `${id} · ${what}` + (w ? ` · opens ${fmt(w.start)}` + (n > 1 ? ` (+${n - 1} more)` : "") : "")
+      + ((x.launches || []).length ? ` · on the path of ${x.launches.map((r) => r.label).join(", ")}` : "") + " · click for details";
+  }
+  if (x.kind === "launch" || x.kind === "pad") {
+    const r = x.r || {}, u = x.u || {};
+    return `${r.label || u.name || "Scheduled launch"} · NET ${fmt(r.time || u.net)} · click for the launch`;
+  }
+  if (x.kind === "recent") return `${x.r.label || x.r.payload || x.r.id} · launched ${fmt(x.r.time)} · click for details`;
+  if (x.kind === "stack") return `${x.keys.length} launches at this pad · click to list them`;
+  return "";
+}
+
+/* [west, east] longitudes of the shortest arc holding every longitude: the arc's complement is the widest gap
+   between neighbours. east > 180 when the arc crosses the antimeridian. Null for no points. */
+export function lonArc(lons) {
+  const xs = [...new Set(lons.filter((x) => Number.isFinite(x)).map((x) => ((x + 540) % 360) - 180))].sort((a, b) => a - b);
+  if (!xs.length) return null;
+  if (xs.length === 1) return [xs[0], xs[0]];
+  let gap = xs[0] + 360 - xs[xs.length - 1], west = xs[0], east = xs[xs.length - 1];
+  for (let i = 1; i < xs.length; i++) {
+    const g = xs[i] - xs[i - 1];
+    if (g > gap) { gap = g; west = xs[i]; east = xs[i - 1] + 360; }
+  }
+  return [west, east];
+}
