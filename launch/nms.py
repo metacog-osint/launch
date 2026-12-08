@@ -322,7 +322,8 @@ def from_set(feats: list[dict], index: dict, past, now: datetime) -> dict:
 def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = None) -> list[dict]:
     """Kept notices as areas for live.match. An FDC notice the tfr lane already holds is left to it. One whose text
     says it is not a launch carries `off_live` (its reason): live.match skips it and the page hides it until the
-    viewer turns such notices on. With history/timing.json's sites, an area near a pad carries `expect`
+    viewer turns such notices on. Windows come from the D) schedule where it reads (notam.schedule_windows), else
+    B) to C). With history/timing.json's sites, an area near a pad carries `expect`
     (timing.expect). `text` is for live.match and is not written to the snapshot's areas."""
     out = []
     for n in state.get("notices") or []:
@@ -332,12 +333,15 @@ def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = Non
             continue
         if not (n.get("start") and n.get("end")):
             continue
+        # The D) schedule as dated windows (a notice of several days with short daily windows), else B) to C).
+        wins = notam.schedule_windows(n.get("schedule"), n["start"], n["end"]) or [(n["start"], n["end"])]
         for i, ring in enumerate(n.get("rings") or []):
             out.append({"source": "faa-nms", "id": f"{num} {n.get('fir') or ''}".strip()
                         + (f" area {i + 1}" if len(n["rings"]) > 1 else ""),
                         "label": (n.get("text") or "").split("\n")[0][:120], "ring": ring, "kept": n["kept"],
-                        "windows": [{"start": n["start"], "end": n["end"]}], "ring_basis": n.get("ring_basis"),
-                        "expect": timing.expect(ring, n["start"], n["end"], sites or {}), "text": n.get("text") or ""}
+                        "windows": [{"start": a, "end": b} for a, b in wins], "ring_basis": n.get("ring_basis"),
+                        "span": {"start": n["start"], "end": n["end"]},
+                        "expect": timing.expect(ring, wins[0][0], wins[0][1], sites or {}), "text": n.get("text") or ""}
                        | ({"off_live": off} if off else {})
                        | ({"state": n["issuing_state"]} if n.get("issuing_state") else {}))
     return out

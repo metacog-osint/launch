@@ -9,13 +9,20 @@ const HEADER = /\b([A-Z])(\d{4})\/(\d{2})\s*NOTAM([NRC])(?:\s+([A-Z])(\d{4})\/(\
 const QLINE = /Q\)\s*([A-Z]{4})\s*\/\s*Q([A-Z]{2})([A-Z]{2})\s*\/\s*([A-Z ]{1,3}?)\s*\/\s*([A-Z ]{1,4}?)\s*\/\s*([A-Z ]{1,3}?)\s*\/\s*(\d{3})\s*\/\s*(\d{3})\s*\/\s*(\d{2})(\d{2})([NS])(\d{3})(\d{2})([EW])(\d{3})?/;
 const SEP = "[\\s,/]*";
 const FORMS = [
+  ["dms_dash", new RegExp("(?<![0-9])(\\d{1,2})-(\\d{2})-(\\d{2}(?:\\.\\d+)?)\\s?([NS])" + SEP + "(\\d{1,3})-(\\d{2})-(\\d{2}(?:\\.\\d+)?)\\s?([EW])(?![A-Z0-9])", "g")],
   ["prefix", new RegExp("(?<![A-Z0-9])([NS])\\s?(\\d{4}|\\d{6})(\\.\\d+)?" + SEP + "([EW])\\s?(\\d{5}|\\d{7})(\\.\\d+)?(?![0-9])", "g")],
   ["suffix", new RegExp("(?<![0-9.])(\\d{4}|\\d{6})(\\.\\d+)?\\s?([NS])" + SEP + "(\\d{5}|\\d{7})(\\.\\d+)?\\s?([EW])(?![A-Z0-9])", "g")],
   ["dash", new RegExp("(?<![0-9])(\\d{1,2})-(\\d{2}(?:\\.\\d+)?)\\s?([NS])" + SEP + "(\\d{1,3})-(\\d{2}(?:\\.\\d+)?)\\s?([EW])", "g")],
   ["spaced", new RegExp("(?<![0-9])(\\d{1,2})\\s(\\d{2})(?:\\s(\\d{2}(?:\\.\\d+)?))?\\s?([NS])" + SEP + "(\\d{1,3})\\s(\\d{2})(?:\\s(\\d{2}(?:\\.\\d+)?))?\\s?([EW])(?![A-Z0-9])", "g")],
+  ["decimal", new RegExp("(?<![0-9.])(\\d{1,2}\\.\\d+)\\s?([NS])" + SEP + "(\\d{1,3}\\.\\d+)\\s?([EW])(?![A-Z0-9])", "g")],
 ];
 const MALFORMED = /(?<![0-9.])(\d{5}|\d{7,8})(?:\.\d+)?\s?([NS])\b/g;
-const CIRCLE = /(?:RADIUS(?: OF)?|WI(?:THIN)?(?: A)?(?: RADIUS(?: OF)?)?)\s*(\d+(?:\.\d+)?)\s*(NM|KM)\b/g;
+const CIRCLE = /(?:RADIUS(?: OF)?|WI(?:THIN)?(?: A)?(?: RADIUS(?: OF)?)?|CIRCLE(?: WITH)?(?: RADIUS)?(?: OF)?)\s*(\d+(?:\.\d+)?)\s*(NM|KM)\b/g;
+const CIRCLE_NUM = /(?<![0-9.])(\d+(?:\.\d+)?)\s*(?:(NM|KM)\s+RADIUS(?:\s+OF)?|(NM|KM)R)\b/g;
+const CIRCLE_JOIN = /^[\s,()]*(?:WITH(?:\s+A)?)?[\s,()]*$/;
+const UNREAD = /(?<![A-Z0-9.])\d{1,3}(?:[.\-'"\u00b0\u00ba?\ufffd ]{1,2}\d{1,8}){1,4}['"]{0,2}\s?[NSEW](?![A-Z])/g;
+const ARC = /(?:(COUNTER[- ]?CLOCKWISE|ANTI[- ]?CLOCKWISE|CLOCKWISE)\W+(?:[A-Z]+\W+){0,3}?)?(?:(\d+(?:\.\d+)?)\s*(NM|KM)\s+(?:RADIUS\s+)?ARC\b|ARC\b(?:\W+[A-Z]+){0,3}?\W+RADIUS(?:\s+OF)?\s*(\d+(?:\.\d+)?)\s*(NM|KM))(?:\W+[A-Z]+){0,2}?\W*(?:CENTERED|CENTRED|CENTRE|CENTER)\b(?:\s+(?:ON|AT))?/g;
+const AREA_LABEL = /\b(?:AREA|ZONE|SECTOR|PART|BLOCK)\s+[A-Z0-9]{1,2}\b\s*[:.)]|(?:^|[\s,;])\(?[A-Z0-9]{1,2}\)?\s*:/;
 
 export function clean(t) {
   return (t || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/[‘’]/g, "'")
@@ -27,6 +34,11 @@ function dms(d, m, s, h, lat) {
   const v = d + m / 60 + s / 3600;
   if (lat ? v > 90 : v > 180) return null;
   return Math.round((h === "S" || h === "W" ? -v : v) * 1e6) / 1e6;
+}
+function decDeg(v, h, lat) {
+  const d = +v;
+  if (lat ? d > 90 : d > 180) return null;
+  return Math.round((h === "S" || h === "W" ? -d : d) * 1e6) / 1e6;
 }
 function packed(digits, frac, h, lat) {
   const n = lat ? 2 : 3, deg = digits.slice(0, n), min = digits.slice(n, n + 2), sec = digits.slice(n + 2);
@@ -44,6 +56,7 @@ export function coords(text) {
       if (form === "prefix") { lat = packed(m[2], m[3], m[1], true); lon = packed(m[5], m[6], m[4], false); }
       else if (form === "suffix") { lat = packed(m[1], m[2], m[3], true); lon = packed(m[4], m[5], m[6], false); }
       else if (form === "dash") { lat = dms(m[1], m[2], null, m[3], true); lon = dms(m[4], m[5], null, m[6], false); }
+      else if (form === "decimal") { lat = decDeg(m[1], m[2], true); lon = decDeg(m[3], m[4], false); }
       else { lat = dms(m[1], m[2], m[3], m[4], true); lon = dms(m[5], m[6], m[7], m[8], false); }
       taken.push([s, e]);
       if (lat === null || lon === null) { rejected.push({ token: m[0].trim(), reason: "out of range" }); continue; }
@@ -54,9 +67,14 @@ export function coords(text) {
     const s = m.index, e = s + m[0].length;
     if (!overlaps(s, e)) { rejected.push({ token: m[0].trim(), reason: "digit count fits no coordinate form" }); taken.push([s, e]); }
   }
+  for (const m of text.matchAll(UNREAD)) {
+    const s = m.index, e = s + m[0].length;
+    if (!overlaps(s, e)) { rejected.push({ token: m[0].trim(), reason: "coordinate form not read" }); taken.push([s, e]); }
+  }
   return { pts: found.sort((a, b) => a.start - b.start), rejected };
 }
 function gapBreaks(gap) {
+  if (AREA_LABEL.test(gap)) return true;  // "AREA 2:", "B:" start a new area
   let g = gap.replace(/\b(TO|AND|THEN|BACK TO (THE )?START(ING POINT)?|TO BEGINNING|TO START|POINT|PSN|THENCE)\b/g, " ");
   g = g.replace(/\b[A-Z]\b\.?|\b\d{1,2}\./g, " ");
   return g.replace(/[^A-Z]/g, "").length > 12;
@@ -71,6 +89,35 @@ export function circleRing(lat, lon, nm, n = 64) {
   }
   return unwrap(ring);
 }
+const R_KM = 6371.0088;
+function dest(lat, lon, brg, nm) {
+  const r = (nm * 1.852) / R_KM, b = (brg * Math.PI) / 180, la = (lat * Math.PI) / 180;
+  const la2 = Math.asin(Math.sin(la) * Math.cos(r) + Math.cos(la) * Math.sin(r) * Math.cos(b));
+  const lo2 = (lon * Math.PI) / 180 + Math.atan2(Math.sin(b) * Math.sin(r) * Math.cos(la), Math.cos(r) - Math.sin(la) * Math.sin(la2));
+  return { lat: (la2 * 180) / Math.PI, lon: ((((lo2 * 180) / Math.PI) + 540) % 360) - 180 };
+}
+function bearing(a, b) {
+  const p1 = (a.lat * Math.PI) / 180, p2 = (b.lat * Math.PI) / 180, dl = ((b.lon - a.lon) * Math.PI) / 180;
+  const y = Math.sin(dl) * Math.cos(p2), x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
+}
+function distNm(a, b) {
+  const p1 = (a.lat * Math.PI) / 180, p2 = (b.lat * Math.PI) / 180, dp = p2 - p1, dl = ((b.lon - a.lon) * Math.PI) / 180;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return (2 * R_KM * Math.asin(Math.sqrt(h))) / 1.852;
+}
+/* Points every 10 deg on the arc about c from vertex a to vertex b (both left out), as notam.arc_points. */
+export function arcPoints(c, a, b, way) {
+  const ra = distNm(c, a), rb = distNm(c, b), ba = bearing(c, a), cw = (bearing(c, b) - ba + 360) % 360;
+  const sweep = !way ? (cw <= 180 ? cw : cw - 360) : /COUNTER|ANTI/.test(way) ? (cw ? cw - 360 : 0) : cw;
+  const out = [];
+  for (let i = 1; i <= Math.floor(Math.abs(sweep) / 10); i++) {
+    const f = (i * 10) / Math.abs(sweep);
+    if (f >= 1) break;
+    out.push(dest(c.lat, c.lon, ba + sweep * f, ra + (rb - ra) * f));
+  }
+  return out;
+}
 export function unwrap(ring) {
   const out = [ring[0].slice()];
   for (let i = 1; i < ring.length; i++) {
@@ -84,11 +131,22 @@ export function unwrap(ring) {
 }
 function shapes(text) {
   const { pts, rejected } = coords(text);
-  const out = [], used = new Set();
-  for (const m of text.matchAll(CIRCLE)) {
-    const nm = +m[1] / (m[2] === "KM" ? 1.852 : 1), end = m.index + m[0].length;
-    const c = pts.find((p) => p.start - end >= 0 && p.start - end <= 40) || [...pts].reverse().find((p) => m.index - p.end >= 0 && m.index - p.end <= 6);
+  const out = [], used = new Set(), arcs = [], spans = [];
+  for (const m of text.matchAll(ARC)) {
+    const end = m.index + m[0].length, c = pts.find((p) => p.start - end >= 0 && p.start - end <= 25);
+    if (c) { used.add(c); arcs.push({ start: m.index, end: c.end, centre: c, way: m[1] || null }); }
+  }
+  const inArc = (s, e) => arcs.some((a) => s < a.end && a.start < e);
+  const cms = [...text.matchAll(CIRCLE)].map((m) => [m, +m[1], m[2]])
+    .concat([...text.matchAll(CIRCLE_NUM)].map((m) => [m, +m[1], m[2] || m[3]])).sort((x, y) => x[0].index - y[0].index);
+  for (const [m, val, unit] of cms) {
+    const s0 = m.index, end = s0 + m[0].length;
+    if (inArc(s0, end) || spans.some(([a, b]) => s0 < b && a < end)) continue;
+    const nm = val / (unit === "KM" ? 1.852 : 1);
+    const c = pts.find((p) => !used.has(p) && p.start - end >= 0 && p.start - end <= 40)
+      || [...pts].reverse().find((p) => !used.has(p) && s0 - p.end >= 0 && s0 - p.end <= 20 && CIRCLE_JOIN.test(text.slice(p.end, s0)));
     if (!c) continue;
+    spans.push([s0, end]);
     used.add(c);
     out.push({ kind: "circle", ring: circleRing(c.lat, c.lon, nm), derived: `text circle, ${Math.round(nm * 10) / 10} NM` });
   }
@@ -97,8 +155,11 @@ function shapes(text) {
   for (const p of pts) {
     if (used.has(p)) continue;
     if (run.length) {
-      const closed = run.length >= 4 && run[0].lat === run[run.length - 1].lat && run[0].lon === run[run.length - 1].lon;
-      if (closed || gapBreaks(text.slice(run[run.length - 1].end, p.start))) { runs.push(run); run = []; }
+      const last = run[run.length - 1], closed = run.length >= 4 && run[0].lat === last.lat && run[0].lon === last.lon;
+      const arc = arcs.find((a) => last.end <= a.start && a.end <= p.start);
+      const gap = arc ? text.slice(last.end, arc.start) + " " + text.slice(arc.end, p.start) : text.slice(last.end, p.start);
+      if (closed || gapBreaks(gap)) { runs.push(run); run = []; }
+      else if (arc) run.push(...arcPoints(arc.centre, last, p, arc.way).map((q) => ({ ...q, form: "arc", start: p.start, end: p.start })));
     }
     run.push(p);
   }
@@ -108,7 +169,8 @@ function shapes(text) {
     const distinct = new Set(ring.map((v) => v.join(","))).size;
     if (distinct >= 3) {
       if (ring[0].join() !== ring[ring.length - 1].join()) ring.push(ring[0].slice());
-      out.push({ kind: "polygon", ring: unwrap(ring), derived: `text polygon, ${distinct} vertices` });
+      const verts = new Set(r.filter((p) => p.form !== "arc").map((p) => `${p.lon},${p.lat}`)).size, arcN = r.filter((p) => p.form === "arc").length;
+      out.push({ kind: "polygon", ring: unwrap(ring), derived: `text polygon, ${verts} vertices` + (arcN ? `, an arc drawn as ${arcN} points` : "") });
     } else if (distinct === 2) out.push({ kind: "line", line: ring, derived: "text line" });
     else out.push({ kind: "point", point: ring[0], derived: "text point" });
   }

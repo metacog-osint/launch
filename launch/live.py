@@ -504,7 +504,10 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             hit = time_match(net, wins)
             name = named_in(u, a.get("text"))
             if not hit and name and name[1] == "mission":
-                hit = time_match(net, wins, NAMED_MAX_DAYS * 24)
+                # A notice naming the mission counts over its whole B) to C) span, not only its D) windows.
+                span = a.get("span") or {}
+                whole = [(_dt(span["start"]), _dt(span["end"]))] if span.get("start") and span.get("end") else []
+                hit = time_match(net, wins + whole, NAMED_MAX_DAYS * 24)
             if not hit:
                 continue
             la, lo = notam.centroid(a["ring"])

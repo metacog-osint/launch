@@ -1,0 +1,26 @@
+# Validation
+
+`backtest.md` and `backtest.json` come from `tools/backtest.py`, which reads stored copies only (the site's
+`data/launches.json`, release `ledger`'s `launch-ledger.json`, `ll2-ledger.json` and `nms-closures.json`, and the
+committed `history/` files) and makes no request. Its docstring says what each part measures and what it cannot show.
+
+```
+gh release download ledger -R metacog-osint/launch -D <dir>
+curl -o <dir>/launches.json https://launch.theintelligence.company/data/launches.json
+python tools/backtest.py --launches <dir>/launches.json --release <dir>
+```
+
+## Change with launch-1.1 (8 Dec 2026)
+
+The same inputs (generated 2026-12-08T19:46Z), run before and after the D) schedule windows and the new coordinate
+forms:
+
+| NMS replay (part A2) | launch-1.0 | launch-1.1 |
+|---|---|---|
+| Flown launches with a time-and-place NMS area | 12/43 | 16/43 |
+| Areas placed on a flown launch | 38/245 | 61/245 |
+| Areas still one window over 6 h | 128 | 45 |
+| Areas naming a flown launch, placed on it | 17/29 | 17/29 |
+
+Parts A1, B and C do not change with launch-1.1: A1 reads the joins already recorded, and B and C read the stored
+History list.

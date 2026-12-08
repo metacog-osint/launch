@@ -18,6 +18,16 @@ Coordinate forms read (all seen in real notices, 2023-2026):
   2438S 15700W      DDMM DDDMM, suffix
   36 31 00 S 131 00 00 W   05 00 S 164 15 W   spaced degrees, minutes[, seconds]
   59-42.60S 165-49.20E     degrees-decimal minutes (navigational warnings)
+  35-52-59N/126-47-40E     dashed degrees-minutes-seconds
+  22.545113N 091.333112E   decimal degrees
+Any other token that looks like a coordinate (digits with a hemisphere letter, such as 11 15'51.3N with a degree
+sign) is listed under `rejected`, so a notice whose area is unread says so.
+
+Circles: "RADIUS 10NM CENTRED ON <coord>", "<coord> RADIUS 10NM", "CENTERED AT <coord> WITH RADIUS OF 50KM",
+"2NM RADIUS OF <coord>", "2 NMR <coord>". Arcs inside a boundary ("CLOCKWISE ON A 20NM ARC CENTERED ON <coord> TO",
+"CLOCKWISE ALONG ARC OF CIRCLE RADIUS 53KM CENTRE (<coord>) TO") are drawn as arcs and keep the boundary one polygon;
+the arc's centre is not a vertex. A labelled list ("AREA 1: ... AREA 2: ...", "A: ... B: ...") is one polygon per
+label. D) schedules are read into dated windows (`schedule_windows`).
 
 The NOTAM Code meanings below are the subset Launch uses, from the ICAO NOTAM Code (Doc 8400, PANS-ABC);
 any other code is shown as written.
@@ -27,7 +37,7 @@ from __future__ import annotations
 import html
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 SUBJECT = {
     "RA": "airspace reservation", "RD": "danger area", "RM": "military operating area",
@@ -75,6 +85,9 @@ STAMP = re.compile(r"^(\d{10})\s*(EST)?|^(PERM)")
 
 _SEP = r"[\s,/]*"
 COORD_PATTERNS = [
+    # dashed degrees-minutes-seconds: 35-52-59N/126-47-40E (before "dash", which would read part of it)
+    ("dms_dash", re.compile(r"(?<![0-9])(\d{1,2})-(\d{2})-(\d{2}(?:\.\d+)?)\s?([NS])" + _SEP +
+                            r"(\d{1,3})-(\d{2})-(\d{2}(?:\.\d+)?)\s?([EW])(?![A-Z0-9])")),
     # prefix hemisphere: N330400E0984900, N3304E09849, N330400.5E0984900.5
     ("prefix", re.compile(r"(?<![A-Z0-9])([NS])\s?(\d{4}|\d{6})(\.\d+)?" + _SEP + r"([EW])\s?(\d{5}|\d{7})(\.\d+)?(?![0-9])")),
     # suffix hemisphere: 091600N 1185700E, 2438S 15700W, 075500.00N 1195800.00E
@@ -84,11 +97,27 @@ COORD_PATTERNS = [
     # spaced: 36 31 00 S 131 00 00 W, 05 00 S 164 15 W
     ("spaced", re.compile(r"(?<![0-9])(\d{1,2})\s(\d{2})(?:\s(\d{2}(?:\.\d+)?))?\s?([NS])" + _SEP +
                           r"(\d{1,3})\s(\d{2})(?:\s(\d{2}(?:\.\d+)?))?\s?([EW])(?![A-Z0-9])")),
+    # decimal degrees: 22.545113N 091.333112E, 11.51330562N/43.07288086E
+    ("decimal", re.compile(r"(?<![0-9.])(\d{1,2}\.\d+)\s?([NS])" + _SEP + r"(\d{1,3}\.\d+)\s?([EW])(?![A-Z0-9])")),
 ]
 # Hemisphere tokens with a digit count no form allows, such as 0055535N: reported, not read.
 MALFORMED = re.compile(r"(?<![0-9.])(\d{5}|\d{7,8})(?:\.\d+)?\s?([NS])\b|(?<![A-Z0-9])([NS])(\d{5}|\d{7,8})(?=[EW])")
 CIRCLE = re.compile(r"(?:RADIUS(?: OF)?|WI(?:THIN)?(?: A)?(?: RADIUS(?: OF)?)?|CIRCLE(?: WITH)?(?: RADIUS)?(?: OF)?)\s*"
                     r"(\d+(?:\.\d+)?)\s*(NM|KM)\b")
+# number first: "2NM RADIUS OF <coord>", "2 NMR <coord>"
+CIRCLE_NUM = re.compile(r"(?<![0-9.])(\d+(?:\.\d+)?)\s*(?:(NM|KM)\s+RADIUS(?:\s+OF)?|(NM|KM)R)\b")
+# a joiner between a centre and the radius that follows it: "CENTERED AT <coord> WITH RADIUS OF 50KM"
+CIRCLE_JOIN = re.compile(r"[\s,()]*(?:WITH(?:\s+A)?)?[\s,()]*")
+# Coordinate-like tokens no form reads (a degree sign, a garbled symbol, quotes): reported, never guessed.
+UNREAD = re.compile(r"(?<![A-Z0-9.])\d{1,3}(?:[.\-'\"\u00b0\u00ba?\ufffd ]{1,2}\d{1,8}){1,4}['\"]{0,2}\s?[NSEW](?![A-Z])")
+# An arc in a boundary, its radius and its centre (the coordinate that follows the match).
+ARC = re.compile(r"(?:(COUNTER[- ]?CLOCKWISE|ANTI[- ]?CLOCKWISE|CLOCKWISE)\W+(?:[A-Z]+\W+){0,3}?)?"
+                 r"(?:(\d+(?:\.\d+)?)\s*(NM|KM)\s+(?:RADIUS\s+)?ARC\b|"
+                 r"ARC\b(?:\W+[A-Z]+){0,3}?\W+RADIUS(?:\s+OF)?\s*(\d+(?:\.\d+)?)\s*(NM|KM))"
+                 r"(?:\W+[A-Z]+){0,2}?\W*(?:CENTERED|CENTRED|CENTRE|CENTER)\b(?:\s+(?:ON|AT))?")
+ARC_STEP_DEG = 10
+# A label that starts a new area in a list: "AREA 1:", "AREA B.", "ZONE 2)", "A:" (a vertex label "A." is a joiner).
+AREA_LABEL = re.compile(r"\b(?:AREA|ZONE|SECTOR|PART|BLOCK)\s+[A-Z0-9]{1,2}\b\s*[:.)]|(?:^|[\s,;])\(?[A-Z0-9]{1,2}\)?\s*:")
 CIRCLE_AFTER = re.compile(r"^[\s,]*(?:RADIUS(?: OF)?|WI)\s*(\d+(?:\.\d+)?)\s*(NM|KM)\b")
 NM_KM = 1.852
 
@@ -135,6 +164,13 @@ def _dms(deg: str, mins: str, secs: str | None, hemi: str, is_lat: bool) -> floa
     return round(-v if hemi in "SW" else v, 6)
 
 
+def _deg(v: str, hemi: str, is_lat: bool) -> float | None:
+    d = float(v)
+    if (is_lat and d > 90) or (not is_lat and d > 180):
+        return None
+    return round(-d if hemi in "SW" else d, 6)
+
+
 def _packed(digits: str, frac: str | None, hemi: str, is_lat: bool) -> float | None:
     """DDMM[SS] or DDDMM[SS], with an optional decimal fraction on the last field."""
     n = 2 if is_lat else 3
@@ -162,6 +198,12 @@ def coords(text: str) -> tuple[list[dict], list[dict]]:
             elif form == "dash":
                 (ld, lm, la_h, od, om, lo_h) = g
                 lat, lon = _dms(ld, lm, None, la_h, True), _dms(od, om, None, lo_h, False)
+            elif form == "dms_dash":
+                (ld, lm, ls, la_h, od, om, os_, lo_h) = g
+                lat, lon = _dms(ld, lm, ls, la_h, True), _dms(od, om, os_, lo_h, False)
+            elif form == "decimal":
+                (la, la_h, lo, lo_h) = g
+                lat, lon = _deg(la, la_h, True), _deg(lo, lo_h, False)
             else:
                 (ld, lm, ls, la_h, od, om, os_, lo_h) = g
                 lat, lon = _dms(ld, lm, ls, la_h, True), _dms(od, om, os_, lo_h, False)
@@ -175,12 +217,19 @@ def coords(text: str) -> tuple[list[dict], list[dict]]:
         if not any(m.start() < e and s < m.end() for s, e in taken):
             rejected.append({"token": m.group(0).strip(), "reason": "digit count fits no coordinate form"})
             taken.append((m.start(), m.end()))
+    for m in UNREAD.finditer(text):
+        if not any(m.start() < e and s < m.end() for s, e in taken):
+            rejected.append({"token": m.group(0).strip(), "reason": "coordinate form not read"})
+            taken.append((m.start(), m.end()))
     good = sorted((f for f in found if "bad" not in f), key=lambda f: f["start"])
     return good, rejected
 
 
 def _gap_breaks(gap: str) -> bool:
-    """True when the text between two coordinates is more than a joiner, so they belong to different shapes."""
+    """True when the text between two coordinates is more than a joiner, so they belong to different shapes. A label
+    that starts a new area ("AREA 2:", "B:") breaks the run however short the gap."""
+    if AREA_LABEL.search(gap):
+        return True
     g = re.sub(r"\b(TO|AND|THEN|BACK TO (THE )?START(ING POINT)?|TO BEGINNING|TO START|POINT|PSN|THENCE)\b", " ", gap)
     g = re.sub(r"\b[A-Z]\b\.?|\b\d{1,2}\.", " ", g)  # vertex labels "A." and list numbers "1."
     return len(re.sub(r"[^A-Z]", "", g)) > 12
@@ -196,7 +245,47 @@ def circle_ring(lat: float, lon: float, radius_nm: float, n: int = 64) -> list[l
         la2 = math.asin(math.sin(la) * math.cos(r) + math.cos(la) * math.sin(r) * math.cos(b))
         lo2 = lo + math.atan2(math.sin(b) * math.sin(r) * math.cos(la), math.cos(r) - math.sin(la) * math.sin(la2))
         ring.append([round((math.degrees(lo2) + 540) % 360 - 180, 5), round(math.degrees(la2), 5)])
-    return ring
+    return unwrap(ring)   # continuous across the antimeridian, as notam.js circleRing
+
+
+def destination(lat: float, lon: float, bearing: float, nm: float) -> tuple[float, float]:
+    """(lat, lon) `nm` from a point on `bearing` (great circle, spherical earth)."""
+    r, b = nm * NM_KM / 6371.0088, math.radians(bearing)
+    la = math.radians(lat)
+    la2 = math.asin(math.sin(la) * math.cos(r) + math.cos(la) * math.sin(r) * math.cos(b))
+    lo2 = math.radians(lon) + math.atan2(math.sin(b) * math.sin(r) * math.cos(la), math.cos(r) - math.sin(la) * math.sin(la2))
+    return round(math.degrees(la2), 5), round((math.degrees(lo2) + 540) % 360 - 180, 5)
+
+
+def _bearing(lat1, lon1, lat2, lon2) -> float:
+    p1, p2, dl = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
+    y = math.sin(dl) * math.cos(p2)
+    x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
+    return (math.degrees(math.atan2(y, x)) + 360) % 360
+
+
+def arc_points(centre: dict, a: dict, b: dict, way: str | None) -> list[tuple[float, float]]:
+    """Points every ARC_STEP_DEG on the arc about `centre` from vertex a to vertex b (both left out). Clockwise is
+    increasing bearing; with no direction given, the shorter way round. The radius runs from a's to b's distance."""
+    ra = haversine_nm(centre["lat"], centre["lon"], a["lat"], a["lon"])
+    rb = haversine_nm(centre["lat"], centre["lon"], b["lat"], b["lon"])
+    ba = _bearing(centre["lat"], centre["lon"], a["lat"], a["lon"])
+    bb = _bearing(centre["lat"], centre["lon"], b["lat"], b["lon"])
+    cw = (bb - ba) % 360
+    if way is None:
+        sweep = cw if cw <= 180 else cw - 360
+    elif "COUNTER" in way or "ANTI" in way:
+        sweep = cw - 360 if cw else 0
+    else:
+        sweep = cw
+    n = int(abs(sweep) // ARC_STEP_DEG)
+    out = []
+    for i in range(1, n + 1):
+        f = i * ARC_STEP_DEG / abs(sweep)
+        if f >= 1:
+            break
+        out.append(destination(centre["lat"], centre["lon"], ba + sweep * f, ra + (rb - ra) * f))
+    return out
 
 
 def unwrap(ring: list[list[float]]) -> list[list[float]]:
@@ -216,14 +305,29 @@ def shapes_from_text(text: str) -> tuple[list[dict], list[dict]]:
     """Polygons and circles written in the text, each with how it was derived."""
     pts, rejected = coords(text)
     shapes, used = [], set()
-    # circles: "RADIUS 5NM CENTRED ON <coord>" or "<coord> RADIUS 5NM"
-    for m in CIRCLE.finditer(text):
-        nm = float(m.group(1)) / (NM_KM if m.group(2) == "KM" else 1)
-        after = [p for p in pts if 0 <= p["start"] - m.end() <= 40]
-        before = [p for p in pts if 0 <= m.start() - p["end"] <= 6]
+    # arcs in a boundary: the centre is no vertex, and the arc's words do not break the run
+    arcs = []
+    for m in ARC.finditer(text):
+        after = [p for p in pts if 0 <= p["start"] - m.end() <= 25]
+        if after:
+            used.add(id(after[0]))
+            arcs.append({"start": m.start(), "end": after[0]["end"], "centre": after[0], "way": m.group(1)})
+    in_arc = lambda s, e: any(s < a["end"] and a["start"] < e for a in arcs)
+    # circles: "RADIUS 5NM CENTRED ON <coord>", "<coord> RADIUS 5NM", "2NM RADIUS OF <coord>"
+    spans = []
+    cm = [(m, float(m.group(1)), m.group(2)) for m in CIRCLE.finditer(text)]
+    cm += [(m, float(m.group(1)), m.group(2) or m.group(3)) for m in CIRCLE_NUM.finditer(text)]
+    for m, val, unit in sorted(cm, key=lambda x: x[0].start()):
+        if in_arc(m.start(), m.end()) or any(m.start() < e and s < m.end() for s, e in spans):
+            continue
+        nm = val / (NM_KM if unit == "KM" else 1)
+        after = [p for p in pts if 0 <= p["start"] - m.end() <= 40 and id(p) not in used]
+        before = [p for p in pts if 0 <= m.start() - p["end"] <= 20 and id(p) not in used
+                  and CIRCLE_JOIN.fullmatch(text[p["end"]:m.start()])]
         centre = after[0] if after else (before[-1] if before else None)
         if centre is None:
             continue
+        spans.append((m.start(), m.end()))
         used.add(id(centre))
         shapes.append({"kind": "circle", "centre": [centre["lon"], centre["lat"]], "radius_nm": round(nm, 2),
                        "ring": circle_ring(centre["lat"], centre["lon"], nm), "derived": "text circle"})
@@ -234,9 +338,15 @@ def shapes_from_text(text: str) -> tuple[list[dict], list[dict]]:
             continue
         if run:
             closed = len(run) >= 4 and (run[0]["lat"], run[0]["lon"]) == (run[-1]["lat"], run[-1]["lon"])
-            if closed or _gap_breaks(text[run[-1]["end"]:p["start"]]):
+            lo, hi = run[-1]["end"], p["start"]
+            arc = next((a for a in arcs if lo <= a["start"] and a["end"] <= hi), None)
+            gap = text[lo:arc["start"]] + " " + text[arc["end"]:hi] if arc else text[lo:hi]
+            if closed or _gap_breaks(gap):
                 runs.append(run)
                 run = []
+            elif arc:
+                run += [{"lat": la, "lon": lo_, "form": "arc", "start": hi, "end": hi}
+                        for la, lo_ in arc_points(arc["centre"], run[-1], p, arc["way"])]
         run.append(p)
     if run:
         runs.append(run)
@@ -246,13 +356,112 @@ def shapes_from_text(text: str) -> tuple[list[dict], list[dict]]:
         if len(distinct) >= 3:
             if ring[0] != ring[-1]:
                 ring.append(list(ring[0]))
-            shapes.append({"kind": "polygon", "ring": unwrap(ring), "vertices": len(distinct),
-                           "derived": "text polygon", "forms": sorted({p["form"] for p in r})})
+            shapes.append({"kind": "polygon", "ring": unwrap(ring), "vertices": len({(p["lat"], p["lon"]) for p in r
+                                                                               if p["form"] != "arc"}),
+                           "derived": "text polygon", "forms": sorted({p["form"] for p in r} - {"arc"})}
+                          | ({"arc_points": sum(1 for p in r if p["form"] == "arc")} if any(p["form"] == "arc" for p in r) else {}))
         elif len(distinct) == 2:
             shapes.append({"kind": "line", "line": [[p["lon"], p["lat"]] for p in r], "derived": "text line"})
         else:
             shapes.append({"kind": "point", "point": ring[0], "derived": "text point"})
     return shapes, rejected
+
+
+# ---------- D) schedules ----------
+SCHED_TOKEN = re.compile(r"\b(\d{4})\s*[-/]\s*(\d{4})\b|\b(\d{1,2})\s*-\s*(\d{1,2})\b|\b(\d{1,4})\b|([A-Z]+)")
+SCHED_SKIP = {"DLY", "DAILY", "BTN", "BETWEEN", "AND", "FROM", "TO", "UTC", "Z", "JAN", "FEB", "MAR", "APR", "MAY",
+              "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}
+SCHED_UNREAD = {"SR", "SS", "H24", "HJ", "HN", "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "EVERY", "WEEKDAYS"}
+
+
+def schedule_windows(schedule: str | None, start: str | None, end: str | None) -> list[tuple[str, str]] | None:
+    """A D) schedule within B) to C) -> dated windows [(start, end)] in UTC, or None when it does not read (the caller
+    then keeps B) to C)). Read: "15 2325-2359, 16 0000-0040, 19 1045-1145", "13 2253 - 2359 14 0000 - 0114",
+    "16-20 0500-1900", "16 20 0800-1700, 18-19 0800-1400", "DLY 1500-0300", "0700-1500", "2300/1500",
+    "0020-0100 0530-0610", "BTN 0435-0530 ON 19,22,24 NOV 2026". A day number is that day of the month inside B) to
+    C); a period past midnight ends the next day; windows are clipped to B) to C) and touching ones (a minute apart)
+    joined. "EXC ..." is not read (the windows then cover the excepted days too). Sunrise, sunset, H24 and weekday
+    schedules do not read."""
+    if not schedule or not start or not end:
+        return None
+    try:
+        b = datetime.fromisoformat(start.replace("Z", "+00:00"))
+        c = datetime.fromisoformat(end.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if c <= b or (c - b).days > 62:
+        return None
+    text = schedule.upper().split(" EXC")[0]
+    entries: list[tuple[list[int] | None, int, int]] = []
+    days: list[int] = []
+    after_period = False
+    on_days: list[int] | None = None
+    for m in SCHED_TOKEN.finditer(text):
+        if m.group(1):
+            a, z = int(m.group(1)), int(m.group(2))
+            if a % 100 > 59 or z % 100 > 59 or a > 2400 or z > 2400:
+                return None
+            entries.append((list(days) or None, (a // 100) * 60 + a % 100, (z // 100) * 60 + z % 100))
+            after_period = True
+        elif m.group(3):
+            lo, hi = int(m.group(3)), int(m.group(4))
+            if not (1 <= lo <= 31 and 1 <= hi <= 31):
+                return None
+            rng = list(range(lo, hi + 1)) if lo <= hi else list(range(lo, 32)) + list(range(1, hi + 1))
+            if on_days is not None:
+                on_days += rng
+            else:
+                days = rng if after_period else days + rng
+                after_period = False
+        elif m.group(5):
+            v = m.group(5)
+            if len(v) > 2:
+                continue   # a year
+            d = int(v)
+            if not 1 <= d <= 31:
+                return None
+            if on_days is not None:
+                on_days.append(d)
+            else:
+                days = [d] if after_period else days + [d]
+                after_period = False
+        else:
+            w = m.group(6)
+            if w == "ON":
+                on_days = []
+            elif w in SCHED_UNREAD or w not in SCHED_SKIP:
+                return None
+    if not entries:
+        return None
+    if on_days:
+        entries = [(on_days if d is None else d, a, z) for d, a, z in entries]
+    dates = []
+    t = datetime(b.year, b.month, b.day, tzinfo=timezone.utc)
+    while t <= c:
+        dates.append(t)
+        t += timedelta(days=1)
+    by_day = {}
+    for t in dates:
+        by_day.setdefault(t.day, t)
+    wins = []
+    for ds, a, z in entries:
+        for t in ([by_day[d] for d in ds if d in by_day] if ds else dates):
+            s0 = t + timedelta(minutes=a)
+            e0 = t + timedelta(minutes=z if z > a else z + 1440)
+            s0, e0 = max(s0, b), min(e0, c)
+            if e0 > s0:
+                wins.append((s0, e0))
+    if not wins:
+        return None
+    wins.sort()
+    out = [list(wins[0])]
+    for s0, e0 in wins[1:]:
+        if s0 <= out[-1][1] + timedelta(minutes=1):
+            out[-1][1] = max(out[-1][1], e0)
+        else:
+            out.append([s0, e0])
+    f = "%Y-%m-%dT%H:%M:%SZ"
+    return [(x.strftime(f), y.strftime(f)) for x, y in out]
 
 
 def _items(body: str) -> dict:
@@ -288,6 +497,7 @@ def haversine_nm(lat1, lon1, lat2, lon2) -> float:
 
 def centroid(ring: list[list[float]]) -> tuple[float, float]:
     pts = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
+    pts = unwrap(pts) if len(pts) > 1 else pts   # a ring across the antimeridian averages near 180, not near 0
     lon = sum(p[0] for p in pts) / len(pts)
     lat = sum(p[1] for p in pts) / len(pts)
     return lat, (lon + 540) % 360 - 180
