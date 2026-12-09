@@ -10,6 +10,12 @@ for these TFRs before it left them to Launch, 14 Nov 2026). Items:
     launch and `launch:upcoming:closure:<notice key>` for a closure with no listing (marked by `measures.evidence`).
     The record keeps its id when a later source joins it, so the item does too. A scheduled time is the provider's
     or press's; a closure record's time is the closure window's opening, not a launch time.
+  - each launch flown in the last FLOWN_DAYS days (launch-1.4), from Launch's own History record (data/launches.json:
+    GCAT's launch list joined with Launch Library 2 and the closure areas kept with the launch), at the pad. Id
+    `launch:flown:ll2:<LL2 id>` when Launch Library 2 holds the launch, else `launch:flown:gcat:<GCAT tag>`, so the
+    item keeps its id when GCAT lists a launch first seen as provisional (Launch Library 2 reports it flown, GCAT
+    has not listed it yet; `measures.provisional`). Launch vehicles only (FLOWN_KINDS): missile tests and combat
+    launches are on the History tab, not in the feed.
 NGA navigational-warning areas are not repeated here; they are in Cordon's feed, which Launch reads them from.
 """
 from __future__ import annotations
@@ -17,15 +23,18 @@ from __future__ import annotations
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.3"
+METHOD = "launch-1.4"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
+FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
+FLOWN_KINDS = ("Orbital", "Suborbital rocket", "Crewed suborbital")  # launch/programs.py KINDS: launch vehicles
 
 SRC_TFR = {"id": "faa-tfr", "publisher": "US Federal Aviation Administration", "title": "Temporary Flight Restrictions",
            "url": "https://tfr.faa.gov/", "licence": "US Government work", "grade": "A1",
@@ -48,6 +57,12 @@ SRC_RLL = {"id": "rocketlaunch-live", "publisher": "RocketLaunch.Live",
            "RocketLaunch.Live\" (API page read 21 Nov 2026)", "grade": "B3",
            "independence_group": "rocketlaunch-live", "source_type": "aggregator"}
 LISTING_SOURCES = {"ll2": "Launch Library 2", "rll": "RocketLaunch.Live"}
+SRC_GCAT = {"id": "gcat-mcdowell", "publisher": "Jonathan McDowell (GCAT)",
+            "title": "General Catalog of Artificial Space Objects: launch list (recent orbital launches read through "
+                     "Orbit's published snapshot)",
+            "url": "https://planet4589.org/space/gcat/",
+            "licence": "CC BY 4.0. Data from GCAT (J. McDowell, planet4589.org/space/gcat)", "grade": "A2",
+            "independence_group": "gcat", "source_type": "registry"}
 SRC_CORDON = {"id": "cordon-feed", "publisher": "Cordon, The Intelligence Company",
               "title": "NGA navigational warnings (launch category), windows and hazard as parsed by Cordon",
               "url": "https://cordon.theintelligence.company", "licence": "NGA: US public domain",
@@ -289,6 +304,89 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
     return {"type": "Feature", "geometry": geom, "properties": props}
 
 
+def _flown_item(r: dict, generated: str, gcat_at: str, ll2_at: str) -> dict | None:
+    """One launch flown in the last FLOWN_DAYS days, from its History record (catalog.build_index), or None when it
+    is out of range, not a launch vehicle's, or has no time."""
+    try:
+        t = _iso(_dt(r["time"]))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    now = _dt(generated)
+    if r.get("status") != "launched" or r.get("kind") not in FLOWN_KINDS or not (
+            now - timedelta(days=FLOWN_DAYS) <= _dt(t) <= now):
+        return None
+    tag, ll2_id, prov = r.get("gcat"), r.get("ll2"), bool(r.get("provisional"))
+    if not tag and not ll2_id:
+        return None
+    item_id = _subject(f"launch:flown:ll2:{ll2_id}" if ll2_id else f"launch:flown:gcat:{tag}")
+    # GCAT's date-only or uncertain time (Orbit floors these the same way); a provisional record's LL2 NET precision.
+    precision = (("day" if r.get("time_basis") == "date" or r.get("time_uncertain") else None) if not prov
+                 else _precision(r.get("net_precision")))
+    start = _floor(t, precision)
+    when = {"day": t[:10] + " (time not known)", "month": t[:7] + " (day not known)"}.get(
+        precision or "", t[:16].replace("T", " ") + " UTC")
+    vehicle = r.get("gcat_vehicle") or r.get("vehicle") or "A launch vehicle"
+    what = r.get("flight") or r.get("payload") or (r.get("label") or "").split(" | ")[-1] or "a launch"
+    site = r.get("site") or "a site not named"
+    pad = r.get("pad")
+    point = isinstance(pad, list) and len(pad) == 2 and all(isinstance(x, (int, float)) for x in pad)
+    lon, lat = (pad if point else (None, None))
+    outcome = (r.get("ll2_status") or "").lower() if prov else (r.get("outcome") or "")
+    pls = r.get("payloads") or {}
+    pl_text = ""
+    if pls.get("count"):
+        names = ", ".join(pls.get("names") or [])
+        more = pls["count"] - len(pls.get("names") or [])
+        pl_text = f" GCAT lists {pls['count']} payload{'s' if pls['count'] != 1 else ''}" + (
+            f": {names}" + (f" and {more} more" if more > 0 else "") if names else "") + "."
+    closures = r.get("closures") or []
+    areas = sorted({c.get("area") for c in closures if c.get("area")})
+    cl_text = (f" Launch kept {len(areas)} closure area{'s' if len(areas) != 1 else ''} with it ({', '.join(areas[:6])}"
+               + (f" and {len(areas) - 6} more" if len(areas) > 6 else "") + "), each a coincidence in time and place "
+               "or a notice that names it, not a statement by the issuer." if areas else "")
+    prov_text = (f" Launch Library 2 reports it flown ({r.get('ll2_status') or 'status not given'}); GCAT has not "
+                 "listed it yet, so the record is provisional and its details may change." if prov else "")
+    title = (f"Launch: {vehicle}, {what}, from {site}"
+             + ("" if outcome in ("success", "") else f" ({outcome})") + (" (provisional)" if prov else ""))
+    summary = (f"{vehicle} launched {what} from {site}"
+               + (f" pad {r['pad_name']}" if r.get("pad_name") else "") + f" on {when}"
+               + (f"; GCAT launch {tag}" if tag else "") + f"; kind {r.get('kind')}"
+               + (f", orbit {r['orbit']}" if r.get("orbit") and r["orbit"] != "Not known" else "")
+               + (f", outcome {outcome}" if outcome else "") + "." + pl_text + prov_text + cl_text
+               + (" The pad's position is the site's, not the pad's own." if r.get("pad_basis") in ("site", "region")
+                  else ""))
+    sources = ([{**SRC_GCAT, "accessed_at": gcat_at}] if tag else []) + (
+        [{**SRC_LL2, "url": r.get("ll2_url") or SRC_LL2["url"], "accessed_at": ll2_at}] if ll2_id else [])
+    props = {
+        **_base(generated),
+        "id": item_id,
+        "subject_id": item_id,
+        "event_start": start,
+        **({"event_time_precision": precision} if precision else {}),
+        "last_change": "new",
+        "last_change_at": min(t, generated),
+        "title": title,
+        "summary": summary,
+        "data_as_of": min(gcat_at if tag else ll2_at, generated),
+        "valid_until": _iso(max(_dt(t) + timedelta(days=FLOWN_DAYS), now + timedelta(hours=6))),
+        "countries": _countries(r.get("actor"), *(pls.get("states") or []), geo.country_at(lat, lon) if point else None),
+        "requirement_ids": ["LA-PIR-4"],
+        "coverage_fraction": 1.0,
+        "precision_class": ("point" if r.get("pad_basis") in ("ll2", "chart") else "approximate") if point else "none",
+        **({"place_basis": "location",
+            "sea_areas": [] if geo.country_at(lat, lon) else [x for x in [geo.sea_at(lat, lon)] if x]}
+           if point else {}),
+        "visual": {"type": "table", "url": f"{SITE}/#history?sel={quote(r['id'], safe='')}"},
+        "sources": sources,
+        "measures": {"record_id": r["id"], "provisional": prov, "kind": r.get("kind"),
+                     **({"gcat_tag": tag} if tag else {}), **({"ll2_id": ll2_id} if ll2_id else {}),
+                     **({"outcome": outcome} if outcome else {}), **({"orbit": r["orbit"]} if r.get("orbit") else {}),
+                     "payloads": pls.get("count") or 0, "closure_areas": areas},
+    }
+    geom = {"type": "Point", "coordinates": [lon, lat]} if point else None
+    return {"type": "Feature", "geometry": geom, "properties": props}
+
+
 def _parts(parts: list[str] | None) -> str:
     return f" (areas {', '.join(parts)})" if parts and len(parts) > 1 else ""
 
@@ -326,7 +424,9 @@ def feed_health(lanes: dict, generated: str) -> dict:
     return out
 
 
-def build_feed(snap: dict) -> dict:
+def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
+    """The feed from the run's snapshot and, for the flown-launch items, the History list's records
+    (catalog.build_index; tools/launch.py build_site passes them)."""
     generated = snap["generated_at"]
     lanes = snap.get("lanes") or {}
     tfr_at = (lanes.get("tfr") or {}).get("fetched_at") or generated
@@ -362,6 +462,11 @@ def build_feed(snap: dict) -> dict:
         item = _upcoming_item(r, generated, read_at, notice_src, sch.get("reads"))
         if item:
             features.append(item)
+    gcat_at = (lanes.get("orbit") or {}).get("fetched_at") or generated
+    # A provisional record comes from the schedule lane's read (catalog.flown_from_ll2), so it is dated to that read.
+    flown = [x for x in (_flown_item(r, generated, gcat_at, read_at) for r in launches or []) if x]
+    flown.sort(key=lambda f: f["properties"]["event_start"], reverse=True)
+    features.extend(flown)
     return {
         "type": "FeatureCollection", "contract": CONTRACT, "contract_rev": "2.2", "kit": KIT_VERSION,
         "program": "launch", "generated_at": generated,
@@ -373,6 +478,6 @@ def build_feed(snap: dict) -> dict:
         "attribution": "Launch, The Intelligence Company. FAA TFRs; NOTAMs read through the FAA NOTAM Management "
                        "Service API via Cordon (not FAA data, and not authoritative for notices issued outside the "
                        "United States); NGA navigational warnings via Cordon; Launch Library 2 "
-                       "(The Space Devs); Data by RocketLaunch.Live; Orbit (GCAT by J. McDowell)",
+                       "(The Space Devs); Data by RocketLaunch.Live; GCAT (J. McDowell), recent launches read through Orbit",
         "language_key": LANGUAGE_KEY, "health": feed_health(lanes, generated), "features": features,
     }

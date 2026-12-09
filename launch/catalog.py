@@ -1982,7 +1982,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
              "pad_basis": "region" if (sites.get(g.get("site_code") or "") or {}).get("region") else "site",
              "site": gi["site"], "orbit": P.orbit_class(g.get("category")), "kind": gi["kind"],
              "outcome": g.get("outcome"), "inc": g.get("inc"), "payloads": g.get("payloads"), "sources": ["gcat"],
-             "gcat": g["tag"], "areas": 0}
+             "gcat": g["tag"], "areas": 0, **({"time_uncertain": True} if g.get("time_uncertain") else {})}
         gcat_extra(r, g)
         link = ll2_link(g.get("time"), gi["pad"]) if g.get("time") else None
         cl = attach_ll2(r, link)
