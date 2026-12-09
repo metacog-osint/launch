@@ -12,6 +12,7 @@ import * as BD from "./board.js";
 import * as SM from "./same.js";
 import * as LC from "./livecard.js";
 import * as NL from "./nextlaunch.js";
+import * as OL from "./orbitlinks.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -434,6 +435,12 @@ function areaCard(key, x, full) {
   else if (a.source === "faa-nms") card.appendChild(el("p", "small muted", full === false ? "The notice's full text could not be read here." : "Reading the notice's full text…"));
   const links = el("p", "small");
   if (c.link) { const l = el("a", "", c.link.label); l.href = c.link.href; l.rel = "noopener"; links.append(l, document.createTextNode(" · ")); }
+  // A reentry area: Orbit's predicted reentries of objects in orbit, a cross-reference (not matched to this area).
+  if (OL.isReentry(a, full)) {
+    const r = el("a", "", "Predicted reentries on Orbit"); r.href = OL.DECAY_URL; r.rel = "noopener";
+    r.title = "Orbit's list of objects predicted to reenter (not matched to this area)";
+    links.append(r, document.createTextNode(" · "));
+  }
   // Same closures (same.js): History's past launches with a notice area centred within SIG_NM of this one's centre.
   if (a.ring && a.ring.length >= 3) {
     const h = el("a", "", "Past launches with notices here");
@@ -578,10 +585,33 @@ function redraw() {
 }
 
 /* ---------- patterns ---------- */
+// Closure corridors by pad. `#patterns?site=<id>` (an id of Orbit's imaging places, orbitlinks.js) lists only the pads
+// within OL.IMAGING_NM of that site, so Orbit's imaging rows can link here; each pad near one links to Orbit's imaging.
+function corridors() {
+  const m = location.hash.match(/^#patterns\?(.*)$/), want = m ? OL.placeById(new URLSearchParams(m[1]).get("site")) : null;
+  const rows = pat.corridors.filter((c) => c.events >= 3 && (!want || (OL.imagingPlace(c.pad) || {}).id === want.id)).slice(0, 40);
+  const imagery = (c) => {
+    const p = OL.imagingPlace(c.pad);
+    if (!p) return "";
+    const a = el("a", "", `${p.name} on Orbit`); a.href = OL.IMAGING_URL; a.rel = "noopener";
+    a.title = "Orbit's imaging page: the last satellite scene and the next Landsat pass over this site";
+    return a;
+  };
+  const note = $("corridor-site");
+  note.textContent = "";
+  if (want) {
+    note.append(`Pads within ${OL.IMAGING_NM} NM of ${want.name}: ${rows.length ? rows.length : "none with three or more charted closure events"}. `);
+    const all = el("a", "", "All pads"); all.href = "#patterns"; note.append(all);
+  }
+  note.hidden = !want;
+  put($("corridor-table"), table(["Pad", { label: "Events", num: true }, "Azimuth bands: events (implied inclination)", "Site imagery"],
+    rows.map((c) => ({ c, cells: [c.site || `${c.pad[1].toFixed(2)}, ${c.pad[0].toFixed(2)}`, c.events,
+      c.bands.filter((b) => b.events >= 2).map((b) => `${b.from}–${b.to}°: ${b.events} (≈${b.inclination_median}°)`).join("; ") || "no band with two or more events", imagery(c)] }))));
+  if (want) $("corridor-h").scrollIntoView({ block: "start" });
+}
+
 function patterns() {
-  put($("corridor-table"), table(["Pad", { label: "Events", num: true }, "Azimuth bands: events (implied inclination)"],
-    pat.corridors.filter((c) => c.events >= 3).slice(0, 40).map((c) => ({ c, cells: [c.site || `${c.pad[1].toFixed(2)}, ${c.pad[0].toFixed(2)}`, c.events,
-      c.bands.filter((b) => b.events >= 2).map((b) => `${b.from}–${b.to}°: ${b.events} (≈${b.inclination_median}°)`).join("; ") || "no band with two or more events"] }))));
+  corridors();
   const zoneRows = pat.recurring.map((z, i) => ({ z, cells: [i + 1, z.events, Object.entries(z.actors).map(([a, n]) => `${a} ${n}`).join(", "),
     z.first.label, z.latest.time ? fmt(z.latest.time, { time: false }) : "", `${z.centre[1].toFixed(2)}, ${z.centre[0].toFixed(2)}`] }));
   put($("zone-table"), table(["#", { label: "Events", num: true }, "Country", "First seen", "Latest", "Centre"], zoneRows.slice(0, 60), (r) => {
@@ -815,6 +845,7 @@ async function showTab() {
   }
   tabLayers(tab);
   if (tab === "live") nextCard();
+  if (tab === "patterns" && pat) corridors();
   if (tab === "history") {
     if (!H) H = await (Hstart = Hstart || initHistory(ix, hist));
     // A History address with filters (a link from Live, a bookmark) takes that view; the bare tab link keeps the last one.
