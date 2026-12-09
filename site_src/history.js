@@ -501,6 +501,19 @@ function when(r) {
   if (r.time_basis === "time" || r.time_basis === "net" || r.time_basis === "from notam") return fmt(r.time, { year: true });
   return fmt(r.time, { year: true, time: false }) + (r.time_basis === "month" ? " (month)" : "");
 }
+/* The sort choice for a phone, where the list's column headings are hidden: a menu of the same columns and a button
+   for the direction. Made once; each draw of the list only brings it up to date. */
+function sortBar() {
+  const s = $("h-sort"), d = $("h-dir");
+  if (!s.options.length) {
+    COLS.forEach((c) => s.add(new Option(c.label, c.k)));
+    s.addEventListener("change", () => { state.sort = s.value; state.dir = s.value === "time" ? -1 : 1; update(false); });
+    d.addEventListener("click", () => { state.dir = -state.dir; update(false); });
+  }
+  s.value = state.sort;
+  d.textContent = state.dir < 0 ? "Descending ▾" : "Ascending ▴";
+  d.setAttribute("aria-label", `Order: ${state.dir < 0 ? "descending" : "ascending"}. Press to reverse.`);
+}
 function list(rows) {
   const box = $("h-list"); box.textContent = "";
   const col = COLS.find((c) => c.k === state.sort) || COLS[0];
@@ -512,6 +525,7 @@ function list(rows) {
     h.setAttribute("aria-sort", state.sort === c.k ? (state.dir < 0 ? "descending" : "ascending") : "none");
     h.appendChild(b); tr.appendChild(h);
   });
+  sortBar();
   const ch = el("th", "h-cmp-col"); ch.appendChild(el("span", "th-plain", "Compare")); tr.appendChild(ch);
   th.appendChild(tr); t.appendChild(th);
   const tb = el("tbody");
@@ -530,6 +544,7 @@ function list(rows) {
     const kd = el("td"); kd.appendChild(el("span", "kind-tag k-" + kindSlug(r.kind), r.kind || NK));
     row.append(w, kd, c, el("td", "", r.vehicle || ""), pay, el("td", "", r.mtype), el("td", "", r.site || ""), el("td", "", r.orbit || ""));
     const cc = el("td", "h-cmp-col"); cc.appendChild(cmpButton(r, true)); row.appendChild(cc);
+    COLS.forEach((c, i) => { row.children[i].dataset.label = c.label; }); // a phone shows each row as a card of labelled values
     row.addEventListener("click", () => select(r.id, true));
     row.addEventListener("keydown", (e) => { if (e.key === "Enter") select(r.id, true); });
     tb.appendChild(row);

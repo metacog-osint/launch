@@ -214,6 +214,8 @@
     <div class="h-head">
       <div>
         <h2>Launch history</h2>
+        <details class="about small" id="h-how">
+        <summary>What is this list?</summary>
         <p class="small muted" id="h-about"></p>
         <p class="small muted">A launch joins this list on its own. Every hour Launch checks for those Launch
           Library 2 reports as flown, which join marked provisional until GCAT lists them. GCAT's launches arrive
@@ -226,6 +228,7 @@
           and missiles fired in combat. The buttons above the map show or hide each kind; the Launch kind filter
           does the same. Suborbital launches and missiles are added only when Launch's GCAT backfill is run
           again.</p>
+        </details>
       </div>
       <div class="h-actions">
         <button type="button" id="h-toggle" class="chip-btn h-toggle" aria-controls="h-side" aria-expanded="false">Filters</button>
@@ -281,6 +284,8 @@
         </details>
         <section class="h-cmp" id="h-cmp" aria-label="Compare launches" hidden></section>
         <p class="visually-hidden" id="h-cmp-status" aria-live="polite"></p>
+        <p class="h-sortbar small"><label for="h-sort">Sort by</label> <select id="h-sort"></select>
+          <button type="button" id="h-dir" class="chip-btn"></button></p>
         <div class="tbl-wrap h-listwrap" id="h-list"></div>
         <p><button type="button" id="h-more" class="chip-btn" hidden></button></p>
         <p class="small muted">How a flight path is estimated: from the bearing to the launch's closure areas; else
@@ -321,9 +326,13 @@
     <section class="card" aria-labelledby="paste-h">
       <div class="card-head">
         <h2 id="paste-h">Paste a NOTAM</h2>
-        <p class="muted small">Paste one or more ICAO-format NOTAMs and they are read and drawn on the map above, in
-          your browser; nothing you paste leaves this page. Coordinates that fit no known form are listed, not guessed.
-          A notice you save goes into the History tab in this browser only.</p>
+        <p class="muted small">Paste one or more ICAO-format NOTAMs: they are read and drawn on the map above, in
+          your browser, and nothing you paste leaves this page.</p>
+        <details class="about small" id="paste-how">
+          <summary>How pasting works</summary>
+          <p class="muted">Coordinates that fit no known form are listed, not guessed. A notice you save goes into the
+            History tab in this browser only.</p>
+        </details>
       </div>
       <textarea id="paste-text" rows="8" spellcheck="false" aria-label="NOTAM text"></textarea>
       <p><button type="button" id="paste-go">Read and map</button> <button type="button" id="paste-clear" class="linkish">Clear</button></p>
