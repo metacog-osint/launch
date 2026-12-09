@@ -21,7 +21,8 @@ history, and says which scheduled launches coincide with them. Observations only
    WITH RADIUS OF 50KM", and an arc inside a boundary ("CLOCKWISE ON A 20NM ARC CENTERED ON <coord> TO"), which is
    drawn as an arc and no longer splits the boundary or makes its centre a vertex. A labelled list ("AREA 1: ...
    AREA 2: ...", "A: ... B: ...") is one area per label. Any other coordinate-like token (a degree sign, a garbled
-   symbol) is listed as unread. A circle near the antimeridian stays one continuous ring and its centre is taken
+   symbol) is listed as unread. From 9 Dec 2026 also read: N11-31.850 E043-10.723, and
+   "<coord> FOR 5 NM RADIUS". A circle near the antimeridian stays one continuous ring and its centre is taken
    across it. The browser copy (`site_src/notam.js`) reads the same forms.
 3. **Patterns** (`launch/patterns.py`): per pad, closure azimuths in 5-degree bands with the inclination each
    implies (cos i = cos(lat) sin(az), LA-ASM-1); drop zones used by three or more events within 25 NM; window

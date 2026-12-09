@@ -11,15 +11,16 @@ const SEP = "[\\s,/]*";
 const FORMS = [
   ["dms_dash", new RegExp("(?<![0-9])(\\d{1,2})-(\\d{2})-(\\d{2}(?:\\.\\d+)?)\\s?([NS])" + SEP + "(\\d{1,3})-(\\d{2})-(\\d{2}(?:\\.\\d+)?)\\s?([EW])(?![A-Z0-9])", "g")],
   ["prefix", new RegExp("(?<![A-Z0-9])([NS])\\s?(\\d{4}|\\d{6})(\\.\\d+)?" + SEP + "([EW])\\s?(\\d{5}|\\d{7})(\\.\\d+)?(?![0-9])", "g")],
+  ["dash_prefix", new RegExp("(?<![A-Z0-9])([NS])\\s?(\\d{1,2})-(\\d{2}(?:\\.\\d+)?)" + SEP + "([EW])\\s?(\\d{1,3})-(\\d{2}(?:\\.\\d+)?)(?![0-9.\\-])", "g")],
   ["suffix", new RegExp("(?<![0-9.])(\\d{4}|\\d{6})(\\.\\d+)?\\s?([NS])" + SEP + "(\\d{5}|\\d{7})(\\.\\d+)?\\s?([EW])(?![A-Z0-9])", "g")],
   ["dash", new RegExp("(?<![0-9])(\\d{1,2})-(\\d{2}(?:\\.\\d+)?)\\s?([NS])" + SEP + "(\\d{1,3})-(\\d{2}(?:\\.\\d+)?)\\s?([EW])", "g")],
   ["spaced", new RegExp("(?<![0-9])(\\d{1,2})\\s(\\d{2})(?:\\s(\\d{2}(?:\\.\\d+)?))?\\s?([NS])" + SEP + "(\\d{1,3})\\s(\\d{2})(?:\\s(\\d{2}(?:\\.\\d+)?))?\\s?([EW])(?![A-Z0-9])", "g")],
   ["decimal", new RegExp("(?<![0-9.])(\\d{1,2}\\.\\d+)\\s?([NS])" + SEP + "(\\d{1,3}\\.\\d+)\\s?([EW])(?![A-Z0-9])", "g")],
 ];
-const MALFORMED = /(?<![0-9.])(\d{5}|\d{7,8})(?:\.\d+)?\s?([NS])\b/g;
+const MALFORMED = /(?<![0-9.])(\d{5}|\d{7,8})(?:\.\d+)?\s?([NS])\b|(?<![A-Z0-9])([NS])(\d{5}|\d{7,8})(?=[EW])/g;
 const CIRCLE = /(?:RADIUS(?: OF)?|WI(?:THIN)?(?: A)?(?: RADIUS(?: OF)?)?|CIRCLE(?: WITH)?(?: RADIUS)?(?: OF)?)\s*(\d+(?:\.\d+)?)\s*(NM|KM)\b/g;
 const CIRCLE_NUM = /(?<![0-9.])(\d+(?:\.\d+)?)\s*(?:(NM|KM)\s+RADIUS(?:\s+OF)?|(NM|KM)R)\b/g;
-const CIRCLE_JOIN = /^[\s,()]*(?:WITH(?:\s+A)?)?[\s,()]*$/;
+const CIRCLE_JOIN = /^[\s,()]*(?:(?:WITH|FOR)(?:\s+A)?)?[\s,()]*$/;
 const UNREAD = /(?<![A-Z0-9.])\d{1,3}(?:[.\-'"\u00b0\u00ba?\ufffd ]{1,2}\d{1,8}){1,4}['"]{0,2}\s?[NSEW](?![A-Z])/g;
 const ARC = /(?:(COUNTER[- ]?CLOCKWISE|ANTI[- ]?CLOCKWISE|CLOCKWISE)\W+(?:[A-Z]+\W+){0,3}?)?(?:(\d+(?:\.\d+)?)\s*(NM|KM)\s+(?:RADIUS\s+)?ARC\b|ARC\b(?:\W+[A-Z]+){0,3}?\W+RADIUS(?:\s+OF)?\s*(\d+(?:\.\d+)?)\s*(NM|KM))(?:\W+[A-Z]+){0,2}?\W*(?:CENTERED|CENTRED|CENTRE|CENTER)\b(?:\s+(?:ON|AT))?/g;
 const AREA_LABEL = /\b(?:AREA|ZONE|SECTOR|PART|BLOCK)\s+[A-Z0-9]{1,2}\b\s*[:.)]|(?:^|[\s,;])\(?[A-Z0-9]{1,2}\)?\s*:/;
@@ -55,6 +56,7 @@ export function coords(text) {
       let lat, lon;
       if (form === "prefix") { lat = packed(m[2], m[3], m[1], true); lon = packed(m[5], m[6], m[4], false); }
       else if (form === "suffix") { lat = packed(m[1], m[2], m[3], true); lon = packed(m[4], m[5], m[6], false); }
+      else if (form === "dash_prefix") { lat = dms(m[2], m[3], null, m[1], true); lon = dms(m[5], m[6], null, m[4], false); }
       else if (form === "dash") { lat = dms(m[1], m[2], null, m[3], true); lon = dms(m[4], m[5], null, m[6], false); }
       else if (form === "decimal") { lat = decDeg(m[1], m[2], true); lon = decDeg(m[3], m[4], false); }
       else { lat = dms(m[1], m[2], m[3], m[4], true); lon = dms(m[5], m[6], m[7], m[8], false); }

@@ -29,7 +29,11 @@ LABELLED = ("AREA 1: 400000N1200000E 401000N1201000E 400000N1202000E 395000N1201
             "AREA 2: 410000N1200000E 411000N1201000E 410000N1202000E 405000N1201000E")
 LETTERED = ("A: 400000N1200000E 401000N1201000E 400000N1202000E 395000N1201000E "
             "B: 410000N1200000E 411000N1201000E 410000N1202000E 405000N1201000E")
-TEXTS = {"decimal": DECIMAL, "dms_dash": DMS_DASH, "num_first": NUM_FIRST, "nmr": NMR, "centred_with": CENTRED_WITH,
+DASH_PREFIX = ("HIGH-ALTITUDE AIRDROPS AT KATHERINE DZ, LOCATED APPROXIMATELY DTI VOR R-101/005 DME AT N11-31.850 "
+               "E043-10.723 FOR 5 NM RADIUS, SURFACE TO FL130.")
+BAD_PREFIX = "ROCKET LAUNCH WI 5NM RADIUS OF N33040E0984900"
+TEXTS = {"dash_prefix": DASH_PREFIX, "bad_prefix": BAD_PREFIX,
+         "decimal": DECIMAL, "dms_dash": DMS_DASH, "num_first": NUM_FIRST, "nmr": NMR, "centred_with": CENTRED_WITH,
          "arc_ru": ARC_RU, "arc_faa": ARC_FAA, "unread": UNREAD, "labelled": LABELLED, "lettered": LETTERED}
 
 
@@ -52,6 +56,25 @@ class TestCoordinateForms(unittest.TestCase):
         self.assertAlmostEqual(sh[0]["centre"][1], 35 + 52 / 60 + 59 / 3600, places=5)
         self.assertAlmostEqual(sh[0]["centre"][0], 126 + 47 / 60 + 40 / 3600, places=5)
         self.assertEqual(sh[0]["radius_nm"], 1)
+
+    def test_prefix_degrees_decimal_minutes(self):
+        good, rej = notam.coords(notam.clean(DASH_PREFIX))
+        self.assertEqual([(g["form"], g["lat"], g["lon"]) for g in good],
+                         [("dash_prefix", round(11 + 31.85 / 60, 6), round(43 + 10.723 / 60, 6))])
+        self.assertEqual(rej, [])
+        # an out-of-range one is reported, and a taxiway range is not a coordinate
+        self.assertEqual([r["reason"] for r in notam.coords("N11-61.0 E043-10.7")[1]], ["out of range"])
+        self.assertEqual(notam.coords("TWY N1-2 CLSD, TWY E3-12 WIP"), ([], []))
+
+    def test_radius_after_for(self):
+        k, sh, _ = kinds(DASH_PREFIX)
+        self.assertEqual(k, ["circle"])
+        self.assertEqual(sh[0]["radius_nm"], 5)
+        self.assertAlmostEqual(sh[0]["centre"][1], 11 + 31.85 / 60, places=5)
+
+    def test_malformed_prefix_token_rejected(self):
+        _, _, rej = kinds(BAD_PREFIX)
+        self.assertEqual([r["reason"] for r in rej], ["digit count fits no coordinate form"])
 
     def test_number_first_radius(self):
         for text, nm in ((NUM_FIRST, 2), (NMR, 2)):

@@ -90,6 +90,9 @@ COORD_PATTERNS = [
                             r"(\d{1,3})-(\d{2})-(\d{2}(?:\.\d+)?)\s?([EW])(?![A-Z0-9])")),
     # prefix hemisphere: N330400E0984900, N3304E09849, N330400.5E0984900.5
     ("prefix", re.compile(r"(?<![A-Z0-9])([NS])\s?(\d{4}|\d{6})(\.\d+)?" + _SEP + r"([EW])\s?(\d{5}|\d{7})(\.\d+)?(?![0-9])")),
+    # prefix hemisphere, degrees-decimal minutes: N11-31.850 E043-10.723
+    ("dash_prefix", re.compile(r"(?<![A-Z0-9])([NS])\s?(\d{1,2})-(\d{2}(?:\.\d+)?)" + _SEP +
+                               r"([EW])\s?(\d{1,3})-(\d{2}(?:\.\d+)?)(?![0-9.\-])")),
     # suffix hemisphere: 091600N 1185700E, 2438S 15700W, 075500.00N 1195800.00E
     ("suffix", re.compile(r"(?<![0-9.])(\d{4}|\d{6})(\.\d+)?\s?([NS])" + _SEP + r"(\d{5}|\d{7})(\.\d+)?\s?([EW])(?![A-Z0-9])")),
     # degrees-decimal minutes: 59-42.60S 165-49.20E, 77-52.0N 061-55.0E
@@ -107,7 +110,7 @@ CIRCLE = re.compile(r"(?:RADIUS(?: OF)?|WI(?:THIN)?(?: A)?(?: RADIUS(?: OF)?)?|C
 # number first: "2NM RADIUS OF <coord>", "2 NMR <coord>"
 CIRCLE_NUM = re.compile(r"(?<![0-9.])(\d+(?:\.\d+)?)\s*(?:(NM|KM)\s+RADIUS(?:\s+OF)?|(NM|KM)R)\b")
 # a joiner between a centre and the radius that follows it: "CENTERED AT <coord> WITH RADIUS OF 50KM"
-CIRCLE_JOIN = re.compile(r"[\s,()]*(?:WITH(?:\s+A)?)?[\s,()]*")
+CIRCLE_JOIN = re.compile(r"[\s,()]*(?:(?:WITH|FOR)(?:\s+A)?)?[\s,()]*")
 # Coordinate-like tokens no form reads (a degree sign, a garbled symbol, quotes): reported, never guessed.
 UNREAD = re.compile(r"(?<![A-Z0-9.])\d{1,3}(?:[.\-'\"\u00b0\u00ba?\ufffd ]{1,2}\d{1,8}){1,4}['\"]{0,2}\s?[NSEW](?![A-Z])")
 # An arc in a boundary, its radius and its centre (the coordinate that follows the match).
@@ -197,6 +200,9 @@ def coords(text: str) -> tuple[list[dict], list[dict]]:
                 lon = _packed(lo, lo_f, lo_h, False)
             elif form == "dash":
                 (ld, lm, la_h, od, om, lo_h) = g
+                lat, lon = _dms(ld, lm, None, la_h, True), _dms(od, om, None, lo_h, False)
+            elif form == "dash_prefix":
+                (la_h, ld, lm, lo_h, od, om) = g
                 lat, lon = _dms(ld, lm, None, la_h, True), _dms(od, om, None, lo_h, False)
             elif form == "dms_dash":
                 (ld, lm, ls, la_h, od, om, os_, lo_h) = g
