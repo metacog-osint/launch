@@ -71,6 +71,15 @@ OFF_LIVE = [
     ("navaid flight inspection", re.compile(r"(?:FLT|FLIGHT) (?:INSP|INSPECTION|CHECK)|\bNAVAID\b")),
     # Added 5 Dec 2026 from that day's live list (M1399/26 RJJJ, a landing zone on a taxiway at RJTY).
     ("aerodrome notice", re.compile(r"\bTAXIWAY\b|\bTWY\b|LANDING ZONE")),
+    # Added 9 Dec 2026 from the unplaced areas of the back-test's NMS replay (docs/validation/backtest.md, A2):
+    # Y0872/26 UHMM and R2075/26 RJJJ (ash clouds), A2752/26 and A2794/26 VHHK (traffic routing round flying
+    # activities), M0279/26 HAAA (equipment test), A3037/26 EHAA and M0176/26 HAAA (a light show, a race), A0214/26
+    # VDPF (aerial survey).
+    ("volcanic activity", re.compile(r"VOLCAN")),
+    ("air traffic routing", re.compile(r"\bFLYING ACTIVIT|AIRSPACE CAPACITY MANAGEMENT")),
+    ("aerodrome notice", re.compile(r"EQUIPMENT TEST")),
+    ("public event", re.compile(r"LIGHT ?SHOW|FIREWORK|\bRACE\b|\bAIR ?SHOW")),
+    ("aerial survey", re.compile(r"AERIAL (?:SURVEY|PHOTO)")),
 ]
 # A prohibited area with no launch, rocket or space word (D3693/26 RKRR, 24 Nov 2026): launch closures are
 # danger or restricted areas, or closed airspace.

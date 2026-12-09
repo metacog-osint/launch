@@ -5,7 +5,7 @@
 // paths through them, scheduled launch pads, launches of the past seven days,
 // recurring drop zones, pasted notices. The History tab has its own map (hmap.js).
 import * as ml from "./vendor/maplibre-gl/maplibre-gl.mjs";
-import { lonArc } from "./livecard.js";
+import { homeFrame, lonArc } from "./livecard.js";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const DETAIL_ZOOM = 3.5;
@@ -188,13 +188,15 @@ class HomeControl {
 /* The home view, at the world zoom, centred on the middle of the shortest span of longitude (lonArc) through `core`
    ([lon, lat]: the scheduled pads and the areas on their paths), else through `all` (every area drawn): a phone,
    too narrow for the whole world, opens on the pads rather than on one side of them, and a wide map keeps them
-   away from its edge. Globe: fitCoords. Nothing: the old default. */
+   away from its edge. North to south, homeFrame keeps those points above the credit box, zooming out a little when
+   a wide map is too short to hold them. Globe: fitCoords. Nothing: the old default. */
 export function homeView(map, { core = [], all = [] } = {}, duration = 600) {
   const c = map.getContainer(), wz = worldZoom(c, 20), points = core.length ? core : all;
   if (!points.length) { map.easeTo({ center: [110, 20], zoom: wz, duration }); return; }
   if (isGlobe()) { fitCoords(map, points, { padding: 30, maxZoom: wz, duration }); return; }
   const [west, east] = lonArc(points.map((p) => p[0]));
-  map.easeTo({ center: [((((west + east) / 2) + 540) % 360) - 180, 20], zoom: wz, duration });
+  const f = homeFrame(points.map((p) => p[1]), { zoom: wz, height: c.clientHeight });
+  map.easeTo({ center: [((((west + east) / 2) + 540) % 360) - 180, f.lat], zoom: f.zoom, duration });
 }
 
 export async function createMap(container, model, { onPick, onHover, home }) {

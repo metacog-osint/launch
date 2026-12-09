@@ -55,16 +55,31 @@ export const settle = (s, sites, launches) => ({ ...s, site: sites.includes(s.si
 /* Coincidences the match choice keeps. */
 export const matchShown = (m, s) => s.match !== "place" || m.level !== "time";
 
+/* The scheduled launches each notice coincides with in time and place (or grouped), with their sites:
+   notice key -> [{ launch, site }]. A notice in here is read from those pads, not from the nearest one. */
+export function placedPads(records, matches) {
+  const site = new Map((records || []).filter((r) => r.ll2 && r.site).map((r) => [r.ll2, r.site])), out = new Map();
+  (matches || []).forEach((m) => {
+    if (!m.area || m.level === "time" || !site.has(m.launch)) return;
+    const xs = out.get(m.area) || [];
+    if (!xs.some((x) => x.launch === m.launch)) xs.push({ launch: m.launch, site: site.get(m.launch) });
+    out.set(m.area, xs);
+  });
+  return out;
+}
+
 /* What a chosen site or launch narrows the map and the board to: null when neither is chosen. `launches` are the
    scheduled launches' ids (Launch Library 2); `areas` the indexes in the live areas of the closures that coincide
-   with them and, for a site alone, of the areas whose launch-timing note names that site. */
+   with them and, for a site alone, of the areas whose launch-timing note names that site and that coincide with no
+   launch in time and place. */
 export function focus(s, records, matches, areas) {
   if (!s.site && !s.launch) return null;
   const picked = (records || []).filter((r) => r.status === "upcoming" && (!s.launch || r.ll2 === s.launch) && (!s.site || r.site === s.site));
   const ids = new Set(picked.map((r) => r.ll2)), out = new Set();
   picked.forEach((r) => ((r.live || {}).closures || []).forEach((c) => { if (matchShown(c, s)) out.add(c.i); }));
   (matches || []).forEach((m) => { if (ids.has(m.launch) && m.area_i !== undefined && matchShown(m, s)) out.add(m.area_i); });
-  if (!s.launch) (areas || []).forEach((a, i) => { if (a.expect && a.expect.site === s.site) out.add(i); });
+  const placed = placedPads(records, matches);
+  if (!s.launch) (areas || []).forEach((a, i) => { if (a.expect && a.expect.site === s.site && !placed.has(a.key || a.id)) out.add(i); });
   return { launches: ids, areas: out };
 }
 
