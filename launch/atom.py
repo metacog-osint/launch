@@ -7,8 +7,9 @@ replaced, when its state changes:
   listed   a schedule has since listed a launch in the window (the record was joined to it, unlisted.apply);
            a joined record in the snapshot's view shows the listing's window and place, not the closure's;
   closed   the closure left the list when its window closed, never joined to a listing;
-  gone     the closure left the list before its window closed (withdrawn, changed, or placed with a listed launch),
-           and stays so after the window has passed.
+  gone     the closure left the list before its window closed (withdrawn or changed, grouped under another closure
+           record at the site, or placed with a listed launch by a match or as a reserve day), and stays so after
+           the window has passed.
 `updated` moves only on such a change or when the window moves, so a run in which nothing changed writes the same
 file. Every entry says what the page says: this is a closure, not a confirmed launch.
 
@@ -114,7 +115,7 @@ def _entry(r: dict, now: datetime) -> dict:
         lines.append("Since then: the window has closed, and no schedule Launch reads listed a launch in it.")
     elif state == "gone":
         lines.append("Since then: the closure has left this list before its window closed. The notice was withdrawn "
-                     "or changed, or was placed with a listed launch as a reserve day.")
+                     "or changed, was grouped with another closure at the site, or was placed with a listed launch.")
     lines.append(CAVEAT)
     updated = max([t for t in [r["first"], *r["moved"], r["gone_at"] if state != "open" else None] if _dt(t)],
                   key=_dt)

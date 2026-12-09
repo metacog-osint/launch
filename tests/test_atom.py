@@ -50,6 +50,8 @@ class Entries(unittest.TestCase):
         by = {e["id"].rsplit(":", 1)[1]: e for e in atom.entries(store["records"], NOW)}
         self.assertEqual(by["A2/26-ZXXX"]["state"], "closed")
         self.assertEqual(by["A3/26-ZXXX"]["state"], "gone")
+        self.assertTrue(any("grouped with another closure" in line and "placed with a listed launch." in line
+                            for line in by["A3/26-ZXXX"]["lines"]))
         self.assertEqual(by["A2/26-ZXXX"]["updated"], "2026-12-09T09:00:00Z")
         # Left before its window closed: it stays "gone" once the window has passed, so the entry does not change
         # again with no new `updated`.
