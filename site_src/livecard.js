@@ -122,3 +122,20 @@ export function lonArc(lons) {
   }
   return [west, east];
 }
+
+/* Where the flat home view sits north to south: the latitude to centre on and the zoom, so that every latitude in
+   `lats` lies inside a map `height` px tall with `top` px clear above it and `bottom` px below (the map's credit box
+   covers that strip, and hid a southern pad's ring). `lat` (the usual centre) and `zoom` (the world zoom) are kept
+   when they already do that. The zoom drops, by at most `maxOut`, only when the points are taller than the room;
+   if they still are, the southern ones stay in view. */
+const mercY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360)) / (2 * Math.PI);
+const mercLat = (y) => ((2 * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - Math.PI / 2) * 180) / Math.PI;
+export function homeFrame(lats, { zoom, height, lat = 20, top = 16, bottom = 50, maxOut = 1 }) {
+  const ys = lats.filter((x) => Number.isFinite(x)).map(mercY), room = height - top - bottom;
+  if (!ys.length || !(room > 0)) return { lat, zoom };
+  const north = Math.min(...ys), south = Math.max(...ys); // y grows southwards, as a fraction of the world
+  const z = (south - north) * 512 * 2 ** zoom > room ? Math.max(zoom - maxOut, Math.log2(room / ((south - north) * 512))) : zoom;
+  const w = 512 * 2 ** z, min = south * w - height / 2 + bottom, max = north * w + height / 2 - top;
+  const usual = mercY(lat) * w, y = min > max ? min : Math.min(Math.max(usual, min), max);
+  return { lat: y === usual ? lat : mercLat(y / w), zoom: z };
+}

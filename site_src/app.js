@@ -53,6 +53,8 @@ function table(head, rows, onRow) {
     r.cells.forEach((c, i) => {
       const td = el("td", head[i] && head[i].num ? "num" : "");
       if (c instanceof Node) td.appendChild(c); else td.textContent = c === null || c === undefined ? "" : String(c);
+      const h = head[i] && (head[i].label || head[i]); // a narrow screen stacks a row, each value under this name
+      if (h) td.dataset.label = h;
       row.appendChild(td);
     });
     if (onRow) { row.tabIndex = 0; row.className = "pickable"; row.addEventListener("click", () => onRow(r)); row.addEventListener("keydown", (e) => { if (e.key === "Enter") onRow(r); }); }
@@ -246,6 +248,17 @@ const KEPT = { words: "launch words in the text", "cn-area": "China's surface-to
 // "If a launch from <site>, around <time>": the site's median minutes from closure opening to launch (history/timing.json).
 const expectText = (x) => x ? `if a launch from ${x.site}, around ${fmt(x.at, { date: false })} (median ${x.median_min} min after opening, ${x.launches} launches; middle half ${x.q1_min}-${x.q3_min} min)` : "";
 
+// One pad reading per notice: where a launch coincides with it in time and place from another site, that is said in
+// place of the nearest pad's timing.
+const placedNow = () => LY.placedPads(upcomingRecs(), snap.matches);
+function padText(a, placed) {
+  if (!a.expect) return "";
+  const xs = placed.get(a.key || a.id);
+  if (!xs || xs.some((x) => x.site === a.expect.site)) return expectText(a.expect);
+  const sites = [...new Set(xs.map((x) => x.site))].join(" and ");
+  return `coincides in time and place with a launch from ${sites} (${a.expect.site} is only the nearest pad with timing history)`;
+}
+
 // Far time-only coincidences (LP.groupMatches `far`) fold away until the viewer asks for them.
 let showFar = false;
 const range = (lo, hi, f = (x) => x) => (lo === hi ? f(lo) : `${f(lo)}-${f(hi)}`);
@@ -264,7 +277,7 @@ function liveTables() {
     return s;
   };
   put($("match-table"), ms.length ? table(
-    ["Scheduled launch", "NET", "Area", "Window (UTC shown in your zone)", "Level", { label: "Az / NM", num: true }, "Why"],
+    ["Scheduled launch", "NET", "Area", "Window (your time)", "Level", { label: "Heading / distance (NM)", num: true }, "Why"],
     ms.map((m) => ({ m, cells: [m.launch_name, fmt(m.net), m.area + (m.parts.length ? ` (areas ${m.parts.join(", ")})` : ""),
       span(m.window[0], m.window[1]), lvlBadge(m), `${range(m.az[0], m.az[1], (x) => x + "°")} / ${range(m.nm[0], m.nm[1])}`,
       (m.level === "grouped" ? "GCAT launch " + m.grouped_with.launch_tag : m.place_basis)
@@ -291,10 +304,11 @@ function liveTables() {
     p.append(b);
     $("match-table").append(p);
   }
+  const placed = placedNow();
   const rows = (snap.areas || []).map((a, i) => ({ a, key: "live:" + (a.key || a.id) + ":" + i, cells: [
     srcLabel(a), a.key || a.id, (a.off_live ? `Not a launch (${a.off_live}): ` : "") + (a.label || (a.regions || []).join(", ") || ""),
     ((a.windows || []).slice(0, 2).map((w) => span(w.start, w.end)).join("; ") + ((a.windows || []).length > 2 ? ` and ${(a.windows.length - 2)} more` : "") || "see the notice")
-      + (a.expect ? "; " + expectText(a.expect) : "")] }));
+      + (a.expect ? "; " + padText(a, placed) : "")] }));
   const off = (snap.areas || []).filter((a) => a.off_live).length, shown = rows.filter((r) => showOff() || !r.a.off_live);
   $("off-count").textContent = `(${off})`;
   put($("area-table"), shown.length ? table(["Source", "Notice", "Where", "Windows"], shown, (r) => pickLive(r.key)) : muted("No live areas."));
@@ -307,7 +321,7 @@ function liveTables() {
 // Closure with no listing (launch/unlisted.py): a closure and a schedule that shows nothing for it, never a launch.
 function unlistedTable() {
   const us = snap.unlisted || [];
-  put($("unlisted-table"), us.length ? table(["Nearest site", { label: "NM", num: true }, "Window", "Notices", "Schedule"],
+  put($("unlisted-table"), us.length ? table(["Nearest site", { label: "Distance (NM)", num: true }, "Window", "Notices", "Schedule"],
     us.map((u) => ({ u, cells: [u.site, u.expect.nm, fmt(u.start) + " to " + fmt(u.end, { date: false }) + (u.more_windows ? ` and ${u.more_windows} more` : ""),
       u.notices.map((n) => n.key).join(", "),
       u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed"] })),
@@ -409,7 +423,7 @@ function areaCard(key, x, full) {
   if (c.windows.length) fact(c.windows.length + c.more === 1 ? "Window" : "Windows", c.windows.map((w) => span(w.start, w.end)).join("; ") + (c.more ? ` and ${c.more} more` : ""));
   else fact("Window", "none read from the notice: see its text");
   c.facts.forEach(([k, v]) => fact(k, v));
-  if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + expectText(a.expect) : ""));
+  if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a, placedNow()) : ""));
   (x.launches || []).forEach((r) => {
     const b = el("button", "linkish", r.label); b.type = "button";
     b.addEventListener("click", () => launchCard(r));
