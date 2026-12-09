@@ -19,7 +19,7 @@
   "a2": {
    "notices": 359,
    "areas": 351,
-   "areas_on": 246,
+   "areas_on": 232,
    "span": [
     "2026-10-19T23:08:00+00:00",
     "2027-01-21T21:00:00+00:00"
@@ -57,7 +57,7 @@
    ],
    "areas_one": 58,
    "areas_several": 3,
-   "areas_none": 185,
+   "areas_none": 171,
    "areas_multi_window": 45,
    "areas_multi_window_placed": 2,
    "named": 30,
