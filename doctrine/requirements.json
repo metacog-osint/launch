@@ -40,6 +40,16 @@
       ]
     },
     {
+      "id": "LA-PIR-4",
+      "type": "pir",
+      "parent": "LA-REQ-1",
+      "question": "Which launches flew in the last 7 days, from which pad, with what outcome, and which closure areas coincided with each?",
+      "series": [
+        "orbit_gcat_launches",
+        "launch_history"
+      ]
+    },
+    {
       "id": "LA-EEI-1",
       "type": "eei",
       "parent": "LA-PIR-2",

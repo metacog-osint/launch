@@ -931,7 +931,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
                                 live={"matches": snap.get("matches") or [], "areas": snap.get("areas") or []})
     for tag in (index.get("site_fixes") or {}).get("stale") or []:
         print(f"site_fixes.json: {tag} no longer has the site its fix names in GCAT; review and drop the fix")
-    files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed.build_feed(snap)),
+    files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed.build_feed(snap, index["records"])),
              "data/sources.json": dump(sources_doc(root)),
              # The charted map's lines are an analyst's guesses, not flight paths: not published.
              "data/history.json": dump(dict(hist, events=[{k: v for k, v in e.items() if k != "paths"}

@@ -1,4 +1,4 @@
-# Launch method (`launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -99,3 +99,14 @@ because a coincidence has no source date and Launch keeps no log of its feed ite
 joins it, and so does its item. `measures.evidence` says what the record rests on ("listed", "closure with no
 listing"). A listed launch's time is LL2's, floored to its stated precision; a closure record's times are the
 window's, not a launch time. `last_change` is `new` at the time Launch first read the record.
+
+**Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
+rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History
+record: GCAT's launch list (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's
+tables) joined with Launch Library 2 and with the closure areas kept with the launch. Id and `subject_id` are
+`launch:flown:ll2:<LL2 id>` when Launch Library 2 holds the launch, else `launch:flown:gcat:<GCAT tag>`, so an item
+keeps its id when GCAT lists a launch Launch Library 2 reported flown first; until then `measures.provisional` is
+true and the title says so. The point is the pad (`precision_class` point) where Launch Library 2 or the charted
+notices give it, else the site (approximate). `event_start` is the launch time, floored to the day when GCAT gives
+only a date or marks the time uncertain. `last_change` is `new` at the launch time. Missile tests and combat launches
+stay on the History tab and out of the feed. Tier routine.
