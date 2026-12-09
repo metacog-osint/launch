@@ -44,7 +44,7 @@ sys.path.insert(0, str(ROOT))
 
 from launch import catalog, history, incbias, live, nms, notam, payloads  # noqa: E402
 
-VERSION = "backtest-1.1"
+VERSION = "backtest-1.2"
 CN_SEA = ("sea", "yellow", "haiyang", "yangjiang", "rizhao", "east china")
 CN_COAST = ("wenchang", "hainan")
 
@@ -440,6 +440,21 @@ def render(a1, a2, b, c, s, inputs) -> str:
           f"{_rate(sum(x['top3'] for x in rec), len(rec))}.", ""]
     st = Counter(r.get("pay_used") for r in cr if r.get("pay"))
     L += ["Used step for payload: " + "; ".join(f"{k} {v}" for k, v in st.most_common()), ""]
+    # Paired gain of the narrowest used step over "vehicle and site", by site: payloads.NARROW_SITES is read from it.
+    gain = defaultdict(list)
+    for r in cr:
+        p, u = r.get("pay") or {}, r.get("pay_used")
+        if u and "base" in p and p["base"].get("brier") is not None and p[u].get("brier") is not None:
+            gain[r.get("site") or "?"].append(p["base"]["brier"] - p[u]["brier"])
+    body = []
+    for k, v in sorted(gain.items(), key=lambda kv: -len(kv[1])):
+        if len(v) >= 20:
+            m, se = statistics.mean(v), statistics.stdev(v) / len(v) ** 0.5
+            body.append([k, len(v), f"{m:+.3f}", f"{se:.3f}", f"{m / se:+.1f}" if se else ""])
+    if body:
+        L += ["Paired Brier gain of the narrowest used step over vehicle and site, by site (20 or more launches; "
+              "positive is better; payloads.py forecasts from vehicle and site unless a site is in NARROW_SITES):", ""]
+        L += _table(["site", "n", "mean gain", "standard error", "z"], body) + [""]
     inc_err = [abs(r["implied"] - r["inc"]) for r in cr if r.get("implied") is not None and r.get("inc") is not None]
     L += [f"Implied inclination against GCAT's (n={len(inc_err)}): median error {_med(inc_err)} deg; within "
           f"{payloads.INC_TOL:g} deg {_rate(sum(e <= payloads.INC_TOL for e in inc_err), len(inc_err))}.", ""]

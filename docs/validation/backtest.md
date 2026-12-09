@@ -1,4 +1,4 @@
-# Back-test of closure joins and vehicle and payload precedent (backtest-1.1)
+# Back-test of closure joins and vehicle and payload precedent (backtest-1.2)
 
 Made by `tools/backtest.py` from stored copies only (no request). Re-run:
 
@@ -145,6 +145,20 @@ Lead time, notice created to launch (where Joey0609 has the creation time, n=37)
 Comparison (not Launch's method): the latest earlier launch's series of that vehicle and site, top 1 275/805 (34%); any of the last three distinct series 469/805 (58%).
 
 Used step for payload: base 363; signature 239; None 139; inclination 110
+
+Paired Brier gain of the narrowest used step over vehicle and site, by site (20 or more launches; positive is better; payloads.py forecasts from vehicle and site unless a site is in NARROW_SITES):
+
+| site | n | mean gain | standard error | z |
+|---|---|---|---|---|
+| Jiuquan | 183 | -0.005 | 0.018 | -0.3 |
+| Xichang | 142 | -0.065 | 0.016 | -4.0 |
+| Cape Canaveral | 89 | -0.004 | 0.003 | -1.3 |
+| Taiyuan | 84 | +0.023 | 0.023 | +1.0 |
+| Kennedy (KSC) | 40 | +0.012 | 0.012 | +1.0 |
+| Wenchang | 35 | -0.083 | 0.041 | -2.0 |
+| Plesetsk | 28 | +0.041 | 0.021 | +2.0 |
+| Vandenberg | 26 | -0.243 | 0.133 | -1.8 |
+| Hainan commercial (Wenchang) | 21 | +0.019 | 0.016 | +1.2 |
 
 Implied inclination against GCAT's (n=714): median error 0.8 deg; within 3 deg 444/714 (62%).
 

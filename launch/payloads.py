@@ -11,7 +11,12 @@ step is shown with its own count:
    provisional record's closures, or the charted notices in history/history.json) whose centre lies within SIG_NM of
    the centre of one of the launch's matched areas beyond NEAR_PAD_NM (an area at the pad says nothing of the orbit).
 
-A step with fewer than MIN_N launches is shown but not used. When the vehicle has fewer than MIN_N launches from the
+A step with fewer than MIN_N launches is shown but not used. The forecast step (payloads-0.2, 9 Dec 2026) is
+"vehicle and site" (else "vehicle, any site"); the narrowed steps are shown with their counts and forecast only at a
+site in NARROW_SITES. The back-test (docs/validation/backtest.md, part C, 712 launches) found that narrowing adds
+nothing overall (top 1 230 against 229, top 3 432 against 417, mean Brier 0.832 against 0.859) and no site with a
+clear gain: the paired Brier gain of the narrowest used step was within two standard errors of zero at every site with
+20 or more launches but Plesetsk (+0.041, n 28, z 2.0, one of nine sites) and Xichang (-0.065, n 142, z -4.0). When the vehicle has fewer than MIN_N launches from the
 site, the vehicle's launches from any site are shown as a wider class. Each class counts the payload series (the
 record's first programme, else its mission type) and the mission types, each with a 95% Clopper-Pearson range, and
 lists the last LAST_N launches.
@@ -33,13 +38,14 @@ from datetime import datetime
 
 from . import notam
 
-METHOD = "payloads-0.1"
+METHOD = "payloads-0.2"
 SITE_NM = 30          # a past launch's pad this near the upcoming pad counts as the same site
 INC_TOL = 3.0         # degrees either side of the implied inclination (incbias: mean absolute error 1.8)
 SIG_NM = 60           # a past notice area's centre this near one of the launch's area centres is the same place
 NEAR_PAD_NM = 50      # areas nearer the pad than this are pad closures and give no signature
 MIN_N = 3             # a step with fewer launches is shown, not used
 LAST_N = 10
+NARROW_SITES: frozenset = frozenset()   # sites where the narrowed steps forecast: none shows a measured gain
 ALPHA = 0.05
 UNKNOWN = "Payload not known"
 NOTICE_KEYS = ("nfc_notices", "joey_notices", "archive_notices", "closures")
@@ -221,9 +227,12 @@ def rates_for(up: dict, records: list[dict], snap: dict, charted: dict) -> dict:
             steps.append(step("closure signature", sig, f"of those, a past notice area within {SIG_NM} NM of one of "
                                                         f"this launch's {len(tc)} matched areas beyond {NEAR_PAD_NM} NM"))
     used = [s for s in steps if s["used"]]
+    wide = [s for s in used if s["step"] in ("vehicle and site", "vehicle, any site")]
+    fc = used if up.get("site") in NARROW_SITES else wide
     return {"launch": up.get("id"), "ll2": uuid, "label": up.get("label"), "net": up.get("time"),
             "vehicle": up.get("vehicle"), "site": up.get("site"), "implied_inclination": inc, "steps": steps,
-            "forecast_step": used[-1]["step"] if used else None}
+            "forecast_step": fc[-1]["step"] if fc else None,
+            "narrowest_used": used[-1]["step"] if used else None}
 
 
 def build(records: list[dict], snap: dict, charted: dict) -> list[dict]:
