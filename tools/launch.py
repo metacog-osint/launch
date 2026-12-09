@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
-                    nsf, overfly, patterns, payloads, privacy, public, rll, schedule, timing, unlisted, wayback)
+                    nsf, overfly, patterns, payloads, privacy, public, rll, schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -1015,7 +1015,21 @@ def run_payloads(data: Path | None = None, out: Path = PAYLOADS_DIR, now: dateti
     doc = {"generated_at": at, "method": payloads.METHOD, "rule": " ".join(payloads.__doc__.split()),
            "snapshot_at": snap.get("generated_at"), "launches": results, "score": payloads.summary(ledger + new)}
     (out / "rates.json").write_text(dump(doc), encoding="utf-8", newline="\n")
-    return {"launches": len(results), "new_ledger_lines": len(new), "score": doc["score"], "results": results}
+    # The vehicle behind each closure with no listing (vehicles.py): private too, its own ledger.
+    bias_p = ROOT / "history" / "inc_bias.json"
+    bias = json.loads(bias_p.read_text(encoding="utf-8"))["samples"] if bias_p.exists() else []
+    vres = vehicles.build(snap, recs, charted, bias)
+    vled_p = out / "vehicles-ledger.jsonl"
+    vled = [json.loads(x) for x in vled_p.read_text(encoding="utf-8").splitlines() if x.strip()] if vled_p.exists() else []
+    vnew = vehicles.score(vled, vres, recs, at)
+    with vled_p.open("a", encoding="utf-8", newline="\n") as f:
+        for e in vnew:
+            f.write(json.dumps(e, ensure_ascii=False, separators=(",", ":")) + "\n")
+    vdoc = {"generated_at": at, "method": vehicles.METHOD, "rule": " ".join(vehicles.__doc__.split()),
+            "snapshot_at": snap.get("generated_at"), "rows": vres, "score": payloads.summary(vled + vnew)}
+    (out / "vehicles.json").write_text(dump(vdoc), encoding="utf-8", newline="\n")
+    return {"launches": len(results), "new_ledger_lines": len(new), "score": doc["score"], "results": results,
+            "unlisted_rows": len(vres), "vehicle_ledger_lines": len(vnew), "vehicle_score": vdoc["score"]}
 
 
 def main(argv=None) -> int:
