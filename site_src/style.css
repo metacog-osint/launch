@@ -431,3 +431,17 @@ body:not([data-tab="live"]) .next-launch { display: none; }
 body[data-tab="patterns"] #layers, body[data-tab="patterns"] #map-colours, body[data-tab="patterns"] .map-how,
 body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.key-zone) { display: none; }
 @media (max-width: 520px) { .nl-go { padding: 6px 10px; } .figs { gap: 2px 12px; } }
+
+/* Live tables on a narrow screen: each row is a card, its first two values on lines of their own and the rest
+   wrapping after one another, each with its column's name. Rows the fold's find box leaves out stay out. */
+@media (max-width: 599px) {
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) :is(table, tbody) { display: block; width: 100%; }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) thead { display: none; }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) tbody tr:not([hidden]):not(.tic-fold-miss) { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 9px 2px; border-bottom: 1px solid var(--border); }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td { display: block; min-width: 0; max-width: 100%; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td::before { content: attr(data-label) ": "; color: var(--muted); font-size: 0.78rem; }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td:nth-child(-n+2) { flex-basis: 100%; }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td:nth-child(-n+2)::before { content: none; }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td:first-child { font-weight: 600; }
+  :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td:empty { display: none; }
+}
