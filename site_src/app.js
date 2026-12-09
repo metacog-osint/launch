@@ -242,7 +242,7 @@ function liveModel() {
 }
 
 const SRC_LABEL = { "faa-tfr": "FAA TFR", "faa-nms": "NOTAM (FAA NMS-API)", "cordon-navwarn": "NGA navigational warning (via Cordon)" };
-const srcLabel = (a) => SRC_LABEL[a.source] || "Navigational warning (via Orbit)";
+const srcLabel = (a) => SRC_LABEL[a.source] || "Navigational warning";
 const KEPT = { words: "launch words in the text", "cn-area": "China's surface-to-unlimited danger area, short window",
   "unl-area": "surface-to-unlimited area, short window", "recurring-area": "near a closure area in Launch's history" };
 // "If a launch from <site>, around <time>": the site's median minutes from closure opening to launch (history/timing.json).

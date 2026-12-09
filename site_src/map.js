@@ -1,7 +1,8 @@
 // Launch's map, on the suite's stack (Orbit, COP, Blackout): vendored MapLibre GL JS 6.14.0, Natural Earth land
 // from this site at world zoom, OpenFreeMap's vector map past DETAIL_ZOOM, Natural Earth alone if OpenFreeMap
 // can't be reached. Colours come from style.css tokens through MapLibre paint (no inline styles, CSP).
-// Layers: live closure areas (Orbit's navigational warnings, FAA space-operations TFRs), scheduled launches' estimated
+// Layers: live closure areas (FAA space-operations TFRs, and NGA navigational warnings and FAA NMS NOTAMs through
+// Cordon), scheduled launches' estimated
 // paths through them, scheduled launch pads, launches of the past seven days,
 // recurring drop zones, pasted notices. The History tab has its own map (hmap.js).
 import * as ml from "./vendor/maplibre-gl/maplibre-gl.mjs";
@@ -205,7 +206,7 @@ export async function createMap(container, model, { onPick, onHover, home }) {
   const map = new ml.Map({
     container, style: first.style, center: [110, 20], zoom: worldZoom(container, 20),
     dragRotate: false, pitchWithRotate: false, cooperativeGestures: true,
-    attributionControl: { compact: true, customAttribution: "Land: Natural Earth · Areas: FAA, NGA via Orbit, Launch's charted notices" },
+    attributionControl: { compact: true, customAttribution: "Land: Natural Earth · Areas: FAA, NGA via Cordon, Launch's charted notices" },
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
