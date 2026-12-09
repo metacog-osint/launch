@@ -40,7 +40,7 @@ from . import ascent as A
 from . import gcat, history, notam, overfly
 from . import nfc as NFC
 from . import programs as P
-from .live import time_match
+from .live import WINDOW_MAX_H, time_match
 
 LEDGER_SINCE = "2012-01-01"
 DEFAULT_PATH_NM = 1500
@@ -224,7 +224,10 @@ def closures_from_matches(matches: list[dict], areas: list[dict], now: str) -> l
     """Closure areas a scheduled launch coincided with in time and place (or grouped), or in time with the notice's
     text naming its mission (live.named_in, `named_by` "mission"), kept with that launch. A notice
     with several areas stores each ring the match names (`area_i`). The first ring keeps the id older records have,
-    `launch|area`; a later ring is `launch|area#<ring tag>`, since a run's area index is not stable between runs."""
+    `launch|area`; a later ring is `launch|area#<ring tag>`, since a run's area index is not stable between runs.
+    `windows`: every window of the notice short enough to hold a launch (live.WINDOW_MAX_H), with the matched one, so
+    a launch that flies on a reserve day the notice lists still finds its window (NAVAREA XII 836, 847 and 857 of
+    Nov-Dec 2026 each flew in a later window of the warning)."""
     by_key: dict = {}
     for i, a in enumerate(areas):
         by_key.setdefault(a.get("key") or a.get("id"), []).append(i)
@@ -240,8 +243,16 @@ def closures_from_matches(matches: list[dict], areas: list[dict], now: str) -> l
         if not a.get("ring"):
             continue
         cid = f"{m['launch']}|{m['area']}" + ("" if i == rings[0] else f"#{_ring_tag(a['ring'])}")
+        wins = [m["window"]] if m.get("window") else []
+        for w in a.get("windows") or []:
+            s, e = _dt(w.get("start")), _dt(w.get("end"))
+            if s and e and e - s <= timedelta(hours=WINDOW_MAX_H):
+                pair = [w["start"], w["end"]]
+                if pair not in wins:
+                    wins.append(pair)
         out.append({"id": cid, "ll2": m["launch"], "area": m["area"],
                     "source": m.get("area_source"), "level": m["level"], "window": m.get("window"),
+                    **({"windows": sorted(wins)} if len(wins) > 1 else {}),
                     **({"named": m["named"]} if m.get("named_by") == "mission" else {}),
                     "ring": a["ring"], "azimuth": m.get("azimuth"), "distance_nm": m.get("distance_nm"),
                     "recorded": now})

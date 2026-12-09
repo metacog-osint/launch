@@ -44,7 +44,7 @@ sys.path.insert(0, str(ROOT))
 
 from launch import catalog, history, incbias, live, nms, notam, payloads  # noqa: E402
 
-VERSION = "backtest-1.0"
+VERSION = "backtest-1.1"
 CN_SEA = ("sea", "yellow", "haiyang", "yangjiang", "rizhao", "east china")
 CN_COAST = ("wenchang", "hainan")
 
@@ -98,16 +98,23 @@ def part_a1(led: dict, ll2: dict, nms_doc: dict) -> dict:
     rows = []
     for c in led.get("closures") or []:
         u = flown.get(c.get("ll2"))
-        s, e = (_dt(w) for w in c["window"])
+        wins = [(_dt(w[0]), _dt(w[1])) for w in catalog._closure_windows(c)]
+        first = (_dt(c["window"][0]), _dt(c["window"][1]))
+        s, e = first
+        last_end = max(w[1] for w in wins)
         ring = c.get("ring") or []
         cen = notam.centroid(ring) if len(ring) >= 3 else None
         row = {"area": c["area"], "source": c.get("source"), "level": c.get("level"), "ll2": c.get("ll2"),
-               "window": c["window"]}
+               "window": c["window"], "windows": len(wins)}
         if u:
             t = _dt(u["net"])
+            held = next((w for w in wins if w[0] - timedelta(hours=live.BEFORE_H) <= t <= w[1]), None)
+            if held:
+                row["held"] = "first" if held == first else "later"
+                s, e = held
             row.update(launch=u["name"], country=u.get("pad_country"), location=u.get("location"),
                        region=region(u.get("pad_country"), u.get("location")),
-                       outcome="flew in window" if s - timedelta(hours=live.BEFORE_H) <= t <= e else "flew outside window",
+                       outcome="flew in window" if held else "flew outside window",
                        lead_recorded_h=round((t - _dt(c["recorded"])).total_seconds() / 3600, 1) if c.get("recorded") else None)
             base = c["area"].split(" area ")[0]
             if base in issued:
@@ -120,7 +127,7 @@ def part_a1(led: dict, ll2: dict, nms_doc: dict) -> dict:
                 if rivals:
                     row["nearer_flown"] = [x["name"] for x in rivals]
         else:
-            row.update(outcome="window passed, not flown" if e < until else "pending", region="unknown")
+            row.update(outcome="window passed, not flown" if last_end < until else "pending", region="unknown")
         rows.append(row)
     return {"rows": rows, "n": len(rows), "until": ll2.get("updated_at")}
 
@@ -299,6 +306,7 @@ def summarize(a1, a2, b, c) -> dict:
     s = {"version": VERSION}
     rows = a1["rows"]
     s["a1"] = {"n": len(rows), "outcomes": dict(Counter(r["outcome"] for r in rows)),
+               "held": dict(Counter(r["held"] for r in rows if r.get("held"))),
                "nearer_flown": sum(1 for r in rows if r.get("nearer_flown")),
                "lead_recorded_h_median": _med([r["lead_recorded_h"] for r in rows if r.get("lead_recorded_h") is not None
                                                and r["outcome"] == "flew in window"]),
@@ -331,9 +339,13 @@ def render(a1, a2, b, c, s, inputs) -> str:
     rows = a1["rows"]
     L += ["## A1. Live joins recorded on a scheduled launch, against what flew", "",
           f"{len(rows)} closures recorded on a scheduled launch in the launch ledger (live matcher, levels time and place "
-          f"or grouped), checked against the LL2 ledger as of {a1['until']}.", ""]
+          f"or grouped), checked against the LL2 ledger as of {a1['until']}. Every window the ledger keeps for a closure "
+          "counts (a notice's reserve days, and the windows a slipping launch matched); 'held' says whether the launch "
+          "flew in the window first recorded or a later one.", ""]
     oc = Counter(r["outcome"] for r in rows)
     L += _table(["outcome", "closures"], [[k, v] for k, v in oc.most_common()]) + [""]
+    hc = Counter(r["held"] for r in rows if r.get("held"))
+    L += _table(["held", "closures"], [[k, v] for k, v in hc.most_common()]) + [""]
     L += _table(["source", "n", "flew in window", "flew outside", "not flown", "nearer flown launch"],
                 [[k, len(v), sum(r["outcome"] == "flew in window" for r in v), sum(r["outcome"] == "flew outside window" for r in v),
                   sum(r["outcome"].startswith("window passed") or r["outcome"] == "pending" for r in v),
