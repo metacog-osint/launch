@@ -13,6 +13,9 @@ NotamForChina (Apache 2.0) and Joey0609/notams (MIT), published with their own l
 of FAA and NGA pages. Every source, with its terms, is in `doctrine/sources.json` and on the page's Sources tab.
 Map: MapLibre GL JS (BSD-3), Natural Earth, OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
 
+Feeds: `data/feed.geojson` (the suite's feed contract) and `data/closures.xml`, an Atom feed of each new closure
+with no listed launch and what became of it (`launch/atom.py`).
+
 ## Commands
 
 ```bash

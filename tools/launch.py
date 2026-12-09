@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
+from launch import (atom, catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
                     nsf, overfly, patterns, payloads, privacy, public, reports, rll, schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -958,6 +958,12 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
                         "Headlines: Spaceflight News API (spaceflightnewsapi.net), links only"],
         "store": ll2ledger.RELEASE + STORE["upcoming"], "ledger": ll2ledger.PUBLIC_URL,
         "records": sch.get("records") or []})
+    # Closures with no listed launch as an Atom feed (launch/atom.py): from the schedule store where collect left
+    # it, which also holds the closures that have since been listed or have ended; else from the live records.
+    st_path = root / "data" / STORE["upcoming"]
+    closure_recs = (json.loads(st_path.read_text(encoding="utf-8")).get("records") if st_path.exists()
+                    else sch.get("records")) or []
+    files[atom.PATH] = atom.feed(closure_recs, snap["generated_at"])
     cmp_path = root / "data" / STORE["compare"]
     if cmp_path.exists():
         files["data/ascent-compare.json"] = cmp_path.read_text(encoding="utf-8")
@@ -1020,6 +1026,8 @@ def check_all(root: Path = ROOT) -> list[str]:
         for std, sev, msg in contract.check(feat, regs):
             if sev == "error":
                 errs.append(f"{fid}: {std}: {msg}")
+    # The closure feed as built: well-formed Atom with the elements a reader needs (launch/atom.py).
+    errs += atom.problems(root / "site" / atom.PATH)
     # The history file as built, the one a deploy would publish: no ship, no dated position, no unlisted site,
     # no note that is not on the allow-list.
     hp, pp = root / "site" / "data" / "history.json", root / "site" / "data" / "patterns.json"
