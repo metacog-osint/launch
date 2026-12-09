@@ -1,4 +1,4 @@
-# Back-test of closure joins and vehicle and payload precedent (backtest-1.0)
+# Back-test of closure joins and vehicle and payload precedent (backtest-1.1)
 
 Made by `tools/backtest.py` from stored copies only (no request). Re-run:
 
@@ -6,29 +6,34 @@ Made by `tools/backtest.py` from stored copies only (no request). Re-run:
 python tools/backtest.py --launches <data>/launches.json --release <release ledger folder>
 ```
 
-Inputs: `launches.json` generated 2026-12-08T19:46:07Z; `launch-ledger.json` generated 2026-12-08T19:46:07Z; `ll2-ledger.json` generated 2026-12-08T19:46:23Z; `nms-closures.json` generated 2026-12-08T19:46:07Z; `joey.json` generated 8c4b7c8d97
+Inputs: `launches.json` generated 2026-12-09T02:46:16Z; `launch-ledger.json` generated 2026-12-09T02:46:16Z; `ll2-ledger.json` generated 2026-12-09T02:46:30Z; `nms-closures.json` generated 2026-12-09T02:46:16Z; `joey.json` generated 8c4b7c8d97
 
 Measured counts unless a line says otherwise. A rate is k/n (per cent).
 
 ## A1. Live joins recorded on a scheduled launch, against what flew
 
-62 closures recorded on a scheduled launch in the launch ledger (live matcher, levels time and place or grouped), checked against the LL2 ledger as of 2026-12-08T19:46:23Z.
+62 closures recorded on a scheduled launch in the launch ledger (live matcher, levels time and place or grouped), checked against the LL2 ledger as of 2026-12-09T02:46:30Z. Every window the ledger keeps for a closure counts (a notice's reserve days, and the windows a slipping launch matched); 'held' says whether the launch flew in the window first recorded or a later one.
 
 | outcome | closures |
 |---|---|
-| flew in window | 46 |
-| flew outside window | 10 |
+| flew in window | 54 |
 | pending | 6 |
+| flew outside window | 2 |
+
+| held | closures |
+|---|---|
+| first | 46 |
+| later | 8 |
 
 | source | n | flew in window | flew outside | not flown | nearer flown launch |
 |---|---|---|---|---|---|
 | faa-nms | 40 | 32 | 2 | 6 | 1 |
-| cordon-navwarn | 18 | 10 | 8 | 0 | 0 |
+| cordon-navwarn | 18 | 18 | 0 | 0 | 0 |
 | faa-tfr | 4 | 4 | 0 | 0 | 0 |
 
 | region | n | flew in window | median lead from first record (h) | median lead from issue (h) |
 |---|---|---|---|---|
-| US | 31 | 23 | 91.0 | 98.5 |
+| US | 31 | 31 | 111.8 | 98.5 |
 | China inland | 13 | 11 | 125.6 | 126.5 |
 | China sea | 9 | 9 | 84.6 | 157.0 |
 | unknown | 6 | 0 | None | None |
@@ -46,25 +51,17 @@ Closures not confirmed by a launch inside their window, or with a nearer flown l
 | P6153/26 RJJJ | 269aaac7-1875-4fd8-88df-dadfdea16c50 | 12-09T23:21 to 12-09T23:48 | pending |  |
 | A6387/26 ZXXX | 4fa7ff46-0475-41a1-ab4b-3eeea7386f54 | 12-11T03:03 to 12-11T03:31 | pending |  |
 | A6388/26 ZHWH | 4fa7ff46-0475-41a1-ab4b-3eeea7386f54 | 12-11T03:04 to 12-11T03:36 | pending |  |
-| navarea-xii-847-26 | Falcon 9 Block 5 | NROL-132 | 12-02T20:30 to 12-03T00:13 | flew outside window |  |
-| navarea-xii-847-26 | Falcon 9 Block 5 | NROL-132 | 12-02T20:30 to 12-03T00:13 | flew outside window |  |
-| navarea-xii-847-26 | Falcon 9 Block 5 | NROL-132 | 12-02T20:30 to 12-03T00:13 | flew outside window |  |
 | B6480/26 RPHI | 5ce59e3a-c343-430f-ae4e-e608ba536754 | 12-14T07:18 to 12-14T07:48 | pending |  |
-| navarea-xii-836-26 | Falcon 9 Block 5 | USSF-380 | 11-29T04:39 to 11-29T09:22 | flew outside window |  |
-| navarea-xii-836-26 | Falcon 9 Block 5 | USSF-380 | 11-29T04:39 to 11-29T09:22 | flew outside window |  |
-| navarea-xii-836-26 | Falcon 9 Block 5 | USSF-380 | 11-29T04:39 to 11-29T09:22 | flew outside window |  |
-| navarea-xii-857-26 | Falcon 9 Block 5 | OneWeb 21 | 12-06T15:44 to 12-06T16:48 | flew outside window |  |
-| navarea-xii-857-26 | Falcon 9 Block 5 | OneWeb 21 | 12-06T15:44 to 12-06T16:48 | flew outside window |  |
 | A1517/26 NTTT | Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James “Jim” A. Lovell) | 11-29T16:46 to 12-05T15:16 | flew in window | Falcon 9 Block 5 | USSF-380 |
 
 ## A2. NMS closure ledger replayed through the live matcher
 
-357 NMS notices (latest version of each, cancellations left out) give 349 areas, 245 not marked off-live, 2026-10-19 to 2027-01-21. Each of the 43 launches the LL2 ledger shows flown in that span is matched at its real launch time (the schedule assumed right).
+359 NMS notices (latest version of each, cancellations left out) give 351 areas, 246 not marked off-live, 2026-10-19 to 2027-01-21. Each of the 43 launches the LL2 ledger shows flown in that span is matched at its real launch time (the schedule assumed right).
 
 - Flown launches with at least one time-and-place NMS area: 16/43 (37%).
-- Areas placed on exactly one flown launch: 58/245 (24%); on several: 3; on none: 184 (non-launch notices, launches not in LL2, or misses).
+- Areas placed on exactly one flown launch: 58/246 (24%); on several: 3; on none: 185 (non-launch notices, launches not in LL2, or misses).
 - Areas whose window runs over 6 h (multi-day notices): 45, of which placed: 2.
-- Areas whose text names a flown launch's vehicle or mission (live.named_in), an independent label: 29; placed on that launch: 17/29 (59%).
+- Areas whose text names a flown launch's vehicle or mission (live.named_in), an independent label: 30; placed on that launch: 17/30 (57%).
 
 Named but not placed:
 
@@ -82,6 +79,7 @@ Named but not placed:
 | A3067/26 | Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James “Jim” A. Lovell) | mission |
 | A3117/26 | Falcon 9 Block 5 | Cygnus CRS-2 NG-25 (S.S. James “Jim” A. Lovell) | mission |
 | A2010/26 TTZP | Ariane 64 Block 2 | Amazon Leo (LE-04) | vehicle |
+| E4647/26 YMMM | Ariane 64 Block 2 | Amazon Leo (LE-04) | vehicle |
 
 ## B. The window join rule against NotamForChina's and the charted lists
 
