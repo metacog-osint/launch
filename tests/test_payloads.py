@@ -73,7 +73,8 @@ class Steps(unittest.TestCase):
                                                                   "lo": 0.262, "hi": 0.878})
         self.assertEqual(steps["inclination"]["n"], 6)
         self.assertEqual(steps["closure signature"]["n"], 6)
-        self.assertEqual(res[0]["forecast_step"], "closure signature")
+        self.assertEqual(res[0]["forecast_step"], "vehicle and site")     # payloads-0.2: narrowing is shown only
+        self.assertEqual(res[0]["narrowest_used"], "closure signature")
         self.assertNotIn("vehicle, any site", steps)
         self.assertLessEqual(len(steps["vehicle and site"]["last"]), payloads.LAST_N)
 
@@ -87,7 +88,14 @@ class Steps(unittest.TestCase):
         sig = next(s for s in res["steps"] if s["step"] == "closure signature")
         self.assertEqual(sig["n"], 0)
         self.assertFalse(sig["used"])
-        self.assertEqual(res["forecast_step"], "inclination")
+        self.assertEqual(res["narrowest_used"], "inclination")
+
+    def test_narrowed_step_forecasts_only_at_a_listed_site(self):
+        from unittest import mock
+        site = upcoming()["site"]
+        with mock.patch.object(payloads, "NARROW_SITES", frozenset({site})):
+            res = payloads.build(self.recs + [upcoming()], snap_for(), {})[0]
+        self.assertEqual(res["forecast_step"], "closure signature")
 
     def test_pad_area_gives_no_signature_and_time_only_gives_no_inclination(self):
         res = payloads.build(self.recs + [upcoming()], snap_for(nm=10), {})[0]
