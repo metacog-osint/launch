@@ -445,3 +445,25 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
   :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td:first-child { font-weight: 600; }
   :is(#board-table, #match-table, #area-table, #unlisted-table, #past-table) td:empty { display: none; }
 }
+
+/* History tab on a narrow screen: the list is cards (the sort menu stands in for the column headings), and it
+   scrolls with the page instead of in a box of its own. */
+.h-sortbar { display: none; margin: 0 0 8px; }
+@media (max-width: 599px) {
+  .h-sortbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .h-listwrap { max-height: none; overflow: visible; border: 0; }
+  .h-table, .h-table tbody { display: block; width: 100%; }
+  .h-table thead { display: none; }
+  .h-table tbody tr { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 9px 2px; border-bottom: 1px solid var(--border); }
+  .h-table td { display: block; min-width: 0; max-width: 100%; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .h-table td::before { content: attr(data-label) ": "; color: var(--muted); font-size: 0.78rem; }
+  .h-table td:first-child { flex-basis: 100%; font-weight: 600; }
+  .h-table td:first-child::before, .h-table td.h-cmp-col::before { content: none; }
+  .h-table td:empty { display: none; }
+}
+
+/* Paste tab on a phone: the map's layer controls and long notes fold away (they stay on the Live tab) so the text
+   box comes sooner; the key stays. */
+@media (max-width: 599px) {
+  body[data-tab="paste"] #layers, body[data-tab="paste"] #map-colours, body[data-tab="paste"] .map-how, body[data-tab="paste"] #map-note { display: none; }
+}
