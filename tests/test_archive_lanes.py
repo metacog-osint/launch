@@ -214,6 +214,8 @@ def release_copies(root: Path) -> None:
         if (root / "data" / src).exists():
             shutil.copyfile(root / "data" / src, out / f"{name}.json")
             shutil.copyfile(root / "data" / src, out / f"{name}-{day}.json")
+    if (root / "data" / "reports.json").exists():   # no dated copy: added after dated copies stopped
+        shutil.copyfile(root / "data" / "reports.json", out / "reports.json")
 
 
 class RunTree:
@@ -317,7 +319,8 @@ class TestWorkflowLanes(unittest.TestCase):
         self.assertIn('files="$files data/$f"', stores)
         copies = step("Keep the launch ledger and the NMS closure ledger")
         for line in ('cp data/ledger.json "$out/launch-ledger.json"',
-                     'cp data/nms-closures.json "$out/nms-closures.json"'):
+                     'cp data/nms-closures.json "$out/nms-closures.json"',
+                     'cp data/reports.json "$out/reports.json"'):
             self.assertIn(line, copies)                     # what release_copies() above makes
         self.assertIn("out=data/release-copy", copies)
         for gone in ("$day", "ledger-$(date", 'gh release upload "$q"', "gh release create"):
@@ -382,11 +385,13 @@ class TestEveryRunFileIsArchived(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             got = self.restore_all(Path(td), self.snapshot_names(FIRST))
         want = {f"{top}/{rel}": sha for top, files in self.before.items() for rel, sha in files.items()}
-        # The release copies are byte copies of data/ledger.json and data/nms-closures.json, which the state holds.
+        # The release copies are byte copies of data/ledger.json, data/nms-closures.json and data/reports.json,
+        # which the state holds.
         copies = {p: s for p, s in want.items() if p.startswith("data/release-copy/")}
-        self.assertEqual(len(copies), 4)
+        self.assertEqual(len(copies), 5)
         for p, s in copies.items():
-            self.assertIn(s, {got.get("data/ledger.json"), got.get("data/nms-closures.json")}, p)
+            self.assertIn(s, {got.get("data/ledger.json"), got.get("data/nms-closures.json"),
+                              got.get("data/reports.json")}, p)
             del want[p]
         self.assertEqual(sorted(set(want) - set(got)), [], "files of the run missing from the archive")
         self.assertEqual(sorted(set(got) - set(want)), [], "the archive holds files the run did not write")
