@@ -1,4 +1,4 @@
-# Launch method (`launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -42,7 +42,7 @@ history, and says which scheduled launches coincide with them. Observations only
    **Off the live view** (`nms.off_live()`, 22 Nov 2026): a kept NOTAM whose text says it is an amateur rocketry
    window, no longer in force or an aerodrome notice, or, without space words (space, satellite, orbit, reentry,
    debris, rocket launch), a missile firing, an airdrop or airlift, a military exercise, an explosives demolition, a navaid flight
-   inspection or a taxiway or landing-zone notice (5 Dec 2026), or a stated ceiling under 10,000 ft (24 Nov 2026), or a prohibited area with no launch word, stays in the closure
+   inspection or a taxiway or landing-zone notice (5 Dec 2026), volcanic ash, air traffic routing round flying activities, an equipment test, a public event (light show, fireworks, race, air show) or an aerial survey (**launch-1.2**, 9 Dec 2026), or a stated ceiling under 10,000 ft (24 Nov 2026), or a prohibited area with no launch word, stays in the closure
    ledger, matches no launch, and is hidden on the Live map and list until the viewer turns such notices on. Terse notices ("AIRSPACE CLSD", "ACT") say nothing and stay.
    **Closure with no listing** (`launch/unlisted.py`, 21 Nov 2026): a window of 6 h or less in the next 14 days, within
    450 NM of a site with launch-timing history, with no exactly dated listed launch within 100 NM of that site in any

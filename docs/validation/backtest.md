@@ -56,10 +56,10 @@ Closures not confirmed by a launch inside their window, or with a nearer flown l
 
 ## A2. NMS closure ledger replayed through the live matcher
 
-359 NMS notices (latest version of each, cancellations left out) give 351 areas, 246 not marked off-live, 2026-10-19 to 2027-01-21. Each of the 43 launches the LL2 ledger shows flown in that span is matched at its real launch time (the schedule assumed right).
+359 NMS notices (latest version of each, cancellations left out) give 351 areas, 232 not marked off-live, 2026-10-19 to 2027-01-21. Each of the 43 launches the LL2 ledger shows flown in that span is matched at its real launch time (the schedule assumed right).
 
 - Flown launches with at least one time-and-place NMS area: 16/43 (37%).
-- Areas placed on exactly one flown launch: 58/246 (24%); on several: 3; on none: 185 (non-launch notices, launches not in LL2, or misses).
+- Areas placed on exactly one flown launch: 58/232 (25%); on several: 3; on none: 171 (non-launch notices, launches not in LL2, or misses).
 - Areas whose window runs over 6 h (multi-day notices): 45, of which placed: 2.
 - Areas whose text names a flown launch's vehicle or mission (live.named_in), an independent label: 30; placed on that launch: 17/30 (57%).
 
