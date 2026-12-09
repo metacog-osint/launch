@@ -998,7 +998,11 @@ def _nfc_join(doc: dict | None, gcat_recs: list[dict], g_info: dict) -> tuple[di
 #      either side, whose country is the notice's (the state its text names, else the issuing FIR's state when GCAT
 #      lists launches by that state; else any), and whose pad lies within JOEY_NM of the notice's area. Of several,
 #      the nearest pad, then the nearest in time; a window over JOEY_LONG_HOURS (a launch period weeks long) joins
-#      only when one launch qualifies. A notice with no area joins only when one launch qualifies.
+#      only when one launch qualifies. A notice with no area joins only when one launch qualifies. When several
+#      launches qualify, those whose vehicle has the closure signature come first (`signature_joins`: a notice area
+#      within JOEY_SIG_NM of one of the notice's areas, on a notice NotamForChina lists for, or a first window pass
+#      joins to, an earlier launch of that vehicle); with none, all stay (9 Dec 2026; back-test part B, 700 notices:
+#      right 612 -> 617, wrong 15 -> 10).
 #   3. else it joins nothing and is counted (`joey_unjoined`); no record is made for it.
 # On a record the charted text comes first: a Joey notice that is also charted is a check under it (`chart`, and
 # `gap_nm` from the charted area) and its area is not drawn. NotamForChina's notice that Joey also holds becomes the
@@ -1007,6 +1011,7 @@ def _nfc_join(doc: dict | None, gcat_recs: list[dict], g_info: dict) -> tuple[di
 JOEY_TOL_HOURS = 2     # replaced notices for a slip of an hour or two stay with the launch
 JOEY_NM = 5000         # Jiuquan to the Australian FIR's drop zones for Chinese launches is 4,300-4,900 NM
 JOEY_LONG_HOURS = 7 * 24
+JOEY_SIG_NM = 60       # payloads.SIG_NM: a past notice area this near one of the notice's areas is the same place
 JOEY_LICENCE_FILE = "data/JOEY-NOTAMS-LICENSE.txt"   # the site's copy of history/JOEY-NOTAMS-LICENSE.txt
 
 
@@ -1025,8 +1030,46 @@ def _ring_centres(n: dict) -> list[tuple[float, float]]:
     return [notam.centroid(r) for r in n.get("rings") or [] if len(r) >= 3]
 
 
-def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: set):
-    """(GCAT tag, join) for a notice by window and place (rule 2 above), or (None, reason)."""
+def signature_index(notices: list[dict], tags: dict, g_info: dict) -> dict:
+    """{vehicle: [(launch time, [area centres])]} by time, from the notices `tags` ({number: {FIRs: {GCAT tag}}},
+    NotamForChina's list) puts on exactly one GCAT launch: the places each vehicle's past notices closed."""
+    by_tag = {gid.split(":", 1)[1]: gi for gid, gi in g_info.items() if gid.startswith("gcat:")}
+    idx: dict = {}
+    for n in notices:
+        cs = _ring_centres(n)
+        hits = _key_hits((n.get("number"), joey_firs(n)), tags) if cs and n.get("number") else set()
+        gi = by_tag.get(next(iter(hits))) if len(hits) == 1 else None
+        if gi and gi.get("vehicle") and gi.get("time"):
+            idx.setdefault(gi["vehicle"], []).append((gi["time"], cs))
+    for v in idx.values():
+        v.sort(key=lambda x: x[0])
+    return idx
+
+
+def signature_joins(notices: list[dict], gcat_recs: list[dict], g_info: dict, launching: set, listed: dict) -> list:
+    """joey_window_join for each notice, in two passes: the first without the signature; its joins of the notices
+    `listed` does not hold, with the listed ones, give signature_index; the second pass reads it."""
+    first = [joey_window_join(n, gcat_recs, g_info, launching) for n in notices]
+    tags = {k: {f: set(v) for f, v in d.items()} for k, d in listed.items()}
+    for n, (tag, _) in zip(notices, first):
+        if tag and n.get("number") and not _key_hits((n["number"], joey_firs(n)), listed):
+            tags.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(tag)
+    sig = signature_index(notices, tags, g_info)
+    return [joey_window_join(n, gcat_recs, g_info, launching, sig) for n in notices]
+
+
+def _has_signature(past: list | None, before: str, centres: list) -> bool:
+    for t, cs in past or []:
+        if t >= before:
+            return False
+        if any(notam.haversine_nm(a[0], a[1], b[0], b[1]) <= JOEY_SIG_NM for a in cs for b in centres):
+            return True
+    return False
+
+
+def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: set, sig: dict | None = None):
+    """(GCAT tag, join) for a notice by window and place (rule 2 above), or (None, reason). `sig`
+    (signature_index): of several launches in the window, those whose vehicle has the closure signature come first."""
     start, end = _dt(n.get("start")), _dt(n.get("end"))
     if not (start and end):
         return None, "no window"
@@ -1052,11 +1095,16 @@ def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: se
     long = (end - start).total_seconds() / 3600 > JOEY_LONG_HOURS
     if len(cands) > 1 and (long or not centres):
         return None, "several launches in the window"
+    n_cands, signed = len(cands), False
+    if len(cands) > 1 and sig:
+        keep = [c for c in cands if _has_signature(sig.get(g_info[c[2]["id"]].get("vehicle")), n["start"], centres)]
+        if keep and len(keep) < len(cands):
+            cands, signed = keep, True
     best = min(cands, key=lambda c: (c[0], c[1]))
     t = _dt(g_info[best[2]["id"]]["time"])
     return best[2]["tag"], {"by": "window", "nm": None if best[3] is None else round(best[3]),
                             "after_start_h": round((t - start).total_seconds() / 3600, 2),
-                            "candidates": len(cands)}
+                            "candidates": n_cands, **({"signature": True} if signed else {})}
 
 
 def joey_notices(xs: list[dict], chart_events: list[dict]) -> list[dict]:
@@ -1508,12 +1556,12 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     gcat_noticed = [g for g in gcat if g_info[g["id"]]["kind"] != P.COMBAT_LAUNCH]
     gcat_orbital = [g for g in gcat if g_info[g["id"]]["kind"] == P.ORBITAL]
     joey_list = (joey_doc or {}).get("notices") or []
-    joey_win = [joey_window_join(n, gcat_orbital, g_info, launching) for n in joey_list]
     nfc_tags: dict[str, dict] = {}
     for tag, xs in nfc_by_tag.items():
         for x in xs:
             for k in nfc_notice_keys(x):
                 nfc_tags.setdefault(k[0], {}).setdefault(k[1], set()).add(tag)
+    joey_win = signature_joins(joey_list, gcat_orbital, g_info, launching, nfc_tags)
     joey_tags: dict[str, dict] = {}
     for n, (tag, _) in zip(joey_list, joey_win):
         if tag:

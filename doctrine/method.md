@@ -1,4 +1,4 @@
-# Launch method (`launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -7,6 +7,12 @@ history, and says which scheduled launches coincide with them. Observations only
    closure polygons, flight-path lines and points. Each closure polygon is kept as charted and, when its text is
    a NOTAM, checked against what Launch's parser reads from that text (largest vertex distance; "agrees" within
    5 NM). The map's exercise layer is not imported: it holds scenario text, not public notices.
+   **Window joins** (Joey0609's notices, `catalog.joey_window_join`): a notice joins the orbital launch whose time
+   its window holds (2 h either side), from a pad within 5,000 NM, the nearest pad first.
+   **launch-1.3** (9 Dec 2026): when several launches qualify, those whose vehicle has the closure signature come
+   first: an earlier launch of that vehicle with a notice area within 60 NM of one of this notice's areas (a notice
+   NotamForChina lists for it, or one a first window pass joins to it). With none, the rule stands. Back-test part B
+   (700 notices NotamForChina or the charted notices list): right 612 to 617, wrong 15 to 10.
 2. **Parser** (`launch/notam.py`): ICAO NOTAM header, Q-line and items A-G; shapes from the E) text (polygons,
    circles) or, only when the text has none, the Q-line circle marked approximate. Unreadable coordinates are
    listed, never guessed. "Relayed" means the text names a state other than the issuing FIR's.

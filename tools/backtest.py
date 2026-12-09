@@ -42,9 +42,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from launch import catalog, history, incbias, live, nms, notam, payloads  # noqa: E402
+from launch import catalog, history, incbias, live, nms, notam, payloads, programs  # noqa: E402
 
-VERSION = "backtest-1.2"
+VERSION = "backtest-1.3"
 CN_SEA = ("sea", "yellow", "haiyang", "yangjiang", "rizhao", "east china")
 CN_COAST = ("wenchang", "hainan")
 
@@ -186,14 +186,26 @@ def part_a2(nms_doc: dict, ll2: dict, corridors, flown_inc, bias) -> dict:
 
 
 # ---------------------------------------------------------------- B. window rule against listed labels
-def part_b(recs: list[dict], joey_doc: dict, led: dict) -> dict:
+def part_b(recs: list[dict], joey_doc: dict, led: dict, signature: bool = True) -> dict:
     jn = {n["id"]: n for n in joey_doc.get("notices") or []}
     gl = [g for g in led.get("launches") or [] if g.get("kind") == "orbital" and g.get("time")]
     for g in gl:
         g["id"] = g.get("id") or f"gcat:{g['tag']}"
-    g_info = {g["id"]: {"time": g["time"], "pad": [g["site"]["lon"], g["site"]["lat"]] if (g.get("site") or {}).get("lat") is not None else None}
+    g_info = {g["id"]: {"time": g["time"], "pad": [g["site"]["lon"], g["site"]["lat"]] if (g.get("site") or {}).get("lat") is not None else None,
+                        "vehicle": programs.vehicle(g.get("vehicle_raw"))}
               for g in gl}
     launching = {g.get("country") for g in gl}
+    # The signature index as catalog builds it, from the listed notices (the labels part B scores against: only an
+    # earlier launch's listed notices count for a notice, so a notice's own label is never read for itself).
+    tags: dict = {}
+    for r in recs:
+        tag = (r.get("gcat") or (r["id"][5:] if r["id"].startswith("gcat:") else None))
+        for j in (r.get("joey_notices") or []) if tag else []:
+            if (j.get("join") or {}).get("by") == "notam" and j["id"] in jn and jn[j["id"]].get("number"):
+                tags.setdefault(jn[j["id"]]["number"], {}).setdefault(catalog.joey_firs(jn[j["id"]]), set()).add(tag)
+    notices = list(jn.values())
+    win = dict(zip((n["id"] for n in notices), catalog.signature_joins(notices, gl, g_info, launching, tags)
+                   if signature else (catalog.joey_window_join(n, gl, g_info, launching) for n in notices)))
     rows = []
     for r in recs:
         tag = (r.get("gcat") or (r["id"][5:] if r["id"].startswith("gcat:") else None))
@@ -203,7 +215,7 @@ def part_b(recs: list[dict], joey_doc: dict, led: dict) -> dict:
             if (j.get("join") or {}).get("by") != "notam" or j["id"] not in jn:
                 continue
             n = jn[j["id"]]
-            got, how = catalog.joey_window_join(n, gl, g_info, launching)
+            got, how = win[n["id"]]
             t, cr = _dt(r.get("time")), _dt(n.get("created"))
             rows.append({"id": j["id"], "fir": n.get("fir"), "q": (n.get("q_code") or "")[:3], "true": tag,
                          "got": got, "why": how if not got else None, "region": region(r.get("actor"), r.get("site")),

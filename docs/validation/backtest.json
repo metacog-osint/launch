@@ -1,6 +1,6 @@
 {
  "summary": {
-  "version": "backtest-1.2",
+  "version": "backtest-1.3",
   "a1": {
    "n": 62,
    "outcomes": {
@@ -66,14 +66,14 @@
   "b": {
    "n": 700,
    "outcomes": {
-    "right": 612,
+    "right": 617,
     "none": 73,
-    "wrong": 15
+    "wrong": 10
    },
    "with_area": {
-    "right": 595,
+    "right": 600,
     "none": 65,
-    "wrong": 15
+    "wrong": 10
    },
    "lead_h_median": 130.4
   },
@@ -1421,19 +1421,6 @@
    "outcome": "none"
   },
   {
-   "id": "joey:F0320-23-YMMM",
-   "fir": "YMMM",
-   "q": "QWM",
-   "true": "2023-034",
-   "got": "2023-036",
-   "why": null,
-   "region": "China inland",
-   "site": "Jiuquan",
-   "rings": 1,
-   "lead_h": null,
-   "outcome": "wrong"
-  },
-  {
    "id": "joey:F0892-23-YMMM",
    "fir": "YMMM",
    "q": "QWM",
@@ -1837,19 +1824,6 @@
    "outcome": "none"
   },
   {
-   "id": "joey:A2892-24-RCAA",
-   "fir": "RCAA",
-   "q": "QXX",
-   "true": "2024-173",
-   "got": "2024-176",
-   "why": null,
-   "region": "China sea",
-   "site": "Yellow Sea (sea launch)",
-   "rings": 1,
-   "lead_h": null,
-   "outcome": "wrong"
-  },
-  {
    "id": "joey:N4199-24-YBBB",
    "fir": "YBBB",
    "q": "QWM",
@@ -2154,32 +2128,6 @@
    "q": "QRD",
    "true": "2025-234",
    "got": "2025-238",
-   "why": null,
-   "region": "China inland",
-   "site": "Jiuquan",
-   "rings": 1,
-   "lead_h": null,
-   "outcome": "wrong"
-  },
-  {
-   "id": "joey:E3443-25-YMMM",
-   "fir": "YMMM",
-   "q": "QRD",
-   "true": "2025-U05",
-   "got": "2025-258",
-   "why": null,
-   "region": "China inland",
-   "site": "Jiuquan",
-   "rings": 1,
-   "lead_h": null,
-   "outcome": "wrong"
-  },
-  {
-   "id": "joey:E3440-25-YMMM",
-   "fir": "YMMM",
-   "q": "QRD",
-   "true": "2025-U05",
-   "got": "2025-258",
    "why": null,
    "region": "China inland",
    "site": "Jiuquan",
@@ -2524,19 +2472,6 @@
    "rings": 1,
    "lead_h": 75.6,
    "outcome": "none"
-  },
-  {
-   "id": "joey:A4454-26-ZHWH",
-   "fir": "ZHWH",
-   "q": "QRD",
-   "true": "2026-215",
-   "got": "2026-213",
-   "why": null,
-   "region": "China inland",
-   "site": "Jiuquan",
-   "rings": 1,
-   "lead_h": 142.2,
-   "outcome": "wrong"
   }
  ]
 }

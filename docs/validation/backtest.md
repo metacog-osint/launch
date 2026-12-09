@@ -1,4 +1,4 @@
-# Back-test of closure joins and vehicle and payload precedent (backtest-1.2)
+# Back-test of closure joins and vehicle and payload precedent (backtest-1.3)
 
 Made by `tools/backtest.py` from stored copies only (no request). Re-run:
 
@@ -87,23 +87,23 @@ Named but not placed:
 
 | group | n | right | wrong | none |
 |---|---|---|---|---|
-| all | 700 | 612 | 15 | 73 |
-| with an area | 675 | 595 | 15 | 65 |
-| region: China inland | 472 | 424 | 10 | 38 |
+| all | 700 | 617 | 10 | 73 |
+| with an area | 675 | 600 | 10 | 65 |
+| region: China inland | 472 | 428 | 6 | 38 |
 | region: China coastal | 152 | 137 | 3 | 12 |
-| region: China sea | 69 | 51 | 1 | 17 |
+| region: China sea | 69 | 52 | 0 | 17 |
 | region: Russia | 7 | 0 | 1 | 6 |
 | FIR RPHI | 128 | 116 | 2 | 10 |
 | FIR ZLHW | 115 | 106 | 0 | 9 |
 | FIR ZPKM | 72 | 68 | 0 | 4 |
 | FIR ZXXX | 64 | 60 | 1 | 3 |
-| FIR YMMM | 63 | 46 | 5 | 12 |
+| FIR YMMM | 63 | 49 | 2 | 12 |
 | FIR ZGZU | 37 | 32 | 1 | 4 |
 | FIR ZJSA | 29 | 27 | 0 | 2 |
 | FIR VVHM | 28 | 25 | 1 | 2 |
 | FIR ZSHA | 28 | 28 | 0 | 0 |
 | FIR ZBPE | 21 | 20 | 0 | 1 |
-| FIR ZHWH | 19 | 16 | 2 | 1 |
+| FIR ZHWH | 19 | 17 | 1 | 1 |
 | FIR WSJC | 19 | 16 | 0 | 3 |
 
 Why no join: no launch in the window 62; several launches in the window 11
