@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
-                    nsf, overfly, patterns, payloads, privacy, public, rll, schedule, timing, unlisted, vehicles, wayback)
+                    nsf, overfly, patterns, payloads, privacy, public, reports, rll, schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -50,7 +50,7 @@ STORE = {"upcoming": "upcoming-store.json", "ll2": ll2ledger.ASSET, "compare": "
 # a site that answers 404 or an emptied cache restores from it, not from empty. data/ledger.json is uploaded as
 # launch-ledger.json beside ll2-ledger.json. The dated copies in releases `ledger-YYYY-qN` (one a day until 3 Dec
 # 2026) stay and are still read; since then every run's copy goes to the private archive's state lane instead.
-RELEASE_COPY = {"ledger": "launch-ledger.json", "closures": "nms-closures.json"}
+RELEASE_COPY = {"ledger": "launch-ledger.json", "closures": "nms-closures.json", "reports": "reports.json"}
 DATED_DAYS = 7   # how far back update_ledger looks for the newest dated copy (one a day was uploaded)
 # The file each dated copy's stem has in the private archive's state lane (data/ as collect left it).
 ARCHIVE_STATE = {"launch-ledger": "ledger.json", "nms-closures": "nms-closures.json"}
@@ -626,6 +626,41 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None) -> 
     return status
 
 
+def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -> dict:
+    """The graded report log (launch/reports.py), kept for good: the published copy, the release copy and this run's
+    reports (the news lane's articles when it read this run, and the forum thread titles in history/nsf_links.json), a
+    union. It is not cached, like the NMS closure ledger. When neither copy can be read (anything but a 404, which is
+    a first run), nothing is written, so this run publishes and uploads no smaller log; the run goes on."""
+    path = data_dir / "reports.json"
+    published, pub_exc = None, None
+    try:
+        body, _ = fetch.fetch("launch-reports", reports.LOG_URL, data_dir / "raw", "json", getter=getter)
+        published = gnss.published_json(body)
+    except Exception as exc:  # noqa: BLE001
+        pub_exc = exc
+    released, rel_exc = release_copy(RELEASE_COPY["reports"], data_dir, getter)
+    unreadable = [e for e in (pub_exc, rel_exc) if e is not None and getattr(e, "code", None) != 404]
+    if published is None and released is None and unreadable:
+        if path.exists():
+            path.unlink()   # a copy from an earlier step of this checkout must not go out in its place
+        e = unreadable[0]
+        return {"status": "held", "error": f"{type(e).__name__}: {e}"[:200],
+                "note": "neither the published nor the release copy is readable; no smaller log is written"}
+    lane = (snap.get("lanes") or {}).get("news") or {}
+    fresh = []
+    if lane.get("status") == "ok" and not lane.get("from_previous"):
+        news_doc = snap.get("news") or {}
+        fresh += reports.from_news(news_doc, news_doc.get("read_at") or lane.get("fetched_at") or snap["generated_at"])
+    nsf_path = root / "history" / "nsf_links.json"
+    if nsf_path.exists():
+        fresh += reports.from_nsf(json.loads(nsf_path.read_text(encoding="utf-8")))
+    before = len({r.get("id") for d in (published, released) if d for r in d.get("reports") or []})
+    doc = reports.log([published, released], fresh, snap["generated_at"])
+    path.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    return {"status": "ok", "records": doc["n"], "added": doc["n"] - before, "by_grade": doc["by_grade"],
+            "published": published is not None, "release": released is not None}
+
+
 def _lane_tfr(raw_dir: Path, prev: dict, getter):
     lst, r1 = fetch.fetch("faa-tfr-list", live.TFR_LIST, raw_dir, "json", getter=getter)
     shp, r2 = fetch.fetch("faa-tfr-shapes", live.TFR_SHAPES, raw_dir, "json", getter=getter)
@@ -795,6 +830,11 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     snap["lanes"]["ledger"] = update_ledger(snap, areas, data_dir, root, getter, ll2_led)
     if not only or "nms" in only:
         snap["lanes"]["nms_ledger"] = update_nms_ledger(snap, data_dir, getter)
+    if not only or "news" in only:   # the graded report log, after the news lane (launch/reports.py)
+        try:
+            snap["lanes"]["reports"] = update_reports(snap, data_dir, root, getter)
+        except Exception as exc:  # noqa: BLE001  the log never fails the run
+            snap["lanes"]["reports"] = {"status": "failed", "error": _err(exc)}
     # GPS/GNSS NOTAMs from the nms lane's pulls, for Noisefloor: data/gnss/ -> site/data/gnss-notams/.
     if not only or "nms" in only:
         try:
@@ -903,6 +943,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     nl_path = root / "data" / "nms-closures.json"
     if nl_path.exists():
         files["data/nms-closures.json"] = nl_path.read_text(encoding="utf-8")
+    # The graded report log (launch/reports.py), kept for good; nothing on the page reads it.
+    rp_path = root / "data" / "reports.json"
+    if rp_path.exists():
+        files["data/reports.json"] = rp_path.read_text(encoding="utf-8")
     files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on

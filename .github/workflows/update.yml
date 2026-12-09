@@ -177,6 +177,10 @@ jobs:
             cp data/nms-closures.json "$out/nms-closures.json"
             now="$now $out/nms-closures.json"
           fi
+          if [ -f data/reports.json ]; then
+            cp data/reports.json "$out/reports.json"
+            now="$now $out/reports.json"
+          fi
           if [ -n "$now" ]; then gh release upload ledger $now --clobber; fi
       - name: Build site/
         run: python tools/launch.py build
