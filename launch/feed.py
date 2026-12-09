@@ -10,7 +10,7 @@ for these TFRs before it left them to Launch, 14 Nov 2026). Items:
     launch and `launch:upcoming:closure:<notice key>` for a closure with no listing (marked by `measures.evidence`).
     The record keeps its id when a later source joins it, so the item does too. A scheduled time is the provider's
     or press's; a closure record's time is the closure window's opening, not a launch time.
-Orbit's own navigational-warning areas are not repeated here; they are in Orbit's feed.
+NGA navigational-warning areas are not repeated here; they are in Cordon's feed, which Launch reads them from.
 """
 from __future__ import annotations
 
