@@ -13,6 +13,19 @@ history, and says which scheduled launches coincide with them. Observations only
    first: an earlier launch of that vehicle with a notice area within 60 NM of one of this notice's areas (a notice
    NotamForChina lists for it, or one a first window pass joins to it). With none, the rule stands. Back-test part B
    (700 notices NotamForChina or the charted notices list): right 612 to 617, wrong 15 to 10.
+   **Pads** (`launch/pads.py`): each flown launch carries the pad it left from (`pad_code`) and where that
+   reading comes from (`pad_from`). GCAT's launch list names the pad for most launches (2,252 of 2,284 orbital
+   ones on 9 Dec 2026); one it gives with a question mark is kept and marked. Where GCAT names none, a
+   published source that does is used (`history/pad_fixes.json`, reviewed by hand, source shown). Failing that,
+   the vehicle rule: when the same vehicle's other launches from the same site within 3 years whose pad GCAT
+   names, at least 2 of them, all left from one pad, the launch is given that pad and marked as inferred. The
+   rule reads orbital and suborbital rockets only, not missiles, whose launchers move. It is checked on every
+   run by hiding each pad GCAT names and asking the rule for it: on 9 Dec 2026 it answered for 1,766 launches
+   and named GCAT's pad for 1,754 (12 wrong, 0.7%). A scheduled launch keeps Launch Library 2's name for its
+   pad and takes GCAT's code when at least 2 flown launches that Launch Library 2 listed under that name all
+   carry one code; matching the two sources by map position was tried and named GCAT's pad for only 14 of 18
+   launches, so it is not used. Pad names and positions are GCAT's launch-point table. A record's flight path
+   still starts at the site position, not the pad's.
 2. **Parser** (`launch/notam.py`): ICAO NOTAM header, Q-line and items A-G; shapes from the E) text (polygons,
    circles) or, only when the text has none, the Q-line circle marked approximate. Unreadable coordinates are
    listed, never guessed. "Relayed" means the text names a state other than the issuing FIR's.

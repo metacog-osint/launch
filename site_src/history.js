@@ -51,6 +51,25 @@ const NK = "Not known";
 const KINDS = ["Orbital", "Suborbital rocket", "Crewed suborbital", "Atmospheric test", "Missile test", "Lofted missile test", "Combat launch", NK];
 const kindSlug = (k) => (k || NK).toLowerCase().replace(/[^a-z]+/g, "-");
 
+/* A record's pad as the filter and the list show it ("Vandenberg · SLC4E"), and the sentence saying where the
+   pad comes from (launch/pads.py: GCAT's launch list, a published source, the vehicle's other launches, or
+   Launch Library 2's pad name). */
+const padKey = (r) => (r.pad_code && r.site ? `${r.site} · ${r.pad_code}` : "");
+function padText(r) {
+  if (!r.pad_code) return "";
+  const p = (IX.pads || []).find((x) => x.site === r.site && x.code === r.pad_code) || {};
+  const where = [p.name, p.lat != null ? `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}` : ""].filter(Boolean).join(", ");
+  const n = r.pad_n || 0;
+  const how = {
+    gcat: `GCAT names it${r.pad_uncertain ? ", with a question mark" : ""}`,
+    report: `GCAT names no pad; ${(r.pad_source || {}).publisher || "a published source"} gives ${r.pad_says ? `"${r.pad_says}"` : "it"}`,
+    vehicle: `inferred, not reported: GCAT names no pad, and the ${n} other ${r.vehicle} launches from ${r.site} within 3 years whose pad GCAT names all left from this one`,
+    ll2: `GCAT's code for the ${n} flown launches that Launch Library 2 listed under this pad name`,
+  }[r.pad_from] || "";
+  const ll2 = r.pad_name && r.pad_name !== r.pad_code ? `Launch Library 2: ${r.pad_name}` : "";
+  return [r.pad_code + (where ? ` (${where})` : ""), how, ll2, p.n ? `${p.n.toLocaleString("en-US")} launch${p.n === 1 ? "" : "es"} in this list from the pad` : ""].filter(Boolean).join(" · ");
+}
+
 /* Facets: key in the address, label, how a record's values are read. */
 const FACETS = [
   { k: "st", label: "Show", get: (r) => r.status, name: (v) => STATUS[v] || v, open: true, fixed: ["launched", "upcoming", "notice"] },
@@ -60,6 +79,8 @@ const FACETS = [
   // GCAT's own name for the vehicle, which tells variants apart (Falcon 9 FT5); a scheduled launch has Launch Library 2's.
   { k: "gv", label: "Vehicle variant", get: (r) => r.gcat_vehicle || r.ll2_vehicle || NK, search: true },
   { k: "site", label: "Launch site", get: (r) => r.site || NK, search: true },
+  // The pad with its site, since a code such as LC1 is a pad at many sites (launch/pads.py says where each comes from).
+  { k: "pd", label: "Launch pad", get: (r) => padKey(r) || NK, search: true },
   { k: "prog", label: "Programme", get: (r) => (r.programmes && r.programmes.length ? r.programmes : ["None found"]), search: true },
   { k: "mt", label: "Mission type", get: (r) => r.mtype },
   { k: "own", label: "Payload owner", get: (r) => cached(r, "own", () => FX.owners(r)), name: (v) => (IX.owners || {})[v] || v, search: true },
@@ -176,7 +197,7 @@ function cached(r, k, make) { r._fx = r._fx || {}; if (!(k in r._fx)) r._fx[k] =
 function hay(r) {
   if (r._hay) return r._hay;
   const charted = (r.chart || []).flatMap((id) => chartById.get(id) || []);
-  r._hay = [r.label, r.vehicle, r.gcat_vehicle, r.ll2_vehicle, r.payload, r.flight, r.site, r.pad_name, r.gcat, r.mtype, r.orbit,
+  r._hay = [r.label, r.vehicle, r.gcat_vehicle, r.ll2_vehicle, r.payload, r.flight, r.site, r.pad_name, r.pad_code, r.gcat, r.mtype, r.orbit,
     countryName(r.actor), r.actor, ...(r.programmes || []), ...((r.payloads || {}).names || []), ...(r.chart_labels || []),
     ...charted.flatMap((e) => [e.extra, ...e.notams.map((n) => (n.number || "") + " " + ((n.q || {}).fir || ""))]),
     ...(r.nfc_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.label || "")),
@@ -600,6 +621,7 @@ function detail(r) {
   fact(dl, "Site", [r.site, r.pad_name].filter(Boolean).join(" · ") + (r.pad ? ` (${r.pad[1].toFixed(2)}, ${r.pad[0].toFixed(2)}${r.pad_basis === "site" ? ", site position" : r.pad_basis === "region" ? ": a region GCAT gives, not a pad" : ""})` : "")
     + (r.site_uncertain ? " · GCAT gives this site with a question mark" : "")
     + (r.site_fix ? ` · corrected: GCAT gives ${[r.site_fix.gcat_site, r.site_fix.gcat_pad].filter(Boolean).join(" ")}; ${r.site_fix.publisher}${r.site_fix.date ? ` (${r.site_fix.date})` : ""} reports this site` : ""));
+  if (r.pad_code) fact(dl, "Pad", padText(r));
   if (r.apogee_km != null || r.range_km != null) fact(dl, "Apogee and range", [r.apogee_km != null ? `apogee about ${r.apogee_km.toLocaleString("en-US")} km` : "", r.range_km != null ? `range about ${r.range_km.toLocaleString("en-US")} km` : ""].filter(Boolean).join(", ") + " (GCAT)");
   fact(dl, r.notice_set ? "Charted payload" : "Payload", r.payload);
   if (r.payloads && r.payloads.count) fact(dl, "Payloads (GCAT)", `${r.payloads.count}: ${r.payloads.names.join(", ")}${r.payloads.more ? ` and ${r.payloads.more} more` : ""}`);
@@ -885,7 +907,7 @@ const CMP_FIELDS = [
   { label: "Payloads (GCAT)", get: (r) => (r.payloads && r.payloads.count ? r.payloads.count : "") },
   { label: "Mission type", get: (r) => r.mtype },
   { label: "Programme", get: (r) => (r.programmes || []).join(", ") },
-  { label: "Site", get: (r) => [r.site, r.pad_name].filter(Boolean).join(" · ") },
+  { label: "Site", get: (r) => [r.site, r.pad_code || r.pad_name].filter(Boolean).join(" · ") },
   { label: "Orbit", get: (r) => r.orbit },
   { label: "Inclination (GCAT)", get: (r) => (r.inc !== null && r.inc !== undefined ? `${r.inc}°` : "") },
   { label: "Apogee (GCAT)", get: (r) => (r.apogee_km !== null && r.apogee_km !== undefined ? `about ${kmNum(r.apogee_km)} km` : "") },

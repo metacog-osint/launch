@@ -2,6 +2,7 @@
 
     python tools/launch.py history [KML]   # the charted notices -> history/history.json and history/patterns.json
     python tools/launch.py backfill DIR    # GCAT tables in DIR -> history/ledger.json (every launch since 2012)
+    python tools/launch.py pads FILE       # GCAT's launch-point table (lp.tsv) -> history/pads.json
     python tools/launch.py collect         # live lanes -> data/snapshot.json; new launches -> data/ledger.json;
                                            # schedule, LL2 ledger, comparison -> data/*.json for the release
     python tools/launch.py build           # site/ from history/ and data/snapshot.json
@@ -31,7 +32,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
-                    nsf, overfly, patterns, payloads, privacy, public, reports, rll, schedule, timing, unlisted, vehicles, wayback)
+                    nsf, overfly, pads, patterns, payloads, privacy, public, reports, rll, schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -194,6 +195,28 @@ def build_history(kml: Path, root: Path = ROOT) -> dict:
             "shapes_withheld": shapes,
             "events_withheld": {"named as a ship": sum(kept.values()),
                                 "no date, no notice and no shape left": sum(gone.values())}}
+
+
+def build_pads(lp_file: Path, root: Path = ROOT) -> dict:
+    """GCAT's launch-point table (lp.tsv, or .gz) -> history/pads.json: the launch points at the ledger's sites
+    that a launch names or that are still open (pads.points_table)."""
+    import gzip
+    body = lp_file.read_bytes()
+    body = gzip.decompress(body) if lp_file.suffix == ".gz" else body
+    stamp = next((ln[len("# Updated"):].strip() for ln in body[:2000].decode("utf-8", "replace").splitlines()[1:3]
+                  if ln.startswith("# Updated")), None)
+    led = json.loads((root / "history" / "ledger.json").read_text(encoding="utf-8"))
+    codes = {pads.clean(g.get("pad_name"))[0] for g in led["launches"]} - {""}
+    points = pads.points_table(gcat.parse_tsv(body), list(led["sites"].values()), codes)
+    # A name the privacy check would refuse (a place named for a person on its list) is left out; the code and
+    # the position stay.
+    terms = privacy.private_terms()
+    points = [p if not privacy.hits(p.get("name", ""), terms) else {k: v for k, v in p.items() if k != "name"}
+              for p in points]
+    doc = {"version": 1, "built_from": "GCAT launch points (lp.tsv)", "gcat_updated": stamp, "citation": gcat.CITATION,
+           "points": points}
+    (root / "history" / "pads.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    return {"points": len(points), "codes": len({p["code"] for p in points}), "gcat_updated": stamp}
 
 
 def build_backfill(gdir: Path, root: Path = ROOT) -> dict:
@@ -925,10 +948,18 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # Payload owners' names by GCAT code (history/owners.json, written by `backfill`).
     own_path = root / "history" / "owners.json"
     owners = json.loads(own_path.read_text(encoding="utf-8"))["owners"] if own_path.exists() else None
+    # Pads: GCAT's launch points (history/pads.json, `launch.py pads`) and pads a published source names where
+    # GCAT names none (history/pad_fixes.json, reviewed).
+    pp_path, pf_path = root / "history" / "pads.json", root / "history" / "pad_fixes.json"
+    pad_points = json.loads(pp_path.read_text(encoding="utf-8"))["points"] if pp_path.exists() else None
+    pad_fixes = json.loads(pf_path.read_text(encoding="utf-8"))["fixes"] if pf_path.exists() else None
     index = catalog.build_index(hist, ledger, ll2_upcoming(snap), pat["corridors"],
                                 snap["generated_at"], nfc_doc, joey_doc, wb_doc, world=overfly.World(countries),
                                 nsf_doc=nsf_doc, site_fixes=fixes, published=published, owner_names=owners,
+                                pad_points=pad_points, pad_fixes=pad_fixes,
                                 live={"matches": snap.get("matches") or [], "areas": snap.get("areas") or []})
+    for tag in (index.get("pad_fixes") or {}).get("stale") or []:
+        print(f"pad_fixes.json: GCAT now names a pad for {tag}; review and drop the fix")
     for tag in (index.get("site_fixes") or {}).get("stale") or []:
         print(f"site_fixes.json: {tag} no longer has the site its fix names in GCAT; review and drop the fix")
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed.build_feed(snap, index["records"])),
@@ -1091,6 +1122,8 @@ def main(argv=None) -> int:
     h.add_argument("kml", nargs="?", default=str(DEFAULT_KML))
     b = sub.add_parser("backfill")
     b.add_argument("gcat_dir", help="folder of GCAT tables (launch, satcat, satcat100k, sites, orgs), or Orbit's data/raw")
+    pd = sub.add_parser("pads", help="GCAT's launch-point table -> history/pads.json")
+    pd.add_argument("lp_file", help="GCAT's lp.tsv (or lp.tsv.gz)")
     c = sub.add_parser("collect")
     c.add_argument("--only", nargs="*", choices=sorted(LANES))
     sub.add_parser("build")
@@ -1190,6 +1223,9 @@ def main(argv=None) -> int:
             print(f"Event shapes withheld: {r['shapes_withheld']}")
         if any(r["events_withheld"].values()):
             print(f"Events withheld: {r['events_withheld']}")
+        return 0
+    if a.cmd == "pads":
+        print("Pads:", build_pads(Path(a.lp_file)))
         return 0
     if a.cmd == "backfill":
         print("Backfill:", build_backfill(Path(a.gcat_dir)))

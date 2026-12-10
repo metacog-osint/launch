@@ -56,12 +56,22 @@
     },
     {
       "id": "gcat-mcdowell",
-      "name": "Jonathan McDowell's General Catalog of Artificial Space Objects (GCAT): launch list, satcat, satcat100k, sites, orgs (read once for the history backfill; kept current through Orbit)",
+      "name": "Jonathan McDowell's General Catalog of Artificial Space Objects (GCAT): launch list, satcat, satcat100k, sites, orgs (read once for the history backfill; kept current through Orbit); launch points (lp), read by hand for pad names and positions",
       "url": "https://planet4589.org/space/gcat/",
       "licence": "CC BY 4.0; cite as 'Data from GCAT (J. McDowell, planet4589.org/space/gcat)' (read on the GCAT page 13 Nov 2026)",
       "use": "ingest",
       "grade": "A2",
       "independence_group": "gcat",
+      "commercial_ok": true
+    },
+    {
+      "id": "wikipedia-launch-lists",
+      "name": "Wikipedia: the yearly lists of spaceflight launches (\"2012 in spaceflight\", \"List of spaceflight launches in ...\"), read by hand for the pad of a launch where GCAT names none (history/pad_fixes.json)",
+      "url": "https://en.wikipedia.org/wiki/Timeline_of_spaceflight",
+      "licence": "Text CC BY-SA 4.0. Launch takes the pad's designation for a launch (a fact), shows the list's own few words for it and links the page revision read; no text is copied",
+      "use": "link",
+      "grade": "C3",
+      "independence_group": "wikipedia",
       "commercial_ok": true
     },
     {
