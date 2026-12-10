@@ -83,6 +83,41 @@
     <section class="card" id="map-card" aria-labelledby="map-h">
       <h2 id="map-h" class="visually-hidden">Map</h2>
       <div class="next-launch" id="next-launch" hidden></div>
+      <div class="qf" id="qf" role="group" aria-label="Quick filters for the map">
+        <div class="qf-row" role="group" aria-labelledby="qf-cl">
+          <span class="qf-k" id="qf-cl">Closures</span>
+          <label class="chip"><input type="checkbox" data-src="notam"> NOTAMs <span class="n" data-n="src-notam"></span></label>
+          <label class="chip"><input type="checkbox" data-src="nga"> Navigational warnings <span class="n" data-n="src-nga"></span></label>
+          <label class="chip"><input type="checkbox" data-src="tfr"> FAA TFRs <span class="n" data-n="src-tfr"></span></label>
+          <span class="qf-gap" aria-hidden="true"></span>
+          <label class="chip" title="On a scheduled launch's estimated path, or at its pad"><input type="checkbox" data-rel="tied"> On a launch's path <span class="n" data-n="rel-tied"></span></label>
+          <label class="chip" title="Near a launch site while the schedule lists nothing from it in the closure's windows"><input type="checkbox" data-rel="unlisted"> No listed launch <span class="n" data-n="rel-unlisted"></span></label>
+          <label class="chip" title="Every other closure"><input type="checkbox" data-rel="other"> On no path <span class="n" data-n="rel-other"></span></label>
+        </div>
+        <details class="qf-more" id="qf-more">
+        <summary>More filters: time, issuer, words, and scheduled launches by site, pad, vehicle and orbit</summary>
+        <div class="qf-row">
+          <label>Open <select id="layers-within">
+            <option value="0">any time</option><option value="1">in the next 24 hours</option>
+            <option value="3">in the next 3 days</option><option value="7">in the next 7 days</option>
+            <option value="14">in the next 14 days</option>
+          </select></label>
+          <label>Issued by <select id="layers-iss"><option value="">anyone</option></select></label>
+          <label class="qf-find">Find a closure <input type="search" id="layers-q" placeholder="A4754/26, navarea, Pacific" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <div class="qf-row" role="group" aria-labelledby="qf-la">
+          <span class="qf-k" id="qf-la">Scheduled launches</span>
+          <label>Site <select id="layers-site"><option value="">every site</option></select></label>
+          <label>Pad <select id="layers-pad"><option value="">every pad</option></select></label>
+          <label>Vehicle <select id="layers-veh"><option value="">every vehicle</option></select></label>
+          <label>Orbit <select id="layers-orb"><option value="">every orbit</option></select></label>
+          <label>Launch <select id="layers-launch"><option value="">every launch</option></select></label>
+        </div>
+        </details>
+        <p class="qf-sum small" aria-live="polite"><span id="layers-sum"></span>
+          <button type="button" class="linkish" id="layers-reset" hidden>Clear filters</button>
+          <span class="muted" id="qf-saved"></span></p>
+      </div>
       <div class="map-stage"><div id="map" data-sitecheck=".maplibregl-map" class="map"></div></div>
       <div class="small" id="map-info" aria-live="polite"></div>
       <div class="map-foot">
@@ -90,6 +125,7 @@
           <li><span class="k k-tied"></span>Closure on a launch's path</li>
           <li><span class="k k-area"></span>Closure on no path</li>
           <li><span class="k k-path"></span>Estimated launch path</li>
+          <li><span class="k k-track"></span>Onward ground track, modelled</li>
           <li><span class="k k-pad"></span>Pad, launch in 14 days</li>
           <li><span class="k k-recent"></span>Launched, past 7 days</li>
           <li class="key-zone"><span class="k k-zone"></span>Recurring drop zone</li>
@@ -106,14 +142,17 @@
           <summary>How to read the map</summary>
           <p class="muted">Dashed lines are estimated paths of scheduled launches through the live closure areas that
             coincide with them; those areas take the launch's country colour. Grey areas are closures on no launch's
-            path. Rings are pads with a launch scheduled in the next 14 days; click a line or pad for the launch. Filled
+            path. The thinner line that fades on from a path is the modelled ground track of the launch's first orbit:
+            a circular orbit at a usual height for its orbit class, with the Earth turning under it, so it bends away
+            from the straight great circle. It shows where the orbit most likely goes, not a prediction.
+            Rings are pads with a launch scheduled in the next 14 days; click a line or pad for the launch. Filled
             dots, when shown, are launches of the past seven days, and a dot inside a ring means both at one pad.
             Launches within 5 km share one marker, and its card lists each. Amber dashed areas are recurring drop
             zones; purple is what you paste. Ctrl and scroll (or two fingers) to zoom; "Whole map" goes back to the
             first view.</p>
         </details>
         <details class="layers small" id="layers">
-          <summary>Layers and filters <span class="muted" id="layers-sum"></span></summary>
+          <summary>Layers and more filters</summary>
           <fieldset><legend>Show</legend>
             <label><input type="checkbox" data-layer="areas"> Closure areas</label>
             <label><input type="checkbox" data-layer="paths"> Estimated paths</label>
@@ -123,37 +162,27 @@
             <label><input type="checkbox" id="show-off" data-layer="off"> Non-launch NOTAMs (exercises, airdrops,
               missile firings) <span id="off-count"></span></label>
           </fieldset>
-          <fieldset><legend>Sources</legend>
-            <label><input type="checkbox" data-src="notam"> NOTAMs</label>
-            <label><input type="checkbox" data-src="nga"> Navigational warnings</label>
-            <label><input type="checkbox" data-src="tfr"> FAA TFRs</label>
-          </fieldset>
           <fieldset><legend>Countries</legend>
             <label><input type="checkbox" data-cc="us"> United States</label>
             <label><input type="checkbox" data-cc="cn"> China</label>
             <label><input type="checkbox" data-cc="ru"> Russia</label>
             <label><input type="checkbox" data-cc="other"> Everyone else</label>
           </fieldset>
-          <fieldset><legend>Ahead</legend>
-            <label>Areas open and launches due
-              <select id="layers-within">
-                <option value="0">any time</option><option value="1">in the next 24 hours</option>
-                <option value="3">in the next 3 days</option><option value="7">in the next 7 days</option>
-                <option value="14">in the next 14 days</option>
-              </select></label>
-          </fieldset>
-          <fieldset><legend>Site and launch</legend>
-            <label>Pad site <select id="layers-site"><option value="">every site</option></select></label>
-            <label>Scheduled launch <select id="layers-launch"><option value="">every launch</option></select></label>
+          <fieldset><legend>Coincidences</legend>
             <label><input type="checkbox" id="layers-place"> Hide time-only coincidences</label>
-            <button type="button" class="linkish" id="layers-reset">Back to the default view</button>
+          </fieldset>
+          <fieldset><legend>Saved settings</legend>
+            <span>Your filters, the flat or globe map and your time settings are kept in this browser between visits.</span>
+            <button type="button" class="linkish" id="prefs-forget">Forget my saved filters</button>
           </fieldset>
           <p class="muted">An area's country is that of the scheduled launch whose path it lies on, else the state that
             issued it (FAA TFRs are the United States'). A navigational warning on no launch's path, or a NOTAM with no
-            issuing state, is under Everyone else. A site or launch keeps its scheduled launches and the closures that coincide with them; a
-            site also keeps closures whose launch-timing note names it. These choose what the map and the launch board
-            show; the lists below stay complete, except that "Hide time-only coincidences" also leaves those rows out of
-            the coincidence list. The address keeps your choice, so you can share this view.</p>
+            issuing state, is under Everyone else. A site, pad, vehicle, orbit or launch keeps its scheduled launches and
+            the closures that coincide with them; a site alone also keeps closures whose launch-timing note names it.
+            "Open" keeps areas with a window open before then and launches due by then. These choose what the map, the
+            launch board and the list of areas show; the coincidence list stays complete, except that "Hide time-only
+            coincidences" leaves those rows out of it. The address keeps your choice, so you can share this view, and
+            this browser remembers it for your next visit; a shared link's view wins over the remembered one.</p>
         </details>
       </div>
     </section>
@@ -272,6 +301,7 @@
         <p class="legend small muted h-legend" aria-label="Map key">
           <span><span class="ln dash"></span>Flight path, estimated from an inferred azimuth</span>
           <span><span class="ln dot"></span>Scheduled launch, estimated</span>
+          <span><span class="ln thin"></span>Onward ground track, modelled (selected launch, or 60 launches or fewer)</span>
           <span><span class="mk dot"></span>Launch site, sized by launches shown</span>
           <span><span class="sw g-us"></span>US</span><span><span class="sw g-cn"></span>China</span>
           <span><span class="sw g-ru"></span>Russia</span><span><span class="sw g-other"></span>Others</span>
@@ -295,7 +325,12 @@
           from the payloads' inclination (GCAT), the orbit's usual inclination, or the last launch of the same
           programme from the same site, with cos i = cos(latitude) &times; sin(azimuth) and the direction (north- or
           south-going) from the site's closure history; else the site's most-used corridor. It is a great circle
-          from the pad, drawn to the farthest closure area or 1,500 NM; not a ground track, and it ignores dog-legs.
+          from the pad, drawn to the farthest closure area or 1,500 NM; it ignores dog-legs. The thinner line that fades
+          on from it is a modelled ground track of the first orbit: a circular orbit at a usual height for the orbit
+          class (400 km for low orbits, 600 km for sun-synchronous and polar ones, a 250 km parking orbit drawn for a
+          quarter turn for launches bound higher), inclined as GCAT lists the payloads, else as the path's heading
+          gives, with the Earth turning under it. It is a model of where the orbit most likely goes, not a tracked
+          orbit.
           A suborbital launch or missile has no orbit to infer from: its path is drawn only towards its farthest
           closure area. The lines on Launch's charted map are an analyst's guesses from the closure areas, not
           flight paths, so none is drawn; the charted notices are used for their areas and texts.

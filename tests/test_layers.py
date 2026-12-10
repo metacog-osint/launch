@@ -121,12 +121,14 @@ class LayersJsTest(unittest.TestCase):
     def test_the_default_is_areas_paths_and_pads_everywhere_for_14_days(self):
         self.assertEqual(self.o["dflt"], {"show": ["areas", "paths", "pads"], "src": ["notam", "nga", "tfr"],
                                           "cc": ["us", "cn", "ru", "other"], "within": 0,
-                                          "site": "", "launch": "", "match": "all"})
+                                          "site": "", "launch": "", "match": "all", "rel": ["tied", "unlisted", "other"], "iss": "", "q": "",
+                                          "veh": "", "orb": "", "pad": ""})
         self.assertEqual(self.o["dq"], "")
 
     def test_the_address_round_trips_and_drops_unknown_names(self):
         self.assertEqual(self.o["parsed"], {"show": ["recent", "paths"], "src": ["tfr"], "cc": ["cn", "ru"], "within": 3,
-                                            "site": "", "launch": "", "match": "all"})
+                                            "site": "", "launch": "", "match": "all", "rel": ["tied", "unlisted", "other"], "iss": "", "q": "",
+                                            "veh": "", "orb": "", "pad": ""})
         self.assertEqual(self.o["q"], "show=paths,recent&src=tfr&cc=cn,ru&within=3")   # canonical order
         self.assertEqual(self.o["none"]["show"], [])
         self.assertEqual(self.o["noneQ"], "show=none")

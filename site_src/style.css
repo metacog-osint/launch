@@ -462,8 +462,35 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
   .h-table td:empty { display: none; }
 }
 
+/* Quick filters over the Live map (9 Dec 2026): closures by source, standing, time, issuer and words; scheduled
+   launches by site, pad, vehicle, orbit and launch. Chips are labelled checkboxes. */
+.qf { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin: 0 0 8px; background: var(--panel); }
+.qf-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 2px 0; }
+.qf-k { font-weight: 600; font-size: 0.8rem; margin-right: 4px; }
+.qf-gap { width: 1px; align-self: stretch; background: var(--border); margin: 0 2px; }
+.qf label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; min-height: 28px; min-width: 0; }
+.qf select, .qf input[type="search"] { font: inherit; font-size: 0.85rem; max-width: 100%; min-width: 0; }
+.qf select { max-width: 15rem; }
+.qf-find input { width: 14rem; }
+.chip { border: 1px solid var(--border); border-radius: 999px; padding: 1px 10px 1px 8px; background: var(--badge); cursor: pointer; user-select: none; }
+.chip:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip input { accent-color: var(--accent); margin: 0; }
+.chip .n, .chip-link .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.qf-sum { margin: 4px 0 0; }
+.qf-more > summary { cursor: pointer; font-size: 0.85rem; margin: 4px 0; }
+@media (min-width: 641px) { .qf-more > summary { display: none; } }
+.cmp-row { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; margin: 6px 0 2px; }
+.chip-link { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--border); border-radius: 999px;
+  padding: 1px 10px; background: var(--badge); color: var(--text); text-decoration: none; min-height: 24px; }
+.chip-link:hover, .chip-link:focus-visible { border-color: var(--accent); }
+.map-key .k-track { height: 0; border-top: 1.6px solid var(--g-us); opacity: 0.55; }
+.legend .ln.thin { border-top: 1.2px solid var(--muted); }
+@media (max-width: 640px) { .qf-find, .qf-find input { width: 100%; } .qf select { max-width: 100%; } .qf-gap { display: none; } }
+body[data-tab="patterns"] #qf { display: none; }
+
 /* Paste tab on a phone: the map's layer controls and long notes fold away (they stay on the Live tab) so the text
    box comes sooner; the key stays. */
 @media (max-width: 599px) {
-  body[data-tab="paste"] #layers, body[data-tab="paste"] #map-colours, body[data-tab="paste"] .map-how, body[data-tab="paste"] #map-note { display: none; }
+  body[data-tab="paste"] #layers, body[data-tab="paste"] #qf, body[data-tab="paste"] #map-colours, body[data-tab="paste"] .map-how, body[data-tab="paste"] #map-note { display: none; }
 }

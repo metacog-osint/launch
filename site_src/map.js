@@ -215,7 +215,7 @@ export async function createMap(container, model, { onPick, onHover, home }) {
   map.addControl(new HomeControl(goHome), "top-right");
   collapseAttribution(map);
   map.getCanvas().setAttribute("aria-label", "Map of launch and reentry closure areas. Every item on it is also listed on this page.");
-  const data = { live: model.live, paths: model.paths || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY };
+  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY };
   const note = (on) => {
     container.parentElement.querySelectorAll(".fallback-note").forEach((e) => e.remove());
     if (on) { const p = document.createElement("p"); p.className = "fallback-note small muted"; p.textContent = "Detailed base map unavailable: showing outline land."; container.parentElement.append(p); }
@@ -233,6 +233,10 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     const tied = ["==", ["get", "tied"], 1];
     map.addLayer({ id: "live-fill", type: "fill", source: "la_live", paint: { "fill-color": ["case", tied, actor, ink], "fill-opacity": ["case", tied, 0.24, 0.07] } });
     map.addLayer({ id: "live-line", type: "line", source: "la_live", paint: { "line-color": ["case", tied, actor, ink], "line-width": ["case", tied, 1.8, 1.3], "line-opacity": 0.85 } });
+    // The modelled ground track of each launch's first orbit (track.js): thinner than the path, fading as it goes
+    // on (`o`), under the path so the two read as one line. A wide invisible line takes the click.
+    map.addLayer({ id: "track-hit", type: "line", source: "la_tracks", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 14, "line-opacity": 0.001 } });
+    map.addLayer({ id: "track-line", type: "line", source: "la_tracks", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": actor, "line-width": 1.6, "line-opacity": ["get", "o"] } });
     // Scheduled launches' estimated paths: a wide invisible line takes the click, so a phone can hit it.
     map.addLayer({ id: "path-hit", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 16, "line-opacity": 0.001 } });
     map.addLayer({ id: "path-casing", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 4.6 } });
@@ -251,7 +255,7 @@ export async function createMap(container, model, { onPick, onHover, home }) {
   }
   map.on("style.load", addLayers);
   dark.addEventListener("change", async () => { const n = await buildStyle(); note(n.fellBack); map.setStyle(n.style, { diff: false }); });
-  const CLICK = ["pads", "recent", "path-hit", "live-fill", "zones-fill", "paste-fill"]; // in the order a click prefers them
+  const CLICK = ["pads", "recent", "path-hit", "live-fill", "zones-fill", "paste-fill", "track-hit"]; // in the order a click prefers them
   const pick = (pt) => {
     const f = map.queryRenderedFeatures([[pt.x - 6, pt.y - 6], [pt.x + 6, pt.y + 6]], { layers: CLICK.filter((l) => map.getLayer(l)) });
     if (!f.length) return null;
