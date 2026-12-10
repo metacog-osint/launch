@@ -40,3 +40,17 @@ point's areas and draw the path on the rest; the miss is the cross-track distanc
   launches turn soon after lift-off and neither heading is the one flown.
 - 904 History paths change heading, by a median 2.3 degrees (90th 3.6). Paths through areas that bend keep their
   points; only the heading after the last one changes.
+
+## launch-1.9: a straight line to the farthest area point
+
+The bend test (`ascent.bends()`) measures the near area points against the line to the farthest area point, the centre
+of the farthest areas grouped as one (`ascent.points()`), but a straight path was drawn on the bearing of the single
+farthest area. Where the two differ, the drawn line could pass farther from the areas than the test allowed (an
+LM-4B from Taiyuan on 4 Aug 2022: six far areas grouped at 184.2 degrees, the farthest at 182.7; since launch-1.8 that
+launch turns at the grouped point instead). A straight path is now drawn to the farthest area point.
+
+On the same rebuilt list (after launch-1.8): 223 paths change, 49 of them drawn through their own areas and 174 that
+take another launch's path; median change 0.6 degrees, 110 by a degree or more (most 3.5). Over the 49, the mean
+distance of a launch's areas from its line is unchanged (median 4.0 NM before and after; closer in 22); lines with an
+area 25 NM or more off go from 10 to 4. Over all 336 straight lines with two or more area points, lines with an area
+15-25 NM off go from 30 to 28.
