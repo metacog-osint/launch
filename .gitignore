@@ -10,3 +10,7 @@ history/nfc_source/
 history/joey_source/
 history/wayback_source/
 history/payloads_source/
+# local agent notes, kept outside the repo
+/CLAUDE.md
+/HANDOFF.md
+/GEMINI.md
