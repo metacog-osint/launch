@@ -8,7 +8,8 @@
    - a circular orbit at one altitude for each orbit class (MODEL below);
    - the orbit starts at the end of the ascent path, on that path's heading there. The heading over the ground is
      turned into the heading in space by adding the Earth's own eastward speed at that latitude;
-   - the inclination is GCAT's for the payloads when the record has one, else what that heading gives
+   - the inclination is GCAT's for the payloads when the record has one, else a live path's reading of its closure
+     areas (`path.inc_est`, livepaths.js trackInc), else what that heading gives
      (cos i = cos latitude x sin heading in space). Where the two differ, the track eases from the heading's
      inclination to the payloads' over the first part of the orbit (EASE_DEG), so the line does not kink;
    - a launch bound for a transfer orbit (GTO, MEO, Molniya, deep space) is drawn on its low parking orbit for a
@@ -55,8 +56,8 @@ export const inclinationOf = (lat, headingInSpace) => deg(Math.acos(clamp(Math.c
 /* Points [lon, lat] of the track from `start` ([lon, lat]) on `heading` (degrees over the ground) for `arc` degrees
    of a circular orbit `km` up; `inc` is the payloads' inclination when known. Longitudes run on past 180, as the
    ascent path's do, so the line stays in one piece. Returns { coords, inc (the inclination the track settles on),
-   from ("payloads" or "heading") }. */
-export function track(start, heading, { km = 400, arc = 180, inc = null } = {}) {
+   from (`incFrom`, "payloads" by default, when `inc` is given; else "heading") }. */
+export function track(start, heading, { km = 400, arc = 180, inc = null, incFrom = "payloads" } = {}) {
   const [lon0, lat0] = start, north = Math.cos(rad(heading)) >= 0;
   const lo = Math.abs(lat0) + 0.01, hi = 180 - lo;
   const iHead = clamp(inclinationOf(lat0, spaceHeading(lat0, heading, km)), lo, hi);
@@ -75,18 +76,18 @@ export function track(start, heading, { km = 400, arc = 180, inc = null } = {}) 
     prev = lon;
     out.push([Math.round(lon * 1000) / 1000, Math.round(deg(Math.asin(clamp(Math.sin(i) * Math.sin(u), -1, 1))) * 1000) / 1000]);
   }
-  return { coords: out, inc: Math.round(iEnd * 10) / 10, from: known ? "payloads" : "heading" };
+  return { coords: out, inc: Math.round(iEnd * 10) / 10, from: known ? incFrom : "heading" };
 }
 
 /* The onward track of a record whose ascent path is `line` ([[lon, lat]], from estimatedLine): null for a suborbital
    launch, an orbit class with no model or a line too short to give a heading. `turns` scales how much is drawn (the
-   History tab's selected launch gets twice the usual). */
-export function onward(line, { orbit, inc = null, turns = 1 } = {}) {
+   History tab's selected launch gets twice the usual). `incFrom`: where `inc` came from ("payloads", "areas"). */
+export function onward(line, { orbit, inc = null, incFrom = "payloads", turns = 1 } = {}) {
   const m = modelFor(orbit || "Not known");
   if (!m || !Array.isArray(line) || line.length < 2) return null;
   const end = line[line.length - 1], before = line[line.length - 2];
   if (end[0] === before[0] && end[1] === before[1]) return null;
-  const t = track(end, bearing(before, end), { km: m.km, arc: Math.min(360, m.arc * turns), inc });
+  const t = track(end, bearing(before, end), { km: m.km, arc: Math.min(360, m.arc * turns), inc, incFrom });
   return { ...t, km: m.km, parking: !!m.parking, arc: Math.min(360, m.arc * turns) };
 }
 
@@ -100,10 +101,16 @@ export function fade(coords) {
   return parts;
 }
 
+const FROM_WORDS = {
+  payloads: "GCAT's figure for the payloads",
+  areas: "read from the bearing of its farthest closure area, corrected on past launches from the site",
+  heading: "from the path's heading",
+};
+
 /* One sentence for a launch's card: what the onward line is. */
 export function words(t) {
   if (!t) return "";
   const what = t.parking ? `a ${t.km} km parking orbit, drawn for a quarter of a turn (the transfer orbit after it is not modelled)`
     : `a circular ${t.km} km orbit, about ${Math.round(periodMin(t.km))} minutes a turn`;
-  return `Onward ground track, modelled: ${what}, inclined ${t.inc}° (${t.from === "payloads" ? "GCAT's figure for the payloads" : "from the path's heading"}), with the Earth turning under it.`;
+  return `Onward ground track, modelled: ${what}, inclined ${t.inc}° (${FROM_WORDS[t.from] || FROM_WORDS.heading}), with the Earth turning under it.`;
 }

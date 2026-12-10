@@ -5,6 +5,7 @@ import * as ml from "./vendor/maplibre-gl/maplibre-gl.mjs";
 import { buildStyle, addProjectionToggle, collapseAttribution, fitCoords, worldZoom, hasWebGL2, NO_WEBGL2 } from "./map.js";
 import { estimatedLine, geodesic } from "./notam.js";
 import * as TK from "./track.js";
+import { trackInc } from "./livepaths.js";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const EMPTY = { type: "FeatureCollection", features: [] };
@@ -36,7 +37,7 @@ function pathLines(r) {
 const TRACKS_MAX = 60;
 function trackParts(r, turns) {
   const lines = pathLines(r);
-  const t = lines.length ? TK.onward(lines[0], { orbit: r.orbit, inc: r.inc, turns }) : null;
+  const t = lines.length ? TK.onward(lines[0], { orbit: r.orbit, ...trackInc(r), turns }) : null;
   return t ? TK.fade(t.coords) : [];
 }
 

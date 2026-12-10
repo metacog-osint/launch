@@ -106,15 +106,17 @@ class LivePathsTest(unittest.TestCase):
     def test_a_bent_path_runs_on_at_its_far_areas_corrected_inclination(self):
         p = self.bent(inclination_est=97.5, inclination_n=5)
         self.assertEqual(len(p["via"]), 3)
-        # cos 97.5 = cos(14.8 N) x sin(az): 187.8 deg at the far area, where the last leg arrives on about 181
-        self.assertAlmostEqual(p["az"], 187.8, delta=0.3)
+        # cos 97.5 = cos(14.8 N) x sin(az): 187.8 deg in space at the far area, 191.3 over the ground, where the
+        # last leg arrives on about 181; the onward track eases to the reading
+        self.assertAlmostEqual(p["az"], 191.3, delta=0.3)
+        self.assertEqual(p["inc_est"], 97.5)
         self.assertIn("the inclination that area's bearing gives, about 97.5", p["basis"])
         self.assertIn("no payload inclination is known", p["basis"])
         self.assertNotIn("last leg", p["basis"])
 
     def test_a_ground_tracks_inclination_sets_the_onward_heading_too(self):
         p = self.bent(inclination_est=97.5, inclination_n=None, track={"inc": 97.5, "north": False})
-        self.assertAlmostEqual(p["az"], 187.8, delta=0.3)
+        self.assertAlmostEqual(p["az"], 191.3, delta=0.3)
 
     def test_an_uncorrected_reading_leaves_the_last_legs_heading(self):
         for far in ({"inclination_est": 92.1, "inclination_n": 0}, {}):
@@ -309,6 +311,7 @@ const week = (time, id, status = "launched") => ({ id, status, time });
 const now = "2026-11-21T12:00:00Z";
 const out = {
   has: [on, soon, none, bare, flown, null].map(L.hasLivePath),
+  trackInc: [{ inc: 53, path: { inc_est: 97.5 } }, { path: { inc_est: 97.5 } }, { path }, null].map(L.trackInc),
   records: L.livePathRecords([on, none, soon]).map((r) => r.id),
   tied: [...tied.keys()].sort(),
   first: tied.get(1).map((r) => r.id),
@@ -343,6 +346,8 @@ class LivePathsJsTest(unittest.TestCase):
 
     def test_a_path_needs_a_closure_on_it(self):
         self.assertEqual(self.o["has"], [True, True, False, False, False, False])
+        self.assertEqual(self.o["trackInc"], [{"inc": 53, "incFrom": "payloads"}, {"inc": 97.5, "incFrom": "areas"},
+                                              {"inc": None}, {"inc": None}])
         self.assertEqual(self.o["records"], ["ll2:b", "ll2:a"])
 
     def test_tied_areas_are_those_on_a_path_or_at_its_pad(self):
