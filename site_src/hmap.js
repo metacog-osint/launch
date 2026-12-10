@@ -4,6 +4,7 @@
 import * as ml from "./vendor/maplibre-gl/maplibre-gl.mjs";
 import { buildStyle, addProjectionToggle, collapseAttribution, fitCoords, worldZoom, hasWebGL2, NO_WEBGL2 } from "./map.js";
 import { estimatedLine, geodesic } from "./notam.js";
+import * as TK from "./track.js";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const EMPTY = { type: "FeatureCollection", features: [] };
@@ -30,6 +31,15 @@ function pathLines(r) {
   return lineCache.get(r.id);
 }
 
+/* The modelled ground track of a launch's first orbit (track.js), in fading parts; `turns` 2 for the selected one.
+   A set of launches draws them only when it is small (TRACKS_MAX), so a year of launches stays readable. */
+const TRACKS_MAX = 60;
+function trackParts(r, turns) {
+  const lines = pathLines(r);
+  const t = lines.length ? TK.onward(lines[0], { orbit: r.orbit, inc: r.inc, turns }) : null;
+  return t ? TK.fade(t.coords) : [];
+}
+
 export async function createHistoryMap(container, IX, { onPick, onSite }) {
   if (!hasWebGL2()) throw new Error(NO_WEBGL2);
   const first = await buildStyle();
@@ -45,7 +55,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   map.getCanvas().setAttribute("aria-label", "Map of launch sites and flight paths for the launches in your filters. Every launch on it is also in the list below.");
   const chartById = new Map();
   const featCache = new Map(); // per launch: its path and area features, built once
-  let data = { sites: EMPTY, loose: EMPTY, paths: EMPTY, areas: EMPTY, selpath: EMPTY, selarea: EMPTY, selpad: EMPTY };
+  let data = { sites: EMPTY, loose: EMPTY, paths: EMPTY, tracks: EMPTY, areas: EMPTY, seltrack: EMPTY, selpath: EMPTY, selarea: EMPTY, selpad: EMPTY };
   let opacity = 0.6;
   const byId = new Map(IX.records.map((r) => [r.id, r]));
 
@@ -60,12 +70,16 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
     for (const [k, v] of Object.entries(data)) map.addSource("h_" + k, { type: "geojson", data: v });
     map.addLayer({ id: "h-areas-fill", type: "fill", source: "h_areas", paint: { "fill-color": actor, "fill-opacity": 0.06 } });
     map.addLayer({ id: "h-areas-line", type: "line", source: "h_areas", paint: { "line-color": actor, "line-width": 0.7, "line-opacity": 0.5 } });
+    map.addLayer({ id: "h-tracks", type: "line", source: "h_tracks", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": actor, "line-width": 1.1, "line-opacity": ["*", 0.75, ["get", "o"]] } });
     map.addLayer({ id: "h-paths-est", type: "line", source: "h_paths", filter: ["==", ["get", "k"], "est"],
       paint: { "line-color": actor, "line-width": 1.4, "line-opacity": opacity, "line-dasharray": [3, 2] } });
     map.addLayer({ id: "h-paths-up", type: "line", source: "h_paths", filter: ["==", ["get", "k"], "up"],
       layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 2.6, "line-opacity": 0.95, "line-dasharray": [0.3, 1.8] } });
     map.addLayer({ id: "h-sel-area-fill", type: "fill", source: "h_selarea", paint: { "fill-color": actor, "fill-opacity": 0.28 } });
     map.addLayer({ id: "h-sel-area-line", type: "line", source: "h_selarea", paint: { "line-color": actor, "line-width": 2 } });
+    map.addLayer({ id: "h-sel-track", type: "line", source: "h_seltrack", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": actor, "line-width": 2, "line-opacity": ["get", "o"] } });
     map.addLayer({ id: "h-sel-casing", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 6 } });
     map.addLayer({ id: "h-sel-path", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 3 } });
     map.addLayer({ id: "h-loose", type: "circle", source: "h_loose", paint: { "circle-radius": 3, "circle-color": actor, "circle-stroke-color": panel, "circle-stroke-width": 1 } });
@@ -177,6 +191,8 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
       if (withAreas) areas.push(...f.areas);
     });
     set("paths", { type: "FeatureCollection", features: feats });
+    set("tracks", { type: "FeatureCollection", features: rows.length > TRACKS_MAX ? [] : rows.flatMap((r) => trackParts(r, 1).map((p) => ({ type: "Feature",
+      properties: { id: r.id, group: group(r.actor), o: p.o }, geometry: { type: "LineString", coordinates: p.coords } }))) });
     set("areas", { type: "FeatureCollection", features: areas });
     opacity = rows.length <= 40 ? 0.9 : rows.length <= 200 ? 0.6 : 0.32;
     if (map.getLayer("h-paths-est")) map.setPaintProperty("h-paths-est", "line-opacity", opacity);
@@ -187,10 +203,11 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   }
 
   function select(r, evs, fly) {
-    if (!r) { set("selpath", null); set("selarea", null); set("selpad", null); return; }
+    if (!r) { set("selpath", null); set("seltrack", null); set("selarea", null); set("selpad", null); return; }
     const gp = group(r.actor);
     const lines = pathLines(r, evs);
     set("selpath", { type: "FeatureCollection", features: lines.map((l) => ({ type: "Feature", properties: { group: gp }, geometry: { type: "LineString", coordinates: l } })) });
+    set("seltrack", { type: "FeatureCollection", features: trackParts(r, 2).map((p) => ({ type: "Feature", properties: { group: gp, o: p.o }, geometry: { type: "LineString", coordinates: p.coords } })) });
     const rings = evs.flatMap((e) => e.areas.map((a) => a.ring)).concat((r.closures || []).map((c) => c.ring), nfcRings(r)).map(curved);
     set("selarea", { type: "FeatureCollection", features: rings.map((ring) => ({ type: "Feature", properties: { group: gp }, geometry: { type: "Polygon", coordinates: [ring] } })) });
     set("selpad", r.pad ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { group: gp }, geometry: { type: "Point", coordinates: r.pad } }] } : null);

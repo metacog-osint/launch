@@ -13,6 +13,7 @@ import * as SM from "./same.js";
 import * as LP from "./livepaths.js";
 import * as CH from "./chart.js";
 import * as CMP from "./sidebyside.js";
+import * as PF from "./prefs.js";
 import { safeUrl } from "./livecard.js";
 
 const T = window.TicTime;
@@ -56,6 +57,8 @@ const FACETS = [
   { k: "kind", label: "Launch kind", get: (r) => r.kind || NK, open: true, fixed: KINDS, note: (v) => (IX.kind_notes || {})[v] },
   { k: "cc", label: "Country", get: (r) => r.actor || "", name: (v) => (v ? countryName(v) : NK), flag: true },
   { k: "veh", label: "Vehicle", get: (r) => r.vehicle || NK, search: true },
+  // GCAT's own name for the vehicle, which tells variants apart (Falcon 9 FT5); a scheduled launch has Launch Library 2's.
+  { k: "gv", label: "Vehicle variant", get: (r) => r.gcat_vehicle || r.ll2_vehicle || NK, search: true },
   { k: "site", label: "Launch site", get: (r) => r.site || NK, search: true },
   { k: "prog", label: "Programme", get: (r) => (r.programmes && r.programmes.length ? r.programmes : ["None found"]), search: true },
   { k: "mt", label: "Mission type", get: (r) => r.mtype },
@@ -88,7 +91,7 @@ const PAGE = 100;
 
 let IX, HIST, map, byId = new Map(), chartById = new Map(), FIRST_YEAR = 2012;
 let state = { f: {}, r: {}, q: "", from: "", to: "", sel: "", sort: "time", dir: -1, shown: PAGE, areas: true, cmp: [], chart: null, near: [] };
-let lastFiltered = [];
+let lastFiltered = [], linkView = null;
 
 /* ---------- time keys in the viewer's zone ---------- */
 let dayFmt = null;
@@ -118,9 +121,11 @@ const strHash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(
 const LEGACY = { src: { 115026: "chart" }, path: { "-1763747857": "Estimated from an azimuth" } };
 const OLD_PATH = { "As charted": "Estimated from an azimuth" };
 const legacy = (k, v) => (LEGACY[k] || {})[strHash(v)] || (k === "path" && OLD_PATH[v]) || v;
-function readHash() {
+/* `kept`: the filters this browser saved on an earlier visit (prefs.js), used when the address carries none. */
+function readHash(kept) {
   const h = location.hash.replace(/^#/, "");
-  const [tab, qs] = h.split("?");
+  const [tab, own] = h.split("?"), qs = tab === "history" && own ? own : (tab === "history" || !h) && kept ? kept : "";
+  linkView = tab === "history" && own ? PF.historyQuery(own) : null;
   const s = { f: {}, r: {}, q: "", from: "", to: "", sel: "", sort: "time", dir: -1, shown: PAGE, areas: true, cmp: [], chart: null, near: [] };
   if (tab !== "history" || !qs) { s.f = JSON.parse(JSON.stringify(DEFAULT)); [s.from, s.to] = defaultDates(); return s; }
   const p = new URLSearchParams(qs);
@@ -157,6 +162,9 @@ function writeHash() {
   if (state.chart) p.set("chart", CH.chartParam(state.chart));
   if (state.sort !== "time" || state.dir !== -1) { p.set("sort", state.sort); p.set("dir", String(state.dir)); }
   const url = "#history" + (p.toString() ? "?" + p.toString() : "");
+  // Kept for the next visit (prefs.js) once the viewer changes something: a view a link brought is not saved as it came.
+  const mine = PF.historyQuery(p.toString());
+  if (linkView === null || mine !== linkView) { linkView = null; PF.save("hist", mine); }
   if (location.hash !== url) history.replaceState(null, "", url);
 }
 
@@ -1167,7 +1175,7 @@ export async function initHistory(ix, hist) {
   HIST.events.forEach((e) => { if (!chartById.has(e.id)) chartById.set(e.id, []); chartById.get(e.id).push(e); });
   rekey();
   applySaved();
-  state = readHash();
+  state = readHash(PF.load().hist);
   buildRanges();
   $("h-q").value = state.q; $("h-from").value = state.from; $("h-to").value = state.to; $("h-areas").checked = state.areas;
   let qt = null;

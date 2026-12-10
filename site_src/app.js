@@ -13,6 +13,8 @@ import * as SM from "./same.js";
 import * as LC from "./livecard.js";
 import * as NL from "./nextlaunch.js";
 import * as OL from "./orbitlinks.js";
+import * as TK from "./track.js";
+import * as PF from "./prefs.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -150,6 +152,7 @@ function nextCard() {
     if (m.closures.path || m.closures.pad || m.closures.other)
       parts.push(el("p", "nl-note", "A coincidence in time and place, which does not show a closure is for this launch."));
   }
+  if (m.state !== "none") { const cmp = compareRow(m.r); if (cmp) parts.push(cmp); }
   m.passed.forEach((x) => parts.push(el("p", "nl-note", `${x.r.label}: its NET passed ${NL.agoWords(x.agoMin)}. The schedule was read before then, so this page does not show whether it flew.`)));
   box.replaceChildren(...parts);
   box.hidden = false;
@@ -192,8 +195,8 @@ const nowIso = () => new Date().toISOString();
 const STACK_KM = 5;
 function liveModel() {
   const now = nowIso(), fc = () => ({ type: "FeatureCollection", features: [] });
-  const live = fc(), paths = fc(), pads = fc(), recent = fc(), marks = [];
-  const tied = LP.tiedAreas(upcomingRecs());
+  const live = fc(), paths = fc(), tracks = fc(), pads = fc(), recent = fc(), marks = [];
+  const tied = LP.tiedAreas(upcomingRecs()), un = unlistedKeys();
   const only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), picked = (id) => !only || only.launches.has(id);
   let areasAll = 0;
   (snap.areas || []).forEach((a, i) => {
@@ -201,14 +204,17 @@ function liveModel() {
     const on = tied.get(i) || [];
     byKey.set(key, { kind: "live", a, launches: on });
     if (!a.off_live || showOff()) areasAll += 1;
-    if (!LY.areaShown(a, on, lay, now) || (only && !only.areas.has(i))) return;
+    if (!LY.areaShown(a, on, lay, now, un) || (only && !only.areas.has(i))) return;
     live.features.push(poly(a.ring, { key, tied: on.length ? 1 : 0, group: on.length ? group(on[0].actor) : a.source === "faa-tfr" ? "us" : "other" }));
   });
   LP.livePathRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
     if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision)) return;
-    paths.features.push({ type: "Feature", properties: { key, group: group(r.actor) }, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } });
+    const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, inc: r.inc });
+    paths.features.push({ type: "Feature", properties: { key, group: group(r.actor) }, geometry: { type: "LineString", coordinates: line } });
+    // The modelled ground track of the first orbit (track.js), fading as it goes on.
+    if (on) TK.fade(on.coords).forEach((p) => tracks.features.push({ type: "Feature", properties: { key, group: group(r.actor), o: p.o }, geometry: { type: "LineString", coordinates: p.coords } }));
   });
   const ups = upcomingRows();
   let launchesShown = 0;
@@ -239,8 +245,10 @@ function liveModel() {
     const f = { type: "Feature", properties: { key, group: first.group, recent: s.some((m) => m.kind === "recent") ? 1 : 0 }, geometry: { type: "Point", coordinates: first.at } };
     (pad ? pads : recent).features.push(f);
   });
-  return { live, paths, pads, recent, counts: [live.features.length, areasAll, launchesShown, ups.length] };
+  return { live, paths, tracks, pads, recent, counts: [live.features.length, areasAll, launchesShown, ups.length] };
 }
+// The notices near a launch site while the schedule lists nothing from it (launch/unlisted.py), by key.
+const unlistedKeys = () => new Set((snap.unlisted || []).flatMap((u) => (u.notices || []).map((n) => n.key)));
 
 const SRC_LABEL = { "faa-tfr": "FAA TFR", "faa-nms": "NOTAM (FAA NMS-API)", "cordon-navwarn": "NGA navigational warning (via Cordon)" };
 const srcLabel = (a) => SRC_LABEL[a.source] || "Navigational warning";
@@ -261,7 +269,7 @@ function padText(a, placed) {
 }
 
 // Far time-only coincidences (LP.groupMatches `far`) fold away until the viewer asks for them.
-let showFar = false;
+let showFar = false, listAll = false;
 const range = (lo, hi, f = (x) => x) => (lo === hi ? f(lo) : `${f(lo)}-${f(hi)}`);
 function liveTables() {
   const matches = snap.matches || [];
@@ -310,9 +318,21 @@ function liveTables() {
     srcLabel(a), a.key || a.id, (a.off_live ? `Not a launch (${a.off_live}): ` : "") + (a.label || (a.regions || []).join(", ") || ""),
     ((a.windows || []).slice(0, 2).map((w) => span(w.start, w.end)).join("; ") + ((a.windows || []).length > 2 ? ` and ${(a.windows.length - 2)} more` : "") || "see the notice")
       + (a.expect ? "; " + padText(a, placed) : "")] }));
-  const off = (snap.areas || []).filter((a) => a.off_live).length, shown = rows.filter((r) => showOff() || !r.a.off_live);
+  const off = (snap.areas || []).filter((a) => a.off_live).length, every = rows.filter((r) => showOff() || !r.a.off_live);
+  // The closure filters over the map narrow this list too (layers.js areaKept); a link lists every area again.
+  const tiedTo = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), now = nowIso();
+  const kept = every.filter((r) => { const i = Number(r.key.slice(r.key.lastIndexOf(":") + 1)); return LY.areaKept(r.a, tiedTo.get(i) || [], lay, now, un) && (!only || only.areas.has(i)); });
+  const shown = listAll ? every : kept;
   $("off-count").textContent = `(${off})`;
-  put($("area-table"), shown.length ? table(["Source", "Notice", "Where", "Windows"], shown, (r) => pickLive(r.key)) : muted("No live areas."));
+  put($("area-table"), shown.length ? table(["Source", "Notice", "Where", "Windows"], shown, (r) => pickLive(r.key))
+    : muted(every.length ? "No live area matches the filters over the map." : "No live areas."));
+  if (kept.length < every.length) {
+    const b = el("button", "linkish small", listAll ? `List only the ${kept.length} that match the filters over the map` : `List all ${every.length}`); b.type = "button";
+    b.addEventListener("click", () => { listAll = !listAll; liveTables(); });
+    const p = el("p", "small muted", listAll ? `Listing all ${every.length} areas. ` : `Listing ${kept.length} of ${every.length} areas: the filters over the map apply. `);
+    p.append(b);
+    $("area-table").prepend(p);
+  }
   if (off && !showOff()) $("area-table").append(muted(`${off} non-launch NOTAM${off === 1 ? " is" : "s are"} hidden (exercises, airdrops, missile firings and the like): turn them on with "Non-launch NOTAMs" under the map's layers and filters.`));
   unlistedTable();
   pastWeek();
@@ -482,7 +502,10 @@ function launchCard(r, fit = true) {
     });
     fact("Closures", ul);
   }
+  if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, inc: r.inc })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
   card.appendChild(dl);
+  const cmp = compareRow(r);
+  if (cmp) card.appendChild(cmp);
   const more = el("a", "", "Open in History"); more.href = LP.historyHref(r);
   card.append(el("p", "small muted", "A closure on the path coincides with the launch in time and place. That does not show it is for this launch. "));
   card.lastChild.appendChild(more);
@@ -491,6 +514,39 @@ function launchCard(r, fit = true) {
     const onPath = cl.filter((c) => c.role === "path" && (snap.areas || [])[c.i]).map((c) => poly(snap.areas[c.i].ring, {}));
     map.fit({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } }, ...onPath] });
   }
+}
+
+/* "Compare with past launches" for a scheduled launch: links that open History on the past launches that share
+   its site, vehicle, variant, orbit or programme, with this launch selected so its path is drawn over theirs. The
+   count is of launches flown since the history begins. History has each past launch's site, not its pad, so the
+   comparison by place is by site. The variant is GCAT's name for the newest flown launch of the same vehicle. */
+function compareRow(r) {
+  const past = ix.records.filter((x) => x.status === "launched");
+  const chips = [], seen = new Set();
+  const add = (label, params, test, title) => {
+    const n = past.filter(test).length, k = JSON.stringify(params);
+    if (!n || seen.has(k)) return;
+    seen.add(k);
+    const a = el("a", "chip-link", label); a.append(" ", el("span", "n", whole(n)));
+    a.href = "#history?" + new URLSearchParams({ st: "launched|upcoming", ...params, from: "", sel: r.id }).toString();
+    a.title = title || `${whole(n)} past launch${n === 1 ? "" : "es"} in History, with this launch selected`;
+    chips.push(a);
+  };
+  const orb = r.orbit && r.orbit !== "Not known" ? r.orbit : "";
+  if (r.site) add(r.site, { site: r.site }, (x) => x.site === r.site);
+  if (r.vehicle) add(r.vehicle, { veh: r.vehicle }, (x) => x.vehicle === r.vehicle);
+  if (r.vehicle && r.site) add(`${r.vehicle} from ${r.site}`, { veh: r.vehicle, site: r.site }, (x) => x.vehicle === r.vehicle && x.site === r.site);
+  const newest = past.filter((x) => x.vehicle === r.vehicle && x.gcat_vehicle).sort((a, b) => ((a.time || "") < (b.time || "") ? 1 : -1))[0];
+  if (newest && newest.gcat_vehicle !== r.vehicle) add(`Variant ${newest.gcat_vehicle}`, { gv: newest.gcat_vehicle }, (x) => x.gcat_vehicle === newest.gcat_vehicle,
+    `GCAT's name for the newest ${r.vehicle} flown; Launch Library 2 lists this launch as ${r.ll2_vehicle || r.vehicle}`);
+  if (orb && r.site) add(`${orb} from ${r.site}`, { orb, site: r.site }, (x) => x.orbit === orb && x.site === r.site);
+  if (orb && r.vehicle) add(`${r.vehicle} to ${orb}`, { orb, veh: r.vehicle }, (x) => x.orbit === orb && x.vehicle === r.vehicle);
+  (r.programmes || []).slice(0, 2).forEach((p) => add(p, { prog: p }, (x) => (x.programmes || []).includes(p)));
+  if (r.mtype && r.site) add(`${r.mtype} from ${r.site}`, { mt: r.mtype, site: r.site }, (x) => x.mtype === r.mtype && x.site === r.site);
+  if (!chips.length) return null;
+  const box = el("p", "cmp-row small");
+  box.append(el("span", "qf-k", "Compare with past launches"), ...chips);
+  return box;
 }
 
 /* The upcoming-launch board (board.js): the map's country, how-far-ahead, site and launch choices apply. */
@@ -514,27 +570,58 @@ function board() {
 const siteNames = () => [...new Set([...upcomingRecs().map((r) => r.site), ...LP.pastWeek(ix.records, snap.generated_at).map((r) => r.site),
   ...(snap.areas || []).map((a) => (a.expect || {}).site)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
 // The site and launch lists come from this run's data, and the launch times follow the viewer's time zone.
+const ISS_NAME = { nav: "Navigational warnings (NGA)", none: "No issuing state given" };
+const tally = (xs) => { const m = new Map(); xs.filter(Boolean).forEach((x) => m.set(x, (m.get(x) || 0) + 1)); return [...m.entries()]; };
+const upLists = () => { const ups = upcomingRecs(); return { veh: ups.map(LY.vehOf), orb: ups.map((r) => r.orbit || "Not known"), pad: ups.map((r) => r.pad_name), iss: (snap.areas || []).filter((a) => !a.off_live || showOff()).map(LY.issuer) }; };
 function pickOptions() {
   const fill = (id, first, opts, value) => { $(id).replaceChildren(new Option(first, ""), ...opts.map(([v, t]) => new Option(t, v))); $(id).value = value; };
+  const counted = (xs, name = (v) => v) => tally(xs).sort((a, b) => name(a[0]).localeCompare(name(b[0]))).map(([v, n]) => [v, `${name(v)} (${n})`]);
+  const lists = upLists();
+  fill("layers-pad", "every pad", counted(lists.pad), lay.pad);
+  fill("layers-veh", "every vehicle", counted(lists.veh), lay.veh);
+  fill("layers-orb", "every orbit", counted(lists.orb), lay.orb);
+  fill("layers-iss", "anyone", counted(lists.iss, (v) => ISS_NAME[v] || countryName(v)), lay.iss);
   fill("layers-site", "every site", siteNames().map((n) => [n, n]), lay.site);
   fill("layers-launch", "every launch", upcomingRecs().filter((r) => r.ll2).sort((a, b) => ((a.time || "") < (b.time || "") ? -1 : 1))
     .map((r) => [r.ll2, `${netText(r.time, r.net_precision)}: ${r.label}`]), lay.launch);
 }
 function layersUi() {
-  lay = LY.settle(lay, siteNames(), upcomingRecs().map((r) => r.ll2));
+  const lists = upLists();
+  lay = LY.settle(lay, siteNames(), upcomingRecs().map((r) => r.ll2), { veh: ["", ...lists.veh], orb: ["", ...lists.orb], pad: ["", ...lists.pad], iss: ["", ...lists.iss] });
   pickOptions();
   $("layers-place").checked = lay.match === "place";
-  const box = $("layers");
+  const box = $("map-card");
   box.querySelectorAll("[data-layer]").forEach((i) => { i.checked = lay.show.includes(i.dataset.layer); });
   box.querySelectorAll("[data-src]").forEach((i) => { i.checked = lay.src.includes(i.dataset.src); });
   box.querySelectorAll("[data-cc]").forEach((i) => { i.checked = lay.cc.includes(i.dataset.cc); });
+  box.querySelectorAll("[data-rel]").forEach((i) => { i.checked = lay.rel.includes(i.dataset.rel); });
   $("layers-within").value = String(lay.within);
-  if (LY.query(lay)) box.open = true;
+  if ($("layers-q").value.trim() !== lay.q) $("layers-q").value = lay.q;
+  // The quick filters' lower rows fold on a phone, where they would push the map off the screen, unless one is set.
+  if (matchMedia("(min-width: 641px)").matches || lay.within || lay.iss || lay.q || LY.narrowed(lay)) $("qf-more").open = true;
+  // The layer switches and the country and time-only choices sit in the folded panel: open it when one is set.
+  const d = LY.DEFAULT, eq = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+  if (!eq(lay.show, d.show) || !eq(lay.cc, d.cc) || lay.match !== d.match) $("layers").open = true;
 }
 function layersRead() {
-  const box = $("layers"), on = (attr) => [...box.querySelectorAll(`[data-${attr}]`)].filter((i) => i.checked).map((i) => i.dataset[attr]);
-  return { show: on("layer"), src: on("src"), cc: on("cc"), within: Number($("layers-within").value) || 0,
-    site: $("layers-site").value, launch: $("layers-launch").value, match: $("layers-place").checked ? "place" : "all" };
+  const box = $("map-card"), on = (attr) => [...box.querySelectorAll(`[data-${attr}]`)].filter((i) => i.checked).map((i) => i.dataset[attr]);
+  return { show: on("layer"), src: on("src"), cc: on("cc"), rel: on("rel"), within: Number($("layers-within").value) || 0,
+    site: $("layers-site").value, launch: $("layers-launch").value, match: $("layers-place").checked ? "place" : "all",
+    iss: $("layers-iss").value, q: $("layers-q").value.trim(), veh: $("layers-veh").value, orb: $("layers-orb").value, pad: $("layers-pad").value };
+}
+/* The quick filters' counts (every live area, whatever is chosen), the line under them and the "Clear filters" link. */
+let restored = false;
+function quickSummary() {
+  const tied = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), n = {};
+  (snap.areas || []).forEach((a, i) => {
+    if (a.off_live && !showOff()) return;
+    [`src-${LY.srcKind(a)}`, `rel-${LY.relOf(a, tied.get(i) || [], un)}`].forEach((k) => { n[k] = (n[k] || 0) + 1; });
+  });
+  $("qf").querySelectorAll("[data-n]").forEach((e) => { e.textContent = String(n[e.dataset.n] || 0); });
+  const q = LY.query(lay);
+  $("layers-sum").textContent = LY.summary(...liveM.counts) + " ";
+  $("layers-reset").hidden = !q;
+  $("qf-saved").textContent = q && restored ? " These are your filters from your last visit." : "";
 }
 function writeAddress() {
   if (document.body.dataset.tab !== "live") return;
@@ -542,6 +629,8 @@ function writeAddress() {
   if (location.hash === want || (!q && !location.hash)) return;
   try { history.replaceState(null, "", want); } catch { /* address not kept; the view still changes */ }
 }
+// A filter the viewer changed: the address takes it, and this browser keeps it for the next visit (prefs.js).
+function chose() { restored = false; PF.save("live", LY.query(lay)); writeAddress(); }
 // The map's home view (map.js homeView): the scheduled pads and the areas on their paths first, then every area drawn.
 const homePoints = () => {
   if (document.body.dataset.tab === "patterns" && pat) { // Patterns: the recurring drop zones
@@ -562,11 +651,11 @@ let mapTab = null;
 function tabLayers(tab) {
   if (!map || !liveM) return;
   if (tab === "patterns") {
-    ["live", "paths", "pads", "recent"].forEach((k) => map.set(k, null));
+    ["live", "paths", "tracks", "pads", "recent"].forEach((k) => map.set(k, null));
     map.set("zones", allZones()); zonesDrawn = true;
     if (mapTab !== "patterns") map.home();
   } else if (mapTab === "patterns" || mapTab === null) { redraw(); if (mapTab === "patterns") map.home(); }
-  else map.set("paths", tab === "live" ? liveM.paths : null); // the launch paths belong to the Live tab
+  else { map.set("paths", tab === "live" ? liveM.paths : null); map.set("tracks", tab === "live" ? liveM.tracks : null); } // the launch paths belong to the Live tab
   mapTab = tab;
 }
 const zoneHover = (k) => {
@@ -577,10 +666,11 @@ function redraw() {
   liveM = liveModel();
   ["live", "pads", "recent"].forEach((k) => map.set(k, liveM[k]));
   map.set("paths", document.body.dataset.tab === "live" ? liveM.paths : null);
+  map.set("tracks", document.body.dataset.tab === "live" ? liveM.tracks : null);
   const z = lay.show.includes("zones");
   if (z || zonesDrawn) map.set("zones", zonesFc());
   zonesDrawn = z;
-  $("layers-sum").textContent = "· " + LY.summary(...liveM.counts);
+  quickSummary();
   liveTables(); board();
 }
 
@@ -859,8 +949,10 @@ async function main() {
   // every launch.
   [snap, hist, pat, srcs, ix, sched] = await Promise.all([...["data/snapshot.json", "data/history.json", "data/patterns.json", "data/sources.json", "data/launches.json"].map(getJSON),
     getJSON("data/upcoming.json").then((d) => d.records || []).catch(() => [])]);
-  const hq = location.hash.match(/^#live\?(.*)$/);
+  // The Live view: the address's when it carries one (a shared link), else the one this browser kept (prefs.js).
+  const hq = location.hash.match(/^#live\?(.*)$/), kept = PF.load().live;
   if (hq) lay = LY.parse(hq[1]);
+  else if (kept && (!location.hash || location.hash === "#live")) { lay = LY.parse(kept); restored = true; }
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
   tiles(); nextCard(); liveTables(); board(); sourcesBox(); related();
   // Address changes (tab links, a pasted or hand-edited History address) are taken from the start: waiting for the
@@ -878,19 +970,29 @@ async function main() {
     $("map").textContent = "The map could not load: " + err.message + ". Every area and launch is listed on this page.";
     map = { set() {}, fit() {}, pickPoint() {}, home() {}, resize() {} };
   }
-  if (document.body.dataset.tab !== "live") map.set("paths", null);
+  if (document.body.dataset.tab !== "live") { map.set("paths", null); map.set("tracks", null); }
   patterns(); paste(); trajSetup(); savedSetup();
   layersUi(); redraw(); mapTab = "live"; tabLayers(document.body.dataset.tab);
-  $("layers").addEventListener("change", (e) => {
-    // A site and a launch replace each other, so the two never cancel out; the map moves to what was chosen.
-    const id = (e.target || {}).id, moved = id === "layers-site" || id === "layers-launch";
-    if (id === "layers-site") $("layers-launch").value = "";
-    if (id === "layers-launch") $("layers-site").value = "";
-    lay = layersRead(); redraw(); writeAddress();
+  const KINDS_OF = ["layers-site", "layers-pad", "layers-veh", "layers-orb"];
+  $("map-card").addEventListener("change", (e) => {
+    const id = (e.target || {}).id || "";
+    if (!e.target.closest || !e.target.closest("#qf, #layers") || id === "layers-q") return;
+    // One launch and the kinds of launch (site, pad, vehicle, orbit) replace each other, so they never cancel out;
+    // the map moves to what was chosen.
+    const moved = id === "layers-launch" || KINDS_OF.includes(id);
+    if (KINDS_OF.includes(id)) $("layers-launch").value = "";
+    if (id === "layers-launch") KINDS_OF.forEach((k) => { $(k).value = ""; });
+    lay = layersRead(); redraw(); chose();
     const found = [...liveM.live.features, ...liveM.paths.features, ...liveM.pads.features];
-    if (moved && (lay.site || lay.launch) && found.length) map.fit({ type: "FeatureCollection", features: found });
+    if (moved && LY.narrowed(lay) && found.length) map.fit({ type: "FeatureCollection", features: found });
   });
-  $("layers-reset").addEventListener("click", () => { lay = LY.parse(""); layersUi(); redraw(); writeAddress(); });
+  let typing = null;
+  $("layers-q").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { lay = layersRead(); redraw(); chose(); }, 200); });
+  $("layers-reset").addEventListener("click", () => { lay = LY.parse(""); layersUi(); redraw(); chose(); map.home(); });
+  $("prefs-forget").addEventListener("click", () => {
+    PF.clear(); restored = false; quickSummary();
+    $("prefs-forget").textContent = "Forgotten: the next visit opens on the default view";
+  });
   map.resize();
   await shown;
   if (T && T.onChange) T.onChange(() => { tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (openCard) launchCard(openCard, false); });
