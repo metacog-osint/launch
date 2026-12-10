@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
-                    nsf, overfly, pads, patterns, payloads, privacy, public, reports, rll, schedule, timing, unlisted, vehicles, wayback)
+                    nsf, overfly, pads, patterns, payloads, privacy, public, reports, retro, rll, schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -1133,6 +1133,26 @@ def run_payloads(data: Path | None = None, out: Path = PAYLOADS_DIR, now: dateti
             "unlisted_rows": len(vres), "vehicle_ledger_lines": len(vnew), "vehicle_score": vdoc["score"]}
 
 
+def build_retro(ll2_dir: Path, launches_file: Path) -> dict:
+    """history/changelog_retro.json from LL2 pages read beforehand (launch/retro.py), the History list, the Wayback
+    TFRs' issue dates and the charted notices' texts. Returns the coverage counts."""
+    pages = sorted(ll2_dir.glob("previous_*.json"))
+    if not pages:
+        raise SystemExit(f"no previous_*.json pages in {ll2_dir}")
+    rows = []
+    for p in pages:
+        rows += json.loads(p.read_text(encoding="utf-8")).get("results") or []
+    read_at = datetime.fromtimestamp(min(p.stat().st_mtime for p in pages), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    records = json.loads(launches_file.read_text(encoding="utf-8"))["records"]
+    wb = json.loads((ROOT / "history" / "wayback.json").read_text(encoding="utf-8"))
+    tfr_issued = {t["id"]: t["issued"] for t in wb.get("tfrs") or [] if t.get("id") and t.get("issued")}
+    chart = json.loads((ROOT / "history" / "history.json").read_text(encoding="utf-8")).get("events") or []
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    doc = retro.build(rows, records, tfr_issued, chart, read_at, now)
+    (ROOT / "history" / "changelog_retro.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    return doc["coverage"]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Launch: launch and reentry closure areas, history and matching.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1165,7 +1185,15 @@ def main(argv=None) -> int:
     w.add_argument("step", choices=["fetch", "build"])
     w.add_argument("--since", help="fetch TFR detail pages listed from this date (YYYY-MM-DD) only; newest first")
     w.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
+    rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
+                                      "-> history/changelog_retro.json")
+    rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
+    rt.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
+                    help="the History list to join (default: the built site/data/launches.json)")
     a = ap.parse_args(argv)
+    if a.cmd == "retro":
+        print("Change-log backfill:", build_retro(Path(a.ll2_dir), Path(a.launches)))
+        return 0
     if a.cmd == "payloads":
         res = run_payloads(Path(a.data) if a.data else None, out=PAYLOADS_DIR)
         for r in res["results"]:
