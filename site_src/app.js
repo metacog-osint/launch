@@ -585,11 +585,12 @@ function redraw() {
 }
 
 /* ---------- patterns ---------- */
-// Closure corridors by pad. `#patterns?site=<id>` (an id of Orbit's imaging places, orbitlinks.js) lists only the pads
-// within OL.IMAGING_NM of that site, so Orbit's imaging rows can link here; each pad near one links to Orbit's imaging.
+// Closure corridors by pad: pads with three or more charted events. `#patterns?site=<id>` (an id of Orbit's imaging
+// places, orbitlinks.js) lists every charted pad within OL.IMAGING_NM of that site, however few its events, so Orbit's
+// imaging rows can link here; each pad near one links to Orbit's imaging.
 function corridors() {
   const m = location.hash.match(/^#patterns\?(.*)$/), want = m ? OL.placeById(new URLSearchParams(m[1]).get("site")) : null;
-  const rows = pat.corridors.filter((c) => c.events >= 3 && (!want || (OL.imagingPlace(c.pad) || {}).id === want.id)).slice(0, 40);
+  const rows = pat.corridors.filter((c) => (want ? (OL.imagingPlace(c.pad) || {}).id === want.id : c.events >= 3)).slice(0, 40);
   const imagery = (c) => {
     const p = OL.imagingPlace(c.pad);
     if (!p) return "";
@@ -600,7 +601,7 @@ function corridors() {
   const note = $("corridor-site");
   note.textContent = "";
   if (want) {
-    note.append(`Pads within ${OL.IMAGING_NM} NM of ${want.name}: ${rows.length ? rows.length : "none with three or more charted closure events"}. `);
+    note.append(`Pads within ${OL.IMAGING_NM} NM of ${want.name}: ${rows.length ? rows.length : "none in Launch's charted notices"}. `);
     const all = el("a", "", "All pads"); all.href = "#patterns"; note.append(all);
   }
   note.hidden = !want;
