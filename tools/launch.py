@@ -31,8 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, ll2updates, news, nfc, nms,  # noqa: E402
-                    nsf, overfly, pads, patterns, payloads, privacy, public, reports, retro, rll, schedule, timing, unlisted, vehicles, wayback)
+from launch import (atom, catalog, changelog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
+                    ll2updates, news, nfc, nms, nsf, overfly, pads, patterns, payloads, privacy, public, reports, retro, rll,
+                    schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -889,7 +890,35 @@ def sources_doc(root: Path = ROOT) -> dict:
         out.append({"id": s["id"], "name": s["name"], "url": s["url"], "licence": s.get("licence", ""),
                     "use": s.get("use"), "grade": g, "reliability": adm["reliability"].get(g[:1], ""),
                     "credibility": adm["credibility"].get(g[1:], "")})
-    return {"basis": adm["basis"], "sources": out}
+    return {"basis": adm["basis"], "sources": out, "datasets": DATASETS}
+
+
+# Launch's own published files built from its kept stores (not sources: they are read from no one).
+DATASETS = [
+    {"path": "data/changelog.json", "schema": changelog.SCHEMA, "about": changelog.ABOUT},
+    {"path": "data/reports.json",
+     "about": "Public reports that name a launch, graded by the kind of source (launch/reports.py)."},
+    {"path": "data/nms-closures.json", "about": "Every FAA NMS closure notice Launch kept (launch/nms.py)."},
+    {"path": "data/upcoming.json", "schema": schedule.SCHEMA,
+     "about": "Scheduled launches, Launch's own multi-source record (launch/schedule.py)."},
+]
+
+
+def changelog_doc(root: Path, snap: dict) -> dict | None:
+    """The per-launch change log (launch/changelog.py) from the stores collect leaves in data/: the upcoming store,
+    the LL2 ledger, the launch ledger's closures, the NMS closure ledger and the report log. None without the
+    upcoming store or the LL2 ledger (a build from the committed baseline alone has no log to make)."""
+    def read(name):
+        path = root / "data" / name
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    store, ll2_led = read(STORE["upcoming"]), read(STORE["ll2"])
+    if store is None and ll2_led is None:
+        return None
+    # Events other modules hand in (changelog.py's docstring): a run's in data/, a committed backfill's in history/.
+    extra = [json.loads(f.read_text(encoding="utf-8")) for d in ("data", "history")
+             for f in sorted((root / d / "changelog-events").glob("*.json"))]
+    return changelog.build(store, ll2_led, read("ledger.json"), read("nms-closures.json"), read("reports.json"),
+                           snap.get("areas"), snap["generated_at"], extra)
 
 
 def world_shapes(countries: dict, step: float = 0.1) -> dict:
@@ -987,6 +1016,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
         files["data/reports.json"] = rp_path.read_text(encoding="utf-8")
+    # Each launch's dated events from the kept stores (launch/changelog.py): the Live card and History read it.
+    cl_doc = changelog_doc(root, snap)
+    if cl_doc:
+        files["data/changelog.json"] = dump(cl_doc, compact=True)
     files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on
