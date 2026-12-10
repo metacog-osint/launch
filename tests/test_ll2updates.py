@@ -26,13 +26,13 @@ class TestClean(unittest.TestCase):
     def test_keeps_time_comment_link_and_drops_the_editor(self):
         u = ll2updates.clean(U1)
         self.assertEqual(u, {"id": 11, "at": "2026-12-01T10:00:00Z", "comment": "Added launch per NOTAMs.",
-                             "url": "https://forum.example.com/index.php?topic=1.msg2#msg2"})
+                             "link": "https://forum.example.com/index.php?topic=1.msg2#msg2"})
         self.assertNotIn("some_editor", json.dumps(u))
 
     def test_social_post_keeps_its_host_only(self):
         u = ll2updates.clean(U2)
         self.assertEqual(u["via"], "x.com")
-        self.assertNotIn("url", u)
+        self.assertNotIn("link", u)
         self.assertNotIn("someone", json.dumps(u))
 
     def test_long_comment_is_cut_and_bad_rows_dropped(self):
@@ -143,6 +143,28 @@ class TestRetro(unittest.TestCase):
         self.assertFalse([e for e in by["L3"]["events"] if e["kind"] == "notice"])   # after UNTIL: the stores'
         self.assertEqual(by["L1"]["record"], "gcat:a")
         self.assertNotIn("some_editor", json.dumps(doc))
+
+
+class TestHandedIn(unittest.TestCase):
+    def test_one_event_per_update_across_store_ledger_and_backfill(self):
+        st = schedule.empty()
+        schedule.ingest(st, "ll2", [schedule.ll2_row(raw_launch(updates=(U1,)))], "2026-12-01T12:11:00Z")
+        led = {"launches": [{"id": "L1", "updates": ll2updates.from_raw({"updates": [U1, U2]})},
+                            {"id": "L9", "updates": []}]}
+        rows = [raw_launch("L1", "2026-03-27T11:00:00Z", updates=(U1, {**U2, "id": 13})),
+                raw_launch("L0", "2026-03-20T11:00:00Z")]
+        recs = [{"id": "gcat:a", "time": "2026-03-27T11:00:00Z", "pad": [-80.6, 28.5], "status": "launched",
+                 "joey_notices": [{"number": "A1/26", "created": "2026-03-20T01:00:00Z"}]}]
+        rdoc = retro.build(rows, recs, {}, [], None, "2026-12-10T23:50:00Z")
+        doc = ll2updates.handed_in(st, led, rdoc, "2026-12-10T23:55:00Z")
+        got = sorted((e["ll2"], e["id"], bool(e.get("retro")), e.get("seen")) for e in doc["events"])
+        self.assertEqual(got, [("L0", 11, True, None), ("L0", 12, True, None),
+                               ("L1", 11, False, "2026-12-01T12:11:00Z"), ("L1", 12, False, None),
+                               ("L1", 13, True, None)])
+        self.assertTrue(all(e["kind"] == "update" and e["at"] for e in doc["events"]))
+        self.assertEqual((doc["launches"], doc["n"]), (2, 5))
+        nf = retro.notices_file(rdoc)
+        self.assertEqual([(e["ll2"], e["kind"], e["number"]) for e in nf["events"]], [("L1", "notice", "A1/26")])
 
 
 if __name__ == "__main__":

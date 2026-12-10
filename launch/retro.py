@@ -18,9 +18,12 @@ from then on the stores keep each notice with the time Launch read it (launch/ch
 launch in the pages read; launch/ll2updates.events() puts one copy of each beside the live stores' own.
 
 Events, in launch/changelog.py's shape, each `retro: true`:
-  update   {"at", "kind": "update", "source": "ll2", "id", "comment", "url" or "via"}
+  update   {"at", "kind": "update", "source": "ll2", "id", "comment", "link" or "via"}
   notice   {"at", "at_basis": "issued", "kind": "notice", "number", "source", "fir"?, "issuing_state"?, "span"?,
             "link"?}
+
+`notices_file()` writes the notice events to history/changelog-events/retro-notices.json, which launch/changelog.py
+reads; the update events reach it through data/changelog-events/ll2-updates.json (launch/ll2updates.handed_in()).
 
 A retro event was read after the fact: it has no time Launch first saw it, and none is guessed.
 
@@ -182,7 +185,7 @@ def build(raw_rows: list[dict], records: list[dict], tfr_issued: dict | None, ch
         rec = joined.get(x["ll2"])
         before = x["net"] < until
         events = [{"at": u["at"], "kind": "update", "source": "ll2", "id": u["id"], "comment": u["comment"],
-                   **{k: u[k] for k in ("url", "via") if u.get(k)}, "retro": True} for u in x["updates"]]
+                   **{k: u[k] for k in ("link", "via") if u.get(k)}, "retro": True} for u in x["updates"]]
         notices = notice_events(rec, tfr_issued or {}, texts) if rec and before else []
         events += notices
         cov["launches"] += 1
@@ -208,6 +211,15 @@ def build(raw_rows: list[dict], records: list[dict], tfr_issued: dict | None, ch
     return {"program": "launch", "dataset": DATASET, "schema": SCHEMA, "about": ABOUT, "generated_at": now,
             "ll2_read_at": read_at, "until": until, "credits": CREDITS, "coverage": cov,
             "n": len(out), "launches": out}
+
+
+def notices_file(doc: dict) -> dict:
+    """The backfill's notice events as a change-log events file (history/changelog-events/retro-notices.json),
+    each naming its launch by `ll2`. The update events go through launch/ll2updates.handed_in() instead."""
+    events = [{**e, "ll2": x["ll2"]} for x in doc.get("launches") or [] for e in x.get("events") or []
+              if e.get("kind") == "notice"]
+    return {"source": "retro-notices", "generated_at": doc.get("generated_at"), "until": doc.get("until"),
+            "credits": {k: v for k, v in CREDITS.items() if k != "ll2"}, "n": len(events), "events": events}
 
 
 def by_ll2(doc: dict | None) -> dict:

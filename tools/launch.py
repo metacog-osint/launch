@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
+from launch import (atom, catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, ll2updates, news, nfc, nms,  # noqa: E402
                     nsf, overfly, pads, patterns, payloads, privacy, public, reports, retro, rll, schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -853,6 +853,12 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     if store is not None and sched_ok and tim:
         update_closure_records(snap, store, tim, data_dir, datetime.now(timezone.utc))
     snap["lanes"]["ledger"] = update_ledger(snap, areas, data_dir, root, getter, ll2_led)
+    if store is not None:   # LL2's update notes for the change log (launch/ll2updates.py); never fails the run
+        lane = snap["lanes"].setdefault("schedule", {})
+        try:
+            lane["update_events"] = update_events_file(store, ll2_led, data_dir, root)
+        except Exception as exc:  # noqa: BLE001
+            lane["update_events"] = {"status": "failed", "error": _err(exc)}
     if not only or "nms" in only:
         snap["lanes"]["nms_ledger"] = update_nms_ledger(snap, data_dir, getter)
     if not only or "news" in only:   # the graded report log, after the news lane (launch/reports.py)
@@ -1150,7 +1156,22 @@ def build_retro(ll2_dir: Path, launches_file: Path) -> dict:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     doc = retro.build(rows, records, tfr_issued, chart, read_at, now)
     (ROOT / "history" / "changelog_retro.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    (ROOT / "history" / "changelog-events").mkdir(exist_ok=True)
+    (ROOT / "history" / "changelog-events" / "retro-notices.json").write_text(
+        dump(retro.notices_file(doc), compact=True), encoding="utf-8", newline="\n")
     return doc["coverage"]
+
+
+def update_events_file(store: dict | None, ll2_led: dict | None, data_dir: Path, root: Path = ROOT) -> dict:
+    """LL2's update notes as the change log's events file, data/changelog-events/ll2-updates.json
+    (launch/ll2updates.handed_in()): the upcoming store's, the LL2 ledger's and the committed backfill's."""
+    rp = root / "history" / "changelog_retro.json"
+    retro_doc = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else None
+    doc = ll2updates.handed_in(store, ll2_led, retro_doc, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    (data_dir / "changelog-events").mkdir(parents=True, exist_ok=True)
+    (data_dir / "changelog-events" / "ll2-updates.json").write_text(dump(doc, compact=True), encoding="utf-8",
+                                                                     newline="\n")
+    return {"status": "ok", "launches": doc["launches"], "events": doc["n"]}
 
 
 def main(argv=None) -> int:

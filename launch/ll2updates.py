@@ -6,9 +6,14 @@ link to where the news came from. They are the nearest thing to a stated reason 
 reads keeps. Launch already reads them: the schedule request (launch/schedule.py) and the LL2 ledger's pages
 (launch/ll2ledger.py) both ask for `mode=detailed`, so keeping them adds no request.
 
-Kept per update: `id` (LL2's), `at` (its `created_on`, UTC), `comment` (cut to COMMENT_MAX characters) and the link.
-Not kept: the editor's user name and profile picture (a private person's handle is never published). A link to a
-social-media post can carry a person's handle in its address, so for hosts in SOCIAL only the host is kept (`via`).
+Kept per update: `id` (LL2's), `at` (its `created_on`, UTC), `comment` (cut to COMMENT_MAX characters) and `link`
+(its `info_url`). Not kept: the editor's user name and profile picture (a volunteer's handle, a private person's, is
+never published). A link to a social-media post can carry a person's handle in its address, so for hosts in SOCIAL
+only the host is kept (`via`).
+
+`handed_in()` gives the change log (launch/changelog.py) its events file, data/changelog-events/ll2-updates.json,
+written by collect: the upcoming store's updates, the LL2 ledger rows' and the backfill's (launch/retro.py), one event
+per LL2 update id, so no update is shown twice.
 
 An update says what LL2's editors wrote and when. It is LL2's reading, credited to The Space Devs, not Launch's.
 
@@ -36,7 +41,7 @@ def _social(host: str) -> bool:
 
 
 def clean(u: dict) -> dict | None:
-    """One LL2 update as kept: id, at, comment, and url (or `via`, the host only, for a social-media post)."""
+    """One LL2 update as kept: id, at, comment, and link (or `via`, the host only, for a social-media post)."""
     if not isinstance(u, dict) or u.get("id") is None or not u.get("created_on"):
         return None
     out = {"id": u["id"], "at": str(u["created_on"]).replace("+00:00", "Z"),
@@ -47,7 +52,7 @@ def clean(u: dict) -> dict | None:
         if _social(host):
             out["via"] = host
         elif host:
-            out["url"] = url
+            out["link"] = url
     return out
 
 
@@ -92,11 +97,35 @@ def events(store_updates: list[dict] | None = None, ledger_updates: list[dict] |
     """`update` events for one launch, from the upcoming store's kept updates (with the time Launch first read each),
     the LL2 ledger row's updates, and the backfill's retro events (launch/retro.py), one event per LL2 update id.
 
-    Event: {"at", "kind": "update", "source": "ll2", "id", "comment", "url" or "via", "seen"?, "retro"?}. `seen` is
+    Event: {"at", "kind": "update", "source": "ll2", "id", "comment", "link" or "via", "seen"?, "retro"?}. `seen` is
     when Launch first read it (store only); `retro` marks one known only from the backfill, read after the fact."""
     live = union(store_updates, ledger_updates)
     ids = {str(u.get("id")) for u in live}
     out = [{"at": u["at"], "kind": "update", "source": "ll2", "id": u["id"], "comment": u.get("comment") or "",
-            **{k: u[k] for k in ("url", "via", "seen") if u.get(k)}} for u in live if u.get("at")]
+            **{k: u[k] for k in ("link", "via", "seen") if u.get(k)}} for u in live if u.get("at")]
     out += [dict(e) for e in retro_events or [] if e.get("kind") == "update" and str(e.get("id")) not in ids]
     return sorted(out, key=lambda e: (e["at"], str(e.get("id"))))
+
+
+def handed_in(store: dict | None, ledger: dict | None, retro_doc: dict | None, now: str) -> dict:
+    """The change log's events file of LL2 updates: every launch the upcoming store, the LL2 ledger or the backfill
+    holds updates for, each event naming its launch by `ll2`."""
+    from_store: dict = {}
+    for r in (store or {}).get("records") or []:
+        lid = (r.get("refs") or {}).get("ll2")
+        ups = ((r.get("by_source") or {}).get("ll2") or {}).get("updates")
+        if lid and ups:
+            from_store[lid] = union(from_store.get(lid), ups)
+    from_ledger = {x["id"]: x["updates"] for x in (ledger or {}).get("launches") or []
+                   if x.get("id") and x.get("updates")}
+    from_retro = {x["ll2"]: x.get("events") or [] for x in (retro_doc or {}).get("launches") or [] if x.get("ll2")}
+    events = []
+    for lid in sorted(set(from_store) | set(from_ledger) | set(from_retro)):
+        events += [{**e, "ll2": lid} for e in events_for(lid, from_store, from_ledger, from_retro)]
+    return {"source": "ll2-updates", "generated_at": now,
+            "credit": "Launch data: Launch Library 2, The Space Devs (thespacedevs.com)",
+            "launches": len({e["ll2"] for e in events}), "n": len(events), "events": events}
+
+
+def events_for(lid: str, from_store: dict, from_ledger: dict, from_retro: dict) -> list[dict]:
+    return events(from_store.get(lid), from_ledger.get(lid), from_retro.get(lid))
