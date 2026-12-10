@@ -494,3 +494,6 @@ body[data-tab="patterns"] #qf { display: none; }
 @media (max-width: 599px) {
   body[data-tab="paste"] #layers, body[data-tab="paste"] #qf, body[data-tab="paste"] #map-colours, body[data-tab="paste"] .map-how, body[data-tab="paste"] #map-note { display: none; }
 }
+/* Sources tab: worked examples (examples.js), one rule each. */
+.how-item h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
+.how-item .how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }

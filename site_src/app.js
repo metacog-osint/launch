@@ -15,6 +15,7 @@ import * as NL from "./nextlaunch.js";
 import * as OL from "./orbitlinks.js";
 import * as TK from "./track.js";
 import * as PF from "./prefs.js";
+import * as EX from "./examples.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -904,6 +905,57 @@ function sourcesBox() {
     box.appendChild(p);
   }
   $("lane-list").textContent = "Lanes: " + Object.entries(snap.lanes || {}).map(([k, v]) => `${k} ${v.status}` + (v.fetched_at ? " (" + fmt(v.fetched_at) + ")" : "") + (v.from_previous ? ", last good copy" : "")).join("; ") + ".";
+  howBox();
+}
+
+/* "How the numbers are worked out": each rule with a current row's numbers filled in (examples.js). */
+function howBox() {
+  const box = $("how-list");
+  if (!box) return;
+  box.textContent = "";
+  const recs = (ix && ix.records) || [], n1 = (x) => x.toFixed(1), n3 = (x) => x.toFixed(3);
+  $("how-read").textContent = `Numbers from the live areas read ${fmt(snap.generated_at)}; they change with each read.`;
+  const part = (title, rule, worked, none) => {
+    const s = el("section", "how-item");
+    s.append(el("h3", "", title), el("p", "small", rule));
+    s.append(worked ? el("p", "small how-worked", worked) : el("p", "small muted", none));
+    box.appendChild(s);
+  };
+  const i = EX.inclination(snap, recs);
+  part("Inclination from a bearing",
+    "Inclination is the tilt of an orbit against the equator: 0° follows the equator, 90° crosses the poles, over 90° " +
+    "runs against Earth's spin. A rocket that flies straight out from a pad at latitude L on bearing A reaches an orbit " +
+    "with cos i = cos L × sin A. The bearing from the pad to a closure area downrange stands in for A. Plain readings " +
+    "like this miss by a few degrees (dog-legs, Earth's spin), so Launch takes off the median miss of the past launches " +
+    "from the same site nearest that bearing, whose real orbits GCAT lists.",
+    i && `${i.launch} (NET ${fmt(i.net)}) from ${i.site}, latitude ${n1(i.lat)}°. Area ${i.area} lies ${i.nm} NM away on ` +
+      `bearing ${n1(i.az)}°. cos i = cos ${n1(i.lat)}° × sin ${n1(i.az)}° = ${n3(i.cosLat)} × ${n3(i.sinAz)} = ${n3(i.c)}, ` +
+      `so i = ${n1(i.plain)}°. The ${i.n} past launches from ${i.site} nearest that bearing read ` +
+      `${n1(Math.abs(i.correction))}° too ${i.correction >= 0 ? "low" : "high"} (median), so the estimate is ${n1(i.plain)}° ` +
+      `${i.correction >= 0 ? "+" : "−"} ${n1(Math.abs(i.correction))}° = ${n1(i.est)}°.`,
+    "No scheduled launch has a place-matched area with a site correction right now.");
+  const e = EX.expected(snap);
+  part("Expected liftoff from a window",
+    "A closure area near a launch site carries that site's usual time from a closure opening to liftoff: the median " +
+    "over its past launches (windows of 6 h or less), and the middle half of them. It is history, not a forecast, " +
+    "and it does not say the area is for a launch.",
+    e && `Area ${e.area} is closed ${span(e.open, e.close)}; it lies ${e.nm} NM from ${e.site}. Over ` +
+      `${e.launches} past launches from ${e.site}, liftoff came a median ${e.median} min after the closure opened ` +
+      `(middle half ${e.q1} to ${e.q3} min). So if a launch from there: around ${fmt(e.at)}, the middle half ` +
+      `${span(e.from, e.to)}.`,
+    "No live area near a launch site with timing history right now.");
+  const t = EX.track(snap, recs);
+  part("Ground-track test",
+    "A ground track is the line on the ground under a satellite as Earth turns beneath its orbit. A far area whose " +
+    "window alone ties it to a launch also counts as time and place when the track of the launch's orbit (from its " +
+    "farthest place-matched area), flown from the pad at NET, passes within 150 NM of the area 10 to 110 min after " +
+    "NET, at a time the area's window allows: an upper stage's disposal area, for example. A ground track is not airspace.",
+    t && `${t.launch} (NET ${fmt(t.net)})${t.site ? " from " + t.site : ""}: its farthest area implies a ${n1(t.inc)}° ` +
+      `orbit, heading ${t.north ? "north" : "south"} from the pad. Flown from the pad at NET, that track passes ` +
+      `${t.nm ? t.nm + " NM from" : "over"} area ${t.area} about ${t.tMin} min later, at ${fmt(t.over)}` +
+      (t.window.length === 2 ? `, inside its window (${span(t.window[0], t.window[1])})` : "") + ", so the area counts as " +
+      "time and place." + (t.longWindow ? " Its window runs over 6 h, so it counts only because the track fits." : ""),
+    "No live area is placed by a ground track right now.");
 }
 
 /* ---------- tabs ---------- */
