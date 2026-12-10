@@ -183,6 +183,118 @@ class LivePathsTest(unittest.TestCase):
         self.assertEqual(ix["counts"]["paths"]["live"], 1)
 
 
+class FarAreaFromPastLaunchesTest(unittest.TestCase):
+    """launch-1.6: a live path through near areas alone runs on toward where earlier launches with the same near
+    areas had their farthest area (catalog.analog_far)."""
+    TAIYUAN = [111.608, 38.849]
+
+    def flown(self, tag, time, near=(187.0, 335), far=(182.7, 1443), pad=None, vehicle="LM-4B", kind="Orbital"):
+        pad = pad or self.TAIYUAN
+        path = catalog.infer_path(pad, "Taiyuan", [], areas=[{"azimuth": near[0], "downrange_nm": near[1]},
+                                                             {"azimuth": far[0], "downrange_nm": far[1]}])
+        return {"id": "gcat:" + tag, "status": "launched", "kind": kind, "time": time, "pad": list(pad),
+                "site": "Taiyuan", "vehicle": vehicle, "path": path}
+
+    def live(self, donors, areas=None, **kw):
+        areas = areas or [area(self.TAIYUAN, 187.0, 335, "near")]
+        r = rec(pad=self.TAIYUAN, az=187.0, orbit="Not known", site="Taiyuan", **kw)
+        recs = donors + [r]
+        catalog.live_paths(recs, [row(i, a, "time and place") for i, a in enumerate(areas)], areas, {})
+        self.assertFalse([k for x in recs for k in (x.get("path") or {}) if k.startswith("_")])
+        return r
+
+    def test_the_far_point_of_earlier_launches_with_the_same_near_area_is_added(self):
+        donors = [self.flown("2024-001", "2024-03-01T03:00:00Z", far=(182.0, 1440)),
+                  self.flown("2025-001", "2025-03-01T03:00:00Z", far=(182.7, 1443)),
+                  self.flown("2026-001", "2026-03-01T03:00:00Z", far=(183.4, 1450))]
+        p = self.live(donors)["path"]
+        want = ascent.dest(self.TAIYUAN, 182.7, 1443)
+        self.assertEqual(len(p["via"]), 2)
+        self.assertAlmostEqual(p["via"][-1][0], want[0], delta=0.05)   # the median of the three far points
+        self.assertAlmostEqual(p["via"][-1][1], want[1], delta=0.05)
+        self.assertEqual(p["analog"]["launches"], ["gcat:2024-001", "gcat:2025-001", "gcat:2026-001"])
+        self.assertEqual(p["analog"]["point"], p["via"][-1])
+        self.assertGreater(p["nm"], 1443)
+        self.assertIn("the last 3 earlier launches from this site", p["basis"])
+        self.assertIn("LM-4B of 2025-03-01 (gcat:2025-001)", p["basis"])
+        self.assertIn("not a notice", p["basis"])
+        # the leg leaves the near area east of the line from the pad through it, as those launches did
+        near = ascent.dest(self.TAIYUAN, 187.0, 335)
+        leg = catalog.history.bearing(near[1], near[0], p["via"][-1][1], p["via"][-1][0])
+        self.assertLess(leg, ascent.final_bearing(self.TAIYUAN, near) - 3)
+
+    def test_one_earlier_launch_is_enough_and_only_the_last_three_count(self):
+        p = self.live([self.flown("2025-001", "2025-03-01T03:00:00Z")])["path"]
+        self.assertEqual(p["analog"]["launches"], ["gcat:2025-001"])
+        self.assertIn("an earlier launch from this site", p["basis"])
+        four = [self.flown(f"202{k}-001", f"202{k}-03-01T03:00:00Z") for k in (2, 3, 4, 5)]
+        self.assertEqual(self.live(four)["path"]["analog"]["launches"], ["gcat:2023-001", "gcat:2024-001", "gcat:2025-001"])
+
+    def test_a_launch_that_does_not_match_is_no_analog(self):
+        other_site = ascent.dest(self.TAIYUAN, 90, 200)
+        for d in (self.flown("a", "2025-03-01T03:00:00Z", near=(190.5, 335)),            # near area 20 NM away
+                  self.flown("b", "2027-03-01T03:00:00Z"),                                # flown after this launch's NET
+                  self.flown("c", "2025-03-01T03:00:00Z", pad=other_site),                # another site
+                  self.flown("d", "2025-03-01T03:00:00Z", kind="Suborbital rocket"),      # not an orbital launch
+                  self.flown("e", "2025-03-01T03:00:00Z", near=(187.0, 250), far=(187.0, 335))):   # nothing farther out
+            p = self.live([d])["path"]
+            self.assertNotIn("analog", p, d["id"])
+            self.assertNotIn("via", p, d["id"])
+            self.assertAlmostEqual(p["az"], 187.0, delta=0.5)
+            self.assertIn("no earlier launch from this site had areas within 10 NM", p["basis"])
+            self.assertIn("nothing is added beyond them", p["basis"])
+
+    def test_every_live_point_has_to_match(self):
+        areas = [area(self.TAIYUAN, 187.0, 335, "near"), area(self.TAIYUAN, 184.5, 535, "mid")]
+        one = self.flown("2025-001", "2025-03-01T03:00:00Z")                      # no area near 535 NM
+        self.assertNotIn("analog", self.live([one], areas)["path"])
+        path = catalog.infer_path(self.TAIYUAN, "Taiyuan", [], areas=[
+            {"azimuth": 187.0, "downrange_nm": 335}, {"azimuth": 184.5, "downrange_nm": 535},
+            {"azimuth": 182.7, "downrange_nm": 1443}])
+        both = {**one, "id": "gcat:2025-002", "path": path}
+        p = self.live([both], areas)["path"]
+        self.assertEqual(p["analog"]["launches"], ["gcat:2025-002"])
+        mid = ascent.dest(self.TAIYUAN, 184.5, 535)
+        self.assertEqual(len(p["via"]), 2)             # the two live areas lie on one line: its last point, then the far point
+        self.assertAlmostEqual(p["via"][0][1], mid[1], delta=0.05)
+        self.assertIn("2 areas, 335-535 NM out", p["basis"])
+
+    def test_a_live_path_that_reaches_as_far_as_past_launches_gains_nothing(self):
+        areas = [area(self.TAIYUAN, 187.0, 335, "near"), area(self.TAIYUAN, 182.7, 1443, "far")]
+        p = self.live([self.flown("2025-001", "2025-03-01T03:00:00Z")], areas)["path"]
+        self.assertNotIn("analog", p)
+        self.assertEqual(len(p["via"]), 2)
+        self.assertIn("so the path bends", p["basis"])
+
+    def test_a_suborbital_launch_takes_no_far_point(self):
+        r = self.live([self.flown("2025-001", "2025-03-01T03:00:00Z")], kind="Suborbital rocket")
+        self.assertNotIn("analog", r["path"])
+        self.assertIn("a suborbital flight", r["path"]["basis"])
+        self.assertNotIn("no earlier launch", r["path"]["basis"])
+
+    def test_the_median_point_holds_across_the_date_line(self):
+        pad = [177.87, -39.26]
+        donors = [{"id": f"g{k}", "time": f"202{k}-01-01T00:00:00Z", "pad": pad,
+                   "path": {"_pts": [ascent.dest(pad, 100, 100), [lon, -42.0]]}}
+                  for k, lon in ((1, 179.6), (2, -179.9), (3, -179.4))]
+        pf, hits = catalog.analog_far(pad, [ascent.dest(pad, 100, 100)], "2026-01-01T00:00:00Z", donors)
+        self.assertEqual(pf, [-179.9, -42.0])
+        self.assertEqual(len(hits), 3)
+        self.assertIsNone(catalog.analog_far(pad, [], None, donors))
+
+    def test_history_paths_carry_no_internal_keys_after_a_build(self):
+        up = {"id": "x", "name": "LM-4B | X", "net": NET, "net_precision": "Minute", "status": "Go",
+              "provider_countries": ["CN"], "vehicle": "LM-4B", "mission": "X", "orbit": "SSO", "pad": "LC-9",
+              "location": "Taiyuan", "lat": self.TAIYUAN[1], "lon": self.TAIYUAN[0]}
+        a = area(self.TAIYUAN, 187.0, 335, "a")
+        ix = catalog.build_index({"events": []}, {"since": "2023-01-01", "sites": {}, "launches": [], "closures": []},
+                                 [up], [], "2026-11-21T00:00:00Z",
+                                 live={"matches": [row(0, a, "time and place")], "areas": [a]})
+        r = next(x for x in ix["records"] if x["status"] == "upcoming")
+        self.assertFalse([k for k in r["path"] if k.startswith("_")])
+        self.assertIn("nothing is added beyond them", r["path"]["basis"])
+
+
 SCRIPT = """
 import * as L from %s;
 const closure = (i, role) => ({ i, role, area: "A" + i });

@@ -35,6 +35,7 @@ import math
 import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from statistics import median
 
 from . import ascent as A
 from . import gcat, history, notam, overfly, pads
@@ -595,7 +596,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
     area, ~97 for the station). `coarse`: the pad is a coarse site point (a region, a sea launch), so nearer areas
     than COARSE_MIN_NM count for nothing. `others`: a list that gains the areas set aside as another event's
     (ascent.select()). `used`: a list that gains the areas a path was drawn through (live_paths()). An internal `_by`
-    key ("areas", "inc", ...) is popped by build_index. `orbit_km`: GCAT's [perigee, apogee] for the launch, for the
+    key ("areas", "inc", ...) is popped by build_index, and so are `_pts` (the area points within AREA_NM, for
+    analog_far()) and `_aside` on a path through areas. `orbit_km`: GCAT's [perigee, apogee] for the launch, for the
     later-pass test (ascent.Orbit). An area may carry `onward_inc` (live_paths(): the inclination its bearing
     gives, corrected on the site's past launches): when the record has no inclination of its own, a path that bends
     runs on from its farthest area on that inclination's heading there, in place of the last leg's."""
@@ -630,6 +632,7 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                 used.extend(kept)
             pts, off_line = A.route(pad, A.points(pad, kept))
             n_areas = len(kept)
+            read_pts = A.route(pad, A.points(pad, [x for x in kept if x["downrange_nm"] <= AREA_NM]))[0]
             if off_line:
                 set_aside += (f"; {off_line} area point{'' if off_line == 1 else 's'} not drawn through (the path "
                               f"would turn more than {A.MAX_TURN_DEG}° there: areas side by side, not a dog-leg)")
@@ -661,7 +664,7 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                                            "inclination is known)")
                 dists = sorted(round(x["downrange_nm"]) for x in kept)
                 return {"kind": "estimated", "az": round(head, 1), "nm": round(done + tail), "via": pts, "_by": "areas",
-                        "_n": n_areas,
+                        "_n": n_areas, "_pts": read_pts, "_aside": set_aside,
                         "basis": f"through its closure areas in order of distance ({n_areas} area"
                                  f"{'' if n_areas == 1 else 's'}, {dists[0]:,}-{dists[-1]:,} NM out; the bearing from the pad "
                                  f"goes from {kept_first_az(pad, pts):g}° to {az:g}°, so the path bends: a dog-leg), "
@@ -681,11 +684,11 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                 if t_direct and TURN_DEG < _adiff(best, leg) <= 45:
                     return {"kind": "estimated", "az": round(best, 1),
                             "nm": round(A.legs_nm(pad, pts[-1:]) + max(100.0, 0.15 * far["downrange_nm"])),
-                            "via": pts[-1:], "_by": "areas", "_n": n_areas,
+                            "via": pts[-1:], "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside,
                             "basis": basis + f", then on the heading of {what} there ({_adiff(best, leg):.0f}° off the "
                                              "areas' line: a dog-leg)" + set_aside}
             return {"kind": "estimated", "az": az, "nm": round(max(200, far["downrange_nm"] * 1.15)),
-                    "basis": basis + set_aside, "_by": "areas", "_n": n_areas}
+                    "basis": basis + set_aside, "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside}
     elif aside:
         gave_way = "; its closure areas set aside: " + ", ".join(f"{n} {A.WHY[k]}" for k, n in aside.items())
     if gave_way and own and direct:
@@ -735,6 +738,68 @@ LIVE_TIME_DEG = SPREAD_DEG      # a time-only match this near the launch's expec
 LIVE_NET_PRECISE = {None, "Second", "Minute", "Hour"}   # a NET known only to the day or coarser ties nothing
 
 
+ANALOG_NM = 10        # an earlier launch is an analog when one of its area points lies this near each live point
+ANALOG_LAST = 3       # the latest analogs set the far point (their median); one is enough
+ANALOG_SITE_NM = 30   # ... from a pad this near the launch's
+
+
+def analog_far(pad, pts: list[list[float]], before: str | None, donors: list[dict]):
+    """Where earlier launches with the same near areas had their farthest area: ([lon, lat], the launches), or None.
+    A scheduled launch's far notice can come days after the near ones (Taiyuan, 11 Dec 2026: China's notices on
+    7 Dec, the stage-2 area in Vietnam's FIR on 9 Dec), and the line through the near areas alone misses it. `pts`:
+    the live path's area points in order of distance. `donors`: flown orbital records in time order whose path runs
+    through two or more area points (`path._pts`). An analog was launched before `before` from within
+    ANALOG_SITE_NM of the pad, has a point (not its last) within ANALOG_NM of every one of `pts`, and its last point
+    lies farther out than the live path's by more than the width areas are clustered at. The point is the median
+    longitude and latitude of the last points of the latest ANALOG_LAST analogs."""
+    if not pts:
+        return None
+    reach = notam.haversine_nm(pad[1], pad[0], pts[-1][1], pts[-1][0])
+    hits = []
+    for d in donors:
+        dp, dpad = d["path"]["_pts"], d["pad"]
+        if (before and d["time"] >= before) or notam.haversine_nm(pad[1], pad[0], dpad[1], dpad[0]) > ANALOG_SITE_NM:
+            continue
+        if notam.haversine_nm(dpad[1], dpad[0], dp[-1][1], dp[-1][0]) - reach <= max(A.CLUSTER_NM, A.CLUSTER_FRAC * reach):
+            continue
+        if all(min(notam.haversine_nm(p[1], p[0], q[1], q[0]) for q in dp[:-1]) <= ANALOG_NM for p in pts):
+            hits.append(d)
+    hits = hits[-ANALOG_LAST:]
+    if not hits:
+        return None
+    ends = [h["path"]["_pts"][-1] for h in hits]
+    lon0 = ends[0][0]
+    lon = median(lon0 + ((e[0] - lon0 + 540) % 360 - 180) for e in ends)   # the same turn of the globe as the first
+    return [round((lon + 540) % 360 - 180, 3), round(median(e[1] for e in ends), 3)], hits
+
+
+def _analog_path(pad, p: dict, used: list[dict], found) -> dict:
+    """The live path `p` with the analogs' far point added (analog_far()), or with a note that there is none."""
+    aside = p.get("_aside") or ""
+    if not found:
+        p["basis"] += (f"; no earlier launch from this site had areas within {ANALOG_NM} NM of each of these and one "
+                       "farther out, so nothing is added beyond them")
+        return p
+    pf, hits = found
+    via = list(p.get("via") or p["_pts"][-1:]) + [pf]
+    far_nm = notam.haversine_nm(pad[1], pad[0], pf[1], pf[0])
+    dists = sorted(round(x["downrange_nm"]) for x in used)
+    out = f"{dists[0]:,}-{dists[-1]:,}" if dists[0] != dists[-1] else f"{dists[0]:,}"
+    names = ", ".join(f"{h.get('vehicle') or 'launch'} of {h['time'][:10]} ({h['id']})" for h in hits)
+    if len(hits) == 1:
+        whose = (f"the farthest closure area of an earlier launch from this site whose areas lay within {ANALOG_NM} NM "
+                 f"of each of these ({names})")
+    else:
+        whose = (f"the median point of the farthest closure areas of the last {len(hits)} earlier launches from this "
+                 f"site whose areas lay within {ANALOG_NM} NM of each of these ({names})")
+    return {"kind": "estimated", "az": round(A.final_bearing(via[-2], pf), 1),
+            "nm": round(A.legs_nm(pad, via) + max(100.0, 0.15 * far_nm)), "via": via,
+            "analog": {"point": pf, "launches": [h["id"] for h in hits]},
+            "basis": f"through its closure areas ({len(used)} area{'' if len(used) == 1 else 's'}, {out} NM out), then "
+                     f"toward {whose}, {far_nm:,.0f} NM out: none of this launch's own areas lies that far out (an "
+                     "estimate from past launches, not a notice), then on that leg's heading" + aside}
+
+
 def _expected_az(r: dict) -> float | None:
     """The first bearing of the record's estimate before any live area is read."""
     p, pad = r.get("path"), r.get("pad")
@@ -752,9 +817,13 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     keeps its estimate and the Live tab draws no line. Roles describe geometry: none says an area is for the launch.
     A path that bends runs on from its farthest area on the heading of that area's own inclination reading
     (`inclination_est`, where `inclination_n` past launches corrected it or a ground track gave it) when the launch
-    has no inclination of its own; else on the last leg's heading.
-    Returns how many paths run through live areas."""
+    has no inclination of its own; else on the last leg's heading. An orbital launch's path through its areas then
+    runs on toward where earlier launches with the same near areas had their farthest area (analog_far()), when
+    there are any; the basis says which launches, or that there are none.
+    Returns how many paths run through live areas. Pops the paths' internal keys."""
     by: dict[str, list[dict]] = {}
+    donors = sorted((d for d in recs if d.get("status") == "launched" and d.get("kind") == P.ORBITAL and d.get("pad")
+                     and d.get("time") and len((d.get("path") or {}).get("_pts") or []) >= 2), key=lambda d: d["time"])
     for m in matches or []:
         by.setdefault(m.get("launch"), []).append(m)
     n = 0
@@ -804,8 +873,8 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         if p and used:
             for c in used:
                 c["_row"]["role"] = "path"
-            for k in ("_by", "_n", "_inc"):
-                p.pop(k, None)
+            if not sub and p.get("_pts"):
+                p = _analog_path(pad, p, used, analog_far(pad, p["_pts"], r.get("time"), donors))
             r["path"] = p
             if world is not None:
                 over = overfly.overflight(world, r)
@@ -818,6 +887,10 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             if c["_row"]["role"] == "coincidence":
                 c["_row"]["why"] = "the time and place fit, but it is off the line of this launch's other areas"
         r["live"] = {"closures": sorted(rows, key=lambda x: (x["nm"], x["i"]))}
+    for r in recs:
+        p = r.get("path") or {}
+        for k in [k for k in p if k.startswith("_")]:
+            p.pop(k)
     return n
 
 

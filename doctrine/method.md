@@ -1,4 +1,4 @@
-# Launch method (`launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -81,6 +81,16 @@ history, and says which scheduled launches coincide with them. Observations only
    inclination reading (`inclination_est`), used only where past launches from the site corrected it
    (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
    path runs on at the last leg's heading. The basis says which.
+   **launch-1.6** (10 Dec 2026): a launch's far notice can be issued days after its near ones, and a line through
+   the near areas alone can miss the far area by tens of miles. An orbital launch's path through its live areas now
+   runs on toward where earlier launches had their farthest area (`catalog.analog_far()`), when any match: flown
+   orbital launches from within 30 NM of the pad that have an area point within 10 NM of each of this launch's area
+   points and a farthest area, within 2,500 NM, farther out than this launch's by more than the width areas are
+   grouped at (60 NM or 12% of the distance). The far point is the median of the farthest points of the last three
+   such launches (one is enough). The path runs to it from the last live area and on at that leg's heading; the
+   basis names the launches and says the point is an estimate from past launches, not a notice, and the path carries
+   `analog` (the point and the launches' ids). With no such launch the path is drawn as before and the basis says
+   none was found. Paths of flown launches do not change. Back-test: `docs/validation/far-area.md`.
    **Expected time** (`timing.expect`, `timing.settle`): an area within 450 NM of a site with launch-timing history
    carries that site's median time from a closure's opening to launch ("if a launch from there, around ..."):
    history, not a forecast. **launch-1.5**: an area that coincides in time and place with a listed launch (or names
