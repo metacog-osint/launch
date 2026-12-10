@@ -503,3 +503,7 @@ body[data-tab="patterns"] #qf { display: none; }
 .changelog .cl-events li + li { margin-top: 4px; }
 .changelog .cl-when { font-variant-numeric: tabular-nums; color: var(--muted); }
 .changelog .cl-more { display: block; }
+
+/* Sources tab: worked examples (examples.js), one rule each. */
+.how-item h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
+.how-item .how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }
