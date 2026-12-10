@@ -1,5 +1,7 @@
 # Validation
 
+`far-area.md`: the back-test of the far point a live path takes from earlier launches (launch-1.6).
+
 `backtest.md` and `backtest.json` come from `tools/backtest.py`, which reads stored copies only (the site's
 `data/launches.json`, release `ledger`'s `launch-ledger.json`, `ll2-ledger.json` and `nms-closures.json`, and the
 committed `history/` files) and makes no request. Its docstring says what each part measures and what it cannot show.
