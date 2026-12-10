@@ -110,6 +110,27 @@ history, and says which scheduled launches coincide with them. Observations only
    carries that site's median time from a closure's opening to launch ("if a launch from there, around ..."):
    history, not a forecast. **launch-1.5**: an area that coincides in time and place with a listed launch (or names
    one), none of them from within 100 NM of that site, carries no expected time: the nearest site is not its launch's.
+   **The plane a window points at** (`launch/nodetime.py`, launch-1.8): an orbit's plane is its inclination and its
+   node (the right ascension of the ascending node). The bearing of the farthest matched area gives the inclination
+   (as above); the liftoff time gives the node. At liftoff the pad lies in the plane, so the pad's latitude and
+   longitude, the time, the inclination and the heading (north or south) give a geometric node. What closure areas do
+   not show (time to orbit, a turn in the upper stages) leaves an offset between that node and the node the payload
+   reached, measured per site, vehicle family and corridor (inclination to 5 degrees, sun-synchronous as one, and
+   the heading) from element sets of past launches: GCAT's liftoff time, one payload's set (CelesTrak's GP data, the
+   18th Space Defense Squadron's, through Orbit), its node carried back to liftoff by the J2 node rate. Samples:
+   each recent launch's earliest set in Orbit's `paths` lane, kept for good (`data/node-sets.json`), and a baseline
+   (`history/node_cal.json`) of Orbit's active satellites carried back no more than 120 days (longer spans and
+   constellations that raise their orbits after insertion scatter too widely). A key is used from 5 samples whose
+   offsets spread (interquartile) 6 minutes or less; with too few of the launch's own vehicle family, the site's
+   vehicles are pooled and the row says how many were on that family. For a scheduled launch whose areas match in
+   time and place, the liftoff band is the nearest area's opening plus the site's quartiles from `timing.py`, the node
+   band follows, and for a sun-synchronous orbit it is given as the local solar time of the node (LTDN or LTAN). The
+   active satellites in Orbit's `/data/sats.json` whose inclination is within 1 degree and whose node, carried to the
+   liftoff, is within 5 minutes of the band are counted by series (the catalog name up to its first number).
+   Back-test (`node-cal.json`, rebuilt each run): each sample predicted from the others' median for its key (leave
+   one out), and, where the launch had a notice window, the whole chain from the window's opening; at launch-1.8
+   only Taiyuan's sun-synchronous corridor qualified (5 launches, median error 1.3 min, 90% within 2.2 min). It is an
+   observation about a plane, which many launches share; it names no payload.
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.

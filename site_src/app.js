@@ -264,8 +264,29 @@ const padText = (a) => expectText(a.expect);
 // Far time-only coincidences (LP.groupMatches `far`) fold away until the viewer asks for them.
 let showFar = false, listAll = false;
 const range = (lo, hi, f = (x) => x) => (lo === hi ? f(lo) : `${f(lo)}-${f(hi)}`);
+// The plane a place-matched window points at (launch/nodetime.py rows, snap.planes).
+const signed = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
+function planeTable() {
+  const rows = (snap.planes || []).map((p) => {
+    const c = p.calibration, nb = p.neighbours, bt = p.backtest;
+    const node = p.node_local ? `${p.node_kind} ${range(p.node_local[0], p.node_local[1])} local solar time`
+      : `node (RAAN) ${range(p.node_band[0].toFixed(1), p.node_band[1].toFixed(1))}°`;
+    const pooled = c.vehicle === "*" ? `${c.site}'s vehicles pooled` : `${c.site}, ${c.vehicle}`;
+    const own = c.vehicle === "*" ? (c.family_samples ? `; ${c.family_samples} on ${c.family}` : `; none on ${c.family}`) : "";
+    const series = nb ? Object.entries(nb.by_series).map(([k, v]) => `${k} ${v}`).join(", ") + (nb.other ? `, others ${nb.other}` : "") : "";
+    return { cells: [p.launch_name, span(p.liftoff_band[0], p.liftoff_band[1]),
+      `${p.inclination}° heading ${p.branch} (from the bearing)`, node,
+      `${pooled}, ${p.corridor}: ${c.count} launches, offset ${signed(c.offset_min)} min (${signed(c.q1_min)} to ${signed(c.q3_min)})${own}`,
+      nb ? `${nb.count} within ${nb.inc_tol}° and ${nb.node_tol_min} min${series ? ": " + series : ""}` : "not read this run",
+      bt ? `median ${bt.median_abs_min} min, 90% within ${bt.p90_abs_min} min (${bt.count} launches)` : "none yet"] };
+  });
+  put($("plane-table"), rows.length ? table(["Scheduled launch", "Liftoff band (your time)", "Inclination", "Node",
+    "Offset measured on", "Active satellites in that plane now", "Back-test error (node)"], rows)
+    : muted("No place-matched window from a site with enough element-set samples."));
+}
 function liveTables() {
   const matches = snap.matches || [];
+  planeTable();
   const all = LP.groupMatches(matches.filter((m) => LY.matchShown(m, lay)), snap.areas || []);
   const timeOnly = LP.groupMatches(matches, snap.areas || []).length - all.length;
   const farN = all.filter((m) => m.far).length, ms = all.filter((m) => showFar || !m.far);
