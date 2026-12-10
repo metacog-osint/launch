@@ -96,6 +96,23 @@ class ChangeLog(unittest.TestCase):
         nga = {x["number"]: x for x in self.one(areas=live)["events"] if x["kind"] == "notice"}["navarea-xii-847-26"]
         self.assertEqual((nga["at_basis"], nga["at"]), ("issued", "2026-11-26T04:07:00Z"))
 
+    def test_areas_rank_outward_by_distance_band(self):
+        """A notice reissued for the same area keeps its rank; areas at about one distance share one; one notice's
+        parts at different distances take their own; a repeated window of one area is listed once."""
+        c = lambda area, nm, rec="2026-11-26T00:00:00Z": {"ll2": L, "area": area, "source": "faa-nms", "level": "time and place",
+                                                          "distance_nm": nm, "azimuth": 155, "recorded": rec,
+                                                          "window": ["2026-12-02T20:30:00Z", "2026-12-02T22:49:00Z"]}
+        led = {"closures": [c("B4981/26", 336), c("B5029/26", 336), c("nav-1", 65), c("nav-1", 287), c("nav-1", 360),
+                            c("A1538/26 NTTT", 3807), c("A1563/26 NTTT", 3807), c("A1563/26 NTTT", 3807), c("pad", 12)]}
+        n = {x["number"]: x for x in self.one(ledger=led)["events"] if x["kind"] == "notice"}
+        rank = lambda num: [(a["distance_nm"], a.get("order"), a.get("of")) for a in n[num]["areas"]]
+        self.assertEqual(rank("B4981/26"), [(336, 2, 4)])
+        self.assertEqual(rank("B5029/26"), [(336, 2, 4)])
+        self.assertEqual(rank("nav-1"), [(65, 1, 4), (287, 2, 4), (360, 3, 4)])   # 73 NM past 287
+        self.assertEqual(rank("A1563/26 NTTT"), [(3807, 4, 4)])
+        self.assertEqual(rank("pad"), [(12, None, None)])
+        self.assertEqual(changelog.bands([12, 65, 100, 126, 3807]), {65: 1, 100: 1, 126: 2, 3807: 3})
+
     def test_report_keeps_both_times_and_an_undated_one_is_left_out(self):
         r = [x for x in self.one()["events"] if x["kind"] == "report"]
         self.assertEqual(len(r), 1)
