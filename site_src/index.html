@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="tic-shell.css">
 <link rel="alternate" type="application/geo+json" title="Launch feed (GeoJSON)" href="data/feed.geojson">
 <link rel="alternate" type="application/atom+xml" title="Launch: closures with no listed launch" href="data/closures.xml">
+<link rel="alternate" type="application/atom+xml" title="Launch: new items and level changes" href="feeds/feed.xml">
+<link rel="alternate" type="application/feed+json" title="Launch: new items and level changes" href="feeds/feed.json">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-related.css">
@@ -437,6 +439,13 @@
     <a href="data/feed.geojson">Feed (GeoJSON)</a>
     <a href="data/closures.xml" type="application/atom+xml">Closures with no listed launch (Atom)</a>
     <a href="https://github.com/metacog-osint/launch">Source code</a></nav>
+  <p class="subscribe wrap small muted">Subscribe: <a href="feeds/feed.xml">every new item and level change</a>
+    (Atom; <a href="feeds/feed.json">JSON Feed</a>), <a href="feeds/anomalies.xml">anomalies only</a>,
+    <a href="data/closures.xml">closures with no listed launch</a>, or one kind of item:
+    <a href="feeds/kind/tfr.xml">FAA space-operations restrictions</a>, <a href="feeds/kind/upcoming.xml">scheduled
+    launches</a>, <a href="feeds/kind/match.xml">launches that coincide with closure areas</a>,
+    <a href="feeds/kind/flown.xml">launches flown</a>. Every file is listed in
+    <a href="feeds/index.json">feeds/index.json</a>.</p>
 </footer>
 </body>
 </html>

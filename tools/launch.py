@@ -962,7 +962,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         print(f"pad_fixes.json: GCAT now names a pad for {tag}; review and drop the fix")
     for tag in (index.get("site_fixes") or {}).get("stale") or []:
         print(f"site_fixes.json: {tag} no longer has the site its fix names in GCAT; review and drop the fix")
-    files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed.build_feed(snap, index["records"])),
+    feed_doc = feed.build_feed(snap, index["records"])
+    files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
              # The charted map's lines are an analyst's guesses, not flight paths: not published.
              "data/history.json": dump(dict(hist, events=[{k: v for k, v in e.items() if k != "paths"}
@@ -1014,11 +1015,23 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
             dest.write_bytes(body)
         else:
             dest.write_text(body, encoding="utf-8", newline="\n")
+    # Subscribable feeds (kit 0.6.36): Atom and JSON Feed of every item, one pair for the anomalies and one per kind
+    # of item (the second part of its id), under site/feeds/. The closures with no listed launch keep their own
+    # Atom file (data/closures.xml), which also says what became of each one.
+    from tic_doctrine import feeds as tic_feeds
+    tic_feeds.build(feed_doc, out / "feeds", site=feed.SITE, title="Launch", by=[("kind", "id:2")],
+                    views=[("anomalies", "tier", ["anomaly", "warning"])], known={"kind": list(FEED_KINDS)})
+    files["feeds/index.json"] = (out / "feeds" / "index.json").read_text(encoding="utf-8")
     # Nothing private on the site: a listed term in site/ fails the build (launch/privacy.py).
     perrs, _ = privacy.problems(root, include_tracked=False)
     if perrs:
         raise SystemExit("Build failed, the privacy check found listed terms in site/:\n  - " + "\n  - ".join(perrs))
     return files
+
+
+# The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
+# this run, so a subscription never breaks.
+FEED_KINDS = ("tfr", "match", "upcoming", "flown")
 
 
 # Cloudflare Pages, Free plan (developers.cloudflare.com/pages/platform/limits, read 19 Nov 2026): 25 MiB per file,
@@ -1059,6 +1072,9 @@ def check_all(root: Path = ROOT) -> list[str]:
                 errs.append(f"{fid}: {std}: {msg}")
     # The closure feed as built: well-formed Atom with the elements a reader needs (launch/atom.py).
     errs += atom.problems(root / "site" / atom.PATH)
+    # The subscribable feeds as built: every file valid and listed in feeds/index.json (kit feeds --check).
+    from tic_doctrine import feeds as tic_feeds
+    errs += [f"site/feeds: {e}" for e in tic_feeds.check_dir(root / "site" / "feeds")]
     # The history file as built, the one a deploy would publish: no ship, no dated position, no unlisted site,
     # no note that is not on the allow-list.
     hp, pp = root / "site" / "data" / "history.json", root / "site" / "data" / "patterns.json"
