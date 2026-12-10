@@ -842,6 +842,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
             snap["lanes"]["compare"] = {"status": "failed", "error": _err(exc)}
     # Scheduled launches against closure areas: Launch's own schedule (Ascent step 4), read after the store is updated.
     snap["matches"] = live.match(ll2_upcoming(snap), areas, corridors, orb.get("launches") or [], flown, bias)
+    # An area placed on a listed launch from another site carries no expected time from the site nearest it.
+    timing.settle(snap["areas"], snap["matches"], ll2_upcoming(snap), tim)
     # Closure with no listing (Ascent step 1b): only against a schedule read in this run or carried from a good one.
     sched_lane = snap["lanes"].get("schedule") or {}
     sched_ok = bool((snap.get("schedule") or {}).get("read_at")) and sched_lane.get("status") != "failed"

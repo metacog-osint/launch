@@ -1,4 +1,4 @@
-# Launch method (`launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -76,6 +76,15 @@ history, and says which scheduled launches coincide with them. Observations only
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing. A launch with no area on
    its ascent has no line on the Live map.
+   **launch-1.5** (10 Dec 2026): a path that bends through its areas runs on from the farthest one. When the launch
+   has no payload, station or orbit-class inclination, the heading there is that of the farthest area's own
+   inclination reading (`inclination_est`), used only where past launches from the site corrected it
+   (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
+   path runs on at the last leg's heading. The basis says which.
+   **Expected time** (`timing.expect`, `timing.settle`): an area within 450 NM of a site with launch-timing history
+   carries that site's median time from a closure's opening to launch ("if a launch from there, around ..."):
+   history, not a forecast. **launch-1.5**: an area that coincides in time and place with a listed launch (or names
+   one), none of them from within 100 NM of that site, carries no expected time: the nearest site is not its launch's.
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.

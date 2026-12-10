@@ -488,7 +488,8 @@ def place_test(corridor: dict | None, incs: list[float], lat: float, az: float, 
 def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent: list[dict],
           flown: list[dict] | None = None, bias: list[list] | None = None) -> list[dict]:
     """`flown`: GCAT launches as {lat, lon, inc} (history/ledger.json), read where a pad's charted bands are thin.
-    `bias`: incbias samples (history/inc_bias.json), which correct each area's implied inclination."""
+    `bias`: incbias samples (history/inc_bias.json), which correct each area's implied inclination; a row's
+    `inclination_n` is how many past launches corrected it (0: the bearing's plain reading stands)."""
     rows = []
     for u in upcoming:
         if u.get("lat") is None or not u.get("net"):
@@ -531,7 +532,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             mine.append({"launch": u["id"], "launch_name": u["name"], "net": u["net"], "area": a.get("key") or a.get("id"),
                          "area_i": i, "area_source": a.get("source"), "window": [_iso(hit[0]), _iso(hit[1])], "level": level,
                          "azimuth": round(az, 1), "distance_nm": round(dist), "place_basis": place_basis,
-                         "inclination_est": inc_est, "inclination_basis": incbias.basis(inc_n), "grouped_with": grouped,
+                         "inclination_est": inc_est, "inclination_n": inc_n,
+                         "inclination_basis": incbias.basis(inc_n), "grouped_with": grouped,
                          "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None})
         rows += on_track(u, net, mine, areas, incs)
     return rows
@@ -555,6 +557,7 @@ def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: 
             # The bearing to an area thousands of miles downrange says nothing of the orbit (NG-25's South Pacific
             # areas read 134.6 against a 51.5-degree track, 25 Nov 2026): the track's own inclination stands.
             r["inclination_est"], r["inclination_basis"] = fit["inc"], "the ground track that passes over the area"
+            r["inclination_n"] = None
             r["place_basis"] = (f"under the ground track of a {fit['inc']:g}-degree orbit (from this launch's area "
                                 f"{far['area']}) about {fit['t_min']} min after NET, {fit['nm']} NM off the area")
     return mine
