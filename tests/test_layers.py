@@ -104,6 +104,8 @@ out.settle = [L.settle(s({ site: "Nowhere", launch: "z" }), ["Taiyuan"], ["a"]),
 out.matchShown = ["time", "time and place", "grouped"].map((level) => [L.matchShown({ level }, D), L.matchShown({ level }, s({ match: "place" }))]);
 const rv = { actor: "CN", site: "Taiyuan" }, rs = (o) => L.recentShown(rv, s({ show: ["recent"], ...o }));
 out.recentFocus = [rs({ site: "Taiyuan" }), rs({ site: "Xichang" }), rs({ launch: "a" })];
+const pc = { site: "Vandenberg", pad_code: "SLC4E", pad_name: "Space Launch Complex 4E" }, pn = { site: "Mahia", pad_name: "Pad B" };
+out.padOf = [L.padOf(pc), L.padOf(pn), L.padOf({}), L.launchPicked(pc, s({ pad: "Vandenberg · SLC4E" })), L.launchPicked(pc, s({ pad: "Space Launch Complex 4E" })), L.launchPicked(pn, s({ pad: "Mahia · Pad B" }))].map((x) => (typeof x === "string" ? x.replace("·", "(dot)") : x));
 console.log(JSON.stringify(out));
 """
 
@@ -156,6 +158,9 @@ class LayersJsTest(unittest.TestCase):
         self.assertEqual(launch, [["a"], [0, 1, 3]])
         self.assertEqual(other, [["b"], [5]])
         self.assertEqual(self.o["recentFocus"], [True, False, False])
+
+    def test_pad_choice_is_site_and_gcat_code_else_ll2_name(self):
+        self.assertEqual(self.o["padOf"], ["Vandenberg (dot) SLC4E", "Mahia (dot) Pad B", "", True, False, True])
 
     def test_site_launch_and_match_in_the_address(self):
         self.assertEqual(self.o["siteQ"], ["Hainan commercial (Wenchang)", "place",

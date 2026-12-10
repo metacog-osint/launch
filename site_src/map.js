@@ -296,9 +296,13 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     const pts = [];
     const add = (c) => { if (typeof c[0] === "number") pts.push(c); else c.forEach(add); };
     (fc.features || []).forEach((f) => f.geometry && add(f.geometry.coordinates));
+    placed = true;
     fitCoords(map, pts, { padding: 40, maxZoom: 7, duration: 700 });
   }
-  // The first view: home, once the map has its size and its style.
-  map.once("load", () => homeView(map, (home && home()) || {}, 0));
+  // The first view: home, once the map has its size and its style, unless the reader has already picked
+  // something (fit) or moved the map in the first seconds: that view stands.
+  let placed = false;
+  map.on("movestart", (e) => { if (e.originalEvent) placed = true; });
+  map.once("load", () => { if (!placed) homeView(map, (home && home()) || {}, 0); });
   return { set, fit, pickPoint, home: goHome, resize: () => map.resize() };
 }
