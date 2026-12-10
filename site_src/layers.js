@@ -16,11 +16,13 @@ export const REL = ["tied", "unlisted", "other"];
 /* More to narrow by (9 Dec 2026). Closures: rel (above), iss (the issuing state's code, "nav" for a navigational
    warning, "none" when the notice gives no state) and q (words that must all be in the notice's id, place names,
    hazard or state). Scheduled launches: veh (Launch Library 2's vehicle name, so a variant), orb (orbit class) and
-   pad (pad name); like site and launch, each keeps those launches and the closures that coincide with them. */
+   pad (padOf: the site and GCAT's pad code, else the site and Launch Library 2's pad name, the same key as
+   History's pad filter); like site and launch, each keeps those launches and the closures that coincide with them. */
 export const DEFAULT = Object.freeze({ show: ["areas", "paths", "pads"], src: [...SRC], cc: [...CC], within: 0,
   site: "", launch: "", match: "all", rel: [...REL], iss: "", q: "", veh: "", orb: "", pad: "" });
 const TEXT = ["site", "launch", "match", "iss", "q", "veh", "orb", "pad"];
 export const vehOf = (r) => (r && (r.ll2_vehicle || r.vehicle)) || "";
+export const padOf = (r) => { const p = r && (r.pad_code || r.pad_name); return p ? (r.site ? `${r.site} · ${p}` : p) : ""; };
 export const issuer = (a) => a.state || (a.source === "faa-tfr" ? "US" : a.source === "cordon-navwarn" ? "nav" : "none");
 /* Is one of the launch choices set? */
 export const narrowed = (s) => !!(s.site || s.launch || s.veh || s.orb || s.pad);
@@ -103,7 +105,7 @@ export function focus(s, records, matches, areas) {
 /* Does a launch record answer the site, launch, vehicle, orbit and pad choices? */
 export function launchPicked(r, s) {
   return (!s.launch || r.ll2 === s.launch) && (!s.site || r.site === s.site) && (!s.veh || vehOf(r) === s.veh)
-    && (!s.orb || (r.orbit || "Not known") === s.orb) && (!s.pad || r.pad_name === s.pad);
+    && (!s.orb || (r.orbit || "Not known") === s.orb) && (!s.pad || padOf(r) === s.pad);
 }
 
 /* A closure's standing (REL): `launches` are the scheduled launches it is tied to, `unlisted` the keys of the notices

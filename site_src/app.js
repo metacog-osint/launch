@@ -518,8 +518,10 @@ function launchCard(r, fit = true) {
 
 /* "Compare with past launches" for a scheduled launch: links that open History on the past launches that share
    its site, vehicle, variant, orbit or programme, with this launch selected so its path is drawn over theirs. The
-   count is of launches flown since the history begins. History has each past launch's site, not its pad, so the
-   comparison by place is by site. The variant is GCAT's name for the newest flown launch of the same vehicle. */
+   count is of launches flown since the history begins. The pad link needs GCAT's pad code on the scheduled launch
+   (pads.py learns it from flown launches), and is by site and code, since a code such as LC1 is a pad at many
+   sites. The variant is GCAT's name for the newest flown launch of the same vehicle; the link also takes Launch
+   Library 2's name for this launch's own variant, so the scheduled launch is in the list it opens. */
 function compareRow(r) {
   const past = ix.records.filter((x) => x.status === "launched");
   const chips = [], seen = new Set();
@@ -535,9 +537,11 @@ function compareRow(r) {
   const orb = r.orbit && r.orbit !== "Not known" ? r.orbit : "";
   if (r.site) add(r.site, { site: r.site }, (x) => x.site === r.site);
   if (r.vehicle) add(r.vehicle, { veh: r.vehicle }, (x) => x.vehicle === r.vehicle);
+  if (r.pad_code && r.site) add(`Pad ${r.pad_code}, ${r.site}`, { pd: `${r.site} · ${r.pad_code}` }, (x) => x.site === r.site && x.pad_code === r.pad_code,
+    "Past launches from this pad (GCAT's pad code), with this launch selected");
   if (r.vehicle && r.site) add(`${r.vehicle} from ${r.site}`, { veh: r.vehicle, site: r.site }, (x) => x.vehicle === r.vehicle && x.site === r.site);
   const newest = past.filter((x) => x.vehicle === r.vehicle && x.gcat_vehicle).sort((a, b) => ((a.time || "") < (b.time || "") ? 1 : -1))[0];
-  if (newest && newest.gcat_vehicle !== r.vehicle) add(`Variant ${newest.gcat_vehicle}`, { gv: newest.gcat_vehicle }, (x) => x.gcat_vehicle === newest.gcat_vehicle,
+  if (newest && newest.gcat_vehicle !== r.vehicle) add(`Variant ${newest.gcat_vehicle}`, { gv: [newest.gcat_vehicle, r.ll2_vehicle].filter(Boolean).join("|") }, (x) => x.gcat_vehicle === newest.gcat_vehicle,
     `GCAT's name for the newest ${r.vehicle} flown; Launch Library 2 lists this launch as ${r.ll2_vehicle || r.vehicle}`);
   if (orb && r.site) add(`${orb} from ${r.site}`, { orb, site: r.site }, (x) => x.orbit === orb && x.site === r.site);
   if (orb && r.vehicle) add(`${r.vehicle} to ${orb}`, { orb, veh: r.vehicle }, (x) => x.orbit === orb && x.vehicle === r.vehicle);
@@ -572,7 +576,7 @@ const siteNames = () => [...new Set([...upcomingRecs().map((r) => r.site), ...LP
 // The site and launch lists come from this run's data, and the launch times follow the viewer's time zone.
 const ISS_NAME = { nav: "Navigational warnings (NGA)", none: "No issuing state given" };
 const tally = (xs) => { const m = new Map(); xs.filter(Boolean).forEach((x) => m.set(x, (m.get(x) || 0) + 1)); return [...m.entries()]; };
-const upLists = () => { const ups = upcomingRecs(); return { veh: ups.map(LY.vehOf), orb: ups.map((r) => r.orbit || "Not known"), pad: ups.map((r) => r.pad_name), iss: (snap.areas || []).filter((a) => !a.off_live || showOff()).map(LY.issuer) }; };
+const upLists = () => { const ups = upcomingRecs(); return { veh: ups.map(LY.vehOf), orb: ups.map((r) => r.orbit || "Not known"), pad: ups.map(LY.padOf), iss: (snap.areas || []).filter((a) => !a.off_live || showOff()).map(LY.issuer) }; };
 function pickOptions() {
   const fill = (id, first, opts, value) => { $(id).replaceChildren(new Option(first, ""), ...opts.map(([v, t]) => new Option(t, v))); $(id).value = value; };
   const counted = (xs, name = (v) => v) => tally(xs).sort((a, b) => name(a[0]).localeCompare(name(b[0]))).map(([v, n]) => [v, `${name(v)} (${n})`]);

@@ -61,7 +61,7 @@ const out = {
     L.areaShown(area({}), [], s({ show: ["paths"] }), now, un),
     L.areaKept(area({}), [], s({ show: ["paths"] }), now, un),
   ],
-  focus: [L.focus(s({}), recs, [], []), L.focus(s({ veh: "Falcon 9 Block 5" }), recs, [], []), L.focus(s({ orb: "Not known" }), recs, [], []), L.focus(s({ pad: "LC-9", match: "place" }), recs, [], [])]
+  focus: [L.focus(s({}), recs, [], []), L.focus(s({ veh: "Falcon 9 Block 5" }), recs, [], []), L.focus(s({ orb: "Not known" }), recs, [], []), L.focus(s({ pad: "Taiyuan · LC-9", match: "place" }), recs, [], [])]
     .map((f) => f && { launches: [...f.launches], areas: [...f.areas] }),
   settled: L.settle(s({ veh: "Gone", orb: "LEO", iss: "ZZ", pad: "SLC-4E" }), [], [], { veh: ["", "Falcon 9 Block 5"], orb: ["", "LEO"], iss: ["", "CN"] }),
   narrowed: [L.closuresNarrowed(s({})), L.closuresNarrowed(s({ q: "x" })), L.closuresNarrowed(s({ rel: ["tied"] })), L.closuresNarrowed(s({ show: ["areas"] })), L.narrowed(s({ pad: "x" }))],
