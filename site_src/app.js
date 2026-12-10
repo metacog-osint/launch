@@ -212,7 +212,7 @@ function liveModel() {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
     if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision)) return;
-    const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, inc: r.inc });
+    const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, ...LP.trackInc(r) });
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor) }, geometry: { type: "LineString", coordinates: line } });
     // The modelled ground track of the first orbit (track.js), fading as it goes on.
     if (on) TK.fade(on.coords).forEach((p) => tracks.features.push({ type: "Feature", properties: { key, group: group(r.actor), o: p.o }, geometry: { type: "LineString", coordinates: p.coords } }));
@@ -495,7 +495,7 @@ function launchCard(r, fit = true) {
     });
     fact("Closures", ul);
   }
-  if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, inc: r.inc })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
+  if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, ...LP.trackInc(r) })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
   card.appendChild(dl);
   const cmp = compareRow(r);
   if (cmp) card.appendChild(cmp);

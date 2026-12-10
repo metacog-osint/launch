@@ -1,5 +1,6 @@
 """Payload reference rates (launch/payloads.py) and the payloads command: offline, synthetic records."""
 import json
+import math
 import sys
 import tempfile
 import unittest
@@ -64,7 +65,9 @@ class Steps(unittest.TestCase):
                      + [past(30, None, mtype=payloads.UNKNOWN)])
 
     def test_narrowing(self):
-        res = payloads.build(self.recs + [upcoming()], snap_for(), {})
+        from unittest import mock
+        with mock.patch.object(payloads, "TAU_YEARS", None):         # plain counts: exact rates
+            res = payloads.build(self.recs + [upcoming()], snap_for(), {})
         self.assertEqual(len(res), 1)
         steps = {s["step"]: s for s in res[0]["steps"]}
         self.assertEqual(steps["vehicle and site"]["n"], 10)            # Jiuquan and the unknown are left out
@@ -117,7 +120,49 @@ class Steps(unittest.TestCase):
         self.assertNotIn("Gaofen", [x["class"] for x in res[0]["steps"][0]["series"]])
 
 
+class Recency(unittest.TestCase):
+    def test_rates_for_weights_by_default(self):
+        recs = [dict(past(i, "Yaogan"), time=f"2015-0{1 + i}-10T01:00:00Z") for i in range(6)] + \
+               [dict(past(10 + i, "Shiyan"), time=f"2026-0{1 + i}-10T01:00:00Z") for i in range(4)]
+        res = payloads.build(recs + [upcoming()], {}, {})[0]
+        st = res["steps"][0]
+        self.assertEqual(payloads.METHOD, "payloads-0.3")
+        self.assertEqual(st["tau_years"], payloads.TAU_YEARS)
+        self.assertEqual(st["series"][0]["class"], "Shiyan")
+
+    AT = datetime(2026, 1, 10, 1, 0, tzinfo=timezone.utc)
+
+    def test_weight(self):
+        r = {"time": "2025-01-10T01:00:00Z"}
+        self.assertEqual(payloads.weight(r, self.AT, None), 1.0)
+        self.assertEqual(payloads.weight(r, None, 2.0), 1.0)
+        self.assertAlmostEqual(payloads.weight(r, self.AT, 2.0), math.exp(-365 / 365.25 / 2), places=6)
+        self.assertEqual(payloads.weight({"time": "2027-01-01T00:00:00Z"}, self.AT, 2.0), 1.0)   # never above 1
+
+    def test_recent_series_counts_more_and_n_eff_is_smaller(self):
+        old = [dict(past(i, "Yaogan"), time=f"2015-0{1 + i}-10T01:00:00Z") for i in range(6)]
+        new = [dict(past(10 + i, "Shiyan"), time=f"2025-0{1 + i}-10T01:00:00Z") for i in range(4)]
+        flat = payloads.step("vehicle and site", old + new, "", self.AT, None)
+        self.assertEqual(flat["series"][0]["class"], "Yaogan")
+        self.assertNotIn("tau_years", flat)
+        w = payloads.step("vehicle and site", old + new, "", self.AT, 2.0)
+        self.assertEqual([x["class"] for x in w["series"]], ["Shiyan", "Yaogan"])
+        self.assertEqual([x["k"] for x in w["series"]], [4, 6])           # counts stay counts
+        self.assertAlmostEqual(sum(x["rate"] for x in w["series"]), 1.0, places=2)
+        self.assertEqual(w["tau_years"], 2.0)
+        self.assertLess(w["n_eff"], w["n"])
+        for x in w["series"]:
+            self.assertLessEqual(x["lo"], x["rate"])
+            self.assertGreaterEqual(x["hi"], x["rate"])
+
+
 class Scoring(unittest.TestCase):
+    def setUp(self):                    # the ledger's rules, on plain counts (Recency tests the weights)
+        from unittest import mock
+        p = mock.patch.object(payloads, "TAU_YEARS", None)
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_brier(self):
         self.assertEqual(payloads.brier({"A": 1.0}, "A"), 0.0)
         self.assertEqual(payloads.brier({"A": 0.6, "B": 0.4}, "A"), 0.32)
