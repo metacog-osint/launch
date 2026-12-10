@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import feed, history, live, notam, patterns  # noqa: E402
+from launch import catalog, feed, history, live, notam, patterns  # noqa: E402
 from synthetic_terms import TERMS  # noqa: E402
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -167,8 +167,15 @@ class Matching(unittest.TestCase):
         self.assertEqual(m[0]["level"], "time and place")
         far = {**area, "ring": [[-150, -40], [-149, -40], [-149, -41], [-150, -40]]}
         self.assertEqual(live.match(up, [far], corr, [])[0]["level"], "time")
+        # A window over six hours counts only with the place, and says so; alone, or past a day, it matches nothing.
         long_window = {**area, "windows": [{"start": "2026-11-20T00:00:00Z", "end": "2026-11-20T12:00:00Z"}]}
-        self.assertEqual(live.match(up, [long_window], corr, []), [])
+        m = live.match(up, [long_window], corr, [])
+        self.assertEqual((m[0]["level"], m[0].get("long_window")), ("time and place", True))
+        self.assertIn("the window runs 12 h", m[0]["place_basis"])
+        self.assertEqual(live.match(up, [{**far, "windows": long_window["windows"]}], corr, []), [])
+        days = {**area, "windows": [{"start": "2026-11-19T00:00:00Z", "end": "2026-11-20T12:00:00Z"}]}
+        self.assertEqual(live.match(up, [days], corr, []), [])
+        self.assertNotIn("long_window", live.match(up, [area], corr, [])[0])
         gcat = [{"launch_tag": "2026-260", "time": "2026-11-20T08:47:00Z", "vehicle": "CZ-6A",
                  "site": {"lat": 38.85, "lon": 111.61}}]
         self.assertEqual(live.match(up, [area], corr, gcat)[0]["level"], "grouped")
@@ -439,6 +446,54 @@ class PlaceOnThinPads(unittest.TestCase):
     def test_far_area_stays_time(self):
         self.assertEqual(self.run_it([self.area(233, 5900)], flown=self.ISS)[0]["level"], "time")
 
+
+
+class LongWindows(unittest.TestCase):
+    """Plesetsk, 11 Dec 2026: an Angara-1.2 listing and its areas, noticed 0600 to 2100 UTC daily. The Barents Sea
+    areas fit the pad's bands; the Pacific debris area lies under the ground track; an 11-hour area in a band 4,100 NM
+    east is another launch's."""
+    PAD = {"lat": 62.927319, "lon": 40.574897}
+    DAY = [{"start": f"2026-12-{d}T06:00:00Z", "end": f"2026-12-{d}T21:00:00Z"} for d in (11, 12, 13)]
+    SSO = [{"lat": 62.93, "lon": 40.57, "inc": 96.6}] * 5
+    CORR = [{"pad": [40.5748, 62.9278], "events": 40,
+             "bands": [{"from": 340, "to": 345, "downrange_nm": [460, 640]}, {"from": 60, "to": 65, "downrange_nm": [300, 3300]}]}]
+    BARENTS = {"key": "Q3691/26 ULLL area 1", "windows": DAY,
+               "ring": [[33.95722, 69.58028], [35.22028, 69.76361], [33.86944, 70.77111], [32.61139, 70.56556], [33.95722, 69.58028]]}
+    PACIFIC = {"key": "A5922/26 area 1", "windows": DAY,
+               "ring": [[-128.2617, 28.3286], [-129.6239, 28.6003], [-128.7011, 33.1008], [-127.2069, 32.8414], [-128.2617, 28.3286]]}
+    EAST = {"key": "hydropac-3578-26", "windows": [{"start": "2026-12-10T21:00:00Z", "end": "2026-12-11T08:00:00Z"}],
+            "ring": [[144.0, 30.9], [144.9, 30.9], [144.9, 31.6], [144.0, 31.6], [144.0, 30.9]]}
+
+    def run_it(self, areas, net="2026-12-11T06:00:00Z"):
+        up = [{"id": "u1", "name": "Angara 1.2 | Kosmos (Unknown Payload)", "net": net, **self.PAD}]
+        return {r["area"]: r for r in live.match(up, areas, self.CORR, [], self.SSO)}
+
+    def test_near_areas_match_on_a_fifteen_hour_window(self):
+        m = self.run_it([self.BARENTS])["Q3691/26 ULLL area 1"]
+        self.assertEqual((m["level"], m["long_window"]), ("time and place", True))
+        self.assertEqual(m["window"], ["2026-12-11T06:00:00Z", "2026-12-11T21:00:00Z"])
+        self.assertIn("the window runs 15 h", m["place_basis"])
+
+    def test_far_area_needs_the_ground_track(self):
+        m = self.run_it([self.BARENTS, self.PACIFIC, self.EAST])
+        self.assertEqual(sorted(m), ["A5922/26 area 1", "Q3691/26 ULLL area 1"])
+        self.assertIn("under the ground track", m["A5922/26 area 1"]["place_basis"])
+        self.assertIn("counts only because the track fits", m["A5922/26 area 1"]["place_basis"])
+        self.assertEqual(self.run_it([self.PACIFIC, self.EAST]), {})   # no near area: no orbit, so nothing far
+
+    def test_a_reserve_day_holds_a_slipped_launch(self):
+        m = self.run_it([self.BARENTS], net="2026-12-12T09:30:00Z")["Q3691/26 ULLL area 1"]
+        self.assertEqual(m["window"][0], "2026-12-12T06:00:00Z")
+        self.assertEqual(self.run_it([self.BARENTS], net="2026-12-12T02:00:00Z"), {})   # between the daily windows
+
+    def test_stored_closure_keeps_its_reserve_days(self):
+        up = [{"id": "u1", "name": "Angara 1.2 | Kosmos (Unknown Payload)", "net": "2026-12-11T06:00:00Z", **self.PAD}]
+        rows = live.match(up, [self.BARENTS], self.CORR, [], self.SSO)
+        c = catalog.closures_from_matches(rows, [self.BARENTS], "2026-12-10T23:00:00Z")
+        self.assertEqual((len(c), c[0]["long_window"], len(c[0]["windows"])), (1, True, 3))
+        held = catalog.closures_holding(c, "2026-12-13T08:29:00Z", "Minute")
+        self.assertEqual(held[0]["window"], ["2026-12-13T06:00:00Z", "2026-12-13T21:00:00Z"])
+        self.assertEqual(catalog.closures_holding(c, "2026-12-14T08:29:00Z", "Minute"), [])
 
 
 class GroundTrack(unittest.TestCase):

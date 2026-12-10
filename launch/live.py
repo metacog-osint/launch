@@ -21,6 +21,13 @@ Matching, three levels, each named on the page:
                   pad, or (no history for the pad) within PLACE_NM of it.
   grouped         after the launch: GCAT dates a launch from that site inside the window of an area that had
                   matched on time and place. History events are grouped as charted.
+A longer window, up to LONG_WINDOW_MAX_H (24) hours, counts only where the area also fits in place within PLACE_NM
+of the pad by the pad's own history (its charted bands, an orbit flown from the site, or the pad's own hazard area;
+nearness alone at a pad with no history does not count), or, farther out, lies under the launch's ground track; the
+row carries `long_window` (10 Dec 2026: the
+areas for an Angara-1.2 launch from Plesetsk ran 0600 to 2100 UTC daily and matched nothing; Plesetsk's military
+launches are usually noticed that way). Alone, a window that long holds too many launches to say anything, so there
+is no time-only row for one.
 None of these says an area is for a launch; each says which coincidence holds.
 
 Named, beside the level: the notice's text has the launch's mission designator (a word of letters and digits in
@@ -51,6 +58,8 @@ NGA_PAGE = "https://msi.nga.mil/NavWarnings"
 NGA_SERIES = {"4": ("navarea-iv", "NAVAREA IV"), "12": ("navarea-xii", "NAVAREA XII"), "A": ("hydrolant", "HYDROLANT"),
               "P": ("hydropac", "HYDROPAC"), "C": ("hydroarc", "HYDROARC")}
 WINDOW_MAX_H = 6
+LONG_WINDOW_MAX_H = 24   # a window up to a day long counts only with the place (or the ground track)
+NO_HISTORY = "(no history for this pad)"
 NAMED_MAX_DAYS = 7
 BEFORE_H = 1
 PLACE_NM = 1500
@@ -472,7 +481,7 @@ def place_test(corridor: dict | None, incs: list[float], lat: float, az: float, 
         return False, "outside the azimuth bands and distances in the history for this pad"
     if not incs:
         if dist <= PLACE_NM:
-            return True, f"within {PLACE_NM} NM of the pad (no history for this pad)"
+            return True, f"within {PLACE_NM} NM of the pad {NO_HISTORY}"
         return False, f"over {PLACE_NM} NM from the pad"
     thin = f"the pad's charted history is thin ({events or 0} events)"
     if dist > PLACE_NM:
@@ -509,6 +518,11 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                 span = a.get("span") or {}
                 whole = [(_dt(span["start"]), _dt(span["end"]))] if span.get("start") and span.get("end") else []
                 hit = time_match(net, wins + whole, NAMED_MAX_DAYS * 24)
+            long = False
+            if not hit:
+                # A window over WINDOW_MAX_H: kept only if the place (or, in on_track, the ground track) also fits.
+                hit = time_match(net, wins, LONG_WINDOW_MAX_H)
+                long = bool(hit)
             if not hit:
                 continue
             la, lo = notam.centroid(a["ring"])
@@ -516,6 +530,19 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             dist = notam.haversine_nm(u["lat"], u["lon"], la, lo)
             inc_est, inc_n = incbias.implied(u["lat"], u["lon"], az, bias)
             place, place_basis = place_test(corridor, incs, u["lat"], az, dist)
+            if long:
+                hours = (hit[1] - hit[0]).total_seconds() / 3600
+                if place and NO_HISTORY in place_basis:
+                    # Nearness alone, at a pad with no history, is too little beside a window this long.
+                    place = False
+                elif place and dist > PLACE_NM:
+                    # Far downrange a pad's bands are wide and a long window holds many launches: only the launch's
+                    # own ground track (on_track) places such an area.
+                    place = False
+                    place_basis = (f"over {PLACE_NM} NM from the pad on a window of {hours:g} h: it counts only "
+                                   f"under the launch's ground track")
+                else:
+                    place_basis += f"; the window runs {hours:g} h, so it counts only because the place fits"
             level = "time and place" if place else "time"
             if name and name[1] == "vehicle" and not place:
                 name = None   # a vehicle's name alone: many launches share it, so it counts only with the place
@@ -534,8 +561,9 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                          "azimuth": round(az, 1), "distance_nm": round(dist), "place_basis": place_basis,
                          "inclination_est": inc_est, "inclination_n": inc_n,
                          "inclination_basis": incbias.basis(inc_n), "grouped_with": grouped,
-                         "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None})
-        rows += on_track(u, net, mine, areas, incs)
+                         "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None,
+                         **({"long_window": True} if long else {})})
+        rows += [r for r in on_track(u, net, mine, areas, incs) if not (r.get("long_window") and r["level"] == "time")]
     return rows
 
 
@@ -560,6 +588,8 @@ def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: 
             r["inclination_n"] = None
             r["place_basis"] = (f"under the ground track of a {fit['inc']:g}-degree orbit (from this launch's area "
                                 f"{far['area']}) about {fit['t_min']} min after NET, {fit['nm']} NM off the area")
+            if r.get("long_window"):
+                r["place_basis"] += "; the window runs over 6 h, so it counts only because the track fits"
     return mine
 
 

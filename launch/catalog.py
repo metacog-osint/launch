@@ -41,7 +41,7 @@ from . import ascent as A
 from . import gcat, history, notam, overfly, pads
 from . import nfc as NFC
 from . import programs as P
-from .live import WINDOW_MAX_H, time_match
+from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, time_match
 
 LEDGER_SINCE = "2012-01-01"
 DEFAULT_PATH_NM = 1500
@@ -226,7 +226,8 @@ def closures_from_matches(matches: list[dict], areas: list[dict], now: str) -> l
     text naming its mission (live.named_in, `named_by` "mission"), kept with that launch. A notice
     with several areas stores each ring the match names (`area_i`). The first ring keeps the id older records have,
     `launch|area`; a later ring is `launch|area#<ring tag>`, since a run's area index is not stable between runs.
-    `windows`: every window of the notice short enough to hold a launch (live.WINDOW_MAX_H), with the matched one, so
+    `windows`: every window of the notice short enough to hold a launch (live.WINDOW_MAX_H; LONG_WINDOW_MAX_H for a
+    match on a long window, which carries `long_window`), with the matched one, so
     a launch that flies on a reserve day the notice lists still finds its window (NAVAREA XII 836, 847 and 857 of
     Nov-Dec 2026 each flew in a later window of the warning)."""
     by_key: dict = {}
@@ -245,9 +246,10 @@ def closures_from_matches(matches: list[dict], areas: list[dict], now: str) -> l
             continue
         cid = f"{m['launch']}|{m['area']}" + ("" if i == rings[0] else f"#{_ring_tag(a['ring'])}")
         wins = [m["window"]] if m.get("window") else []
+        max_h = LONG_WINDOW_MAX_H if m.get("long_window") else WINDOW_MAX_H
         for w in a.get("windows") or []:
             s, e = _dt(w.get("start")), _dt(w.get("end"))
-            if s and e and e - s <= timedelta(hours=WINDOW_MAX_H):
+            if s and e and e - s <= timedelta(hours=max_h):
                 pair = [w["start"], w["end"]]
                 if pair not in wins:
                     wins.append(pair)
@@ -255,6 +257,7 @@ def closures_from_matches(matches: list[dict], areas: list[dict], now: str) -> l
                     "source": m.get("area_source"), "level": m["level"], "window": m.get("window"),
                     **({"windows": sorted(wins)} if len(wins) > 1 else {}),
                     **({"named": m["named"]} if m.get("named_by") == "mission" else {}),
+                    **({"long_window": True} if m.get("long_window") else {}),
                     "ring": a["ring"], "azimuth": m.get("azimuth"), "distance_nm": m.get("distance_nm"),
                     "recorded": now})
     return out
@@ -302,7 +305,8 @@ def closures_holding(cl: list[dict], time: str | None, precision: str | None = N
         if precision == "Day":
             hit = next((w for w, s, e in spans if s - timedelta(hours=24) <= t <= e + timedelta(hours=24)), None)
         else:
-            hit = next((w for w, s, e in spans if time_match(t, [(s, e)])), None)
+            max_h = LONG_WINDOW_MAX_H if c.get("long_window") else WINDOW_MAX_H
+            hit = next((w for w, s, e in spans if time_match(t, [(s, e)], max_h)), None)
         if hit:
             out.append({**c, "window": hit})
     return out
