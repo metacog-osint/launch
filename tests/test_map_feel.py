@@ -19,6 +19,7 @@ const known = T.track([-80.58, 28.56], 46.1, { km: 400, arc: 180, inc: 43 });
 const south = T.track([-120.61, 34.63], 189.4, { km: 600, arc: 180 });
 const line = [[-120.61, 34.63], [-120.7, 34.0], [-120.8, 33.4]];
 const on = T.onward(line, { orbit: "SSO / polar" }), gto = T.onward(line, { orbit: "GTO / GEO" });
+const read = T.onward(line, { orbit: "SSO / polar", inc: 97.5, incFrom: "areas" });
 const st = mem();
 P.save("live", "src=notam&launch=abc&q=zbpe&within=3", st);
 P.save("hist", "#history?veh=Falcon 9&st=launched&sel=gcat:1&from=2026-01-01&to=2026-02-01&cmp=a|b&near=1,2", st);
@@ -40,7 +41,7 @@ const out = {
   on: [on.km, on.arc, on.parking, on.coords.length], gto: [gto.km, gto.arc, gto.parking],
   sub: T.onward(line, { orbit: "Suborbital" }), short: T.onward([[0, 0]], { orbit: "LEO" }), turns: T.onward(line, { orbit: "LEO", turns: 2 }).arc,
   fade: T.fade(cape.coords).map((p) => [p.coords.length, p.o]), fadeJoin: T.fade(cape.coords)[0].coords.at(-1).join() === T.fade(cape.coords)[1].coords[0].join(),
-  period: Math.round(T.periodMin(400) * 10) / 10, words: T.words(on), wordsGto: T.words(gto),
+  period: Math.round(T.periodMin(400) * 10) / 10, words: T.words(on), wordsGto: T.words(gto), readInc: read.inc, readFrom: read.from, wordsRead: T.words(read),
   spaceEast: Math.round(T.spaceHeading(0, 90, 400)), spaceNorth: Math.round(T.spaceHeading(0, 0, 400) * 10) / 10,
   prefs: P.load(st), anyDate, blank: P.load(mem()), cleared: (P.clear(st), P.load(st)), any: P.any(st),
   bad: (() => { const b = mem(); b.setItem(P.KEY, "{not json"); return P.load(b); })(),
@@ -121,6 +122,9 @@ class MapFeel(unittest.TestCase):
         self.assertEqual(o["turns"], 360)
         self.assertIn("circular 600 km orbit", o["words"])
         self.assertIn("parking orbit", o["wordsGto"])
+        self.assertEqual((o["readInc"], o["readFrom"]), (97.5, "areas"))
+        self.assertIn("inclined 97.5", o["wordsRead"])
+        self.assertIn("(read from the bearing of its farthest closure area, corrected", o["wordsRead"])
 
     def test_fade_parts_join(self):
         o = self.o

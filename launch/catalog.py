@@ -402,16 +402,32 @@ def nearest_site(lat: float, lon: float, sites: dict, within_nm: float = SITE_NM
 
 # ---------- azimuths and paths ----------
 
+GROUND_KM = 400                      # orbit height for the heading over the ground (site_src/track.js MODEL, LEO)
+_MU, _R_KM, _W_E = 398600.4418, 6371.0088, 7.2921159e-5   # km^3/s^2, km, rad/s (as track.js)
+
+
+def ground_heading(lat: float, az: float, km: float = GROUND_KM) -> float:
+    """The heading over the ground of an orbit `km` up whose heading in space is `az` at latitude `lat`: the
+    ground's own eastward speed there is taken off. The inverse of track.js spaceHeading(). From Taiyuan's stage-2
+    area (14.8 N) an orbit of 97.5 deg heads 187.8 in space and 191.3 over the ground."""
+    v = math.sqrt(_MU / (_R_KM + km))
+    e = _W_E * (_R_KM + km) * math.cos(math.radians(lat))
+    b = math.radians(az)
+    return math.degrees(math.atan2(v * math.sin(b) - e, v * math.cos(b))) % 360
+
+
 def branches(lat: float, inc: float) -> tuple[list[float], bool]:
-    """The two launch azimuths (degrees from north) that reach inclination `inc` from latitude `lat`, and whether
-    the inclination is reachable directly (inc >= |lat| for prograde). Unreachable: due east (or west)."""
+    """The two headings over the ground (degrees from north) that reach inclination `inc` from latitude `lat`, and
+    whether the inclination is reachable directly (inc >= |lat| for prograde). Unreachable: due east (or west).
+    cos i = cos(lat) sin(az) gives the heading in space; a path is drawn over a turning Earth, so each is turned
+    into the heading over the ground (ground_heading(), as the onward track in track.js reads it back)."""
     c = math.cos(math.radians(inc)) / max(1e-9, math.cos(math.radians(lat)))
     if c > 1:
         return [90.0], False
     if c < -1:
         return [270.0], False
     a = math.degrees(math.asin(c))
-    return sorted({round(a % 360, 1), round((180 - a) % 360, 1)}), True
+    return sorted({round(ground_heading(lat, a % 360), 1), round(ground_heading(lat, (180 - a) % 360), 1)}), True
 
 
 def _adiff(a: float, b: float) -> float:
@@ -823,7 +839,9 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     (`inclination_est`, where `inclination_n` past launches corrected it or a ground track gave it) when the launch
     has no inclination of its own; else on the last leg's heading. An orbital launch's path through its areas then
     runs on toward where earlier launches with the same near areas had their farthest area (analog_far()), when
-    there are any; the basis says which launches, or that there are none.
+    there are any; the basis says which launches, or that there are none. A launch with no inclination of its own
+    whose path runs through an area with a reading gains `path.inc_est`, the farthest such area's, for the onward
+    track (site_src/track.js).
     Returns how many paths run through live areas. Pops the paths' internal keys."""
     by: dict[str, list[dict]] = {}
     donors = sorted((d for d in recs if d.get("status") == "launched" and d.get("kind") == P.ORBITAL and d.get("pad")
@@ -879,6 +897,10 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
                 c["_row"]["role"] = "path"
             if not sub and p.get("_pts"):
                 p = _analog_path(pad, p, used, analog_far(pad, p["_pts"], r.get("time"), donors))
+            reads = [c for c in used if c.get("onward_inc") is not None]
+            if not sub and r.get("inc") is None and reads:
+                # the onward track (track.js) eases to this, not to what the drawn heading alone gives
+                p["inc_est"] = max(reads, key=lambda c: c["downrange_nm"])["onward_inc"]
             r["path"] = p
             if world is not None:
                 over = overfly.overflight(world, r)

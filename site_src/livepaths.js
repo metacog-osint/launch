@@ -10,6 +10,10 @@
 export const hasLivePath = (r) => !!(r && r.status === "upcoming" && r.pad && r.path && r.path.az !== null
   && r.path.az !== undefined && r.path.nm && ((r.live || {}).closures || []).some((c) => c.role === "path"));
 
+/* The inclination the onward track (track.js onward) eases to: the payloads' when known, else a live path's reading
+   of its closure areas (catalog.live_paths `path.inc_est`). */
+export const trackInc = (r) => (r && typeof r.inc === "number" ? { inc: r.inc, incFrom: "payloads" }
+  : r && r.path && typeof r.path.inc_est === "number" ? { inc: r.path.inc_est, incFrom: "areas" } : { inc: null });
 export const livePathRecords = (records) => (records || []).filter(hasLivePath);
 
 /* Index in snapshot.areas -> the launches whose path or pad it is tied to (soonest first). */

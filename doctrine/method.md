@@ -1,4 +1,4 @@
-# Launch method (`launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -81,6 +81,12 @@ history, and says which scheduled launches coincide with them. Observations only
    inclination reading (`inclination_est`), used only where past launches from the site corrected it
    (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
    path runs on at the last leg's heading. The basis says which.
+   **launch-1.8** (10 Dec 2026): every heading worked out from an inclination (the azimuth from the pad, the heading
+   after the last area, the tests of an area's bearing against the orbit) is now a heading over the ground: the
+   heading in space (cos i = cos(lat) sin(az)) less the ground's own eastward speed, for an orbit 400 km up
+   (`catalog.ground_heading()`), as the onward track reads it back. From Taiyuan's stage-2 area a 97.5-degree orbit
+   heads 191.3 degrees over the ground, not 187.8. A live path with no payload inclination carries the reading it ran
+   on (`path.inc_est`), and the onward track eases to it. Back-test: `docs/validation/frame.md`.
    **launch-1.7** (10 Dec 2026): a window of more than 6 h, up to 24 h, now counts as time and place where the
    area also fits in place within 1,500 NM of the pad by the pad's own history (nearness alone, at a pad with no
    history, does not count), or, farther out, lies under the launch's ground track; the

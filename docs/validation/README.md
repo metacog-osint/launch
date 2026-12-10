@@ -1,5 +1,7 @@
 # Validation
 
+`frame.md`: headings from an inclination over a turning Earth (launch-1.8).
+
 `far-area.md`: the back-test of the far point a live path takes from earlier launches (launch-1.6).
 
 `backtest.md` and `backtest.json` come from `tools/backtest.py`, which reads stored copies only (the site's
