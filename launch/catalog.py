@@ -37,7 +37,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from . import ascent as A
-from . import gcat, history, notam, overfly
+from . import gcat, history, notam, overfly, pads
 from . import nfc as NFC
 from . import programs as P
 from .live import WINDOW_MAX_H, time_match
@@ -1450,7 +1450,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                 nfc_doc: dict | None = None, joey_doc: dict | None = None, wayback_doc: dict | None = None,
                 world: "overfly.World | None" = None, nsf_doc: dict | None = None,
                 site_fixes: list[dict] | None = None, published: list[dict] | None = None,
-                live: dict | None = None, owner_names: dict | None = None) -> dict:
+                live: dict | None = None, owner_names: dict | None = None,
+                pad_points: list[dict] | None = None, pad_fixes: list[dict] | None = None) -> dict:
     """The History tab's list (data/launches.json). `world` (overfly.World): when given, each record with a flight
     path gets `over`, the countries its ground track crosses (overfly.py). `site_fixes`: history/site_fixes.json's
     list (apply_site_fixes()). `published`: history/published_notices.json's list, closure areas no other source
@@ -1984,10 +1985,17 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
              "outcome": g.get("outcome"), "inc": g.get("inc"), "payloads": g.get("payloads"), "sources": ["gcat"],
              "gcat": g["tag"], "areas": 0, **({"time_uncertain": True} if g.get("time_uncertain") else {})}
         gcat_extra(r, g)
+        code, unsure = pads.clean(g.get("pad_name"))
+        if code:  # the pad GCAT names; pads.assign() fills the rest and lists the pads
+            r["pad_code"], r["pad_from"] = code, "gcat"
+            if unsure:
+                r["pad_uncertain"] = True
         link = ll2_link(g.get("time"), gi["pad"]) if g.get("time") else None
         cl = attach_ll2(r, link)
         if link and link.get("lat") is not None:
             r["pad"], r["pad_basis"] = [link["lon"], link["lat"]], "ll2"
+        if link and (link.get("pad") or link.get("pad_name")):
+            r["pad_name"] = link.get("pad") or link.get("pad_name")  # Launch Library 2's own name for the pad
         grp = g_to_chart.get(g["id"], [])
         areas, copies = chart_parts(grp)
         if grp:
@@ -2090,6 +2098,9 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                             for u in e.get("links") or [] for m in [re.search(r"[?&;]topic=(\d+)", u)] if m}
                   for r in recs if r.get("chart")}
         counts["nsf"] = nsf_join(recs, nsf_doc, topics)
+    padded = pads.assign(recs, pad_points, pad_fixes, unknown_vehicle=P.NOT_KNOWN,
+                         rule_kinds=(P.ORBITAL, P.SUBORBITAL, P.CREWED_SUB, P.ATMOS))
+    counts["pads"] = padded["counts"]
     used_sites = {r["site"] for r in recs if r.get("site")}
     site_list, seen = [], set()
     for s in sites.values():
@@ -2110,6 +2121,9 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         out["owners"] = _owner_labels(owner_names, recs)
     if site_fixes:
         out["site_fixes"] = fixed
+    out["pads"] = padded["pads"]
+    if pad_fixes:
+        out["pad_fixes"] = padded["fixes"]
     if nfc_doc:
         out["nfc"] = {k: nfc_doc.get(k) for k in ("source", "commit", "licence", "attribution")}
         out["nfc"].update(licence_file=NFC_LICENCE_FILE, agree_nm=NFC_AGREE_NM)

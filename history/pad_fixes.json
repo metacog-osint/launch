@@ -1,0 +1,149 @@
+{
+  "about": "Launch pads for launches where GCAT's launch list names none and a published source does. Each fix gives the pad in GCAT's own code where GCAT has one, the source's own words for it (says) and the page revision read. A fix goes quiet once GCAT names a pad for the launch (the build lists it as stale). Reviewed by hand; add one only from a source that names the pad for that launch, not only the site.",
+  "fixes": [
+    {
+      "tag": "2012-030",
+      "pad": "Odyssey",
+      "says": "Ocean Odyssey",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "2012 in spaceflight",
+        "url": "https://en.wikipedia.org/w/index.php?title=2012_in_spaceflight&oldid=1387944497"
+      },
+      "check": "The Zenit-3SL flew only from Sea Launch's Odyssey platform, at sea; GCAT gives the launch area (Kiritimati) and no pad.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2012-045",
+      "pad": "Odyssey",
+      "says": "Ocean Odyssey",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "2012 in spaceflight",
+        "url": "https://en.wikipedia.org/w/index.php?title=2012_in_spaceflight&oldid=1387944497"
+      },
+      "check": "The Zenit-3SL flew only from Sea Launch's Odyssey platform, at sea; GCAT gives the launch area (Kiritimati) and no pad.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2012-069",
+      "pad": "Odyssey",
+      "says": "Ocean Odyssey",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "2012 in spaceflight",
+        "url": "https://en.wikipedia.org/w/index.php?title=2012_in_spaceflight&oldid=1387944497"
+      },
+      "check": "The Zenit-3SL flew only from Sea Launch's Odyssey platform, at sea; GCAT gives the launch area (Kiritimati) and no pad.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2013-F01",
+      "pad": "Odyssey",
+      "says": "Odyssey",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "2013 in spaceflight",
+        "url": "https://en.wikipedia.org/w/index.php?title=2013_in_spaceflight&oldid=1387440087"
+      },
+      "check": "The Zenit-3SL flew only from Sea Launch's Odyssey platform, at sea; GCAT gives the launch area (Kiritimati) and no pad.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2014-030",
+      "pad": "Odyssey",
+      "says": "Odyssey",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "2014 in spaceflight",
+        "url": "https://en.wikipedia.org/w/index.php?title=2014_in_spaceflight&oldid=1372247133"
+      },
+      "check": "The Zenit-3SL flew only from Sea Launch's Odyssey platform, at sea; GCAT gives the launch area (Kiritimati) and no pad.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2019-F03",
+      "pad": "LC43/95B",
+      "says": "Jiuquan LS-95B",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "List of spaceflight launches in January–June 2019",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_spaceflight_launches_in_January%E2%80%93June_2019&oldid=1329890389"
+      },
+      "check": "GCAT writes Jiuquan's Site 95B as LC43/95B.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2019-043",
+      "pad": "LC43/95A",
+      "says": "Jiuquan LS-95A",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "List of spaceflight launches in July–December 2019",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_spaceflight_launches_in_July%E2%80%93December_2019&oldid=1390392106"
+      },
+      "check": "GCAT writes Jiuquan's Site 95A as LC43/95A.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2019-052",
+      "pad": "LC43/95A",
+      "says": "Jiuquan LS-95A",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "List of spaceflight launches in July–December 2019",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_spaceflight_launches_in_July%E2%80%93December_2019&oldid=1390392106"
+      },
+      "check": "GCAT writes Jiuquan's Site 95A as LC43/95A.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2019-E01",
+      "pad": "SAF",
+      "says": "Semnan LP-1",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "List of spaceflight launches in July–December 2019",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_spaceflight_launches_in_July%E2%80%93December_2019&oldid=1390392106"
+      },
+      "check": "Wikipedia's LP-1 links to its section on the circular launch pad at Semnan, the pad GCAT's launch-point table lists as SAF (Safir pad); GCAT's other Safir launches from Semnan carry SAF.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2023-199",
+      "pad": "LC43/95A",
+      "says": "Jiuquan LS-95A",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "List of spaceflight launches in July–December 2023",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_spaceflight_launches_in_July%E2%80%93December_2023&oldid=1379726594"
+      },
+      "check": "GCAT writes Jiuquan's Site 95A as LC43/95A.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2026-250",
+      "pad": "LC43/95A",
+      "says": "Jiuquan Site 95A",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "List of spaceflight launches in October–December 2026",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_spaceflight_launches_in_October%E2%80%93December_2026&oldid=1390549395"
+      },
+      "check": "GCAT writes Jiuquan's Site 95A as LC43/95A.",
+      "reviewed": "2026-12-09"
+    },
+    {
+      "tag": "2020-080",
+      "pad": "LC43/95A",
+      "says": "Jiuquan LS-95A",
+      "source": {
+        "publisher": "Wikipedia",
+        "title": "2020 in spaceflight",
+        "url": "https://en.wikipedia.org/w/index.php?title=2020_in_spaceflight&oldid=1387651821"
+      },
+      "check": "GCAT writes Jiuquan's Site 95A as LC43/95A.",
+      "reviewed": "2026-12-09"
+    }
+  ]
+}

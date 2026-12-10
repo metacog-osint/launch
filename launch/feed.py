@@ -349,7 +349,7 @@ def _flown_item(r: dict, generated: str, gcat_at: str, ll2_at: str) -> dict | No
     title = (f"Launch: {vehicle}, {what}, from {site}"
              + ("" if outcome in ("success", "") else f" ({outcome})") + (" (provisional)" if prov else ""))
     summary = (f"{vehicle} launched {what} from {site}"
-               + (f" pad {r['pad_name']}" if r.get("pad_name") else "") + f" on {when}"
+               + (f" pad {r.get('pad_name') or r['pad_code']}" if r.get("pad_name") or r.get("pad_code") else "") + f" on {when}"
                + (f"; GCAT launch {tag}" if tag else "") + f"; kind {r.get('kind')}"
                + (f", orbit {r['orbit']}" if r.get("orbit") and r["orbit"] != "Not known" else "")
                + (f", outcome {outcome}" if outcome else "") + "." + pl_text + prov_text + cl_text
