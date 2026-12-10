@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.append(str(ROOT / "tools"))   # after ROOT: tools/launch.py must not shadow the package
 import tic_archive as ta  # noqa: E402
-from launch import fetch, gnss, ll2ledger, news, schedule  # noqa: E402
+from launch import changelog, fetch, gnss, ll2ledger, news, schedule  # noqa: E402
 from test_ascent_move import page, rec  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("launch_cli_archive", ROOT / "tools" / "launch.py")
@@ -796,6 +796,37 @@ class TestDeployedOutput(unittest.TestCase):
         self.assertEqual(self.deploy("", True), (0, ""))                # no secrets: skipped, and the step succeeds
         self.assertEqual(self.deploy("token", True), (0, "deployed=true\n"))
         self.assertEqual(self.deploy("token", False), (1, ""))
+
+
+class TestChangeLogBuilt(unittest.TestCase):
+    """build_site writes data/changelog.json from the run's stores and names it in sources.json and the page."""
+
+    def test_build_writes_the_change_log_and_names_it(self):
+        tmp = RunTree.make()
+        doc = json.loads((tmp / "site" / "data" / "changelog.json").read_text(encoding="utf-8"))
+        self.assertEqual((doc["schema"], doc["n"]), (changelog.SCHEMA, len(doc["launches"])))
+        self.assertTrue(all(e["events"] == sorted(e["events"], key=lambda v: (v["at"], v["kind"]))
+                            for e in doc["launches"]))
+        src = json.loads((tmp / "site" / "data" / "sources.json").read_text(encoding="utf-8"))
+        self.assertIn("data/changelog.json", [d["path"] for d in src["datasets"]])
+        self.assertIn("data/changelog.json", (tmp / "site" / "index.html").read_text(encoding="utf-8"))
+
+    def test_handed_in_events_reach_the_log(self):
+        tmp = RunTree.make()
+        snap = json.loads((tmp / "data" / "snapshot.json").read_text(encoding="utf-8"))
+        first = {"id": "upcoming:closure:TEST"}     # no entry yet: the handed-in event makes one
+        ev = tmp / "data" / "changelog-events"
+        ev.mkdir(exist_ok=True)
+        self.addCleanup(shutil.rmtree, ev, True)
+        (ev / "test.json").write_text(json.dumps({"source": "test", "events": [
+            {"launch": first["id"], "kind": "update", "at": "2026-11-20T00:00:00Z", "comment": "Added per NOTAMs",
+             "name": "Test launch"},
+            {"launch": first["id"], "kind": "made-up", "at": "2026-11-20T00:00:00Z"}]}), encoding="utf-8")
+        doc = cli.changelog_doc(tmp, snap)
+        got = next(e for e in doc["launches"] if e["id"] == first["id"])
+        self.assertIn(("update", "test"), [(e["kind"], e.get("lane")) for e in got["events"]])
+        self.assertEqual(got["name"], "Test launch")
+        self.assertEqual(doc["rejected"], 1)
 
 
 # ---------- the raw lane ----------
