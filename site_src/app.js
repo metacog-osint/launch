@@ -327,6 +327,8 @@ function liveTables() {
   }
   if (off && !showOff()) $("area-table").append(muted(`${off} non-launch NOTAM${off === 1 ? " is" : "s are"} hidden (exercises, airdrops, missile firings and the like): turn them on with "Non-launch NOTAMs" under the map's layers and filters.`));
   unlistedTable();
+  routeTable();
+  filingTables();
   pastWeek();
   folds("live");
 }
@@ -340,6 +342,34 @@ function unlistedTable() {
       u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed"] })),
     (r) => { const k = [...byKey.keys()].find((x) => x.startsWith("live:" + r.u.notices[0].key + ":")); if (k) pickLive(k); })
     : muted("No closure near a launch site is without a listed launch."));
+}
+
+// Route notices (launch/nms.py route_notice): launch-caused route closures with no area, beside the launch they may be
+// for. Never on the map.
+function routeTable() {
+  const rs = snap.route_notices || [];
+  const forCell = (r) => (r.for ? `${r.for.name || r.for.id}, NET ${netText(r.for.net, r.for.net_precision)}` : "No scheduled launch fits");
+  const text = (r) => { const d = el("details", "small"); d.append(el("summary", "", (r.routes || []).join(", ") || "Text"), el("p", "", r.text || "")); return d; };
+  put($("route-table"), rs.length ? table(["Notice", "State", "Kind", "Issued", "Window", "Routes and text", "May be for"],
+    rs.map((r) => ({ cells: [`${r.number} ${r.fir || ""}`.trim(), mark(r.issuing_state), r.route_kind, fmt(r.issued), span(r.start, r.end), text(r), forCell(r)] })))
+    : muted("No route notice with a space-launch cause is in force."));
+}
+
+// Hours as hours under two days, else days; a negative lag is "before".
+const lagWords = (h) => { const a = Math.abs(h), t = a < 48 ? `${Math.round(a)} h` : `${(a / 24).toFixed(1)} days`; return h < 0 ? `${t} before` : `${t} after`; };
+
+// How late each state files (launch/filinglag.py): downrange notices still to come on scheduled launches, and the
+// history by site and state.
+function filingTables() {
+  const fl = snap.filing_lag || {}, ps = fl.pending || [], tab = fl.table || [];
+  const rows = ps.flatMap((p) => p.expect.map((e) => ({ cells: [p.name, netText(p.net, p.net_precision), mark(e.state), (e.firs || []).join(", "),
+    `usually ${lagWords(e.median_h)} the launching state's first notice (${e.seen} of ${e.launches} launches from this site)`,
+    e.in ? "In" : "None seen yet"] })));
+  put($("filing-table"), rows.length ? table(["Launch", "Scheduled", "State", "FIR", "Earlier launches", "This launch"], rows)
+    : muted("No scheduled launch has a launching state's notice and a downrange state that filed before from its site."));
+  put($("filing-history"), tab.length ? table(["Site", "State", "FIR", { label: "Launches", num: true }, { label: "Filed for", num: true }, "Median", "Range"],
+    tab.map((t) => ({ cells: [t.site, mark(t.state === "?" ? null : t.state), (t.firs || []).join(", "), t.launches, t.seen, lagWords(t.median_h), `${lagWords(t.min_h)} to ${lagWords(t.max_h)}`] })))
+    : muted("No launch in the record has notices from more than one state with issue times."));
 }
 
 // Launches of the seven days to the last data read, newest first, each a link to its History record.
