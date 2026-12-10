@@ -29,6 +29,32 @@ Events (`kind`), each with `at` (the event's own time, UTC) and, where it differ
              publisher, title and link. `at` is its publication time, `seen` when Launch first read it.
   flown      Launch Library 2 shows it launched: `status`
 
+Events other modules hand in (`extra`, below; this module checks them and does not need editing for them):
+  update            a dated update Launch Library 2 lists on the launch (its `updates`): `comment` (LL2's words),
+                    `link` (`info_url`), `by` (LL2's `created_by`, a role or bot name, never a private person's name).
+                    `at` is LL2's `created_on`. Shown beside a move of the scheduled time within REPORT_NEAR_H; never
+                    as its cause unless the comment says so.
+  notice-cancelled  a closure notice was cancelled: `number` (the cancelled notice, as in `notice`), `by` (the
+                    cancelling NOTAM's number, when there is one), `source`, `fir`. `at` is the cancelling notice's
+                    issue time (`at_basis` "issued") or when Launch first saw the cancellation ("first seen").
+  notice-expired    a notice left the active set before its stated end: `number`, `source`, `end` (its stated end),
+                    `at` the first run it was missing from (`at_basis` "first missing"), `last_seen` the last run that
+                    had it.
+  report            a dated public report, as above. Reports in the report log (launch/reports.py, with
+                    `launch_hint.ll2` and `published_utc`) arrive by themselves; a lane that does not write to the
+                    report log hands them in here with `grade`, `publisher`, `title`, `url`, and optionally
+                    `extracted` ({"notam": ..., "new_net": ..., "reason": ...}, facts in our own words, no post text).
+Every handed-in event may carry `retro: true` (read after the fact from an archive or a backfill, not as it
+happened), `seen` and `basis`; each keeps its document's `source` as `lane`. A handed-in document is {"source": "<module or lane>", "events": [...]}, and each event
+names its launch by `ll2` (a Launch Library 2 id) or `launch` (an entry id here, such as "upcoming:closure:<key>").
+`build_site` reads every `data/changelog-events/*.json` (written by a run) and `history/changelog-events/*.json`
+(committed backfill). An event of a kind not in EXTRA_KINDS, or without `at`, is counted in `rejected` and dropped.
+A handed-in event for a launch with no entry yet gets one: from the LL2 ledger when it lists the launch, else named
+by the event's `name`.
+
+Stages: `notice` areas carry `stage` only when the closure record has one (stage roles for areas, still to come); until then the
+log ranks the areas outward from the pad (`order`, `of`) and names no stage.
+
 `summary` counts the moves and gives the lead times; `review` lists what a person should look at: a launch that flew
 with no listing or no notice beforehand, slips, a delisting, a failure. The reasons for a slip are not in any store
 Launch keeps: a report dated near the move is the nearest thing, and the log puts them side by side.
@@ -52,6 +78,8 @@ FAILED = {"Failure", "Partial Failure"}
 DELIST_H = 6          # a source that drops a launch this long before its scheduled time delisted it
 NEAR_PAD_NM = 30      # the pad's own hazard area: not ranked among the downrange areas
 SLIP_H = 1.0          # a move of the scheduled time this large is counted as a slip (or an advance)
+REPORT_NEAR_H = 24   # a report or update this close to a move is shown beside it, never as its cause
+EXTRA_KINDS = ("update", "notice-cancelled", "notice-expired", "report")
 QUIET = ("status_name", "orbit_name", "net_precision", "provider_type", "provider_countries", "lat", "lon")
 
 
@@ -163,7 +191,8 @@ def notice_events(closures: list[dict], nms_by: dict, live_issued: dict) -> list
         ev = {"at": issued or tied, "at_basis": "issued" if issued else "first tied", "kind": "notice", "number": num,
               "source": cs[0].get("source"), "tied": tied, "level": cs[0].get("level"),
               "areas": sorted(({"area": c.get("area"), "distance_nm": c.get("distance_nm"), "azimuth": c.get("azimuth"),
-                                **({"order": order[c["area"]], "of": len(order)} if c.get("area") in order else {})}
+                                **({"order": order[c["area"]], "of": len(order)} if c.get("area") in order else {}),
+                                **({"stage": c["stage"]} if c.get("stage") else {})}
                                for c in cs), key=lambda a: (a.get("distance_nm") or 0, a["area"] or ""))}
         if n:
             ev.update({k: n.get(k) for k in ("issuing_state", "fir", "type") if n.get(k)})
@@ -194,6 +223,37 @@ def report_events(reports: list[dict]) -> list[dict]:
             ev["seen"] = _norm(r["first_seen_utc"])
         out.append(ev)
     return out
+
+
+def extra_events(docs: list[dict] | None) -> tuple[dict, int]:
+    """Handed-in events (see the module docstring) by launch: ({("ll2"|"launch", id): [events]}, rejected count)."""
+    by: dict = {}
+    bad = 0
+    for d in docs or []:
+        for e in (d or {}).get("events") or []:
+            at = _norm(e.get("at"))
+            key = ("ll2", e["ll2"]) if e.get("ll2") else ("launch", e["launch"]) if e.get("launch") else None
+            if not at or e.get("kind") not in EXTRA_KINDS or not key:
+                bad += 1
+                continue
+            ev = {k: v for k, v in e.items() if k not in ("ll2", "launch")}
+            ev["at"] = at
+            if ev.get("seen"):
+                ev["seen"] = _norm(ev["seen"])
+            ev.setdefault("lane", d.get("source"))
+            by.setdefault(key, []).append(ev)
+    return by, bad
+
+
+def near_moves(events: list[dict]) -> None:
+    """Give each report and update the moves of the scheduled time within REPORT_NEAR_H of it (`near`: the moves'
+    times). Side by side only: a log never says a report is why a launch moved."""
+    moves = [e for e in events if e["kind"] == "net" and abs(e.get("shift_h") or 0) >= SLIP_H]
+    for e in events:
+        if e["kind"] in ("report", "update"):
+            near = [m["at"] for m in moves if abs(_hours(m["at"], e["at"]) or 1e9) <= REPORT_NEAR_H]
+            if near:
+                e["near"] = near
 
 
 def summarize(events: list[dict], net: str | None, flown: dict | None) -> tuple[dict, list[str]]:
@@ -233,8 +293,9 @@ def summarize(events: list[dict], net: str | None, flown: dict | None) -> tuple[
 
 
 def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_doc: dict | None,
-          reports_doc: dict | None, areas: list[dict] | None, now: str) -> dict:
+          reports_doc: dict | None, areas: list[dict] | None, now: str, extra: list[dict] | None = None) -> dict:
     store, ll2_ledger, ledger = store or {}, ll2_ledger or {}, ledger or {}
+    handed, rejected = extra_events(extra)
     nms_by: dict = {}
     for n in (nms_doc or {}).get("notices") or []:
         if n.get("number"):
@@ -255,7 +316,8 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
     after: dict = {}
     for c in ll2_ledger.get("changes") or []:
         after.setdefault(c.get("id"), []).append(c)
-    flown_by = {x["id"]: x for x in ll2_ledger.get("launches") or [] if x.get("status") in FLOWN and x.get("id")}
+    ll2_by = {x["id"]: x for x in ll2_ledger.get("launches") or [] if x.get("id")}
+    flown_by = {i: x for i, x in ll2_by.items() if x.get("status") in FLOWN}
     records = store.get("records") or []
     since = min((r["first_seen"] for r in records if r.get("first_seen")), default=None)
     out, done = [], set()
@@ -267,16 +329,19 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
         events += change_events(after.get(ll2_id), "ll2")
         events += notice_events(closures.get(ll2_id) or [], nms_by, live_issued)
         events += report_events(reports.get(ll2_id) or [])
+        events += handed.pop(("launch", key), []) + (handed.pop(("ll2", ll2_id), []) if ll2_id else [])
         if flown:
             events.append({"at": _norm(flown["net"]), "kind": "flown", "status": flown.get("status"),
                            "status_name": flown.get("status_name")})
         events = sorted(_merge_same(events), key=lambda e: (e.get("at") or "", e["kind"]))
-        src = flown or rec or {}
-        net = (rec or {}).get("net") or (flown or {}).get("net")
+        near_moves(events)
+        src = flown or rec or ll2_by.get(ll2_id) or {"name": next((e["name"] for e in events if e.get("name")), None)}
+        base = flown or ll2_by.get(ll2_id) or {}
+        net = (rec or {}).get("net") or base.get("net")
         summary, review = summarize(events, net, flown)
         return {"id": key, **({"ll2": ll2_id} if ll2_id else {}), "name": src.get("name"), "net": net,
-                "net_precision": (rec or flown or {}).get("net_precision"),
-                "status": (flown or rec or {}).get("status"), "location": src.get("location"),
+                "net_precision": (rec or base).get("net_precision"),
+                "status": (flown or rec or base).get("status"), "location": src.get("location"),
                 "flown": bool(flown), "summary": summary, "review": review, "events": events}
 
     for rec in records:
@@ -287,6 +352,13 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
     for i, x in sorted(flown_by.items(), key=lambda kv: kv[1].get("net") or ""):
         if i not in done and since and (x.get("net") or "") >= since:
             out.append(entry(f"ll2:{i}", None, i))
+            done.add(i)
+    # Handed-in events for launches with no entry yet (a backfill before the stores began, or a closure record gone).
+    for kind, i in sorted(k for k in handed if handed.get(k)):
+        if kind == "ll2" and i not in done:
+            out.append(entry(f"ll2:{i}", None, i))
+        elif kind == "launch":
+            out.append(entry(i, None, None))
     out.sort(key=lambda e: (e.get("net") or "", e["id"]))
     flags: dict = {}
     for e in out:
@@ -295,5 +367,5 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
             k = "slipped" if k.startswith("slipped") else k
             flags[k] = flags.get(k, 0) + 1
     return {"program": "launch", "dataset": DATASET, "schema": SCHEMA, "about": ABOUT, "generated_at": now,
-            "since": since, "n": len(out), "flown": sum(1 for e in out if e["flown"]), "review_counts": flags,
+            "since": since, "n": len(out), "rejected": rejected, "flown": sum(1 for e in out if e["flown"]), "review_counts": flags,
             "launches": out}

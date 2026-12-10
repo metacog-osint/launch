@@ -57,8 +57,8 @@ REPORTS = {"reports": [
 
 class ChangeLog(unittest.TestCase):
     def build(self, **over):
-        return changelog.build(over.get("store", store()), over.get("ll2", LL2), LEDGER, NMS, REPORTS,
-                               over.get("areas"), NOW)
+        return changelog.build(over.get("store", store()), over.get("ll2", LL2), over.get("ledger", LEDGER), NMS,
+                               REPORTS, over.get("areas"), NOW, over.get("extra"))
 
     def one(self, **over):
         return self.build(**over)["launches"][0]
@@ -131,6 +131,43 @@ class ChangeLog(unittest.TestCase):
         self.assertIn("delisted", [x["kind"] for x in e["events"]])
         self.assertIn("a source stopped listing it before its scheduled time", e["review"])
         self.assertFalse(e["flown"])
+
+    def test_handed_in_events_join_their_launch_and_sit_beside_a_move(self):
+        extra = [{"source": "ll2-updates", "events": [
+            {"ll2": L, "kind": "update", "at": "2026-12-01T02:30:00Z", "comment": "Delayed a day", "link": None},
+            {"ll2": L, "kind": "notice-cancelled", "at": "2026-12-04T00:00:00Z", "number": "B4981/26", "by": "B5000/26",
+             "at_basis": "issued", "source": "faa-nms"},
+            {"ll2": L, "kind": "notice-expired", "at": "2026-12-04T06:00:00Z", "number": "A1538/26 NTTT",
+             "at_basis": "first missing", "end": "2026-12-09T00:31:00Z"},
+            {"ll2": L, "kind": "guess", "at": "2026-12-04T06:00:00Z"},
+            {"ll2": L, "kind": "update"}]}]
+        doc = self.build(extra=extra)
+        e = doc["launches"][0]
+        by = {x["kind"]: x for x in e["events"]}
+        for k in ("update", "notice-cancelled", "notice-expired"):
+            self.assertEqual(by[k]["lane"], "ll2-updates")
+        self.assertEqual(doc["rejected"], 2)
+        # Both moves are within 24 h of the update: shown beside it, not as its cause; the report too.
+        self.assertEqual(by["update"]["near"], ["2026-12-01T01:54:21Z", "2026-12-01T23:46:15Z"])
+        self.assertIn("near", by["report"])
+        self.assertNotIn("cause", by["update"])
+
+    def test_a_backfilled_launch_before_the_stores_gets_an_entry(self):
+        other = "33333333-aaaa-bbbb-cccc-000000000003"
+        ll2 = {"launches": LL2["launches"] + [{"id": other, "name": "Old | Retro", "net": "2025-03-04T03:00:00Z",
+                                                "status": "Success", "location": "Somewhere"}], "changes": []}
+        extra = [{"source": "backfill", "events": [{"ll2": other, "kind": "update", "at": "2025-03-01T00:00:00Z",
+                                                     "retro": True}]}]
+        got = next(x for x in self.build(ll2=ll2, extra=extra)["launches"] if x["id"] == f"ll2:{other}")
+        self.assertEqual((got["name"], got["net"], got["flown"]), ("Old | Retro", "2025-03-04T03:00:00Z", True))
+        self.assertTrue(got["events"][0]["retro"])
+
+    def test_areas_name_no_stage_until_the_closure_carries_one(self):
+        n = [x for x in self.one()["events"] if x["kind"] == "notice"]
+        self.assertFalse([a for x in n for a in x["areas"] if "stage" in a])
+        staged = {"closures": [dict(LEDGER["closures"][0], stage="first stage")] + LEDGER["closures"][1:]}
+        n = {x["number"]: x for x in self.one(ledger=staged)["events"] if x["kind"] == "notice"}
+        self.assertEqual(n["B4981/26"]["areas"][0]["stage"], "first stage")
 
     def test_empty_stores(self):
         doc = changelog.build(None, None, None, None, None, None, NOW)
