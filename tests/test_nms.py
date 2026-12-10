@@ -410,6 +410,35 @@ class Timing(unittest.TestCase):
         old = {k: v for k, v in s.items() if k != "max_window_min"}   # a timing.json from before the field: 6 h holds
         self.assertIsNotNone(timing.expect(ring, "2026-12-01T05:00:00Z", "2026-12-01T11:00:00Z", {"Testsite": old}))
 
+    # 10 Dec 2026: Vietnam's stage-2 area for a launch from Taiyuan lay 288 NM from Wenchang and carried Wenchang's
+    # expected time.
+    SITES = {"Wenchang": {"pad": [110.95, 19.61]}, "Taiyuan": {"pad": [111.61, 38.85]}}
+    UP = [{"id": "ty", "lat": 38.85, "lon": 111.61}, {"id": "wc", "lat": 19.61, "lon": 110.95},
+          {"id": "nowhere", "lat": None, "lon": None}]
+
+    def settled(self, rows, site="Wenchang"):
+        areas = [{"key": "A4861/26 VVHM", "expect": {"site": site, "at": "2026-12-11T03:15:00Z"}}, {"key": "b", "expect": None}]
+        n = timing.settle(areas, [{"area_i": 0, **m} for m in rows], self.UP, self.SITES)
+        return n, areas[0]["expect"]
+
+    def test_an_area_placed_on_another_sites_launch_loses_the_nearest_sites_time(self):
+        self.assertEqual(self.settled([{"launch": "ty", "level": "time and place"}]), (1, None))
+        self.assertEqual(self.settled([{"launch": "ty", "level": "time", "named": "SJ-28"}]), (1, None))
+
+    def test_an_area_keeps_its_expected_time_otherwise(self):
+        for rows in ([],                                                  # coincides with no listed launch
+                     [{"launch": "ty", "level": "time"}],                 # the time alone
+                     [{"launch": "wc", "level": "time and place"}],       # a launch from the site it names
+                     [{"launch": "ty", "level": "grouped"}, {"launch": "wc", "level": "time and place"}],
+                     [{"launch": "nowhere", "level": "time and place"}],  # a launch with no pad position
+                     [{"launch": "gone", "level": "time and place"}]):
+            n, x = self.settled(rows)
+            self.assertEqual(n, 0, rows)
+            self.assertEqual(x["site"], "Wenchang", rows)
+        self.assertEqual(self.settled([{"launch": "ty", "level": "time and place"}], site="Taiyuan")[0], 0)
+        self.assertEqual(self.settled([{"launch": "ty", "level": "time and place"}], site="No figures")[0], 0)
+        self.assertEqual(timing.settle([], [{"area_i": 3, "launch": "ty", "level": "grouped"}], self.UP, self.SITES), 0)
+
     def test_window_must_hold_launch(self):
         self.assertIsNone(timing.offset(self.rec("2026-01-01T11:00:00Z", "2026-01-01T10:00:00Z",
                                                  "2026-01-01T10:30:00Z")))

@@ -18,6 +18,7 @@ NEAR_NM = 450        # the nearest notice must lie within this of the pad (the f
                      # Taiyuan's southward first-stage areas lie about 330 NM off)
 MAX_WINDOW_H = 6     # a longer window says little about when in it the launch came
 MIN_LAUNCHES = 5     # a site's figures are given from this many launches
+LISTED_NM = 100      # a listed launch this near a site counts as that site's (one range's pads lie well inside it)
 
 
 def _dt(s):
@@ -99,3 +100,31 @@ def expect(ring: list, start: str, end: str, sites: dict) -> dict | None:
     at = s + timedelta(minutes=f["median_min"])
     return {"site": name, "nm": round(d), "median_min": f["median_min"], "q1_min": f["q1_min"], "q3_min": f["q3_min"],
             "launches": f["launches"], "at": at.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def settle(areas: list[dict], matches: list[dict], upcoming: list[dict], sites: dict) -> int:
+    """Drop an area's `expect` where it is another site's: the area coincides in time and place with a listed launch
+    (live.match: any level but "time", or its text names the launch) and none of those launches leaves from within
+    LISTED_NM of the site `expect` names. `expect` is only the nearest site with timing history, and a downrange
+    area is often nearer another site than its own launch's (10 Dec 2026: Vietnam's stage-2 area for a Taiyuan
+    launch, 288 NM from Wenchang, read "if a launch from Wenchang, around 03:15"). An area that coincides with no
+    listed launch, or with one from that site, keeps it. `matches` name areas by `area_i`, their place in `areas`;
+    `upcoming`: {id, lat, lon}. Returns how many were dropped."""
+    pads = {u.get("id"): (u["lat"], u["lon"]) for u in upcoming or []
+            if u.get("lat") is not None and u.get("lon") is not None}
+    placed: dict[int, list[tuple[float, float]]] = {}
+    for m in matches or []:
+        i = m.get("area_i")
+        if isinstance(i, int) and (m.get("level") != "time" or m.get("named")) and m.get("launch") in pads:
+            placed.setdefault(i, []).append(pads[m["launch"]])
+    n = 0
+    for i, from_pads in placed.items():
+        a = areas[i] if 0 <= i < len(areas) else None
+        x = (a or {}).get("expect")
+        site = (sites or {}).get((x or {}).get("site"))
+        if not x or not site:
+            continue
+        if not any(notam.haversine_nm(la, lo, site["pad"][1], site["pad"][0]) <= LISTED_NM for la, lo in from_pads):
+            a["expect"] = None
+            n += 1
+    return n

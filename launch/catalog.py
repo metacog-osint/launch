@@ -596,7 +596,9 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
     than COARSE_MIN_NM count for nothing. `others`: a list that gains the areas set aside as another event's
     (ascent.select()). `used`: a list that gains the areas a path was drawn through (live_paths()). An internal `_by`
     key ("areas", "inc", ...) is popped by build_index. `orbit_km`: GCAT's [perigee, apogee] for the launch, for the
-    later-pass test (ascent.Orbit)."""
+    later-pass test (ascent.Orbit). An area may carry `onward_inc` (live_paths(): the inclination its bearing
+    gives, corrected on the site's past launches): when the record has no inclination of its own, a path that bends
+    runs on from its farthest area on that inclination's heading there, in place of the last leg's."""
     if not pad:
         return None
     ar = [x for x in (areas or []) if x.get("azimuth") is not None and x.get("downrange_nm")]
@@ -641,11 +643,22 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                 tail = max(100.0, 0.15 * far["downrange_nm"])
                 leg = A.final_bearing(([pad] + pts)[-2], pts[-1])
                 head, how = leg, "the last leg's heading"
+                est = far.get("onward_inc") if target is None else None
                 if own and target is not None:
                     t_opts, t_direct = branches(pts[-1][1], target)
                     best = min(t_opts, key=lambda o: _adiff(o, leg))
                     if t_direct and _adiff(best, leg) <= 45:
                         head, how = best, f"the heading of {what} there"
+                elif est is not None:
+                    # No inclination of the record's own (an upcoming launch with an unlisted payload): the farthest
+                    # area's own reading sets the heading. Taiyuan, 11 Dec 2026: the last leg arrived on 181 deg,
+                    # the stage-2 area's reading of 97.5 deg gives 188 there, the turn back west.
+                    t_opts, t_direct = branches(pts[-1][1], est)
+                    best = min(t_opts, key=lambda o: _adiff(o, leg))
+                    if t_direct and _adiff(best, leg) <= 45:
+                        head, how = best, (f"the heading there of the inclination that area's bearing gives, about "
+                                           f"{est:g}° (corrected on past launches from the site; no payload "
+                                           "inclination is known)")
                 dists = sorted(round(x["downrange_nm"]) for x in kept)
                 return {"kind": "estimated", "az": round(head, 1), "nm": round(done + tail), "via": pts, "_by": "areas",
                         "_n": n_areas,
@@ -737,6 +750,9 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     (the estimate runs through it), `pad` (nearer the pad than MIN_AREA_NM) or `coincidence` (with `why`). When any
     area sets a path, it replaces the record's estimate, so History and Live draw one line. Without one, the record
     keeps its estimate and the Live tab draws no line. Roles describe geometry: none says an area is for the launch.
+    A path that bends runs on from its farthest area on the heading of that area's own inclination reading
+    (`inclination_est`, where `inclination_n` past launches corrected it or a ground track gave it) when the launch
+    has no inclination of its own; else on the last leg's heading.
     Returns how many paths run through live areas."""
     by: dict[str, list[dict]] = {}
     for m in matches or []:
@@ -770,8 +786,12 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             elif m.get("level") == "time" and m.get("named_by") != "mission" and _adiff(az, expected) > LIVE_TIME_DEG:
                 row["why"] = f"the time fits, but it lies {_adiff(az, expected):.0f}\u00b0 off the launch's expected bearing"
             else:
+                # The area's inclination reading sets an onward heading only where past launches corrected it
+                # (inclination_n) or a ground track gave it: the bearing's plain reading is the great circle's own.
+                read = m.get("inclination_est") if (m.get("inclination_n") or m.get("track")) else None
                 cands.append({"ring": a["ring"], "centroid": [round(lo, 4), round(la, 4)], "azimuth": round(az, 1),
                               "downrange_nm": round(nm, 1), "tie": A.TIE_WINDOW, "notice": m.get("area"),
+                              "onward_inc": read,
                               "windows": [[w["start"], w["end"]] for w in a.get("windows") or []
                                           if w.get("start") and w.get("end")], "_row": row})
         if not rows:

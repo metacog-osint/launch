@@ -91,6 +91,52 @@ class LivePathsTest(unittest.TestCase):
         self.run_one(r, areas, {"a": "time and place", "b": "time and place"})
         self.assertEqual(len(r["path"]["via"]), 2)
 
+    # A southward launch from Taiyuan whose areas bend east: 187.5 deg at 335 NM, 182.7 at 1,443 (11 Dec 2026).
+    TAIYUAN = [111.608, 38.849]
+
+    def bent(self, orbit="Not known", **far):
+        areas = [area(self.TAIYUAN, 187.5, 335, "near"), area(self.TAIYUAN, 184.5, 535, "mid"),
+                 area(self.TAIYUAN, 182.7, 1443, "far")]
+        r = rec(pad=self.TAIYUAN, az=187.0, orbit=orbit, site="Taiyuan")
+        ms = [row(i, a, "time and place") for i, a in enumerate(areas)]
+        ms[2].update(far)
+        catalog.live_paths([r], ms, areas, {})
+        return r["path"]
+
+    def test_a_bent_path_runs_on_at_its_far_areas_corrected_inclination(self):
+        p = self.bent(inclination_est=97.5, inclination_n=5)
+        self.assertEqual(len(p["via"]), 3)
+        # cos 97.5 = cos(14.8 N) x sin(az): 187.8 deg at the far area, where the last leg arrives on about 181
+        self.assertAlmostEqual(p["az"], 187.8, delta=0.3)
+        self.assertIn("the inclination that area's bearing gives, about 97.5", p["basis"])
+        self.assertIn("no payload inclination is known", p["basis"])
+        self.assertNotIn("last leg", p["basis"])
+
+    def test_a_ground_tracks_inclination_sets_the_onward_heading_too(self):
+        p = self.bent(inclination_est=97.5, inclination_n=None, track={"inc": 97.5, "north": False})
+        self.assertAlmostEqual(p["az"], 187.8, delta=0.3)
+
+    def test_an_uncorrected_reading_leaves_the_last_legs_heading(self):
+        for far in ({"inclination_est": 92.1, "inclination_n": 0}, {}):
+            p = self.bent(**far)
+            self.assertIn("then on the last leg's heading", p["basis"])
+            self.assertAlmostEqual(p["az"], 181.2, delta=1.0)
+
+    def test_an_orbit_class_inclination_comes_before_the_areas_reading(self):
+        p = self.bent(orbit="SSO / polar", inclination_est=92.0, inclination_n=5)
+        self.assertIn("sun-synchronous inclination", p["basis"])
+        self.assertNotIn("that area's bearing gives", p["basis"])
+
+    def test_match_rows_say_how_many_launches_corrected_the_reading(self):
+        up = [{"id": "x", "name": "LM-4B", "net": NET, "lat": self.TAIYUAN[1], "lon": self.TAIYUAN[0]}]
+        a = area(self.TAIYUAN, 182.7, 300, "a")
+        plain = live.match(up, [a], [], [])[0]
+        self.assertEqual(plain["inclination_n"], 0)
+        table = [[self.TAIYUAN[0], self.TAIYUAN[1], 182.0 + k, 97.5] for k in range(3)]
+        fixed = live.match(up, [a], [], [], None, table)[0]
+        self.assertEqual(fixed["inclination_n"], 3)
+        self.assertGreater(fixed["inclination_est"], plain["inclination_est"])
+
     def test_an_area_at_the_pad_is_marked_and_sets_no_path(self):
         r = rec()
         before = dict(r["path"])

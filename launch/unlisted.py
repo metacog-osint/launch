@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 from . import notam, schedule, timing
 
 MAX_WINDOW_H = timing.MAX_WINDOW_H
-LISTED_NM = 100      # a listed launch this near the site counts as that site's (one range's pads lie well inside it)
+LISTED_NM = timing.LISTED_NM   # a listed launch this near the site counts as that site's
 BEFORE_H = 1         # as the live match: a launch up to an hour before the window opens still counts
 GROUP_H = 2
 RESERVE_OVERLAP = 0.5   # share of an area's window that a placed notice's window must cover to call it a reserve day

@@ -257,16 +257,9 @@ const KEPT = { words: "launch words in the text", "cn-area": "China's surface-to
 // "If a launch from <site>, around <time>": the site's median minutes from closure opening to launch (history/timing.json).
 const expectText = (x) => x ? `if a launch from ${x.site}, around ${fmt(x.at, { date: false })} (median ${x.median_min} min after opening, ${x.launches} launches; middle half ${x.q1_min}-${x.q3_min} min)` : "";
 
-// One pad reading per notice: where a launch coincides with it in time and place from another site, that is said in
-// place of the nearest pad's timing.
-const placedNow = () => LY.placedPads(upcomingRecs(), snap.matches);
-function padText(a, placed) {
-  if (!a.expect) return "";
-  const xs = placed.get(a.key || a.id);
-  if (!xs || xs.some((x) => x.site === a.expect.site)) return expectText(a.expect);
-  const sites = [...new Set(xs.map((x) => x.site))].join(" and ");
-  return `coincides in time and place with a launch from ${sites} (${a.expect.site} is only the nearest pad with timing history)`;
-}
+// A notice that coincides in time and place with a listed launch from another site carries no `expect`
+// (launch/timing.py settle()), so the nearest pad's timing is read only where it can apply.
+const padText = (a) => expectText(a.expect);
 
 // Far time-only coincidences (LP.groupMatches `far`) fold away until the viewer asks for them.
 let showFar = false, listAll = false;
@@ -313,11 +306,10 @@ function liveTables() {
     p.append(b);
     $("match-table").append(p);
   }
-  const placed = placedNow();
   const rows = (snap.areas || []).map((a, i) => ({ a, key: "live:" + (a.key || a.id) + ":" + i, cells: [
     srcLabel(a), a.key || a.id, (a.off_live ? `Not a launch (${a.off_live}): ` : "") + (a.label || (a.regions || []).join(", ") || ""),
     ((a.windows || []).slice(0, 2).map((w) => span(w.start, w.end)).join("; ") + ((a.windows || []).length > 2 ? ` and ${(a.windows.length - 2)} more` : "") || "see the notice")
-      + (a.expect ? "; " + padText(a, placed) : "")] }));
+      + (a.expect ? "; " + padText(a) : "")] }));
   const off = (snap.areas || []).filter((a) => a.off_live).length, every = rows.filter((r) => showOff() || !r.a.off_live);
   // The closure filters over the map narrow this list too (layers.js areaKept); a link lists every area again.
   const tiedTo = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), now = nowIso();
@@ -444,7 +436,7 @@ function areaCard(key, x, full) {
   if (c.windows.length) fact(c.windows.length + c.more === 1 ? "Window" : "Windows", c.windows.map((w) => span(w.start, w.end)).join("; ") + (c.more ? ` and ${c.more} more` : ""));
   else fact("Window", "none read from the notice: see its text");
   c.facts.forEach(([k, v]) => fact(k, v));
-  if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a, placedNow()) : ""));
+  if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a) : ""));
   (x.launches || []).forEach((r) => {
     const b = el("button", "linkish", r.label); b.type = "button";
     b.addEventListener("click", () => launchCard(r));
