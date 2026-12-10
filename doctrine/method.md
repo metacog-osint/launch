@@ -1,4 +1,4 @@
-# Launch method (`launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -81,6 +81,15 @@ history, and says which scheduled launches coincide with them. Observations only
    inclination reading (`inclination_est`), used only where past launches from the site corrected it
    (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
    path runs on at the last leg's heading. The basis says which.
+   **launch-1.7** (10 Dec 2026): a window of more than 6 h, up to 24 h, now counts as time and place where the
+   area also fits in place within 1,500 NM of the pad by the pad's own history (nearness alone, at a pad with no
+   history, does not count), or, farther out, lies under the launch's ground track; the
+   row carries `long_window` and its basis gives the window's length. Alone, a window that long matches nothing, and
+   there is no time-only row for one. Before, such a window matched nothing at all: the areas for an Angara-1.2
+   launch from Plesetsk (Q3691/26, B2006/26, A5922/26; 0600 to 2100 UTC daily from 11 Dec 2026) were on the map
+   beside the listing and tied to no launch. Replayed over the notice ledger (18 Nov to 10 Dec 2026, 44 flown
+   launches): 3 more areas placed on one launch, none more placed on several. A stored closure from such a match
+   keeps the notice's other long windows, so a launch that slips to a reserve day keeps its areas.
    **launch-1.6** (10 Dec 2026): a launch's far notice can be issued days after its near ones, and a line through
    the near areas alone can miss the far area by tens of miles. An orbital launch's path through its live areas now
    runs on toward where earlier launches had their farthest area (`catalog.analog_far()`), when any match: flown
