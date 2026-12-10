@@ -36,6 +36,9 @@ NOT_LAUNCH = re.compile(r"MODEL ROCKET|GENERAL AVIATION|AEROBATIC|LASER|FIREWORK
 AREA_SUBJECTS = ("R", "W")      # Q-code subject first letter: restricted/danger/prohibited areas, warnings
 WORD_SUBJECTS = ("R", "W", "X")  # ... and "other": a notice with launch words but a Q-code of another subject
                                  # (aerodrome lighting, procedures) is not a closure
+FIR_SUBJECT = "AF"               # ... and a flight information region notice (QAF..), only when its text bounds an
+                                 # area: Vietnam files China's downrange drop zones in the Ho Chi Minh FIR this way
+                                 # (A4861/26 VVHM, QAFXX, 11 Dec 2026). Route closures (QAN.., QAR..) bound no area.
 MIN_UPPER_FL = 100               # a launch closure reaches at least FL100 (Q-line upper limit)
 # notam.LAUNCH_WORDS, with "STAGE" only where it names a rocket's stage (aerodrome works have stages too).
 WORDS = re.compile(notam.LAUNCH_WORDS.pattern.replace(
@@ -211,7 +214,8 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
       (every rule: the G) upper limit, and the Q-line's when there is one, reaching at least MIN_UPPER_FL)
       words             WORDS (notam.LAUNCH_WORDS, "stage" narrowed) in the E) text, and a Q-code, if any, of an
                         area, a warning or "other" (a WM Q-code alone is not enough here: worldwide it is mostly
-                        gun and mortar firing);
+                        gun and mortar firing), or of a flight information region (FIR_SUBJECT) when the text
+                        bounds an area (`rings`);
       cn-area           joey.launch_related's rule for China's SFC-UNL danger areas;
       unl-area          any state: a restricted, danger or prohibited area or a warning (Q-code R.. or W..) from
                         the surface to unlimited, open at most UNL_MAX_HOURS, or at most joey.CN_MAX_DAYS in
@@ -228,7 +232,8 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
     up = height_ft(n.get("upper"))
     if (up is not None and up < MIN_UPPER_FL * 100) or (q and q.get("upper_fl", 999) < MIN_UPPER_FL):
         return None
-    if WORDS.search(n.get("e_text") or "") and (not code or code[1:2] in WORD_SUBJECTS):
+    if WORDS.search(n.get("e_text") or "") and (not code or code[1:2] in WORD_SUBJECTS
+                                                or (code[1:3] == FIR_SUBJECT and rings)):
         return "words"
     if joey.launch_related({**n, "launch_related": False}):
         return "cn-area"

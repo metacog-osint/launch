@@ -41,6 +41,23 @@ class Keep(unittest.TestCase):
                                         "UNBURNED DEBRIS WI: 125000N1250000E-125000N1260000E-120000N1260000E-"
                                         "120000N1250000E.")), "words")
 
+    def test_words_in_a_fir_notice_that_bounds_an_area(self):
+        """A downrange drop zone filed as a flight information region notice (QAFXX), as Vietnam does for the Ho Chi
+        Minh FIR. The same Q-code subject with no area in the text, and a route closure, are not closures."""
+        fir = dict(fir="VVHM", a="VVHM", q="QAFXX", b="2612110305", c="2612110337")
+        area = icao(**fir, e="DUE TO AEROSPACE FLIGHT ACTIVITY FM CHINA, THE FLIGHT SAFETY OF THE ACFT IN THE FLW "
+                    "AREA MAY BE AFFECTED: 151800N1101100E-151700N1104600E-142200N1104400E-142300N1100900E, POINTS "
+                    "CONNECTION RANGE. VERTICAL ALTITUDE: SFC-UNL")
+        n = nms.notice(feat(area), [])
+        self.assertEqual(n["kept"], "words")
+        self.assertEqual(len(n["rings"]), 1)
+        self.assertIsNone(nms.off_live(n["text"]))
+        no_area = icao(**fir, e="DUE TO AEROSPACE FLIGHT ACTIVITY FM CHINA, FLIGHTS WI HO CHI MINH FIR MAY BE DELAYED.")
+        route = icao(fir="RPHI", a="RPHI", q="QANLC", b="2612110305", c="2612110337",
+                     e="RNAV RTE CLSD WI MANILA FIR: M754 (GUKUM - LULBU) DUE SPECIAL OPS (AEROSPACE FLT ACT).")
+        for t in (no_area, route):
+            self.assertIsNone(self.kept(t), t.splitlines()[0])
+
     def test_unl_area_anywhere(self):
         self.assertEqual(self.kept(icao(fir="UACN", a="UACN", e="TEMPORARY RESTRICTED AREA ACTIVATED RADIUS 16 NM "
                                         "CENTRE 455946N0631836E.", b="2611241005", c="2611241200")), "unl-area")
