@@ -41,7 +41,9 @@ class ChangeLogCard(unittest.TestCase):
              "link": "https://example.org/u"},
             {"ll2": T.L, "kind": "notice-cancelled", "at": "2026-12-04T00:00:00Z", "number": "B4981/26", "by": "B5000/26"},
             {"launch": "upcoming:closure:X", "kind": "notice-expired", "at": "2026-12-04T06:00:00Z", "number": "A1/26",
-             "name": "Closure X", "retro": True}]}]
+             "name": "Closure X", "retro": True},
+            {"ll2": T.L, "kind": "notice", "at": "2026-11-24T01:00:00Z", "at_basis": "issued", "retro": True,
+             "number": "HYDROPAC 4053/26", "source": "wayback", "link": "https://web.archive.org/x"}]}]
         doc = changelog.build(T.store(), T.LL2, T.LEDGER, T.NMS, T.REPORTS, None, T.NOW, extra)
         out = subprocess.run([NODE, "--input-type=module", "-e", SCRIPT % (json.dumps(CL), json.dumps(doc), json.dumps(T.L))],
                              capture_output=True, text=True, encoding="utf-8", check=True)
@@ -57,8 +59,8 @@ class ChangeLogCard(unittest.TestCase):
     def test_review_first_and_summary(self):
         v = self.r["view"]
         self.assertEqual(v["review"], ["slipped 2 times, +72.5 h in all"])
-        self.assertEqual(v["summary"], "first listed 289.7 h before the launch · first notice 239.8 h before the launch"
-                                       " · 2 moves of the scheduled time (+72.5 h in all) · 3 notices · 1 report")
+        self.assertEqual(v["summary"], "first listed 289.7 h before the launch · first notice 284 h before the launch"
+                                       " · 2 moves of the scheduled time (+72.5 h in all) · 4 notices · 1 report")
 
     def test_events_oldest_first_with_times_in_the_viewers_zone(self):
         ats = [x["at"] for x in self.ev]
@@ -75,6 +77,13 @@ class ChangeLogCard(unittest.TestCase):
         pad = next(x for x in self.ev if x["kind"] == "notice" and "navarea" in x["text"])
         self.assertEqual(pad["text"], "Notice navarea-xii-847-26 tied to the launch (issue time not known)")
         self.assertIn("Area navarea-xii-847-26, at the pad, 12 NM at 180°", pad["more"])
+
+    def test_a_notice_from_an_archive_says_so_and_links_its_copy(self):
+        n = next(x for x in self.ev if x["kind"] == "notice" and "HYDROPAC" in x["text"])
+        self.assertEqual(n["text"], "Notice HYDROPAC 4053/26 issued")
+        self.assertEqual(n["link"], {"href": "https://web.archive.org/x", "label": "archived copy"})
+        self.assertIn("From an Internet Archive copy", n["more"])
+        self.assertIn("Read later from an archive, not as it happened", n["more"])
 
     def test_update_and_report_beside_a_move_not_its_cause(self):
         u = next(x for x in self.ev if x["kind"] == "update")
