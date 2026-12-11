@@ -1,4 +1,4 @@
-# Launch method (`launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -81,6 +81,33 @@ history, and says which scheduled launches coincide with them. Observations only
    inclination reading (`inclination_est`), used only where past launches from the site corrected it
    (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
    path runs on at the last leg's heading. The basis says which.
+   **launch-1.10** (10 Dec 2026): a listing whose NET is known only to the day (Launch Library 2 precision "Day")
+   has no time of day to test. It now takes, by the long-window rule, any window up to 24 h that opens on its NET's
+   UTC day, where the area fits in place near the pad, or lies under the ground track timed from the opening of the
+   launch's own farthest placed window that day; the row carries `day_listing` beside `long_window`. It matches
+   nothing by the short rule: before, its NET's midnight matched whatever short window happened to hold 00:00 UTC,
+   as time-only rows. On the 10 Dec 2026 snapshot (15 listings, 3 known to the day): 7 such time-only rows gone
+   (Starlink Group 15-19 and Vega-C IRIDE 1 against Japanese and Philippine notices, Angara 1.2 against W1680/26),
+   2 rows added (Starlink Group 15-19: B5591/26 near Vandenberg, A1594/26 under the track), and the Angara 1.2's
+   areas, its NET given at its window's opening, unchanged.
+   **launch-1.8** (10 Dec 2026): every heading worked out from an inclination (the azimuth from the pad, the heading
+   after the last area, the tests of an area's bearing against the orbit) is now a heading over the ground: the
+   heading in space (cos i = cos(lat) sin(az)) less the ground's own eastward speed, for an orbit 400 km up
+   (`catalog.ground_heading()`), as the onward track reads it back. From Taiyuan's stage-2 area a 97.5-degree orbit
+   heads 191.3 degrees over the ground, not 187.8. A live path with no payload inclination carries the reading it ran
+   on (`path.inc_est`), and the onward track eases to it. Back-test: `docs/validation/frame.md`.
+   **launch-1.9** (10 Dec 2026): a path that runs straight through its areas is drawn to its farthest area point (the
+   centre of the farthest areas grouped as one), the point the bend test measures against, not on the single farthest
+   area's bearing; the basis says "the farthest closure areas' centre" where the two differ.
+   **launch-1.12** (10 Dec 2026): an area nearer than 600 NM has its inclination reading corrected on past launches'
+   areas at a like distance (`incbias.reading()`; flown paths now carry `pts`, the area points they were read from,
+   and `history/inc_bias.json` gains `area_samples`); each row carries the spread of the errors that corrected it
+   (`inclination_sd`). A scheduled launch gains one reading with a range (`live.inclination`: the corrected readings of
+   the areas on its path, weighted by distance squared over each one's spread and width; the range held GCAT's
+   inclination for 85% of past launches), which the onward track eases to. Each closure row may carry `stage`, the
+   likely role of an area at its distance and bearing from the vehicle's past launches from the site (`stages.py`:
+   first stage, fairing or middle stage, upper stage), never a finding that the area is for the launch. Numbers:
+   `docs/validation/inclination.md`.
    **launch-1.7** (10 Dec 2026): a window of more than 6 h, up to 24 h, now counts as time and place where the
    area also fits in place within 1,500 NM of the pad by the pad's own history (nearness alone, at a pad with no
    history, does not count), or, farther out, lies under the launch's ground track; the
@@ -104,6 +131,27 @@ history, and says which scheduled launches coincide with them. Observations only
    carries that site's median time from a closure's opening to launch ("if a launch from there, around ..."):
    history, not a forecast. **launch-1.5**: an area that coincides in time and place with a listed launch (or names
    one), none of them from within 100 NM of that site, carries no expected time: the nearest site is not its launch's.
+   **The plane a window points at** (`launch/nodetime.py`, launch-1.11): an orbit's plane is its inclination and its
+   node (the right ascension of the ascending node). The bearing of the farthest matched area gives the inclination
+   (as above); the liftoff time gives the node. At liftoff the pad lies in the plane, so the pad's latitude and
+   longitude, the time, the inclination and the heading (north or south) give a geometric node. What closure areas do
+   not show (time to orbit, a turn in the upper stages) leaves an offset between that node and the node the payload
+   reached, measured per site, vehicle family and corridor (inclination to 5 degrees, sun-synchronous as one, and
+   the heading) from element sets of past launches: GCAT's liftoff time, one payload's set (CelesTrak's GP data, the
+   18th Space Defense Squadron's, through Orbit), its node carried back to liftoff by the J2 node rate. Samples:
+   each recent launch's earliest set in Orbit's `paths` lane, kept for good (`data/node-sets.json`), and a baseline
+   (`history/node_cal.json`) of Orbit's active satellites carried back no more than 120 days (longer spans and
+   constellations that raise their orbits after insertion scatter too widely). A key is used from 5 samples whose
+   offsets spread (interquartile) 6 minutes or less; with too few of the launch's own vehicle family, the site's
+   vehicles are pooled and the row says how many were on that family. For a scheduled launch whose areas match in
+   time and place, the liftoff band is the nearest area's opening plus the site's quartiles from `timing.py`, the node
+   band follows, and for a sun-synchronous orbit it is given as the local solar time of the node (LTDN or LTAN). The
+   active satellites in Orbit's `/data/sats.json` whose inclination is within 1 degree and whose node, carried to the
+   liftoff, is within 5 minutes of the band are counted by series (the catalog name up to its first number).
+   Back-test (`node-cal.json`, rebuilt each run): each sample predicted from the others' median for its key (leave
+   one out), and, where the launch had a notice window, the whole chain from the window's opening; at launch-1.11
+   only Taiyuan's sun-synchronous corridor qualified (5 launches, median error 1.3 min, 90% within 2.2 min). It is an
+   observation about a plane, which many launches share; it names no payload.
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.
@@ -122,7 +170,7 @@ history, and says which scheduled launches coincide with them. Observations only
    tag (the launch's row on Orbit's launches page, and Orbit's object search, which lists the first 20 pieces with a
    count). Only launches of the kind Orbital get the payloads cell and the links; a missile test or suborbital flight
    puts nothing in orbit.
-   **Route notices and filing lag** (**launch-1.8**, 10 Dec 2026): a NOTAM that closes or changes air routes,
+   **Route notices and filing lag** (**launch-1.13**, 10 Dec 2026): a NOTAM that closes or changes air routes,
    procedures or an aerodrome, gives a space launch as the cause ("aerospace flight activity", "rocket fragments",
    space launch, reentry, falling debris; not "rocket firing", which is artillery) and bounds no area is a route
    notice (`nms.route_notice`). It is kept in the NMS ledger (`kept` "route", no rings) and listed apart on the Live

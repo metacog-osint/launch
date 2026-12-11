@@ -15,6 +15,7 @@ import * as NL from "./nextlaunch.js";
 import * as OL from "./orbitlinks.js";
 import * as TK from "./track.js";
 import * as PF from "./prefs.js";
+import * as CL from "./changelog.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -211,7 +212,7 @@ function liveModel() {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
     if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision)) return;
-    const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, inc: r.inc });
+    const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, ...LP.trackInc(r) });
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor) }, geometry: { type: "LineString", coordinates: line } });
     // The modelled ground track of the first orbit (track.js), fading as it goes on.
     if (on) TK.fade(on.coords).forEach((p) => tracks.features.push({ type: "Feature", properties: { key, group: group(r.actor), o: p.o }, geometry: { type: "LineString", coordinates: p.coords } }));
@@ -264,8 +265,29 @@ const padText = (a) => expectText(a.expect);
 // Far time-only coincidences (LP.groupMatches `far`) fold away until the viewer asks for them.
 let showFar = false, listAll = false;
 const range = (lo, hi, f = (x) => x) => (lo === hi ? f(lo) : `${f(lo)}-${f(hi)}`);
+// The plane a place-matched window points at (launch/nodetime.py rows, snap.planes).
+const signed = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
+function planeTable() {
+  const rows = (snap.planes || []).map((p) => {
+    const c = p.calibration, nb = p.neighbours, bt = p.backtest;
+    const node = p.node_local ? `${p.node_kind} ${range(p.node_local[0], p.node_local[1])} local solar time`
+      : `node (RAAN) ${range(p.node_band[0].toFixed(1), p.node_band[1].toFixed(1))}°`;
+    const pooled = c.vehicle === "*" ? `${c.site}'s vehicles pooled` : `${c.site}, ${c.vehicle}`;
+    const own = c.vehicle === "*" ? (c.family_samples ? `; ${c.family_samples} on ${c.family}` : `; none on ${c.family}`) : "";
+    const series = nb ? Object.entries(nb.by_series).map(([k, v]) => `${k} ${v}`).join(", ") + (nb.other ? `, others ${nb.other}` : "") : "";
+    return { cells: [p.launch_name, span(p.liftoff_band[0], p.liftoff_band[1]),
+      `${p.inclination}° heading ${p.branch} (from the bearing)`, node,
+      `${pooled}, ${p.corridor}: ${c.count} launches, offset ${signed(c.offset_min)} min (${signed(c.q1_min)} to ${signed(c.q3_min)})${own}`,
+      nb ? `${nb.count} within ${nb.inc_tol}° and ${nb.node_tol_min} min${series ? ": " + series : ""}` : "not read this run",
+      bt ? `median ${bt.median_abs_min} min, 90% within ${bt.p90_abs_min} min (${bt.count} launches)` : "none yet"] };
+  });
+  put($("plane-table"), rows.length ? table(["Scheduled launch", "Liftoff band (your time)", "Inclination", "Node",
+    "Offset measured on", "Active satellites in that plane now", "Back-test error (node)"], rows)
+    : muted("No place-matched window from a site with enough element-set samples."));
+}
 function liveTables() {
   const matches = snap.matches || [];
+  planeTable();
   const all = LP.groupMatches(matches.filter((m) => LY.matchShown(m, lay)), snap.areas || []);
   const timeOnly = LP.groupMatches(matches, snap.areas || []).length - all.length;
   const farN = all.filter((m) => m.far).length, ms = all.filter((m) => showFar || !m.far);
@@ -519,18 +541,24 @@ function launchCard(r, fit = true) {
       const li = el("li"), b = el("button", "linkish", c.area + (a && /^[A-Z]$/.test(a.label || "") ? ` area ${a.label}` : "")); b.type = "button";
       if (a) b.addEventListener("click", () => map.fit({ type: "FeatureCollection", features: [poly(a.ring, {})] }));
       const role = c.role === "path" ? "on the path" : c.role === "pad" ? "at the pad" : "not on the path: " + c.why;
-      li.append(b, document.createTextNode(` · ${c.level} · ${c.azimuth}° / ${whole(c.nm)} NM · ${span(c.window[0], c.window[1])} · ${role}`));
+      const stage = c.stage ? ` · likely ${c.stage.role} (zone ${c.stage.zone} of ${c.stage.of})` : "";
+      li.append(b, document.createTextNode(` · ${c.level} · ${c.azimuth}° / ${whole(c.nm)} NM · ${span(c.window[0], c.window[1])} · ${role}${stage}`));
+      if (c.stage) li.title = "Likely role: " + c.stage.basis + ". History, not a finding that the area is for this launch.";
       ul.appendChild(li);
     });
     fact("Closures", ul);
   }
-  if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, inc: r.inc })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
+  const inc = (r.live || {}).inclination;
+  if (inc) fact("Inclination", `About ${inc.inc}° (${inc.lo}–${inc.hi}°), read from its closure areas. Basis: ${inc.basis}.`);
+  if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, ...LP.trackInc(r) })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
   card.appendChild(dl);
   const cmp = compareRow(r);
   if (cmp) card.appendChild(cmp);
   const more = el("a", "", "Open in History"); more.href = LP.historyHref(r);
   card.append(el("p", "small muted", "A closure on the path coincides with the launch in time and place. That does not show it is for this launch. "));
   card.lastChild.appendChild(more);
+  // Its change log (changelog.js), read on the first card that shows one; the review list comes first.
+  CL.load(getJSON).then((doc) => { if (openCard === r && card.isConnected) CL.render(card, CL.entryFor(doc, r), fmt); }).catch(() => {});
   box.textContent = ""; box.appendChild(card);
   if (fit && map && LP.hasLivePath(r)) {
     const onPath = cl.filter((c) => c.role === "path" && (snap.areas || [])[c.i]).map((c) => poly(snap.areas[c.i].ring, {}));

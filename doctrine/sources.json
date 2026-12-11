@@ -14,9 +14,9 @@
     },
     {
       "id": "orbit-snapshot",
-      "name": "Orbit (The Intelligence Company): GCAT launches of the last 30 days, from its published snapshot; and its frozen launch ledger file (orbit releases/ledger), read once to begin Launch's own LL2 ledger. Scheduled launches come from Launch's own schedule lane, and NGA warnings from Cordon",
+      "name": "Orbit (The Intelligence Company): GCAT launches of the last 30 days, from its published snapshot; and its frozen launch ledger file (orbit releases/ledger), read once to begin Launch's own LL2 ledger. Scheduled launches come from Launch's own schedule lane, and NGA warnings from Cordon. For the plane a window points at (launch/nodetime.py): the earliest element set of each recent launch's payloads (Orbit's paths lane) and Orbit's active satellites (orbit.theintelligence.company/data/sats.json, one request a run), both CelesTrak's GP data from the 18th Space Defense Squadron",
       "url": "https://orbit.theintelligence.company/data/snapshot.json",
-      "licence": "Each item keeps its source's terms: GCAT CC BY 4.0; Launch Library 2 free access, no licence stated; NGA US Government work; Japan Coast Guard Government Standard Terms of Use 2.0",
+      "licence": "Each item keeps its source's terms: GCAT CC BY 4.0; CelesTrak's GP data (usage policy read 16 Nov 2026: no redistribution or credit terms stated; credited as CelesTrak, from the 18th Space Defense Squadron's GP data); Launch Library 2 free access, no licence stated; NGA US Government work; Japan Coast Guard Government Standard Terms of Use 2.0",
       "use": "ingest",
       "grade": "B2",
       "independence_group": "orbit",

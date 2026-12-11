@@ -1,0 +1,302 @@
+{
+ "schema": "reports/2",
+ "run": "social-2026-12-10",
+ "generated_at": "2026-12-10T23:59:00Z",
+ "source_note": "Hand research of 10 Dec 2026 on NROL-132: FAA Command Center operations plan advisories sent 21 Nov to 6 Dec 2026 (127 plans read, one record for each change of the launch's line, dated by the advisory's send time); two SpaceX posts on X, dated from their ids and read through a relay, not on X; the NRO press release, dated only as no later than the time Launch Library 2's update note cited it.",
+ "n": 8,
+ "reports": [
+  {
+   "id": "faa-plan:20261124-033:spacex-nrol-132",
+   "kind": "release",
+   "platform": "web",
+   "publisher": "FAA Air Traffic Control System Command Center",
+   "author_kind": "agency",
+   "grade": "A",
+   "url": "https://www.fly.faa.gov/adv/adv_otherdis?adv_date=11242026&advn=33",
+   "title": "FAA operations plan lists SPACEX NROL-132, VANDENBERG SFB, CA: primary 2 Dec 2030Z-0013Z, backup 3 Dec 2016Z-2359Z",
+   "title_kind": "ours",
+   "claim": "announcement",
+   "extract": {
+    "net_utc": "2026-12-02T20:30:00Z",
+    "net_precision": "minute",
+    "window_end_utc": "2026-12-03T00:13:00Z",
+    "backup_utc": "2026-12-03T20:16:00Z"
+   },
+   "posted_utc": "2026-11-24T16:23:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-24T16:23:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "feed"
+  },
+  {
+   "id": "faa-plan:20261201-065:spacex-nrol-132",
+   "kind": "release",
+   "platform": "web",
+   "publisher": "FAA Air Traffic Control System Command Center",
+   "author_kind": "agency",
+   "grade": "A",
+   "url": "https://www.fly.faa.gov/adv/adv_otherdis?adv_date=12012026&advn=65",
+   "title": "FAA operations plan now lists SPACEX NROL-132, VANDENBERG SFB, CA: primary 3 Dec 2016Z-2359Z, backup 4 Dec 2002Z-2345Z",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-03T20:16:00Z",
+    "net_precision": "minute",
+    "prev_net_utc": "2026-12-02T20:30:00Z",
+    "window_end_utc": "2026-12-03T23:59:00Z",
+    "backup_utc": "2026-12-04T20:02:00Z",
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2026-12-01T20:33:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-01T20:33:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "feed"
+  },
+  {
+   "id": "faa-plan:20261202-041:spacex-nrol-132",
+   "kind": "release",
+   "platform": "web",
+   "publisher": "FAA Air Traffic Control System Command Center",
+   "author_kind": "agency",
+   "grade": "A",
+   "url": "https://www.fly.faa.gov/adv/adv_otherdis?adv_date=12022026&advn=41",
+   "title": "FAA operations plan now lists SPACEX NROL-132, VANDENBERG SFB, CA: primary 4 Dec 2002Z-2345Z, backup 5 Dec 1948Z-2331Z",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-04T20:02:00Z",
+    "net_precision": "minute",
+    "prev_net_utc": "2026-12-03T20:16:00Z",
+    "window_end_utc": "2026-12-04T23:45:00Z",
+    "backup_utc": "2026-12-05T19:48:00Z",
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2026-12-02T14:36:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-02T14:36:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "feed"
+  },
+  {
+   "id": "faa-plan:20261204-071:spacex-nrol-132",
+   "kind": "release",
+   "platform": "web",
+   "publisher": "FAA Air Traffic Control System Command Center",
+   "author_kind": "agency",
+   "grade": "A",
+   "url": "https://www.fly.faa.gov/adv/adv_otherdis?adv_date=12042026&advn=71",
+   "title": "FAA operations plan now lists SPACEX NROL-132, VANDENBERG SFB, CA: primary 5 Dec 1948Z-2310Z, backup none",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-05T19:48:00Z",
+    "net_precision": "minute",
+    "prev_net_utc": "2026-12-04T20:02:00Z",
+    "window_end_utc": "2026-12-05T23:10:00Z",
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2026-12-04T18:53:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-04T18:53:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "feed"
+  },
+  {
+   "id": "faa-plan:20261204-079:spacex-nrol-132",
+   "kind": "release",
+   "platform": "web",
+   "publisher": "FAA Air Traffic Control System Command Center",
+   "author_kind": "agency",
+   "grade": "A",
+   "url": "https://www.fly.faa.gov/adv/adv_otherdis?adv_date=12042026&advn=79",
+   "title": "FAA operations plan changes the backup for SPACEX NROL-132, VANDENBERG SFB, CA: primary 5 Dec 1948Z-2331Z, backup 6 Dec 1934Z-2317Z",
+   "title_kind": "ours",
+   "claim": "announcement",
+   "extract": {
+    "net_utc": "2026-12-05T19:48:00Z",
+    "net_precision": "minute",
+    "window_end_utc": "2026-12-05T23:31:00Z",
+    "backup_utc": "2026-12-06T19:34:00Z"
+   },
+   "posted_utc": "2026-12-04T20:41:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-04T20:41:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "feed"
+  },
+  {
+   "id": "x:2129320147798397082",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "SpaceX",
+   "author_kind": "operator",
+   "grade": "A",
+   "url": "https://x.com/i/status/2129320147798397082",
+   "title": "SpaceX reports lift-off of NROL-132",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "lift-off"
+   },
+   "posted_utc": "2026-12-05T21:00:58Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-05T21:00:58Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-05T23:46:22Z"
+   },
+   "run": "social-2026-12-10",
+   "via": "relay"
+  },
+  {
+   "id": "x:2129322881859604679",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "SpaceX",
+   "author_kind": "operator",
+   "grade": "A",
+   "url": "https://x.com/i/status/2129322881859604679",
+   "title": "SpaceX reports the first stage of the NROL-132 Falcon 9 landed on its droneship",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "first stage landed"
+   },
+   "posted_utc": "2026-12-05T21:11:50Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-05T21:11:50Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-05T23:46:22Z"
+   },
+   "run": "social-2026-12-10",
+   "via": "relay"
+  },
+  {
+   "id": "web:4631f4a4268d4107",
+   "kind": "release",
+   "platform": "web",
+   "publisher": "National Reconnaissance Office",
+   "author_kind": "agency",
+   "grade": "A",
+   "url": "https://www.nro.gov/news-media-featured-stories/news-media-press-releases/Archived-Press-Releases/Press-Release-Article/Article/4669566/nro-successfully-launches-16th-proliferated-architecture-mission",
+   "title": "NRO press release reports the NROL-132 launch a success (its 16th proliferated architecture mission)",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "success"
+   },
+   "posted_utc": null,
+   "time_basis": "capture",
+   "captured_utc": "2026-12-05T22:57:00Z",
+   "first_seen_utc": null,
+   "published_utc": null,
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-05T23:46:22Z"
+   },
+   "run": "social-2026-12-10",
+   "via": "relay"
+  }
+ ]
+}

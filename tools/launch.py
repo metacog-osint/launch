@@ -7,6 +7,8 @@
                                            # schedule, LL2 ledger, comparison -> data/*.json for the release
     python tools/launch.py build           # site/ from history/ and data/snapshot.json
     python tools/launch.py check           # registers + feed lint + public gate + privacy check
+    python tools/launch.py reports add FILE --name NAME   # a research run's report records -> history/reports/
+    python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
                                            #  lane, payloads or copies, with the local gh login; --no-archive skips)
@@ -31,8 +33,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, compare, feed, fetch, filinglag, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
-                    nsf, overfly, pads, patterns, payloads, privacy, public, reports, rll, schedule, timing, unlisted, vehicles, wayback)
+from launch import (atom, catalog, changelog, compare, feed, fetch, filinglag, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
+                    ll2updates, news, nfc, nms, nodetime, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
+                    retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -695,11 +698,117 @@ def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -
     nsf_path = root / "history" / "nsf_links.json"
     if nsf_path.exists():
         fresh += reports.from_nsf(json.loads(nsf_path.read_text(encoding="utf-8")))
+    filed, refused = reports.from_files(root / reports.RECORDS_DIR)   # research runs' records (reports add)
+    fresh += filed
     before = len({r.get("id") for d in (published, released) if d for r in d.get("reports") or []})
     doc = reports.log([published, released], fresh, snap["generated_at"])
     path.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
     return {"status": "ok", "records": doc["n"], "added": doc["n"] - before, "by_grade": doc["by_grade"],
-            "published": published is not None, "release": released is not None}
+            "published": published is not None, "release": released is not None, "filed": len(filed),
+            **({"refused": refused[:10]} if refused else {})}
+
+
+def reports_add(src: Path, name: str, note: str | None = None, root: Path = ROOT) -> dict:
+    """Add a research run's report records to history/reports/<name>.json (launch/reports.py, `reports/2`). `src`
+    is a JSON list of records or {"reports": [...], "source_note": "..."}. Every record is checked first; one
+    problem refuses the whole file and nothing is written."""
+    if not name or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in name):
+        raise ValueError("--name is lower-case letters, digits and hyphens")
+    doc = json.loads(Path(src).read_text(encoding="utf-8"))
+    rows = doc.get("reports") if isinstance(doc, dict) else doc
+    if not isinstance(rows, list):
+        raise ValueError("the file holds a list of records, or an object with a `reports` list")
+    dest = root / reports.RECORDS_DIR / f"{name}.json"
+    old = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else None
+    out = reports.add(old, rows, name, fetch.now_utc(),
+                      note or (doc.get("source_note") if isinstance(doc, dict) else None))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(dump(out), encoding="utf-8", newline="\n")
+    return {"file": str(dest.relative_to(root)).replace("\\", "/"), "records": out["n"],
+            "added": out["n"] - len((old or {}).get("reports") or []), "read": len(rows)}
+
+
+def run_social(source: str, ties: list[str], first: str | None = None, last: str | None = None,
+               urls: list[str] | None = None, getter=None, pause: float = 1.0, raw_dir: Path | None = None) -> dict:
+    """One hand-run reader of launch/social.py -> {"source_note", "reports"} for `reports add`. Never called by
+    collect. `faa` reads one advisory list a day from `first` to `last` and each operations plan on it, a request
+    a second; `spacex` and `rocketlab` make one request; `when` makes none."""
+    import time
+    if source == "when":
+        return {"source_note": "post times read from the ids in the links; no request made",
+                "posts": [{"url": u, **(social.post_time(u) or {"posted_utc": None})} for u in urls or []]}
+    tie = social.parse_ties(ties)
+    raw = raw_dir if raw_dir is not None else ROOT / "data" / "raw"
+    if source == "spacex":
+        body, rec = fetch.fetch("spacex-upcoming", social.SPACEX_UPCOMING, raw, "json", getter=getter)
+        return {"source_note": "SpaceX's upcoming-launch list, read once; times are local to the launch site",
+                "reports": social.spacex_records(social.spacex_upcoming(body), tie, rec["fetched_at"])}
+    if source == "rocketlab":
+        body, _ = fetch.fetch("rocketlab-news", social.ROCKETLAB_NEWS, raw, "html", getter=getter)
+        return {"source_note": "Rocket Lab's news list, read once; the page gives a day for each item",
+                "reports": social.rocketlab_records(social.rocketlab_news(body), tie)}
+    day, end, plans = datetime.strptime(first, "%Y-%m-%d"), datetime.strptime(last or first, "%Y-%m-%d"), []
+    while day <= end:
+        body, _ = fetch.fetch("faa-atcscc-list", social.FAA_LIST.format(day=day.strftime("%Y-%m-%d")), raw, "html",
+                              getter=getter)
+        for plan in social.faa_plan_list(body):
+            time.sleep(pause)
+            page, _ = fetch.fetch("faa-atcscc-plan", plan["url"], raw, "html", getter=getter)
+            plans.append({**plan, "launches": social.faa_launches(page)})
+        day += timedelta(days=1)
+    return {"source_note": f"FAA Command Center operations plan advisories sent {first} to {last or first} (UTC): "
+                           f"{len(plans)} plans read; one record for each change of a tied launch's line",
+            "reports": social.faa_records(plans, tie)}
+
+
+def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None) -> tuple[list[dict], dict]:
+    """The plane each place-matched window points at (launch/nodetime.py). The first-set store (data/node-sets.json)
+    is the cache's copy, the published copy and this run's sets from Orbit's snapshot, a union; when the published
+    copy cannot be read (anything but a 404) and there is no cached copy, nothing is written, so no smaller store is
+    published. Orbit's active satellites (/data/sats.json) are read for the count of satellites in each plane; if they
+    cannot be read, the rows go without it. Never fails the run."""
+    try:
+        path = data_dir / "node-sets.json"
+        try:
+            prev = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        except ValueError:
+            prev = None
+        published, pub_exc = None, None
+        try:
+            body, _ = fetch.fetch("launch-node-sets", SITE_DATA + "node-sets.json", data_dir / "raw", "json",
+                                  getter=getter)
+            published = gnss.published_json(body)
+        except Exception as exc:  # noqa: BLE001
+            pub_exc = exc
+        fresh = (snap.get("orbit") or {}).get("first_sets") or []
+        store = nodetime.merge_sets([published, prev], fresh, snap["generated_at"])
+        held = prev is None and published is None and pub_exc is not None and getattr(pub_exc, "code", None) != 404
+        if not held:
+            path.write_text(dump(store, compact=True), encoding="utf-8", newline="\n")
+        sats, sats_note = None, None
+        try:
+            body, _ = fetch.fetch("orbit-sats", nodetime.ORBIT_SATS, None, "json", getter=getter)
+            sats = json.loads(body)
+        except Exception as exc:  # noqa: BLE001
+            sats_note = _err(exc)
+        cal_path = root / "history" / "node_cal.json"
+        base = json.loads(cal_path.read_text(encoding="utf-8"))["samples"] if cal_path.exists() else []
+        pads_path = root / "history" / "pads.json"
+        pad_points = json.loads(pads_path.read_text(encoding="utf-8"))["points"] if pads_path.exists() else []
+        sites = {s["site"]: s["pad"] for s in base}
+        sites.update({n: f["pad"] for n, f in (tim or {}).items() if n not in sites})
+        samples = nodetime.combine(base, nodetime.store_samples(store, pad_points, sites))
+        table = nodetime.calibrate(samples)
+        bt = nodetime.backtest(samples, tim)
+        rows = nodetime.planes(snap.get("matches") or [], ll2_upcoming(snap), tim, table, sats, bt["by_site"], samples)
+        _write(data_dir / "node-cal.json", {"generated_at": snap["generated_at"], "rule": " ".join(nodetime.__doc__.split()),
+                                            "table": table, "backtest": bt, "samples": samples})
+        return rows, {"status": "ok" if not held else "held", "first_sets": store["n"], "samples": len(samples),
+                      "usable_keys": sum(1 for v in table.values() if v["usable"]), "planes": len(rows),
+                      **({"sats": sats_note} if sats_note else {}),
+                      **({"note": "published store unreadable and no cached copy: not written"} if held else {})}
+    except Exception as exc:  # noqa: BLE001
+        return [], {"status": "failed", "error": _err(exc)}
 
 
 def _lane_tfr(raw_dir: Path, prev: dict, getter):
@@ -723,7 +832,8 @@ def _lane_tfr(raw_dir: Path, prev: dict, getter):
 
 def _lane_orbit(raw_dir: Path, prev: dict, getter):
     body, rec = fetch.fetch("orbit-snapshot", live.ORBIT_SNAPSHOT, raw_dir, "json", getter=getter)
-    return {"orbit": live.orbit_read(body)}, [rec]
+    # Each recent launch's earliest element set in Orbit's paths lane, for the node calibration (launch/nodetime.py).
+    return {"orbit": live.orbit_read(body) | {"first_sets": nodetime.read_sets(json.loads(body))}}, [rec]
 
 
 def _lane_cordon(raw_dir: Path, prev: dict, getter):
@@ -847,7 +957,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     flown = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]} for x in led_rows
              if x.get("kind") == "orbital" and x.get("inc") is not None and (x.get("site") or {}).get("lat") is not None]
     bias_path = root / "history" / "inc_bias.json"
-    bias = json.loads(bias_path.read_text(encoding="utf-8"))["samples"] if bias_path.exists() else None
+    bias_doc = json.loads(bias_path.read_text(encoding="utf-8")) if bias_path.exists() else {}
+    bias, area_bias = bias_doc.get("samples"), bias_doc.get("area_samples")
     data_dir.mkdir(parents=True, exist_ok=True)
     # The Ascent move (19 Nov 2026): Launch's own schedule, LL2 ledger and the side-by-side check with Orbit's.
     ll2_led, store = None, None
@@ -859,9 +970,12 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
         except Exception as exc:  # noqa: BLE001  the check never fails the run
             snap["lanes"]["compare"] = {"status": "failed", "error": _err(exc)}
     # Scheduled launches against closure areas: Launch's own schedule (Ascent step 4), read after the store is updated.
-    snap["matches"] = live.match(ll2_upcoming(snap), areas, corridors, orb.get("launches") or [], flown, bias)
+    snap["matches"] = live.match(ll2_upcoming(snap), areas, corridors, orb.get("launches") or [], flown, bias,
+                                  area_bias)
     # An area placed on a listed launch from another site carries no expected time from the site nearest it.
     timing.settle(snap["areas"], snap["matches"], ll2_upcoming(snap), tim)
+    # The plane a matched window points at (launch/nodetime.py): never fails the run.
+    snap["planes"], snap["lanes"]["planes"] = update_planes(snap, data_dir, root, tim, getter)
     # Closure with no listing (Ascent step 1b): only against a schedule read in this run or carried from a good one.
     sched_lane = snap["lanes"].get("schedule") or {}
     sched_ok = bool((snap.get("schedule") or {}).get("read_at")) and sched_lane.get("status") != "failed"
@@ -871,6 +985,12 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     if store is not None and sched_ok and tim:
         update_closure_records(snap, store, tim, data_dir, datetime.now(timezone.utc))
     snap["lanes"]["ledger"] = update_ledger(snap, areas, data_dir, root, getter, ll2_led)
+    if store is not None:   # LL2's update notes for the change log (launch/ll2updates.py); never fails the run
+        lane = snap["lanes"].setdefault("schedule", {})
+        try:
+            lane["update_events"] = update_events_file(store, ll2_led, data_dir, root)
+        except Exception as exc:  # noqa: BLE001
+            lane["update_events"] = {"status": "failed", "error": _err(exc)}
     if not only or "nms" in only:
         snap["lanes"]["nms_ledger"] = update_nms_ledger(snap, data_dir, getter, root=root)
     # Route notices beside the launches they may be for, and how late each state files (ideas#1019).
@@ -909,7 +1029,46 @@ def sources_doc(root: Path = ROOT) -> dict:
         out.append({"id": s["id"], "name": s["name"], "url": s["url"], "licence": s.get("licence", ""),
                     "use": s.get("use"), "grade": g, "reliability": adm["reliability"].get(g[:1], ""),
                     "credibility": adm["credibility"].get(g[1:], "")})
-    return {"basis": adm["basis"], "sources": out}
+    return {"basis": adm["basis"], "sources": out, "datasets": DATASETS}
+
+
+# Launch's own published files built from its kept stores (not sources: they are read from no one).
+DATASETS = [
+    {"path": changelog.PATH, "schema": changelog.SCHEMA, "about": changelog.ABOUT + " Launches not yet flown and those "
+     "flown since the stores began."},
+    {"path": changelog.OLDER_PATH, "schema": changelog.SCHEMA, "about": "The change log of launches flown before "
+     "Launch's stores began (19 Nov 2026), from backfills: Launch Library 2's dated updates and archived notices."},
+    {"path": "data/reports.json",
+     "about": "Public reports that name a launch, graded by the kind of source (launch/reports.py)."},
+    {"path": "data/nms-closures.json", "about": "Every FAA NMS closure notice Launch kept (launch/nms.py)."},
+    {"path": "data/upcoming.json", "schema": schedule.SCHEMA,
+     "about": "Scheduled launches, Launch's own multi-source record (launch/schedule.py)."},
+]
+
+
+def changelog_doc(root: Path, snap: dict, records: list[dict] | None = None) -> dict | None:
+    """The per-launch change log (launch/changelog.py) from the stores collect leaves in data/: the upcoming store,
+    the LL2 ledger, the launch ledger's closures, the NMS closure ledger and the report log. None without the
+    upcoming store or the LL2 ledger (a build from the committed baseline alone has no log to make). `records`: the
+    History list, whose launches give each closure's likely stage (launch/stages.py)."""
+    def read(name):
+        path = root / "data" / name
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    store, ll2_led = read(STORE["upcoming"]), read(STORE["ll2"])
+    if store is None and ll2_led is None:
+        return None
+    # Events other modules hand in (changelog.py's docstring): a run's in data/, a committed backfill's in history/.
+    extra = [json.loads(f.read_text(encoding="utf-8")) for d in ("data", "history")
+             for f in sorted((root / d / "changelog-events").glob("*.json"))]
+    ledger = read("ledger.json")
+    if ledger and records:
+        table = stages.zones(records, key=catalog._veh_key)
+        by_ll2 = {r["ll2"]: r for r in records if r.get("ll2")}
+        ledger = {**ledger, "closures": changelog.with_stages(
+            ledger.get("closures"), by_ll2.get,
+            lambda site, veh, nm, az: stages.role(table, site, veh, nm, az, key=catalog._veh_key))}
+    return changelog.build(store, ll2_led, ledger, read("nms-closures.json"), read("reports.json"),
+                           snap.get("areas"), snap["generated_at"], extra)
 
 
 def world_shapes(countries: dict, step: float = 0.1) -> dict:
@@ -1003,6 +1162,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     nl_path = root / "data" / "nms-closures.json"
     if nl_path.exists():
         files["data/nms-closures.json"] = nl_path.read_text(encoding="utf-8")
+    # First element sets, kept for good, and the node calibration built from them (launch/nodetime.py).
+    for name in ("node-sets.json", "node-cal.json"):
+        if (root / "data" / name).exists():
+            files["data/" + name] = (root / "data" / name).read_text(encoding="utf-8")
     # How late each state files (launch/filinglag.py), rebuilt each run from the stores.
     fl_path = root / "data" / "filing-lag.json"
     if fl_path.exists():
@@ -1011,6 +1174,11 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
         files["data/reports.json"] = rp_path.read_text(encoding="utf-8")
+    # Each launch's dated events from the kept stores (launch/changelog.py): the Live card and History read it.
+    cl_doc = changelog_doc(root, snap, index["records"])
+    if cl_doc:
+        recent, older = changelog.split(cl_doc)
+        files[changelog.PATH], files[changelog.OLDER_PATH] = dump(recent, compact=True), dump(older, compact=True)
     files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on
@@ -1163,6 +1331,41 @@ def run_payloads(data: Path | None = None, out: Path = PAYLOADS_DIR, now: dateti
             "unlisted_rows": len(vres), "vehicle_ledger_lines": len(vnew), "vehicle_score": vdoc["score"]}
 
 
+def build_retro(ll2_dir: Path, launches_file: Path) -> dict:
+    """history/changelog_retro.json from LL2 pages read beforehand (launch/retro.py), the History list, the Wayback
+    TFRs' issue dates and the charted notices' texts. Returns the coverage counts."""
+    pages = sorted(ll2_dir.glob("previous_*.json"))
+    if not pages:
+        raise SystemExit(f"no previous_*.json pages in {ll2_dir}")
+    rows = []
+    for p in pages:
+        rows += json.loads(p.read_text(encoding="utf-8")).get("results") or []
+    read_at = datetime.fromtimestamp(min(p.stat().st_mtime for p in pages), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    records = json.loads(launches_file.read_text(encoding="utf-8"))["records"]
+    wb = json.loads((ROOT / "history" / "wayback.json").read_text(encoding="utf-8"))
+    tfr_issued = {t["id"]: t["issued"] for t in wb.get("tfrs") or [] if t.get("id") and t.get("issued")}
+    chart = json.loads((ROOT / "history" / "history.json").read_text(encoding="utf-8")).get("events") or []
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    doc = retro.build(rows, records, tfr_issued, chart, read_at, now)
+    (ROOT / "history" / "changelog_retro.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    (ROOT / "history" / "changelog-events").mkdir(exist_ok=True)
+    (ROOT / "history" / "changelog-events" / "retro-notices.json").write_text(
+        dump(retro.notices_file(doc), compact=True), encoding="utf-8", newline="\n")
+    return doc["coverage"]
+
+
+def update_events_file(store: dict | None, ll2_led: dict | None, data_dir: Path, root: Path = ROOT) -> dict:
+    """LL2's update notes as the change log's events file, data/changelog-events/ll2-updates.json
+    (launch/ll2updates.handed_in()): the upcoming store's, the LL2 ledger's and the committed backfill's."""
+    rp = root / "history" / "changelog_retro.json"
+    retro_doc = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else None
+    doc = ll2updates.handed_in(store, ll2_led, retro_doc, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    (data_dir / "changelog-events").mkdir(parents=True, exist_ok=True)
+    (data_dir / "changelog-events" / "ll2-updates.json").write_text(dump(doc, compact=True), encoding="utf-8",
+                                                                     newline="\n")
+    return {"status": "ok", "launches": doc["launches"], "events": doc["n"]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Launch: launch and reentry closure areas, history and matching.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1182,6 +1385,9 @@ def main(argv=None) -> int:
     pl.add_argument("--no-archive", action="store_true", help="skip the private-archive put of the payloads lane")
     sub.add_parser("timing", help="closure opening to launch, by site, from the built site/data/launches.json "
                                   "-> history/timing.json")
+    nd = sub.add_parser("nodetime", help="node calibration baseline: the built site/data/launches.json and Orbit's "
+                                         "active satellites -> history/node_cal.json")
+    nd.add_argument("--sats", help="Orbit's sats.json, saved (default: read it from Orbit's site)")
     sub.add_parser("incbias", help="implied-inclination calibration samples, from the built site/data/launches.json "
                                    "-> history/inc_bias.json")
     n = sub.add_parser("nfc", help="NotamForChina: fetch its files at the pinned commit, or build history/nfc.json")
@@ -1195,7 +1401,43 @@ def main(argv=None) -> int:
     w.add_argument("step", choices=["fetch", "build"])
     w.add_argument("--since", help="fetch TFR detail pages listed from this date (YYYY-MM-DD) only; newest first")
     w.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
+    rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
+                                      "-> history/changelog_retro.json")
+    rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
+    rt.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
+                    help="the History list to join (default: the built site/data/launches.json)")
+    rp = sub.add_parser("reports", help="add a research run's report records to history/reports/ (reports/2)")
+    rp.add_argument("step", choices=["add"])
+    rp.add_argument("file", help="JSON: a list of records, or {\"reports\": [...]}")
+    rp.add_argument("--name", required=True, help="the record file's name: one per research run or source")
+    rp.add_argument("--note", help="one line on where the records came from and how they were dated")
+    so = sub.add_parser("social", help="hand-run readers of posts and pages about a launch (launch/social.py)")
+    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "when"])
+    so.add_argument("args", nargs="*", help="faa: FIRST_DAY [LAST_DAY] (YYYY-MM-DD, UTC); when: post links")
+    so.add_argument("--tie", action="append", default=[], help="NAME=LL2ID: the launch a name in the source is")
+    so.add_argument("--out", help="write the records here (for `reports add`); default prints them")
     a = ap.parse_args(argv)
+    if a.cmd == "retro":
+        print("Change-log backfill:", build_retro(Path(a.ll2_dir), Path(a.launches)))
+        return 0
+    if a.cmd == "reports":
+        try:
+            print("Reports:", reports_add(Path(a.file), a.name, a.note))
+        except ValueError as exc:
+            print(exc)
+            return 1
+        return 0
+    if a.cmd == "social":
+        if a.source == "faa" and not a.args:
+            ap.error("social faa needs FIRST_DAY [LAST_DAY]")
+        res = run_social(a.source, a.tie, *(a.args[:2] if a.source == "faa" else ()),
+                         urls=a.args if a.source == "when" else None)
+        if a.out:
+            Path(a.out).write_text(dump(res), encoding="utf-8", newline="\n")
+            print(f"Social {a.source}: {len(res.get('reports') or res.get('posts') or [])} records -> {a.out}")
+        else:
+            print(dump(res))
+        return 0
     if a.cmd == "payloads":
         res = run_payloads(Path(a.data) if a.data else None, out=PAYLOADS_DIR)
         for r in res["results"]:
@@ -1220,11 +1462,24 @@ def main(argv=None) -> int:
         print("Timing:", {k: (v["launches"], v["median_min"]) for k, v in doc["sites"].items()})
         (ROOT / "history" / "timing.json").write_text(dump(doc), encoding="utf-8", newline="\n")
         return 0
+    if a.cmd == "nodetime":
+        recs = json.loads((ROOT / "site" / "data" / "launches.json").read_text(encoding="utf-8"))["records"]
+        sats = json.loads(Path(a.sats).read_text(encoding="utf-8")) if a.sats else json.loads(
+            fetch.get(nodetime.ORBIT_SATS))
+        samples = nodetime.backfill(recs, sats, timing.offset)
+        tim = json.loads((ROOT / "history" / "timing.json").read_text(encoding="utf-8"))["sites"]
+        doc = {"rule": " ".join(nodetime.__doc__.split()), "sats_read": sats.get("read_at"), "samples": samples,
+               "table": nodetime.calibrate(samples), "backtest": nodetime.backtest(samples, tim)}
+        print("Node calibration:", len(samples), "samples;",
+              {k: v["count"] for k, v in doc["table"].items() if v["usable"]}, doc["backtest"]["by_site"])
+        (ROOT / "history" / "node_cal.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+        return 0
     if a.cmd == "incbias":
         recs = json.loads((ROOT / "site" / "data" / "launches.json").read_text(encoding="utf-8"))["records"]
         doc = {"rule": " ".join(incbias.__doc__.split()), "fields": ["lon", "lat", "bearing", "inc"],
-               "samples": incbias.samples(recs)}
-        print("Inclination calibration:", len(doc["samples"]), "samples")
+               "samples": incbias.samples(recs), "area_fields": ["lon", "lat", "bearing", "inc", "distance_nm"],
+               "area_samples": incbias.area_samples(recs)}
+        print("Inclination calibration:", len(doc["samples"]), "samples,", len(doc["area_samples"]), "area points")
         (ROOT / "history" / "inc_bias.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "joey":

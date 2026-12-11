@@ -140,13 +140,22 @@ class Names(unittest.TestCase):
 
 class Azimuths(unittest.TestCase):
     def test_branches(self):
-        az, direct = catalog.branches(45.92, 51.64)  # Baikonur to the ISS: about 63 or 117 degrees
+        # Baikonur to the ISS: 63.2 or 116.8 degrees in space, 61.9 or 118.1 over the turning ground
+        az, direct = catalog.branches(45.92, 51.64)
         self.assertTrue(direct)
-        self.assertAlmostEqual(az[0], 63.2, delta=0.6)
-        self.assertAlmostEqual(az[1], 116.8, delta=0.6)
+        self.assertAlmostEqual(az[0], 61.9, delta=0.2)
+        self.assertAlmostEqual(az[1], 118.1, delta=0.2)
         self.assertEqual(catalog.branches(28.5, 10.0), ([90.0], False))  # below the latitude: due east
         polar = catalog.branches(34.6, 97.6)[0]  # retrograde: north-west or south-west
         self.assertTrue(any(180 < a < 200 for a in polar) and any(340 < a < 360 for a in polar))
+
+    def test_ground_heading(self):
+        # Taiyuan's stage-2 area (14.8 N), 97.5 deg: 187.8 in space, 191.3 over the ground; the inverse of
+        # track.js spaceHeading(), so the onward track reads 97.5 back from the drawn heading.
+        self.assertAlmostEqual(catalog.ground_heading(14.8, 187.8), 191.3, delta=0.1)
+        self.assertEqual(round(catalog.ground_heading(10.0, 90.0), 6), 90.0)    # due east stays due east
+        self.assertAlmostEqual(catalog.ground_heading(0.0, 0.0), 356.3, delta=0.1)  # north in space: west of north
+        self.assertEqual(catalog.branches(14.8, 97.5)[0][0], 191.3)
 
     def test_choose(self):
         bands = [{"from": 140, "to": 145, "events": 6}]
@@ -161,9 +170,10 @@ class Azimuths(unittest.TestCase):
     def test_infer_path_order(self):
         pad = [110.95, 19.61]
         line = catalog.infer_path(pad, "Wenchang", [], areas=[{"azimuth": 125.0, "downrange_nm": 400}, {"azimuth": 125.0, "downrange_nm": 900}], inc=50)
-        # Areas on one line: one great circle to the farthest area, then the inclination's heading there (139 deg).
+        # Areas on one line: one great circle to the farthest area, then the inclination's heading over the ground
+        # there (142 deg; 139 in space).
         self.assertEqual((first_leg(pad, line), len(line["via"]), line["nm"]), (125.0, 1, 1035))
-        self.assertAlmostEqual(line["az"], 139.2, delta=0.5)
+        self.assertAlmostEqual(line["az"], 142.0, delta=0.5)
         bend = catalog.infer_path(pad, "Wenchang", [], areas=[{"azimuth": 120.0, "downrange_nm": 400}, {"azimuth": 125.0, "downrange_nm": 900}], inc=50)
         self.assertEqual(len(bend["via"]), 2)  # 400 NM out, 35 NM off the line to the far area: through both
         self.assertIn("dog-leg", bend["basis"])
@@ -195,7 +205,7 @@ class Azimuths(unittest.TestCase):
         slc40 = [-80.5774, 28.5619]
         p = catalog.infer_path(slc40, "Cape Canaveral", [], inc=98.07)
         self.assertEqual(p["via"], [[-79.7, 26.3]])
-        self.assertTrue(185 < p["az"] < 192)
+        self.assertTrue(188 < p["az"] < 195, p["az"])
         self.assertIn("dog-leg", p["basis"])
         self.assertIn("via", catalog.infer_path([-80.6041, 28.6082], "Kennedy (KSC)", [], inc=86.5))
         # North-going (a space station) and other sites keep a single great circle from the pad.
@@ -237,7 +247,9 @@ class Azimuths(unittest.TestCase):
         self.assertIn("payload inclination", ksc["basis"])  # a TFR round the pad sets no azimuth
         sea = [{"azimuth": 0.0, "downrange_nm": 104}, {"azimuth": 1.0, "downrange_nm": 106}, {"azimuth": 127.0, "downrange_nm": 450}]
         self.assertEqual(catalog.infer_path([121.19, 34.9], None, [], areas=sea, coarse=True)["az"], 127.0)  # the platform's own areas
-        self.assertEqual(catalog.infer_path([121.19, 34.9], None, [], areas=sea)["az"], 1.0)
+        p = catalog.infer_path([121.19, 34.9], None, [], areas=sea)
+        self.assertEqual(p["az"], 0.5)  # to the centre of the two areas grouped as the farthest point
+        self.assertIn("farthest closure areas' centre", p["basis"])
 
     def test_paths_drawn_back_to_the_pad_are_turned_round(self):
         wen = [110.95, 19.61]

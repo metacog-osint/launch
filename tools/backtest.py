@@ -21,7 +21,12 @@ B. The window join rule (catalog.joey_window_join, also the rule NGA warnings fo
 C. Precedent, leave one out: for each past orbital launch with notice areas, only earlier launches are used.
    Vehicle: ranked by count from the same site (pad within payloads.SITE_NM), then narrowed by the inclination the
    launch's farthest area implies (incbias), then by closure signature (payloads.SIG_NM). Payload series, the vehicle
-   given: payloads.step's classes for the same steps. Top 1 and top 3, by country and site; multi-class Brier.
+   given: payloads.step's classes for the same steps (with payloads.TAU_YEARS' recency weights). Top 1 and top 3, by
+   country and site; multi-class Brier.
+C2. Payload series, every orbital launch with an earlier known launch of its vehicle and site (no notice needed):
+   counts against recency weights at each of TAUS, then batch runs and the series' cadence on top of
+   payloads.TAU_YEARS. Paired Brier gains with standard errors, by year and site, and a site-by-year cluster
+   bootstrap, as launches of one series come in batches and are not independent.
 
 What this cannot show: A1 and A2 cover only the NMS ledger's span (from 18 Nov 2026); B's labels come from the
 sources' own lists, which are not complete; C's inclination table (history/inc_bias.json) was built on the whole
@@ -33,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -44,7 +50,7 @@ sys.path.insert(0, str(ROOT))
 
 from launch import catalog, history, incbias, live, nms, notam, payloads, programs  # noqa: E402
 
-VERSION = "backtest-1.3"
+VERSION = "backtest-1.4"
 CN_SEA = ("sea", "yellow", "haiyang", "yangjiang", "rizhao", "east china")
 CN_COAST = ("wenchang", "hainan")
 
@@ -288,7 +294,7 @@ def part_c(recs: list[dict], charted: dict, bias) -> dict:
             ps = _steps(veh, inc, tc, cc, "series")
             row["pay"] = {}
             for name, pool in ps:
-                st = payloads.step(name, pool, "")
+                st = payloads.step(name, pool, "", _dt(t), payloads.TAU_YEARS)
                 rk = [x["class"] for x in st["series"]]
                 probs = {x["class"]: x["rate"] for x in st["series"]}
                 row["pay"][name] = {"n": st["n"], "top1": rk[:1] == [row["series"]], "top3": row["series"] in rk[:3],
@@ -305,6 +311,159 @@ def part_c(recs: list[dict], charted: dict, bias) -> dict:
                                         "brier": None}
         rows.append(row)
     return {"rows": rows}
+
+
+# ---------------------------------------------------------------- C2. payload series: recency, runs, cadence
+TAUS = (1.0, 2.0, 3.0, 5.0)
+RUN_GAP_DAYS = 365     # launches of one series this close together, with no gap longer, are one run
+RUN_BOOST = 2.0        # an open run (shorter than the series' median finished run) counts this many times over
+CADENCE_CAP = 3.0      # time since the series' last launch over its median interval, capped
+
+
+def _yrs(a, b):
+    return (b - a).total_seconds() / payloads.YEAR_S
+
+
+def _runs(times):
+    """Run lengths of a sorted list of launch times (gap over RUN_GAP_DAYS starts a new run)."""
+    out, n = [], 0
+    for i, t in enumerate(times):
+        if i and (t - times[i - 1]).days > RUN_GAP_DAYS:
+            out.append(n)
+            n = 0
+        n += 1
+    return out + ([n] if n else [])
+
+
+def _factor_probs(pool, at, tau, factor):
+    """Class shares of `pool` with each launch's recency weight times `factor(series)` for its series."""
+    w = Counter()
+    for p in pool:
+        s = payloads.series(p)
+        w[s] += payloads.weight(p, at, tau) * factor(s)
+    tot = sum(w.values())
+    return {k: v / tot for k, v in w.items()} if tot else {}
+
+
+def _score(probs, actual):
+    rk = _rank(Counter({k: v for k, v in probs.items()}))
+    return {"top1": rk[:1] == [actual], "top3": actual in rk[:3], "brier": payloads.brier(probs, actual)}
+
+
+def part_c2(recs: list[dict], best_tau: float | None = payloads.TAU_YEARS) -> dict:
+    """Every past orbital launch with a known series and an earlier known launch of the same vehicle and site, scored
+    leave-one-out (only earlier launches) under: counts (payloads-0.2), recency weights at each of TAUS, and, on top of
+    `best_tau`'s weights, batch runs and the series' own cadence (an overdue series counts more)."""
+    past = [r for r in payloads._past(recs, None) if payloads.known(r)]
+    by_series = defaultdict(list)
+    rows = []
+    for r in past:
+        at = _dt(r["time"])
+        prior = [p for p in past if p["time"] < r["time"]]
+        pool = [p for p in prior if p.get("vehicle") == r.get("vehicle") and payloads._same_site(p, r)]
+        actual = payloads.series(r)
+        if pool:
+            row = {"id": r["id"], "time": r["time"], "site": r.get("site"), "region": region(r.get("actor"), r.get("site")),
+                   "n": len(pool), "notices": any(r.get(k) for k in payloads.NOTICE_KEYS) or bool(r.get("chart")),
+                   "m": {}}
+            for tau in (None,) + TAUS:
+                cnt, w, _ = payloads._weighted(pool, payloads.series, at, tau)    # payloads.step's rates, no ranges
+                w = w or cnt
+                tot = sum(w.values())
+                row["m"][f"tau {tau:g}" if tau else "counts"] = _score({k: v / tot for k, v in w.items()}, actual)
+            tau = best_tau
+
+            # Batch runs: in this pool, a series' runs; open if its newest launch is within RUN_GAP_DAYS and the run
+            # so far is shorter than the median of its finished runs (from the whole earlier history of the series).
+            def run_factor(s):
+                hist = sorted(_dt(x["time"]) for x in by_series.get(s, []))
+                if not hist:
+                    return 1.0
+                rl = _runs(hist)
+                if (at - hist[-1]).days > RUN_GAP_DAYS or len(rl) < 2:
+                    return 1.0
+                done = sorted(rl[:-1])
+                return RUN_BOOST if rl[-1] < done[len(done) // 2] else 1.0 / RUN_BOOST
+
+            def cadence_factor(s):
+                hist = sorted(_dt(x["time"]) for x in by_series.get(s, []))
+                if len(hist) < 3:
+                    return 1.0
+                gaps = sorted(_yrs(a, b) for a, b in zip(hist, hist[1:]))
+                med = gaps[len(gaps) // 2]
+                return min(CADENCE_CAP, max(1.0 / CADENCE_CAP, _yrs(hist[-1], at) / med)) if med > 0 else 1.0
+
+            row["m"]["runs"] = _score(_factor_probs(pool, at, tau, run_factor), actual)
+            row["m"]["cadence"] = _score(_factor_probs(pool, at, tau, cadence_factor), actual)
+            rows.append(row)
+        by_series[actual].append(r)
+    return {"rows": rows, "best_tau": best_tau}
+
+
+def c2_table(rows, models, base="counts"):
+    """Lines: top 1, top 3, mean Brier per model; paired Brier gain over `base` with its standard error, all and by
+    site (20 or more launches)."""
+    L = _table(["model", "n", "top 1", "top 3", "mean Brier", "paired gain", "standard error", "z"],
+               [[m, len(rows), _rate(sum(r["m"][m]["top1"] for r in rows), len(rows)),
+                 _rate(sum(r["m"][m]["top3"] for r in rows), len(rows)),
+                 round(statistics.mean(r["m"][m]["brier"] for r in rows), 3)] + _gain(rows, m, base) for m in models]) + [""]
+    return L
+
+
+def c2_render(c2) -> list[str]:
+    rows, tau = c2["rows"], c2["best_tau"]
+    tm = f"tau {tau:g}" if tau else "counts"
+    models = ["counts"] + [f"tau {t:g}" for t in TAUS] + ["runs", "cadence"]
+    L = ["## C2. Payload series: recency weights, batch runs, cadence", "",
+         f"{len(rows)} past orbital launches with a known series and at least one earlier known launch of the same "
+         "vehicle and site, each scored on earlier launches only. counts: every earlier launch alike (payloads-0.2). "
+         "tau T: each counts exp(-age / T), age in years. runs and cadence multiply the "
+         f"{tm} weights: runs, a series in an open run (newest launch within {RUN_GAP_DAYS} days, run shorter than the "
+         f"median of its finished runs) counts {RUN_BOOST:g} times, one past it 1/{RUN_BOOST:g}; cadence, a series "
+         "counts its time since its last launch over its median interval (capped at "
+         f"{CADENCE_CAP:g} and 1/{CADENCE_CAP:g}), a stand-in for replacement pressure. Paired gain: mean Brier of "
+         "counts less the model's, per launch; positive is better.", ""]
+    L += c2_table(rows, models)
+    L += [f"Against {tm} alone:", ""] + c2_table(rows, ["runs", "cadence"], base=tm)
+    sub = [r for r in rows if r["notices"]]
+    L += [f"The launches with notice areas (part C's set, n={len(sub)}):", ""] + c2_table(sub, models)
+    if tau:
+        by = defaultdict(list)
+        for r in rows:
+            by[r["time"][:4]].append(r)
+        L += [f"{tm} against counts by year:", ""]
+        L += _table(["year", "n", "counts top 1", f"{tm} top 1", "paired gain", "standard error", "z"],
+                    [[y, len(v), sum(r["m"]["counts"]["top1"] for r in v), sum(r["m"][tm]["top1"] for r in v)]
+                     + _gain(v, tm, "counts") for y, v in sorted(by.items())]) + [""]
+        by = defaultdict(list)
+        for r in rows:
+            by[r.get("site") or "?"].append(r)
+        L += [f"{tm} against counts by site (40 or more launches):", ""]
+        L += _table(["site", "n", "counts top 1", f"{tm} top 1", "counts top 3", f"{tm} top 3", "paired gain",
+                     "standard error", "z"],
+                    [[k, len(v), _rate(sum(r["m"]["counts"]["top1"] for r in v), len(v)),
+                      _rate(sum(r["m"][tm]["top1"] for r in v), len(v)), _rate(sum(r["m"]["counts"]["top3"] for r in v), len(v)),
+                      _rate(sum(r["m"][tm]["top3"] for r in v), len(v))] + _gain(v, tm, "counts")
+                     for k, v in sorted(by.items(), key=lambda kv: -len(kv[1])) if len(v) >= 40]) + [""]
+        cl = defaultdict(list)
+        for r in rows:
+            cl[(r.get("site"), r["time"][:4])].append(r["m"]["counts"]["brier"] - r["m"][tm]["brier"])
+        keys, rng, ms = sorted(cl, key=str), random.Random(1), []
+        for _ in range(2000):
+            pick = [x for k in (rng.choice(keys) for _ in keys) for x in cl[k]]
+            ms.append(sum(pick) / len(pick))
+        ms.sort()
+        L += [f"Site-by-year cluster bootstrap of the {tm} gain ({len(keys)} clusters, 2,000 draws, seed 1): 95% range "
+              f"{ms[50]:+.3f} to {ms[1949]:+.3f}.", ""]
+    return L
+
+
+def _gain(rows, m, base):
+    if m == base or len(rows) < 2:
+        return ["", "", ""]
+    g = [r["m"][base]["brier"] - r["m"][m]["brier"] for r in rows]
+    mu, se = statistics.mean(g), statistics.stdev(g) / len(g) ** 0.5
+    return [f"{mu:+.3f}", f"{se:.3f}", f"{mu / se:+.1f}" if se else ""]
 
 
 # ---------------------------------------------------------------- report
@@ -341,7 +500,7 @@ def _groups(rows, key):
     return sorted(g.items(), key=lambda kv: -len(kv[1]))
 
 
-def render(a1, a2, b, c, s, inputs) -> str:
+def render(a1, a2, b, c, s, inputs, c2=None) -> str:
     L = [f"# Back-test of closure joins and vehicle and payload precedent ({VERSION})", "",
          "Made by `tools/backtest.py` from stored copies only (no request). Re-run:", "",
          "```", "python tools/backtest.py --launches <data>/launches.json --release <release ledger folder>", "```", "",
@@ -417,7 +576,8 @@ def render(a1, a2, b, c, s, inputs) -> str:
           "Steps: base (same site; for payload, same vehicle and site), inclination (within "
           f"{payloads.INC_TOL:g} deg of the farthest area's implied inclination), signature (a past area within "
           f"{payloads.SIG_NM} NM of one of the launch's areas beyond {payloads.NEAR_PAD_NM} NM). 'used' is the narrowest "
-          f"step with {payloads.MIN_N} or more launches, as payloads.py forecasts.", ""]
+          f"step with {payloads.MIN_N} or more launches, as payloads.py forecasts. Payload classes count each launch "
+          f"exp(-age / {payloads.TAU_YEARS:g}) years ({payloads.METHOD}; part C2).", ""]
 
     def vstat(rows, which, step):
         xs = [r[which][step] for r in rows if step in r.get(which, {}) and r[which][step]["n"] > 0]
@@ -470,6 +630,8 @@ def render(a1, a2, b, c, s, inputs) -> str:
     inc_err = [abs(r["implied"] - r["inc"]) for r in cr if r.get("implied") is not None and r.get("inc") is not None]
     L += [f"Implied inclination against GCAT's (n={len(inc_err)}): median error {_med(inc_err)} deg; within "
           f"{payloads.INC_TOL:g} deg {_rate(sum(e <= payloads.INC_TOL for e in inc_err), len(inc_err))}.", ""]
+    if c2:
+        L += c2_render(c2)
     L += ["## Not measured here", "",
           "- NGA warnings and archived FAA TFRs carry no independent launch label in the stored data; their joins use "
           "the rule part B measures.",
@@ -501,12 +663,14 @@ def main(argv=None) -> int:
     a2 = part_a2(nms_doc, ll2, corridors, flown_inc, bias)
     b = part_b(recs, joey_doc, led)
     c = part_c(recs, charted, bias)
+    c2 = part_c2(recs)
     s = summarize(a1, a2, b, c)
+    s["c2"] = {"n": len(c2["rows"]), "tau_years": c2["best_tau"]}
     inputs = {"launches.json": doc.get("generated_at"), "launch-ledger.json": led.get("generated_at"),
               "ll2-ledger.json": ll2.get("updated_at"), "nms-closures.json": nms_doc.get("generated_at"),
               "joey.json": (joey_doc.get("commit") or "")[:10]}
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / f"{a.name}.md").write_text(render(a1, a2, b, c, s, inputs), encoding="utf-8")
+    (a.out / f"{a.name}.md").write_text(render(a1, a2, b, c, s, inputs, c2), encoding="utf-8")
     doc_out = {"summary": s, "inputs": inputs, "a1": a1["rows"], "a2_named": a2["named_rows"],
                "b_not_right": [x for x in b["rows"] if x["outcome"] != "right"]}
     if a.full:

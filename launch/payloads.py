@@ -11,6 +11,18 @@ step is shown with its own count:
    provisional record's closures, or the charted notices in history/history.json) whose centre lies within SIG_NM of
    the centre of one of the launch's matched areas beyond NEAR_PAD_NM (an area at the pad says nothing of the orbit).
 
+Each past launch counts exp(-age / TAU_YEARS), its age in years before the upcoming launch (payloads-0.3, 10 Dec
+2026): the series a vehicle and site fly change, and recent launches say more of the next one. The back-test (part C2,
+every orbital launch since 2013 with an earlier known launch of its vehicle and site, 2,123 launches) scored counts
+against tau 1, 2, 3 and 5 years: tau 3 had the lowest mean Brier (0.710 against 0.736 for counts, paired gain +0.026,
+standard error 0.003; a site-by-year cluster bootstrap 95% range +0.017 to +0.034), gained in every year from 2020 and
+lost measurably at no site. Rates are each series' share of the weight; ranges are Clopper-Pearson on the effective
+counts (Kish's effective sample size `n_eff`, rounded), and `k` stays the plain count. Two other factors were scored
+on top of the weights and not adopted: batch runs (an open run of a series counts twice, a run past its series' usual
+length half) lost 0.015 against the weights alone, and the series' own cadence (time since its last launch over its
+median interval, a stand-in for replacement pressure: design lives would need a source for each value) lost 0.086. With the weights,
+part C still finds no gain from narrowing (vehicle and site top 1 305/806, narrowest used step 258/713).
+
 A step with fewer than MIN_N launches is shown but not used. The forecast step (payloads-0.2, 9 Dec 2026) is
 "vehicle and site" (else "vehicle, any site"); the narrowed steps are shown with their counts and forecast only at a
 site in NARROW_SITES. The back-test (docs/validation/backtest.md, part C, 712 launches) found that narrowing adds
@@ -34,16 +46,18 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 
 from . import notam
 
-METHOD = "payloads-0.2"
+METHOD = "payloads-0.3"
 SITE_NM = 30          # a past launch's pad this near the upcoming pad counts as the same site
 INC_TOL = 3.0         # degrees either side of the implied inclination (incbias: mean absolute error 1.8)
 SIG_NM = 60           # a past notice area's centre this near one of the launch's area centres is the same place
 NEAR_PAD_NM = 50      # areas nearer the pad than this are pad closures and give no signature
 MIN_N = 3             # a step with fewer launches is shown, not used
+TAU_YEARS: float | None = 3.0    # recency weight exp(-age / TAU_YEARS) on each past launch; None counts all alike
+YEAR_S = 365.25 * 86400
 LAST_N = 10
 NARROW_SITES: frozenset = frozenset()   # sites where the narrowed steps forecast: none shows a measured gain
 ALPHA = 0.05
@@ -158,22 +172,63 @@ def centres(rec: dict, charted: dict) -> list[tuple[float, float]]:
     return out
 
 
-def _rate_rows(cnt: Counter, n: int) -> list[dict]:
+def _rate_rows(cnt: Counter, n: int, wcnt: dict | None = None, n_eff: float | None = None) -> list[dict]:
+    """One row per class: its count k and rate with a 95% range. With weights (`wcnt`, each class's summed weight, and
+    `n_eff`, Kish's effective sample size), the rate is the class's share of the weight and the range is
+    Clopper-Pearson on the effective counts, rounded."""
     rows = []
+    if wcnt:
+        total = sum(wcnt.values())
+        ne = max(1, round(n_eff or n))
+        for name in sorted(cnt, key=lambda c: (-wcnt[c], c)):
+            rate = wcnt[name] / total
+            lo, hi = clopper_pearson(min(ne, round(rate * ne)), ne)
+            rows.append({"class": name, "k": cnt[name], "rate": round(rate, 3), "lo": round(lo, 3), "hi": round(hi, 3)})
+        return rows
     for name, k in sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0])):
         lo, hi = clopper_pearson(k, n)
         rows.append({"class": name, "k": k, "rate": round(k / n, 3), "lo": round(lo, 3), "hi": round(hi, 3)})
     return rows
 
 
-def step(name: str, recs: list[dict], basis: str) -> dict:
+def weight(rec: dict, at: datetime | None, tau: float | None) -> float:
+    """exp(-age / tau), age in years from the launch to `at`; 1 when tau or `at` is not given."""
+    t = _dt(rec.get("time"))
+    if not tau or at is None or t is None:
+        return 1.0
+    return math.exp(-max(0.0, (at - t).total_seconds()) / YEAR_S / tau)
+
+
+def _weighted(recs: list[dict], key, at: datetime | None, tau: float | None):
+    """(class counts, class weights, effective sample size) of `recs`; weights None when not weighted."""
+    cnt = Counter(key(r) for r in recs)
+    if not tau or at is None:
+        return cnt, None, None
+    w = Counter()
+    sw = sw2 = 0.0
+    for r in recs:
+        x = weight(r, at, tau)
+        w[key(r)] += x
+        sw += x
+        sw2 += x * x
+    return cnt, w, (sw * sw / sw2 if sw2 else 0.0)
+
+
+def step(name: str, recs: list[dict], basis: str, at: datetime | None = None, tau: float | None = None) -> dict:
+    """A reference class's rates. With `tau` and `at`, each launch counts exp(-age / tau) (age in years before `at`)."""
     kn = [r for r in recs if known(r)]
     n = len(kn)
-    return {"step": name, "basis": basis, "n": n, "unknown": len(recs) - n, "used": n >= MIN_N,
-            "series": _rate_rows(Counter(series(r) for r in kn), n) if n else [],
-            "mtypes": _rate_rows(Counter(r["mtype"] for r in kn), n) if n else [],
+    sc, sw, ne = _weighted(kn, series, at, tau)
+    mc, mw, _ = _weighted(kn, lambda r: r["mtype"], at, tau)
+    out = {"step": name, "basis": basis, "n": n, "unknown": len(recs) - n, "used": n >= MIN_N,
+            "series": _rate_rows(sc, n, sw, ne) if n else [],
+            "mtypes": _rate_rows(mc, n, mw, ne) if n else [],
             "last": [{"time": r["time"][:10], "id": r["id"], "payload": r.get("payload"), "series": series(r),
                       "inc": r.get("inc")} for r in kn[-LAST_N:]][::-1]}
+    if sw is not None:
+        out["tau_years"] = tau
+        out["n_eff"] = round(ne, 1)
+    return out
 
 
 def implied(launch_uuid: str, matches: list[dict]) -> dict | None:
@@ -206,25 +261,30 @@ def _near_any(cs: list, targets: list) -> bool:
 
 def rates_for(up: dict, records: list[dict], snap: dict, charted: dict) -> dict:
     uuid = up.get("ll2") or (up.get("id") or "").split(":")[-1]
+    at = _dt(up.get("time")) or datetime.now(timezone.utc)
     past = _past(records, _dt(up.get("time")))
+
+    def st(name, recs, basis):
+        return step(name, recs, basis, at, TAU_YEARS)
+
     veh = [r for r in past if r.get("vehicle") == up.get("vehicle")]
     site = [r for r in veh if _same_site(r, up)]
-    steps = [step("vehicle and site", site, f"orbital launches of the {up.get('vehicle')} from {up.get('site')} "
+    steps = [st("vehicle and site", site, f"orbital launches of the {up.get('vehicle')} from {up.get('site')} "
                                             f"(pad within {SITE_NM} NM) in the History list")]
     if len(site) < MIN_N and len(veh) > len(site):
-        steps.append(step("vehicle, any site", veh, f"orbital launches of the {up.get('vehicle')} from any site: a "
+        steps.append(st("vehicle, any site", veh, f"orbital launches of the {up.get('vehicle')} from any site: a "
                                                     "wider class, as the site has too few"))
     matches = snap.get("matches") or []
     inc = implied(uuid, matches)
     base = site if len(site) >= MIN_N else veh
     if inc:
         near = [r for r in base if r.get("inc") is not None and abs(r["inc"] - inc["inc"]) <= INC_TOL]
-        steps.append(step("inclination", near, f"of those, GCAT inclination within {INC_TOL:g} degrees of "
+        steps.append(st("inclination", near, f"of those, GCAT inclination within {INC_TOL:g} degrees of "
                                                f"{inc['inc']:g} (implied by area {inc['area']}: {inc['basis']})"))
         tc = area_centres(uuid, matches, snap.get("areas") or [])
         if tc and len(near) >= MIN_N:
             sig = [r for r in near if _near_any(centres(r, charted), tc)]
-            steps.append(step("closure signature", sig, f"of those, a past notice area within {SIG_NM} NM of one of "
+            steps.append(st("closure signature", sig, f"of those, a past notice area within {SIG_NM} NM of one of "
                                                         f"this launch's {len(tc)} matched areas beyond {NEAR_PAD_NM} NM"))
     used = [s for s in steps if s["used"]]
     wide = [s for s in used if s["step"] in ("vehicle and site", "vehicle, any site")]

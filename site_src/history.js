@@ -15,6 +15,7 @@ import * as CH from "./chart.js";
 import * as CMP from "./sidebyside.js";
 import * as PF from "./prefs.js";
 import { safeUrl } from "./livecard.js";
+import * as CL from "./changelog.js";
 
 const T = window.TicTime;
 const BIG = { US: "us", CN: "cn", RU: "ru" };
@@ -661,6 +662,10 @@ function detail(r) {
   (r.programmes || []).forEach((p) => q.appendChild(quick(p, "prog", p)));
   if (r.actor) q.appendChild(quick(countryName(r.actor), "cc", r.actor));
   box.appendChild(q);
+  // The launch's change log (changelog.js), review list first: only launches since Launch began keeping its stores.
+  const clSlot = el("div", "cl-slot"); box.appendChild(clSlot);
+  CL.find((p) => fetch(p, { cache: "no-cache" }).then((x) => { if (!x.ok) throw new Error(p + " " + x.status); return x.json(); }), r, true)
+    .then((e) => { if (clSlot.isConnected) CL.render(clSlot, e, fmt); }).catch(() => {});
   sameSection(box, r);
   [...new Map((r.closures || []).map((c) => [`${c.area}|${(c.window || []).join()}`, c])).values()].forEach((c) => box.appendChild(el("p", "small", `Closure area ${c.area} coincided in ${c.level}` + (c.window ? ` (${span(c.window[0], c.window[1])})` : "") + ". Coincidence, not proof the area was for this launch.")));
   const evs = (r.chart || []).flatMap((id) => chartById.get(id) || []);
