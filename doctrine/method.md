@@ -176,6 +176,26 @@ history, and says which scheduled launches coincide with them. Observations only
    tag (the launch's row on Orbit's launches page, and Orbit's object search, which lists the first 20 pieces with a
    count). Only launches of the kind Orbital get the payloads cell and the links; a missile test or suborbital flight
    puts nothing in orbit.
+   **Route notices and filing lag** (**launch-1.13**, 10 Dec 2026): a NOTAM that closes or changes air routes,
+   procedures or an aerodrome, gives a space launch as the cause ("aerospace flight activity", "rocket fragments",
+   space launch, reentry, falling debris; not "rocket firing", which is artillery) and bounds no area is a route
+   notice (`nms.route_notice`). It is kept in the NMS ledger (`kept` "route", no rings) and listed apart on the Live
+   tab with its text and the routes it names; it is never drawn, never an area and never a match. It is set beside a
+   scheduled launch (a closure with no listing included) whose time one of its windows holds (2 h either side), from
+   within 5,000 NM of the notice's Q-line centre (none when the Q-line covers the whole FIR), the nearest, or the one
+   whose mission the text names; a notice with no place, or a window over 7 days, only when one launch fits.
+   Back-test on Cordon's NMS archive of 19 Nov to 10 Dec 2026: 24 route notices (Manila, Recife and Atlantico,
+   Fukuoka, Oakland, Jacksonville, Miami and New York oceanic FIRs); 21 fit a launch; none was issued before that
+   launch's first area notice (two US ones in the same minute as the FAA's own); two Manila notices came before
+   Launch's first read of the launch's listing, a read that began on 19 Nov 2026, so that says nothing. In this record
+   a route notice confirms a launch; it does not announce one. **Filing lag** (`launch/filinglag.py`): each notice
+   with an issue time (NMS `issued`; Joey0609's CREATED line) is tied to a launch by Joey0609's window rule (catalog
+   rule 2, without the signature pass; a notice whose text names a space-launch cause may tie to another state's
+   launch when none of its own state fits); per launch site and issuing state, how long after the launching state's
+   first notice that state's first notice came. The Live tab names, for a launch whose launching state has filed,
+   each state that filed for at least two earlier launches from that site, its usual lag, and whether its notice is
+   in yet. History, not a forecast. The Philippines filed its multi-day "special ops (aerospace flt act)" areas for
+   both Wenchang launches in the record before China did (1.7 and 20.2 days earlier).
 6. **Not for navigation.**
 
 ## Feed contract revision 2.1 (23 Nov 2026)
