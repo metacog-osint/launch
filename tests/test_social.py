@@ -155,6 +155,105 @@ class TestOperatorPages(unittest.TestCase):
             social.parse_ties(["no id"])
 
 
+DID, OTHER = "did:plc:abcdefghijklmnopqrstuvwx", "did:plc:zyxwvutsrqponmlkjihgfedc"
+OWN, LATE, SHARED, GONE = "3n3aaaaaaaa2a", "3n3bbbbbbbb2b", "3n3ccccccccc2", "3n3dddddddd2d"
+SAID = "Liftoff of the Acme rocket with Testsat-9 from the north pad, right on time, into clear skies!"
+
+
+def feed_item(rkey, created, indexed, text=SAID, did=DID, repost=False, reply=False, langs=("en",)):
+    rec = {"$type": "app.bsky.feed.post", "text": text, "createdAt": created, "langs": list(langs)}
+    if reply:
+        rec["reply"] = {"parent": {"uri": "at://x"}, "root": {"uri": "at://x"}}
+    item = {"post": {"uri": f"at://{did}/app.bsky.feed.post/{rkey}", "cid": "bafy", "indexedAt": indexed,
+                     "author": {"did": did, "handle": "someone.example"}, "record": rec}}
+    if repost:
+        item["reason"] = {"$type": "app.bsky.feed.defs#reasonRepost", "indexedAt": indexed}
+    return item
+
+
+def feed(*items, cursor=None):
+    return json.dumps({"feed": list(items), **({"cursor": cursor} if cursor else {})}).encode()
+
+
+FEED = feed(feed_item(OWN, "2026-12-05T21:10:28.229Z", "2026-12-05T21:10:30.306Z"),
+            feed_item(LATE, "2026-12-06T02:00:00+01:00", "2026-12-06T00:59:58.900Z", reply=True, langs=()),
+            feed_item(SHARED, "2026-12-04T08:00:00.000Z", "2026-12-04T08:00:01.000Z", did=OTHER, repost=True),
+            {"post": {"uri": "at://not-a-post"}}, "noise")
+
+
+def pick(rkey=OWN, **over):
+    p = {"rkey": rkey, "ll2": LL2, "claim": "outcome", "title": "Acme Launch reports Testsat-9 lifting off",
+         "extract": {"outcome": "lift-off"}}
+    p.update(over)
+    return p
+
+
+class TestBluesky(unittest.TestCase):
+    def test_rows_take_the_earlier_of_the_posters_and_the_networks_time(self):
+        rows = social.bluesky_feed(FEED)
+        self.assertEqual([(r["rkey"], r["posted_utc"]) for r in rows],
+                         [(OWN, "2026-12-05T21:10:28Z"), (LATE, "2026-12-06T00:59:58Z"), (SHARED, "2026-12-04T08:00:00Z")])
+        self.assertEqual([(r["did"], r["repost"], r["reply"], r["lang"]) for r in rows],
+                         [(DID, False, False, "en"), (DID, False, True, None), (OTHER, True, False, "en")])
+        none = social.bluesky_feed(feed(feed_item(OWN, "yesterday", None)))
+        self.assertIsNone(none[0]["posted_utc"])
+        self.assertEqual(social.bluesky_feed(b"[]"), [])
+
+    def test_link_carries_the_permanent_id_and_no_handle(self):
+        link = social.bluesky_link(DID, OWN)
+        self.assertEqual(link, f"https://bsky.app/profile/{DID}/post/{OWN}")
+        self.assertEqual(social.post_time(link)["id"], f"bsky:{DID}/{OWN}")
+        url = social.bluesky_feed_url(DID)
+        self.assertTrue(url.startswith(social.BSKY_FEED + "?actor=" + DID))
+        self.assertIn("limit=100", url)
+        self.assertIn("filter=posts_and_author_threads", url)
+        self.assertTrue(social.bluesky_feed_url("someone.example", "2026-12-01T00:00:00Z").endswith(
+            "&cursor=2026-12-01T00%3A00%3A00Z"))
+
+    def test_a_record_holds_the_picks_words_and_never_the_posts(self):
+        chk = {"state": "confirmed", "by": "ll2", "at": "2026-12-05T21:30:00Z"}
+        recs = social.bluesky_records(social.bluesky_feed(FEED), [pick(check=chk), pick(LATE, extract={})],
+                                      "Acme Launch", "operator")
+        r = recs[0]
+        self.assertEqual((r["id"], r["kind"], r["platform"], r["via"], r["url"]),
+                         (f"bsky:{DID}/{OWN}", "social", "bluesky", "api", social.bluesky_link(DID, OWN)))
+        self.assertEqual((r["posted_utc"], r["posted_precision"], r["time_basis"], r["title_kind"], r["lang"]),
+                         ("2026-12-05T21:10:28Z", "second", "source", "ours", "en"))
+        self.assertEqual((r["launch_hint"], r["claim"], r["extract"], r["check"]),
+                         ({"ll2": [LL2], "tie": "named"}, "outcome", {"outcome": "lift-off"}, chk))
+        self.assertTrue({"extract", "check", "lang"}.isdisjoint(recs[1]))
+        self.assertEqual(reports.check_records([reports.normalize(x, "run-1") for x in recs]), [])
+        kept = json.dumps(recs)
+        self.assertNotIn("Liftoff", kept)
+        self.assertNotIn("someone.example", kept)
+        self.assertNotIn("text", kept)
+
+    def test_refusals_name_every_bad_pick_and_give_no_record(self):
+        rows = social.bluesky_feed(FEED)
+        with self.assertRaises(ValueError) as e:
+            social.bluesky_records(rows, [pick(), pick(GONE), pick(SHARED),
+                                          pick(LATE, title="Acme says: " + SAID[10:52].upper())], "Acme Launch", "operator")
+        msg = str(e.exception)
+        self.assertIn(f"{GONE}: not in the feed read", msg)
+        self.assertIn(f"{SHARED}: a repost", msg)
+        self.assertIn(f"{LATE}: the title repeats 40 or more characters", msg)
+        self.assertNotIn(OWN, msg)
+        # 39 shared characters pass; a pick with no launch, no title or no time does not
+        self.assertEqual(len(social.bluesky_records(rows, [pick(title="Acme says: " + SAID[10:49])], "Acme", "operator")), 1)
+        for bad in (pick(ll2=""), pick(title=" ")):
+            with self.assertRaises(ValueError):
+                social.bluesky_records(rows, [bad], "Acme Launch", "operator")
+        with self.assertRaises(ValueError):
+            social.bluesky_records(social.bluesky_feed(feed(feed_item(OWN, None, None))), [pick()], "Acme", "operator")
+        with self.assertRaises(ValueError):
+            social.bluesky_records(rows, [pick()], "A community", "member")
+
+    def test_an_own_post_stands_when_the_account_also_reposted_it(self):
+        both = feed(feed_item(OWN, "2026-12-05T21:10:28Z", "2026-12-05T21:10:30Z", repost=True),
+                    feed_item(OWN, "2026-12-05T21:10:28Z", "2026-12-05T21:10:30Z"))
+        self.assertEqual(len(social.bluesky_records(social.bluesky_feed(both), [pick()], "Acme Launch", "operator")), 1)
+
+
 class TestRecordChecks(unittest.TestCase):
     def test_a_good_record_normalises_for_old_and_new_readers(self):
         r = reports.normalize(record(), "run-1")
@@ -265,6 +364,34 @@ class TestCommands(unittest.TestCase):
         self.assertIn("date=2026-12-02", asked[0])
         self.assertEqual([r["claim"] for r in res["reports"]], ["announcement", "slip"])
         self.assertIn("2 plans read", res["source_note"])
+
+    def test_bluesky_reader_makes_one_request_an_account(self):
+        asked = []
+
+        def getter(url, timeout=0):
+            asked.append(url)
+            if "cursor=" in url:
+                return feed(feed_item(GONE, "2026-11-20T10:00:00Z", "2026-11-20T10:00:01Z"))
+            return feed(*json.loads(FEED)["feed"][:2], cursor="2026-12-01T00:00:00Z")
+
+        run = self.mod["run_social"]
+        res = run("bsky", [], actor=DID, picks=[pick()], publisher="Acme Launch", author_kind="operator",
+                  getter=getter, pause=0, raw_dir=None)
+        self.assertEqual(len(asked), 1)
+        self.assertIn("actor=" + DID, asked[0])
+        self.assertEqual([r["id"] for r in res["reports"]], [f"bsky:{DID}/{OWN}"])
+        self.assertIn("1 request, 2 posts read, 1 picked by hand", res["source_note"])
+        with self.assertRaises(ValueError):       # an older post is not reached by the one request
+            run("bsky", [], actor=DID, picks=[pick(GONE)], publisher="Acme Launch", author_kind="operator",
+                getter=getter, pause=0, raw_dir=None)
+        del asked[:]
+        res = run("bsky", [], actor=DID, picks=[pick(GONE)], publisher="Acme Launch", author_kind="operator",
+                  getter=getter, pause=0, raw_dir=None, pages=5)
+        self.assertEqual(len(asked), 2)           # the second page has no cursor: the reading stops there
+        self.assertEqual(res["reports"][0]["posted_utc"], "2026-11-20T10:00:00Z")
+        with self.assertRaises(ValueError):       # a post by another account than the one asked for
+            run("bsky", [], actor=OTHER, picks=[pick()], publisher="Acme Launch", author_kind="operator",
+                getter=getter, pause=0, raw_dir=None)
 
     def test_when_makes_no_request(self):
         res = self.mod["run_social"]("when", [], urls=["https://x.com/a/status/2129320147798397082", "https://example.org"])

@@ -22,9 +22,19 @@ the facts taken from the source in Launch's words. No post text is kept.
    time of its own change, so a record is dated by the read, `time_basis` "capture") and Rocket Lab's news list
    (headline, day and link).
 
+4. One account's own posts on Bluesky, picked by hand. The public API (`public.api.bsky.app`, read with no
+   account; its robots.txt allows crawling the public parts of the API) gives an account's latest 100 posts in one
+   request. A person reads them and writes a picks file: for each post worth a record its record key, the Launch
+   Library 2 id of the launch it is about, the claim type, one line in Launch's own words and the facts taken
+   from it. `bluesky_records()` adds what the feed gives (the post's time, a link by the account's permanent id,
+   the language) and refuses the whole file when a pick is not in the feed read, is a repost of another account,
+   or has a title that repeats 40 or more consecutive characters of the post. The post's text is read only for
+   that check and never reaches a record. The time is the earlier of the time the poster's app wrote into the
+   post and the time the network indexed it. Bluesky posts cannot be edited, so the basis is "source".
+
 Which launch a record belongs to is given by the person running the reader (`--tie "NROL-132=<Launch Library 2
-id>"`): a name in the source is matched as written, and a line that matches no tie is left out. A report never
-sets a match, a vehicle or a join.
+id>"`, or `ll2` in a pick): a name in the source is matched as written, and a line that matches no tie is left
+out. A report never sets a match, a vehicle or a join.
 
 Standard-library Python only.
 """
@@ -35,7 +45,7 @@ import html
 import json
 import re
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 FAA_BASE = "https://www.fly.faa.gov"
 FAA_LIST = (FAA_BASE + "/adv/adv_list?whichAdvisories=ATCSCC&advisoryCategory=NotAll&date={day}&_airflow=on"
@@ -45,6 +55,10 @@ SPACEX_UPCOMING = "https://content.spacex.com/api/spacex-website/launches-page-t
 SPACEX_PAGE = "https://www.spacex.com/launches/{slug}"
 ROCKETLAB_NEWS = "https://rocketlabcorp.com/updates/"
 ROCKETLAB_BASE = "https://rocketlabcorp.com"
+BSKY_FEED = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed"
+BSKY_QUERY = "?actor={actor}&limit=100&filter=posts_and_author_threads"   # own posts and own threads, no replies
+BSKY_POST = "https://bsky.app/profile/{did}/post/{rkey}"
+BSKY_RUN = 40   # a title sharing this many consecutive characters with a post is the post's wording, not Launch's
 FMT = "%Y-%m-%dT%H:%M:%SZ"
 X_EPOCH_MS = 1288834974657          # X (Twitter) snowflake ids count milliseconds from 4 Nov 2010
 WEIBO_EPOCH_S = 515483463           # Weibo post ids count seconds from this offset
@@ -275,6 +289,101 @@ def rocketlab_records(items: list[dict], ties: dict[str, str]) -> list[dict]:
                     "title": it["title"], "title_kind": "source", "claim": claim,
                     "posted_utc": f"{it['date']}T00:00:00Z", "posted_precision": "day", "time_basis": "source",
                     "lang": "en", "launch_hint": {"ll2": [ll2], "tie": "named"}, "via": "feed"})
+    return out
+
+
+def bluesky_feed_url(actor: str, cursor: str | None = None) -> str:
+    """One page (100 posts, newest first) of an account's own posts. `actor` is a DID or a handle."""
+    return (BSKY_FEED + BSKY_QUERY.format(actor=quote(actor.strip(), safe=":."))
+            + (f"&cursor={quote(cursor, safe='')}" if cursor else ""))
+
+
+def bluesky_link(did: str, rkey: str) -> str:
+    """A link to a Bluesky post by the account's permanent id: it carries no handle and survives a change of one."""
+    return BSKY_POST.format(did=did, rkey=rkey)
+
+
+def _stamp(s) -> datetime | None:
+    try:
+        dt = datetime.fromisoformat(str(s).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def bluesky_cursor(body: bytes | str) -> str | None:
+    """Where the next (older) page of an author feed starts, or None on the last page."""
+    doc = json.loads(body)
+    cur = doc.get("cursor") if isinstance(doc, dict) else None
+    return cur if isinstance(cur, str) and cur else None
+
+
+def bluesky_feed(body: bytes | str) -> list[dict]:
+    """The posts of one author-feed page: [{"did", "rkey", "posted_utc", "repost", "reply", "lang", "text"}], in the
+    feed's order. `did` is the post's own author, so on a repost it is another account's. `posted_utc` is the
+    earlier of the record's `createdAt` (the poster's clock) and the post's `indexedAt` (the network's), None when
+    neither parses. `text` is carried for `bluesky_records()`'s wording check only."""
+    doc = json.loads(body)
+    out = []
+    for item in (doc.get("feed") if isinstance(doc, dict) else None) or []:
+        post = item.get("post") if isinstance(item, dict) else None
+        m = re.fullmatch(r"at://(did:[a-z]+:[A-Za-z0-9._:%-]+)/app\.bsky\.feed\.post/([a-z2-7]{13})",
+                         str(post.get("uri")) if isinstance(post, dict) else "")
+        if not m:
+            continue
+        rec = post["record"] if isinstance(post.get("record"), dict) else {}
+        times = [t for t in (_stamp(rec.get("createdAt")), _stamp(post.get("indexedAt"))) if t]
+        reason, langs = item.get("reason"), rec.get("langs")
+        out.append({"did": m.group(1), "rkey": m.group(2), "posted_utc": _iso(min(times)) if times else None,
+                    "repost": isinstance(reason, dict) and str(reason.get("$type")).endswith("reasonRepost"),
+                    "reply": isinstance(rec.get("reply"), dict),
+                    "lang": langs[0] if isinstance(langs, list) and langs and isinstance(langs[0], str) else None,
+                    "text": str(rec.get("text") or "")})
+    return out
+
+
+def _repeats(title: str, text: str, n: int = BSKY_RUN) -> bool:
+    a, b = " ".join(title.lower().split()), " ".join(text.lower().split())
+    return any(a[i:i + n] in b for i in range(len(a) - n + 1))
+
+
+def bluesky_records(rows: list[dict], picks: list[dict], publisher: str, author_kind: str) -> list[dict]:
+    """Report records for the hand-picked posts of one account. `rows` are `bluesky_feed()` rows; a pick is
+    {"rkey", "ll2", "claim", "title", "extract"} and may carry a `check`. The feed gives the time, the link and the
+    language; the pick gives everything said about the post, in Launch's words. Raises ValueError naming every
+    refused pick (not in the feed, a repost, no time, no launch, a title that repeats the post), so nothing is
+    written from a file with one bad pick. A private member's posts are not read this way: the id and the link
+    name the account."""
+    if author_kind == "member":
+        raise ValueError("a private member's account is not read by this reader")
+    own = {}
+    for r in rows:
+        if not r["repost"]:
+            own.setdefault(r["rkey"], r)
+    seen, out, bad = {r["rkey"] for r in rows}, [], []
+    for p in picks:
+        rkey, title = str(p.get("rkey") or ""), " ".join(str(p.get("title") or "").split())
+        row = own.get(rkey)
+        if row is None:
+            bad.append(f"{rkey or '?'}: " + ("a repost, not the account's own post" if rkey in seen
+                                              else "not in the feed read"))
+        elif not row["posted_utc"]:
+            bad.append(f"{rkey}: the feed gives the post no time")
+        elif not isinstance(p.get("ll2"), str) or not p["ll2"].strip():
+            bad.append(f"{rkey}: no Launch Library 2 id (ll2)")
+        elif not title or _repeats(title, row["text"]):
+            bad.append(f"{rkey}: " + (f"the title repeats {BSKY_RUN} or more characters of the post; write it in "
+                                      "Launch's words" if title else "no title"))
+        else:
+            rec = {"id": f"bsky:{row['did']}/{rkey}", "kind": "social", "platform": "bluesky", "publisher": publisher,
+                   "author_kind": author_kind, "url": bluesky_link(row["did"], rkey), "title": title,
+                   "title_kind": "ours", "claim": p.get("claim"), "extract": p.get("extract") or None,
+                   "posted_utc": row["posted_utc"], "posted_precision": "second", "time_basis": "source",
+                   "lang": row["lang"], "launch_hint": {"ll2": [p["ll2"].strip()], "tie": "named"},
+                   "check": p.get("check") or None, "via": "api"}
+            out.append({k: v for k, v in rec.items() if v is not None})
+    if bad:
+        raise ValueError("picks refused:\n  " + "\n  ".join(bad))
     return out
 
 

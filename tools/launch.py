@@ -8,7 +8,7 @@
     python tools/launch.py build           # site/ from history/ and data/snapshot.json
     python tools/launch.py check           # registers + feed lint + public gate + privacy check
     python tools/launch.py reports add FILE --name NAME   # a research run's report records -> history/reports/
-    python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
+    python tools/launch.py social faa|spacex|rocketlab|bsky|when   # hand-run readers of posts and pages (launch/social.py)
     python tools/launch.py forums fetch|build --source nsf --src DIR   # archived forum launch threads (launch/forums.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
@@ -795,16 +795,36 @@ def reports_add(src: Path, name: str, note: str | None = None, root: Path = ROOT
 
 
 def run_social(source: str, ties: list[str], first: str | None = None, last: str | None = None,
-               urls: list[str] | None = None, getter=None, pause: float = 1.0, raw_dir: Path | None = None) -> dict:
+               urls: list[str] | None = None, getter=None, pause: float = 1.0, raw_dir: Path | None = None,
+               actor: str | None = None, picks: list[dict] | None = None, publisher: str | None = None,
+               author_kind: str | None = None, pages: int = 1) -> dict:
     """One hand-run reader of launch/social.py -> {"source_note", "reports"} for `reports add`. Never called by
     collect. `faa` reads one advisory list a day from `first` to `last` and each operations plan on it, a request
-    a second; `spacex` and `rocketlab` make one request; `when` makes none."""
+    a second; `spacex` and `rocketlab` make one request; `bsky` makes one request for an account's latest 100
+    posts (`pages` more, a second apart, only when a picked post is older than that); `when` makes none."""
     import time
     if source == "when":
         return {"source_note": "post times read from the ids in the links; no request made",
                 "posts": [{"url": u, **(social.post_time(u) or {"posted_utc": None})} for u in urls or []]}
     tie = social.parse_ties(ties)
     raw = raw_dir if raw_dir is not None else ROOT / "data" / "raw"
+    if source == "bsky":
+        rows, cursor, asked, rec = [], None, 0, {}
+        while asked < max(1, pages) and (cursor or not asked):
+            if asked:
+                time.sleep(pause)
+            body, rec = fetch.fetch("bsky-author-feed", social.bluesky_feed_url(actor, cursor), raw, "json",
+                                    getter=getter)
+            asked += 1
+            rows += social.bluesky_feed(body)
+            cursor = social.bluesky_cursor(body)
+        out = social.bluesky_records(rows, picks or [], publisher, author_kind)
+        if actor.startswith("did:") and any(not r["id"].startswith(f"bsky:{actor}/") for r in out):
+            raise ValueError("picks refused:\n  a picked post is not by the account asked for")
+        return {"source_note": f"Bluesky posts of {publisher}, read {rec['fetched_at']} through the public API with "
+                               f"no account: {asked} request{'s' if asked > 1 else ''}, {len(rows)} posts read, "
+                               f"{len(out)} picked by hand. Times are the posts' own; no post text is kept",
+                "reports": out}
     if source == "spacex":
         body, rec = fetch.fetch("spacex-upcoming", social.SPACEX_UPCOMING, raw, "json", getter=getter)
         return {"source_note": "SpaceX's upcoming-launch list, read once; times are local to the launch site",
@@ -1537,9 +1557,15 @@ def main(argv=None) -> int:
     rp.add_argument("--name", required=True, help="the record file's name: one per research run or source")
     rp.add_argument("--note", help="one line on where the records came from and how they were dated")
     so = sub.add_parser("social", help="hand-run readers of posts and pages about a launch (launch/social.py)")
-    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "when"])
-    so.add_argument("args", nargs="*", help="faa: FIRST_DAY [LAST_DAY] (YYYY-MM-DD, UTC); when: post links")
+    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "bsky", "when"])
+    so.add_argument("args", nargs="*", help="faa: FIRST_DAY [LAST_DAY] (YYYY-MM-DD, UTC); bsky: the account's DID "
+                                            "or handle; when: post links")
     so.add_argument("--tie", action="append", default=[], help="NAME=LL2ID: the launch a name in the source is")
+    so.add_argument("--picks", help="bsky: JSON list of hand picks, each {rkey, ll2, claim, title, extract}")
+    so.add_argument("--publisher", help="bsky: the account's public name, as the records will show it")
+    so.add_argument("--author-kind", choices=[k for k in reports.GRADE_OF if k != "member"],
+                    help="bsky: who speaks (sets the grade)")
+    so.add_argument("--pages", type=int, default=1, help="bsky: pages of 100 posts to read (default 1)")
     so.add_argument("--out", help="write the records here (for `reports add`); default prints them")
     a = ap.parse_args(argv)
     if a.cmd == "retro":
@@ -1555,8 +1581,19 @@ def main(argv=None) -> int:
     if a.cmd == "social":
         if a.source == "faa" and not a.args:
             ap.error("social faa needs FIRST_DAY [LAST_DAY]")
-        res = run_social(a.source, a.tie, *(a.args[:2] if a.source == "faa" else ()),
-                         urls=a.args if a.source == "when" else None)
+        more = {}
+        if a.source == "bsky":
+            if len(a.args) != 1 or not (a.picks and a.publisher and a.author_kind):
+                ap.error("social bsky needs ACTOR --picks FILE --publisher NAME --author-kind KIND")
+            doc = json.loads(Path(a.picks).read_text(encoding="utf-8"))
+            more = {"actor": a.args[0], "picks": doc.get("picks") if isinstance(doc, dict) else doc,
+                    "publisher": a.publisher, "author_kind": a.author_kind, "pages": a.pages}
+        try:
+            res = run_social(a.source, a.tie, *(a.args[:2] if a.source == "faa" else ()),
+                             urls=a.args if a.source == "when" else None, **more)
+        except ValueError as exc:
+            print(exc)
+            return 1
         if a.out:
             Path(a.out).write_text(dump(res), encoding="utf-8", newline="\n")
             print(f"Social {a.source}: {len(res.get('reports') or res.get('posts') or [])} records -> {a.out}")
