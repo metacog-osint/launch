@@ -117,6 +117,9 @@ class ChangeLog(unittest.TestCase):
         r = [x for x in self.one()["events"] if x["kind"] == "report"]
         self.assertEqual(len(r), 1)
         self.assertEqual((r[0]["at"], r[0]["seen"], r[0]["grade"]), ("2026-12-01T03:00:00Z", "2026-12-01T07:00:00Z", "B"))
+        self.assertNotIn("watcher", r[0])
+        w = changelog.report_events([dict(REPORTS["reports"][0], watcher="test-watcher")])
+        self.assertEqual((w[0]["watcher"], w[0]["grade"]), ("test-watcher", "B"))
 
     def test_lead_times_run_to_the_launch(self):
         s = self.one()["summary"]

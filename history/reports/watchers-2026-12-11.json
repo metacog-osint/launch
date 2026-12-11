@@ -1,0 +1,715 @@
+{
+ "schema": "reports/2",
+ "run": "watchers-2026-12-11",
+ "generated_at": "2026-12-11T04:17:17Z",
+ "source_note": "Bluesky posts picked by hand from known watchers' author feeds (public.api.bsky.app, read without an account); each dated by the post's own time; descriptions in Launch's words, no post text",
+ "n": 19,
+ "reports": [
+  {
+   "id": "bsky:did:plc:jg2b5vutlufg3mm7uwyzcbee/3n32g6dwcdc2i",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Anatoly Zak (RussianSpaceWeb)",
+   "author_kind": "reporter",
+   "grade": "B",
+   "url": "https://bsky.app/profile/did:plc:jg2b5vutlufg3mm7uwyzcbee/post/3n32g6dwcdc2i",
+   "title": "Anatoly Zak reports Progress MS-36 lifting off from Baikonur",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "lift-off"
+   },
+   "posted_utc": "2026-11-24T10:18:37Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-24T10:18:37Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8dd5de11-831b-445f-86f0-bffefe0550d9"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "zak"
+  },
+  {
+   "id": "bsky:did:plc:yifpqamzwvp3g4szr44mz37r/3n32htocff223",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "NASASpaceflight.com",
+   "author_kind": "outlet",
+   "grade": "B",
+   "url": "https://bsky.app/profile/did:plc:yifpqamzwvp3g4szr44mz37r/post/3n32htocff223",
+   "title": "NASASpaceflight.com reports Progress MS-36 launched from Baikonur",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-24T10:48:26Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-24T10:48:26Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8dd5de11-831b-445f-86f0-bffefe0550d9"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "nsf"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n33vyicctk2t",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n33vyicctk2t",
+   "title": "Jonathan McDowell lists the Shenzhou 24 launch at 00:18 UTC on 25 November",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-25T00:18:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-25T00:34:20Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-25T00:34:20Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "c9605b67-8a53-4239-a8ae-577fe3b79799"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "bsky:did:plc:gqab6ilwmnhmrxr4pigamgb5/3n3bk2aqs5c2p",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "T.S. Kelso (CelesTrak)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:gqab6ilwmnhmrxr4pigamgb5/post/3n3bk2aqs5c2p",
+   "title": "CelesTrak has element sets for 3 objects from the Long March 2D launch, which it times at 09:38 UTC on 26 November",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-26T09:38:00Z",
+    "net_precision": "minute",
+    "outcome": "objects catalogued"
+   },
+   "posted_utc": "2026-11-27T06:16:33Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-27T06:16:33Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "b00f0e9a-48d6-4f26-9cb5-7d19169ff7c4"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "kelso"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n3hkrrvdpk26",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n3hkrrvdpk26",
+   "title": "Jonathan McDowell lists the Long March 6C launch at 03:53 UTC on 29 November and names its four payloads",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-29T03:53:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-29T15:45:41Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-29T15:45:41Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "13270554-4bdb-42ae-916f-1bb54492204f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n3hl2hosm226",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n3hl2hosm226",
+   "title": "Jonathan McDowell lists the Cygnus NG-25 launch at 15:47 UTC on 29 November",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-29T15:47:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-29T15:50:32Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-29T15:50:32Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "d74afbc7-0de5-491c-be05-4e9c31f736ac"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n3laq7vwt22x",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n3laq7vwt22x",
+   "title": "Jonathan McDowell lists the Kinetica 1 launch at 01:49 UTC on 1 December with three satellites, from a ship off Yangjiang",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-01T01:49:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-01T02:56:30Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-01T02:56:30Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "bsky:did:plc:gqab6ilwmnhmrxr4pigamgb5/3n3pavw7xss2r",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "T.S. Kelso (CelesTrak)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:gqab6ilwmnhmrxr4pigamgb5/post/3n3pavw7xss2r",
+   "title": "CelesTrak has element sets for 3 of 4 objects from the Kinetica 1 launch, which it times at 01:49 UTC on 1 December",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-01T01:49:00Z",
+    "net_precision": "minute",
+    "outcome": "objects catalogued"
+   },
+   "posted_utc": "2026-12-02T17:10:20Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-02T17:10:20Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "kelso"
+  },
+  {
+   "id": "bsky:did:plc:jg2b5vutlufg3mm7uwyzcbee/3n3pdgcjd5s2q",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Anatoly Zak (RussianSpaceWeb)",
+   "author_kind": "reporter",
+   "grade": "B",
+   "url": "https://bsky.app/profile/did:plc:jg2b5vutlufg3mm7uwyzcbee/post/3n3pdgcjd5s2q",
+   "title": "Anatoly Zak reads naval and air warnings as a Soyuz launch from Plesetsk between 2 and 7 December, likely the third Rassvet batch",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2026-12-02T00:00:00Z",
+    "net_precision": "day"
+   },
+   "posted_utc": "2026-12-02T17:55:17Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-02T17:55:17Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a7943bb6-c5b4-4c16-b2c1-b2fc1dbae9ef"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "zak"
+  },
+  {
+   "id": "bsky:did:plc:2pr546pamw57mj7fvwf5wmip/3n3plhkwu522l",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:2pr546pamw57mj7fvwf5wmip/post/3n3plhkwu522l",
+   "title": "Cosmic Penguin points at drop-zone NOTAMs for a Plesetsk launch about to fly, the areas closed for five days at a time",
+   "title_kind": "ours",
+   "claim": "notice",
+   "posted_utc": "2026-12-02T20:19:10Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-02T20:19:10Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a7943bb6-c5b4-4c16-b2c1-b2fc1dbae9ef"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "bsky:did:plc:gqab6ilwmnhmrxr4pigamgb5/3n3quqppzt22s",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "T.S. Kelso (CelesTrak)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:gqab6ilwmnhmrxr4pigamgb5/post/3n3quqppzt22s",
+   "title": "CelesTrak has element sets for 1 object from the Kuaizhou 11 launch, which it times at 11:56 UTC on 2 December",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-02T11:56:00Z",
+    "net_precision": "minute",
+    "outcome": "objects catalogued"
+   },
+   "posted_utc": "2026-12-03T08:38:00Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-03T08:38:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "e2523821-9760-4cb4-ad1f-7ce2e30419bd"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "kelso"
+  },
+  {
+   "id": "bsky:did:plc:2pr546pamw57mj7fvwf5wmip/3n3qyk6qaqk2o",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:2pr546pamw57mj7fvwf5wmip/post/3n3qyk6qaqk2o",
+   "title": "Cosmic Penguin reports the Plesetsk launch flew at about 04:00 UTC on 3 December, timed from the first announcement",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-03T04:00:00Z",
+    "net_precision": "hour",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-03T09:45:56Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-03T09:45:56Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a7943bb6-c5b4-4c16-b2c1-b2fc1dbae9ef"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n3sj4sbq2c24",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n3sj4sbq2c24",
+   "title": "Jonathan McDowell lists the Plesetsk Soyuz 2.1b launch as before 04:00 UTC on 3 December, exact time not known, no orbit data yet",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched",
+    "net_utc": "2026-12-03T04:00:00Z",
+    "net_precision": "hour"
+   },
+   "posted_utc": "2026-12-04T00:15:20Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-04T00:15:20Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a7943bb6-c5b4-4c16-b2c1-b2fc1dbae9ef"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "bsky:did:plc:yifpqamzwvp3g4szr44mz37r/3n3x7q2qxwc2o",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "NASASpaceflight.com",
+   "author_kind": "outlet",
+   "grade": "B",
+   "url": "https://bsky.app/profile/did:plc:yifpqamzwvp3g4szr44mz37r/post/3n3x7q2qxwc2o",
+   "title": "NASASpaceflight.com reports the NROL-132 Falcon 9 launched from Vandenberg",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-05T21:10:28Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-05T21:10:28Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "nsf"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n3xgkmm35c2g",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n3xgkmm35c2g",
+   "title": "Jonathan McDowell lists the Kuaizhou 11 launch at 11:56 UTC on 2 December with two docked microgravity research satellites",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-02T11:56:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-05T23:12:41Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-05T23:12:41Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "e2523821-9760-4cb4-ad1f-7ce2e30419bd"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n3xgmfky5k2g",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n3xgmfky5k2g",
+   "title": "Jonathan McDowell lists the NROL-132 launch at 21:00 UTC on 5 December; number of payloads not yet known",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-05T21:00:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-05T23:13:41Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-05T23:13:41Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "bsky:did:plc:yifpqamzwvp3g4szr44mz37r/3n43pddfijc2l",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "NASASpaceflight.com",
+   "author_kind": "outlet",
+   "grade": "B",
+   "url": "https://bsky.app/profile/did:plc:yifpqamzwvp3g4szr44mz37r/post/3n43pddfijc2l",
+   "title": "NASASpaceflight.com reports the OneWeb 21 Falcon 9 launched from Vandenberg",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-07T16:00:19Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-07T16:00:19Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "b0dc988c-ea4a-423f-81b6-6b0fbe7cc17c"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "nsf"
+  },
+  {
+   "id": "bsky:did:plc:gqab6ilwmnhmrxr4pigamgb5/3n442xbmbqs2m",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "T.S. Kelso (CelesTrak)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:gqab6ilwmnhmrxr4pigamgb5/post/3n442xbmbqs2m",
+   "title": "CelesTrak has operator-ephemeris element sets for 12 of 32 satellites from the OneWeb launch of 7 December at 15:50 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-07T15:50:00Z",
+    "net_precision": "minute",
+    "outcome": "objects catalogued"
+   },
+   "posted_utc": "2026-12-07T19:28:20Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-07T19:28:20Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "b0dc988c-ea4a-423f-81b6-6b0fbe7cc17c"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "kelso"
+  },
+  {
+   "id": "bsky:did:plc:vqtp5dj2o6rqnge56sz2db5a/3n44lcpa25k2s",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://bsky.app/profile/did:plc:vqtp5dj2o6rqnge56sz2db5a/post/3n44lcpa25k2s",
+   "title": "Jonathan McDowell lists the OneWeb launch of 32 satellites at 15:50 UTC on 7 December",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-07T15:50:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-08T00:21:03Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-08T00:21:03Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "b0dc988c-ea4a-423f-81b6-6b0fbe7cc17c"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T04:16:26Z"
+   },
+   "run": "watchers-2026-12-11",
+   "via": "api",
+   "watcher": "mcdowell"
+  }
+ ]
+}

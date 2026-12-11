@@ -1,4 +1,4 @@
-# Launch method (`launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -226,6 +226,36 @@ history, and says which scheduled launches coincide with them. Observations only
    replacing notice says what it replaces. On the first run the notices already gone carry that run's time with
    their `last_seen`, which bounds when they went.
 6. **Not for navigation.**
+
+## Known watchers (**launch-1.16**, 11 Dec 2026)
+The report log (`launch/reports.py`, `data/reports.json`) keeps dated public reports about a launch, each graded by
+who published it, never by what it says: A an operator or agency, B an outlet or its reporter, C a named analyst or
+a forum or social post. A report never sets a match, a vehicle or a join; it is shown in the launch's change log
+beside the notices and updates.
+A record posted by an account in the register below carries `watcher` and the change log shows **known watcher**
+beside its grade. The mark says who posted and how that account has done, measured over a stated span; it does not
+change the grade and it does not make the claim checked (`check` says that). The register (`history/watchers.json`)
+lists public analysts, reporters, outlets and long-standing pen names only, each with the accounts checked on each
+platform (Bluesky by its DID) and its measured record: own posts on Bluesky from 19 Nov to 10 Dec 2026, replies and
+reposts left out, counted by hand on 11 Dec 2026 against the 21 launches flown in the change log in those dates.
+Delay runs from lift-off as the change log gives it to the first post that reports the launch; a first is a date
+for a launch given before Launch Library 2 listed it. Three weeks on one platform: a description, not a rating.
+X accounts are not listed until they are read there, and no X post is read by script.
+
+| Name | Kind | Bluesky | Covers | Record |
+|---|---|---|---|---|
+| Jonathan McDowell | analyst | planet4589.bsky.social | every orbital launch after the fact: lift-off minute, payloads, orbit; catalogue changes | 65 posts; 14 of 21 launches reported; median 13 h after lift-off (3 min to 3.5 days); 0 firsts |
+| T.S. Kelso (CelesTrak) | analyst | tskelso.bsky.social | element sets for each launch's objects, usually 1 to 2 days after launch | 30 posts; 13 of 21 launches reported; median 21 h after lift-off (4 h to 39 h); 0 firsts |
+| Anatoly Zak (RussianSpaceWeb) | reporter | anatolyzak.bsky.social | Russian launches live; reads Russian navigational and air warnings | 29 posts; 1 of 21 launches reported, 51 s after lift-off (Progress MS-36); 1 first: on 2 Dec 2026 read warnings as a Soyuz launch from Plesetsk, 2 h 22 min before Launch Library 2 listed it |
+| NASASpaceflight.com | outlet | nasaspaceflight.com | US launches live, and articles | 136 posts; 11 of 21 launches reported; median 25 min after lift-off (10 min to 37 min, one article at 4.3 h); 0 firsts |
+| Cosmic Penguin (pen name) | analyst | cosmicpenguinov103.bsky.social | Chinese and Russian launches and their closure notices | 3 posts; 1 of 21 launches reported, 6.3 h after lift-off (3 Dec 2026, Plesetsk); posts mainly on X, not yet measured there |
+| Marco Langbroek | analyst | marcolangbroek.bsky.social | navigational warnings for missile tests and reentries, reentry forecasts, tracking of classified payloads | 40 posts; none of the change log's launches reported: his subjects (missile tests, reentries) are not launches in the change log, so not measurable on it |
+
+Where McDowell's or CelesTrak's lift-off minute differs from Launch Library 2's, the two agree with each other on all
+three launches both timed (Yaogan 49, Kinetica 1, Kuaizhou 11), and Launch's History takes GCAT's time on joined
+records. Posts are read by hand through Bluesky's public AppView (`public.api.bsky.app`, no account; its robots.txt
+allows crawling the public API): `python tools/launch.py social bsky --picks FILE` dates each picked post from the
+platform's own time, and a person writes its claim and description in Launch's words. No post text is kept.
 
 ## Feed contract revision 2.1 (23 Nov 2026)
 Every feed item states `subject_id` and `last_change`, and `event_start` wherever the notice gives a time. Ids do not

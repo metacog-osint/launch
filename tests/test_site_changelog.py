@@ -111,5 +111,17 @@ class ChangeLogCard(unittest.TestCase):
         self.assertEqual(c["text"], "Notice B4981/26 cancelled by B5000/26")
 
 
+    def test_known_watcher_sits_beside_the_grade_and_links_the_register(self):
+        js = ("const C = await import(%s); const f = (s) => s; console.log(JSON.stringify([C.eventWords({kind: 'report', "
+              "grade: 'C', watcher: 'w', publisher: 'P', title: 'T', url: 'https://example.org/p'}, f), "
+              "C.eventWords({kind: 'report', grade: 'C', publisher: 'P', title: 'T'}, f), C.WATCHERS_HREF]));") % json.dumps(CL)
+        out = subprocess.run([NODE, "--input-type=module", "-e", js], capture_output=True, text=True, encoding="utf-8",
+                             check=True)
+        w, plain, href = json.loads(out.stdout)
+        self.assertEqual(w["text"], "Report, grade C, known watcher, P: T")
+        self.assertEqual(w["mark"], {"word": "known watcher", "href": href})
+        self.assertTrue(href.endswith("method.md#known-watchers"))
+        self.assertEqual((plain["text"], plain["mark"]), ("Report, grade C, P: T", None))
+
 if __name__ == "__main__":
     unittest.main()

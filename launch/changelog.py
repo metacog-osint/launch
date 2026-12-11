@@ -242,6 +242,8 @@ def report_events(reports: list[dict]) -> list[dict]:
               "title": r.get("title"), "url": r.get("url")}
         if r.get("first_seen_utc"):
             ev["seen"] = _norm(r["first_seen_utc"])
+        if r.get("watcher"):
+            ev["watcher"] = r["watcher"]   # a row of history/watchers.json; shown beside the grade, never raises it
         out.append(ev)
     return out
 

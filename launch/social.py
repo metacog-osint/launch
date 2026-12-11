@@ -18,7 +18,16 @@ the facts taken from the source in Launch's words. No post text is kept.
    the record keeps it as `extract.backup_utc`. Grade A, a US Government work. The plan is traffic management
    planning, not a launch commitment: a record reads "the plan lists".
 
-3. Two operators' own pages: SpaceX's upcoming-launch list (mission, site, date and a local time; it carries no
+3. Bluesky author feeds of the watchers in history/watchers.json, read through Bluesky's public AppView
+   (`public.api.bsky.app`, `app.bsky.feed.getAuthorFeed`, no account). The reader only finds the post a person
+   picked and dates it; the person writes the claim and the one-line description in Launch's words (a picks file,
+   `bluesky_records()`). A pick whose post is not in the feed is refused, and so is a description that repeats 40 or
+   more characters of the post. The post text is read for that check only and never written. Bluesky's rate-limit
+   page (its docs source, read 11 Dec 2026) gives no number for the public AppView, only that its limits are
+   generous, and a response carries no rate-limit headers: the reader asks once every 2 seconds, at most
+   `BSKY_PAGES` pages an account, and keeps each answer so a page is asked for once a day.
+
+4. Two operators' own pages: SpaceX's upcoming-launch list (mission, site, date and a local time; it carries no
    time of its own change, so a record is dated by the read, `time_basis` "capture") and Rocket Lab's news list
    (headline, day and link).
 
@@ -49,6 +58,11 @@ FMT = "%Y-%m-%dT%H:%M:%SZ"
 X_EPOCH_MS = 1288834974657          # X (Twitter) snowflake ids count milliseconds from 4 Nov 2010
 WEIBO_EPOCH_S = 515483463           # Weibo post ids count seconds from this offset
 TID = "234567abcdefghijklmnopqrstuvwxyz"   # Bluesky record keys: base32-sortable, 53 bits of microseconds first
+BSKY_API = "https://public.api.bsky.app/xrpc/"
+BSKY_FEED = BSKY_API + "app.bsky.feed.getAuthorFeed?actor={actor}&limit=100&filter=posts_and_author_threads"
+BSKY_PAGES = 10                     # at most 1,000 posts an account a read
+BSKY_SKEW_S = 3600                  # a post whose own time is over an hour before Bluesky indexed it is refused
+QUOTE_RUN = 40                      # a description may not repeat this many characters of the post
 _WINDOW = re.compile(r"(\d\d)/(\d\d)/(\d\d)\s+(\d{4})Z\s*-\s*(\d{4})Z")
 
 
@@ -286,4 +300,89 @@ def parse_ties(pairs: list[str]) -> dict[str, str]:
         if not name.strip() or not ll2.strip():
             raise ValueError(f"a tie is NAME=LL2ID, got {p!r}")
         out[name.strip()] = ll2.strip()
+    return out
+
+
+def bluesky_link(did: str, rkey: str) -> str:
+    """A link to a Bluesky post by the account's DID, so it still works if the account changes its handle."""
+    return f"https://bsky.app/profile/{did}/post/{rkey}"
+
+
+def _utc_s(t: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(t).replace("Z", "+00:00")).astimezone(timezone.utc).replace(microsecond=0)
+    except ValueError:
+        return None
+
+
+def bluesky_feed(body: bytes | str) -> tuple[list[dict], str | None]:
+    """One page of an author feed -> ([{"did", "rkey", "uri", "created_utc", "indexed_utc", "repost", "reply",
+    "lang", "text"}], next cursor). `text` is for the checks in `bluesky_records()` only."""
+    doc = json.loads(body)
+    rows = []
+    for it in doc.get("feed") or []:
+        p = it.get("post") or {}
+        rec, uri = p.get("record") or {}, str(p.get("uri") or "")
+        m = re.fullmatch(r"at://(did:[a-z]+:[A-Za-z0-9._:-]+)/app\.bsky\.feed\.post/([a-z2-7]{13})", uri)
+        if not m:
+            continue
+        created, indexed = _utc_s(rec.get("createdAt")), _utc_s(p.get("indexedAt"))
+        rows.append({"did": m.group(1), "rkey": m.group(2), "uri": uri,
+                     "created_utc": _iso(created) if created else None, "indexed_utc": _iso(indexed) if indexed else None,
+                     "repost": str((it.get("reason") or {}).get("$type", "")).endswith("reasonRepost"),
+                     "reply": bool(rec.get("reply")), "lang": ((rec.get("langs") or [None])[0]),
+                     "text": str(rec.get("text") or "")})
+    return rows, doc.get("cursor") or None
+
+
+def _squash(s: str) -> str:
+    return " ".join(str(s).lower().split())
+
+
+def repeats_post(title: str, text: str, run: int = QUOTE_RUN) -> bool:
+    """True when the description repeats `run` or more characters of the post (case and spacing ignored)."""
+    t, x = _squash(title), _squash(text)
+    return len(t) >= run and any(t[i:i + run] in x for i in range(len(t) - run + 1))
+
+
+def bluesky_records(rows: list[dict], picks: list[dict], accounts: dict) -> list[dict]:
+    """`reports/2` records for picked posts. `accounts` {key: {"did", "publisher", "author_kind", "watcher"?}};
+    each pick {"acct", "rkey", "ll2", "claim", "title", "extract"?, "check"?, "lang"?}; `lang` is the
+    post's own language tag unless the pick gives one (the tag is set by the poster's app and can be wrong). The post time is the post's own (`createdAt`,
+    second), or Bluesky's index time when that is earlier. Raises ValueError naming every pick that is not the
+    account's own post in `rows`, whose description repeats the post, or whose two times are over an hour apart."""
+    own = {(r["did"], r["rkey"]): r for r in rows if not r["repost"]}
+    out, bad = [], []
+    for n, p in enumerate(picks):
+        a = accounts.get(p.get("acct")) or {}
+        row = own.get((a.get("did"), p.get("rkey")))
+        who = f"pick {n} ({p.get('acct')}/{p.get('rkey')})"
+        if not a:
+            bad.append(f"{who}: account not in the picks file")
+            continue
+        if not row:
+            bad.append(f"{who}: not the account's own post in the feed read")
+            continue
+        if repeats_post(p.get("title") or "", row["text"]):
+            bad.append(f"{who}: the description repeats {QUOTE_RUN} or more characters of the post")
+            continue
+        times = [t for t in (row["created_utc"], row["indexed_utc"]) if t]
+        if not times:
+            bad.append(f"{who}: the post has no time")
+            continue
+        if len(times) == 2 and abs((datetime.strptime(times[1], FMT) - datetime.strptime(times[0], FMT))
+                                   .total_seconds()) > BSKY_SKEW_S:
+            bad.append(f"{who}: the post's own time and Bluesky's index time are over an hour apart")
+            continue
+        rec = {"id": f"bsky:{row['did']}/{row['rkey']}", "kind": "social", "platform": "bluesky",
+               "publisher": a["publisher"], "author_kind": a["author_kind"], "url": bluesky_link(row["did"], row["rkey"]),
+               "title": p["title"], "title_kind": "ours", "claim": p["claim"], "extract": p.get("extract") or None,
+               "posted_utc": min(times), "posted_precision": "second", "time_basis": "source",
+               "lang": p.get("lang") or row["lang"], "launch_hint": {"ll2": [p["ll2"]], "tie": "named"}, "check": p.get("check"),
+               "via": "api"}
+        if a.get("watcher"):
+            rec["watcher"] = a["watcher"]
+        out.append({k: v for k, v in rec.items() if v is not None})
+    if bad:
+        raise ValueError("picks refused:\n  " + "\n  ".join(bad))
     return out
