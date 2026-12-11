@@ -10,6 +10,7 @@
 export const SOURCE_NAMES = {
   ll2: "Launch Library 2", rll: "RocketLaunch.Live", orbit: "Orbit", closure: "a closure with no listed launch",
   "faa-nms": "NOTAM (FAA NMS-API)", "faa-tfr": "FAA TFR", "cordon-navwarn": "NGA navigational warning",
+  joey: "Joey0609/notams", nfc: "NotamForChina", wayback: "an Internet Archive copy", chart: "Launch's charted notices",
 };
 const srcName = (s) => SOURCE_NAMES[s] || s || "";
 const FIELD_NAMES = { window_start: "window opening", window_end: "window close", pad_name: "pad", vehicle_name: "vehicle",
@@ -56,6 +57,8 @@ export function eventWords(e, fmt) {
       text = `Notice ${e.number} ` + (e.at_basis === "issued" ? "issued" : "tied to the launch (issue time not known)")
         + (e.issuing_state ? ` by ${e.issuing_state}` : "") + (e.replaces ? `, replaces ${e.replaces}` : "");
       if (e.at_basis === "issued" && e.tied) more.push(`Tied to the launch ${fmt(e.tied)}`);
+      if (e.retro && e.source) more.push(`From ${srcName(e.source)}`);
+      link = e.link ? { href: e.link, label: e.source === "wayback" ? "archived copy" : "source" } : null;
       if (e.span) more.push(`In force ${fmt(e.span[0])} to ${fmt(e.span[1])}`);
       (e.areas || []).forEach((a) => more.push("Area " + areaWords(a)));
       break;

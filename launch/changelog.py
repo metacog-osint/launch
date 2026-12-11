@@ -41,6 +41,9 @@ Events other modules hand in (`extra`, below; this module checks them and does n
   notice-expired    a notice left the active set before its stated end: `number`, `source`, `end` (its stated end),
                     `at` the first run it was missing from (`at_basis` "first missing"), `last_seen` the last run that
                     had it.
+  notice            a closure notice read from an archive or another source (a backfill: `retro`), in the shape
+                    above: `number`, `source`, `at_basis`, and as known `issuing_state`, `fir`, `span`, `link`
+                    (its archived copy). Dropped when the stores already tie a notice of that number to the launch.
   report            a dated public report, as above. Reports in the report log (launch/reports.py, with
                     `launch_hint.ll2` and `published_utc`) arrive by themselves; a lane that does not write to the
                     report log hands them in here with `grade`, `publisher`, `title`, `url`, and optionally
@@ -66,6 +69,7 @@ Standard-library Python only.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from launch.ascent import CLUSTER_FRAC, CLUSTER_NM
@@ -82,7 +86,7 @@ DELIST_H = 6          # a source that drops a launch this long before its schedu
 NEAR_PAD_NM = 30      # the pad's own hazard area: not ranked among the downrange areas
 SLIP_H = 1.0          # a move of the scheduled time this large is counted as a slip (or an advance)
 REPORT_NEAR_H = 24   # a report or update this close to a move is shown beside it, never as its cause
-EXTRA_KINDS = ("update", "notice-cancelled", "notice-expired", "report")
+EXTRA_KINDS = ("update", "notice", "notice-cancelled", "notice-expired", "report")
 QUIET = ("status_name", "orbit_name", "net_precision", "provider_type", "provider_countries", "lat", "lon")
 
 
@@ -259,6 +263,28 @@ def extra_events(docs: list[dict] | None) -> tuple[dict, int]:
     return by, bad
 
 
+def _notice_key(number: str | None) -> str:
+    """A notice number as two sources may both write it: the NOTAM or warning number alone ("A1538/26 NTTT" and
+    "A1538/26" -> "A1538/26"; "HYDROPAC 4053/23" -> "HYDROPAC 4053/23"), else the whole id."""
+    n = (number or "").strip().upper()
+    m = re.match(r"([A-Z]\d{1,5}/\d{2})\b", n)
+    return m.group(1) if m else n
+
+
+def new_notices(events: list[dict], handed: list[dict]) -> list[dict]:
+    """Handed-in events, less a `notice` whose number the stores (or an earlier handed-in notice) already hold."""
+    have = {_notice_key(e.get("number")) for e in events if e["kind"] == "notice"}
+    out = []
+    for e in sorted(handed, key=lambda e: e["at"]):
+        if e["kind"] == "notice":
+            k = _notice_key(e.get("number"))
+            if not k or k in have:
+                continue
+            have.add(k)
+        out.append(e)
+    return out
+
+
 def near_moves(events: list[dict]) -> None:
     """Give each report and update the moves of the scheduled time within REPORT_NEAR_H of it (`near`: the moves'
     times). Side by side only: a log never says a report is why a launch moved."""
@@ -343,7 +369,7 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
         events += change_events(after.get(ll2_id), "ll2")
         events += notice_events(closures.get(ll2_id) or [], nms_by, live_issued)
         events += report_events(reports.get(ll2_id) or [])
-        events += handed.pop(("launch", key), []) + (handed.pop(("ll2", ll2_id), []) if ll2_id else [])
+        events += new_notices(events, handed.pop(("launch", key), []) + (handed.pop(("ll2", ll2_id), []) if ll2_id else []))
         if flown:
             events.append({"at": _norm(flown["net"]), "kind": "flown", "status": flown.get("status"),
                            "status_name": flown.get("status_name")})
