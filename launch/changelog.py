@@ -22,9 +22,10 @@ Events (`kind`), each with `at` (the event's own time, UTC) and, where it differ
   notice     a closure notice tied to the launch: `number`, `source`, issuing state and FIR, the notice it `replaces`,
              its span, and its `areas` with distance and bearing from the pad. `at` is the issue time where a store
              has it (`at_basis` "issued"); else the time Launch first tied the notice to the launch ("first tied").
-             `tied` is that time in either case. `order` ranks the launch's areas outward from the pad (1 nearest),
-             leaving out the pad's own hazard area: the nearest are usually the first stage's and the fairing's and
-             the farthest an upper stage's, but the log does not say which stage an area is for.
+             `tied` is that time in either case. `order` ranks the launch's areas outward from the pad (1 nearest,
+             `of` the number of ranks), leaving out the pad's own hazard area. Areas at about one distance share a
+             rank (`bands()`: within CLUSTER_NM, or CLUSTER_FRAC of the distance, as the flight paths group them),
+             so a notice reissued for the same area keeps its rank. The log does not say which stage an area is for.
   report     a public report names the launch: `grade` (A operator or agency, B news outlet, C forum or social post),
              publisher, title and link. `at` is its publication time, `seen` when Launch first read it.
   flown      Launch Library 2 shows it launched: `status`
@@ -66,6 +67,8 @@ Standard-library Python only.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+
+from launch.ascent import CLUSTER_FRAC, CLUSTER_NM
 
 DATASET = "changelog"
 SCHEMA = "launch-changelog/1"
@@ -172,12 +175,22 @@ def listing_events(rec: dict) -> list[dict]:
     return out
 
 
+def bands(distances) -> dict:
+    """{distance: rank outward from the pad, 1 nearest} for the distances beyond NEAR_PAD_NM. A distance within
+    CLUSTER_NM (or CLUSTER_FRAC of it) of its band's nearest joins that band."""
+    out, rank, start = {}, 0, None
+    for d in sorted({d for d in distances if isinstance(d, (int, float)) and d > NEAR_PAD_NM}):
+        if start is None or d - start > max(CLUSTER_NM, CLUSTER_FRAC * start):
+            rank, start = rank + 1, d
+        out[d] = rank
+    return out
+
+
 def notice_events(closures: list[dict], nms_by: dict, live_issued: dict) -> list[dict]:
     """The launch's stored closures, one event a notice. `nms_by`: NMS ledger notices by "number fir" and by number;
     `live_issued`: issue times of live areas by their key (NGA warnings)."""
-    ranked = sorted({(c.get("distance_nm"), c.get("area")) for c in closures
-                     if isinstance(c.get("distance_nm"), (int, float)) and c["distance_nm"] > NEAR_PAD_NM})
-    order = {a: i + 1 for i, (_, a) in enumerate(ranked)}
+    order = bands(c.get("distance_nm") for c in closures)
+    of = max(order.values(), default=0)
     by: dict = {}
     for c in closures:
         by.setdefault(notice_number(c.get("area")), []).append(c)
@@ -191,9 +204,10 @@ def notice_events(closures: list[dict], nms_by: dict, live_issued: dict) -> list
         ev = {"at": issued or tied, "at_basis": "issued" if issued else "first tied", "kind": "notice", "number": num,
               "source": cs[0].get("source"), "tied": tied, "level": cs[0].get("level"),
               "areas": sorted(({"area": c.get("area"), "distance_nm": c.get("distance_nm"), "azimuth": c.get("azimuth"),
-                                **({"order": order[c["area"]], "of": len(order)} if c.get("area") in order else {}),
+                                **({"order": order[c["distance_nm"]], "of": of} if c.get("distance_nm") in order else {}),
                                 **({"stage": c["stage"]} if c.get("stage") else {})}
-                               for c in cs), key=lambda a: (a.get("distance_nm") or 0, a["area"] or ""))}
+                               for c in {(c.get("area"), c.get("distance_nm")): c for c in cs}.values()),
+                              key=lambda a: (a.get("distance_nm") or 0, a["area"] or ""))}
         if n:
             ev.update({k: n.get(k) for k in ("issuing_state", "fir", "type") if n.get(k)})
             if n.get("refers_to"):
