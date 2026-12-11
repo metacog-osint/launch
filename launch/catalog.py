@@ -953,10 +953,14 @@ def launch_reading(pad, used: list[dict]) -> dict | None:
     one = incbias.combine(pad[1], reads)
     if not one:
         return None
-    one["basis"] = (f"the corrected readings of the {one['areas']} closure area{'' if one['areas'] == 1 else 's'} on "
-                    "its path, weighted by distance squared over each reading's spread (its past errors and the "
-                    f"area's width); the range, {incbias.RANGE_Z:g} times the tightest area's spread, held GCAT's "
-                    "inclination for 85% of past launches read this way")
+    held = "held GCAT's inclination for 85% of past launches read this way"
+    if one["areas"] == 1:
+        one["basis"] = ("the corrected reading of the one closure area on its path; the range, "
+                        f"{incbias.RANGE_Z:g} times that reading's spread (its past errors and the area's width), {held}")
+    else:
+        one["basis"] = (f"the corrected readings of the {one['areas']} closure areas on its path, weighted by distance "
+                        "squared over each reading's spread (its past errors and the area's width); the range, "
+                        f"{incbias.RANGE_Z:g} times the tightest area's spread, {held}")
     return one
 
 
