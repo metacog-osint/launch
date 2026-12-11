@@ -231,6 +231,16 @@
           on "Non-launch NOTAMs" under the map's layers and filters.</p>
       </div>
       <div class="tbl-wrap" id="match-table"></div>
+      <h3 class="sub-h" id="plane-h">The plane a window points at</h3>
+      <p class="muted small">For a scheduled launch whose closure areas match in time and place, from a site with
+        enough history: the orbit plane the window points at. The inclination is read from the bearing of the farthest
+        matched area. The liftoff time comes from the nearest area's opening and how the site's past launches sat in
+        their windows. The node (where the orbit crosses the equator northward) comes from the pad, that time, and an
+        offset measured on the site's past launches from their payloads' element sets. For a sun-synchronous orbit
+        the node is given as a local solar time at the node (LTDN, descending node; LTAN, ascending). Then the active
+        satellites already in that plane, counted by series. This describes the plane only. It names no payload, and
+        many launches share a plane. The Sources tab's method says how each figure is made and how it has scored.</p>
+      <div class="tbl-wrap" id="plane-table" tabindex="0" role="region" aria-labelledby="plane-h"></div>
       <h3 class="sub-h" id="unlisted-h">Closures with no listed launch</h3>
       <p class="muted small">A closure of six hours or less, in the next 14 days, near a site with launch-timing history,
         when the schedule shows no launch from that site in its windows. This is a closure, not a confirmed launch:
