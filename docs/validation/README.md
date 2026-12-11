@@ -1,5 +1,7 @@
 # Validation
 
+`inclination.md`: one inclination reading per launch, like-with-like calibration, stage roles (launch-1.12).
+
 `frame.md`: headings from an inclination over a turning Earth (launch-1.8), and straight lines drawn to the
 farthest area point (launch-1.9).
 

@@ -509,10 +509,13 @@ def place_test(corridor: dict | None, incs: list[float], lat: float, az: float, 
 
 
 def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent: list[dict],
-          flown: list[dict] | None = None, bias: list[list] | None = None) -> list[dict]:
+          flown: list[dict] | None = None, bias: list[list] | None = None,
+          area_bias: list[list] | None = None) -> list[dict]:
     """`flown`: GCAT launches as {lat, lon, inc} (history/ledger.json), read where a pad's charted bands are thin.
     `bias`: incbias samples (history/inc_bias.json), which correct each area's implied inclination; a row's
-    `inclination_n` is how many past launches corrected it (0: the bearing's plain reading stands)."""
+    `inclination_n` is how many past launches corrected it (0: the bearing's plain reading stands) and
+    `inclination_sd` the spread of their errors. `area_bias`: incbias.area_samples, for areas nearer than
+    incbias.LIKE_NM (a like distance)."""
     rows = []
     for u in upcoming:
         if u.get("lat") is None or not u.get("net"):
@@ -544,7 +547,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             la, lo = notam.centroid(a["ring"])
             az = history.bearing(u["lat"], u["lon"], la, lo)
             dist = notam.haversine_nm(u["lat"], u["lon"], la, lo)
-            inc_est, inc_n = incbias.implied(u["lat"], u["lon"], az, bias)
+            rd = incbias.reading(u["lat"], u["lon"], az, bias, dist, area_bias)
+            inc_est, inc_n = rd["inc"], rd["n"]
             place, place_basis = place_test(corridor, incs, u["lat"], az, dist)
             if long:
                 hours = (hit[1] - hit[0]).total_seconds() / 3600
@@ -578,8 +582,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             mine.append({"launch": u["id"], "launch_name": u["name"], "net": u["net"], "area": a.get("key") or a.get("id"),
                          "area_i": i, "area_source": a.get("source"), "window": [_iso(hit[0]), _iso(hit[1])], "level": level,
                          "azimuth": round(az, 1), "distance_nm": round(dist), "place_basis": place_basis,
-                         "inclination_est": inc_est, "inclination_n": inc_n,
-                         "inclination_basis": incbias.basis(inc_n), "grouped_with": grouped,
+                         "inclination_est": inc_est, "inclination_n": inc_n, "inclination_sd": rd["sd"],
+                         "inclination_basis": incbias.basis(inc_n, rd["like"]), "grouped_with": grouped,
                          "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None,
                          **({"long_window": True} if long else {}), **({"day_listing": True} if long and day else {})})
         rows += [r for r in on_track(u, net, mine, areas, incs, day) if not (r.get("long_window") and r["level"] == "time")]

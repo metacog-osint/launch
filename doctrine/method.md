@@ -1,4 +1,4 @@
-# Launch method (`launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -99,6 +99,15 @@ history, and says which scheduled launches coincide with them. Observations only
    **launch-1.9** (10 Dec 2026): a path that runs straight through its areas is drawn to its farthest area point (the
    centre of the farthest areas grouped as one), the point the bend test measures against, not on the single farthest
    area's bearing; the basis says "the farthest closure areas' centre" where the two differ.
+   **launch-1.12** (10 Dec 2026): an area nearer than 600 NM has its inclination reading corrected on past launches'
+   areas at a like distance (`incbias.reading()`; flown paths now carry `pts`, the area points they were read from,
+   and `history/inc_bias.json` gains `area_samples`); each row carries the spread of the errors that corrected it
+   (`inclination_sd`). A scheduled launch gains one reading with a range (`live.inclination`: the corrected readings of
+   the areas on its path, weighted by distance squared over each one's spread and width; the range held GCAT's
+   inclination for 85% of past launches), which the onward track eases to. Each closure row may carry `stage`, the
+   likely role of an area at its distance and bearing from the vehicle's past launches from the site (`stages.py`:
+   first stage, fairing or middle stage, upper stage), never a finding that the area is for the launch. Numbers:
+   `docs/validation/inclination.md`.
    **launch-1.7** (10 Dec 2026): a window of more than 6 h, up to 24 h, now counts as time and place where the
    area also fits in place within 1,500 NM of the pad by the pad's own history (nearness alone, at a pad with no
    history, does not count), or, farther out, lies under the launch's ground track; the

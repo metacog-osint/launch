@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 
 from . import ascent as A
-from . import gcat, history, notam, overfly, pads
+from . import gcat, history, incbias, notam, overfly, pads, stages
 from . import nfc as NFC
 from . import programs as P
 from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, time_match
@@ -845,15 +845,18 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     (`inclination_est`, where `inclination_n` past launches corrected it or a ground track gave it) when the launch
     has no inclination of its own; else on the last leg's heading. An orbital launch's path through its areas then
     runs on toward where earlier launches with the same near areas had their farthest area (analog_far()), when
-    there are any; the basis says which launches, or that there are none. A launch with no inclination of its own
-    whose path runs through an area with a reading gains `path.inc_est`, the farthest such area's, for the onward
-    track (site_src/track.js).
+    there are any; the basis says which launches, or that there are none. The launch gains `live.inclination`, one
+    reading from its path's areas (launch_reading()), and, with no inclination of its own, `path.inc_est` (that
+    reading, else the farthest area's) for the onward track (site_src/track.js). Each closure row gains `stage`, the
+    likely role of an area at its distance and bearing (stages.role()), where the vehicle's past launches from the
+    site support one. Flown paths through areas keep `pts`, the area points they were read from.
     Returns how many paths run through live areas. Pops the paths' internal keys."""
     by: dict[str, list[dict]] = {}
     donors = sorted((d for d in recs if d.get("status") == "launched" and d.get("kind") == P.ORBITAL and d.get("pad")
                      and d.get("time") and len((d.get("path") or {}).get("_pts") or []) >= 2), key=lambda d: d["time"])
     for m in matches or []:
         by.setdefault(m.get("launch"), []).append(m)
+    zones = stages.zones(recs, key=_veh_key)
     n = 0
     for r in recs:
         if r.get("status") != "upcoming" or not r.get("pad") or r.get("ll2") not in by:
@@ -871,6 +874,9 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             az, nm = history.bearing(pad[1], pad[0], la, lo), notam.haversine_nm(pad[1], pad[0], la, lo)
             row = {"i": i, "area": m.get("area"), "source": m.get("area_source"), "level": m.get("level"),
                    "window": m.get("window"), "azimuth": round(az, 1), "nm": round(nm), "role": "coincidence"}
+            stage = stages.role(zones, r.get("site"), r.get("vehicle"), nm, az, key=_veh_key)
+            if stage:
+                row["stage"] = stage
             rows.append(row)
             if not precise:
                 row["why"] = "the launch's time is known only to the day or coarser"
@@ -888,7 +894,7 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
                 read = m.get("inclination_est") if (m.get("inclination_n") or m.get("track")) else None
                 cands.append({"ring": a["ring"], "centroid": [round(lo, 4), round(la, 4)], "azimuth": round(az, 1),
                               "downrange_nm": round(nm, 1), "tie": A.TIE_WINDOW, "notice": m.get("area"),
-                              "onward_inc": read,
+                              "onward_inc": read, "_m": m,
                               "windows": [[w["start"], w["end"]] for w in a.get("windows") or []
                                           if w.get("start") and w.get("end")], "_row": row})
         if not rows:
@@ -903,10 +909,13 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
                 c["_row"]["role"] = "path"
             if not sub and p.get("_pts"):
                 p = _analog_path(pad, p, used, analog_far(pad, p["_pts"], r.get("time"), donors))
+            one = None if sub else launch_reading(pad, used)
+            if one:
+                r.setdefault("live", {})["inclination"] = one
             reads = [c for c in used if c.get("onward_inc") is not None]
-            if not sub and r.get("inc") is None and reads:
+            if not sub and r.get("inc") is None and (one or reads):
                 # the onward track (track.js) eases to this, not to what the drawn heading alone gives
-                p["inc_est"] = max(reads, key=lambda c: c["downrange_nm"])["onward_inc"]
+                p["inc_est"] = one["inc"] if one else max(reads, key=lambda c: c["downrange_nm"])["onward_inc"]
             r["path"] = p
             if world is not None:
                 over = overfly.overflight(world, r)
@@ -918,12 +927,37 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         for c in cands:
             if c["_row"]["role"] == "coincidence":
                 c["_row"]["why"] = "the time and place fit, but it is off the line of this launch's other areas"
-        r["live"] = {"closures": sorted(rows, key=lambda x: (x["nm"], x["i"]))}
+        r["live"] = {**(r.get("live") or {}), "closures": sorted(rows, key=lambda x: (x["nm"], x["i"]))}
     for r in recs:
         p = r.get("path") or {}
+        if p.get("_pts"):
+            # the area points the path was read from, for the inclination calibration (incbias.area_samples)
+            p["pts"] = [[round(x, 3), round(y, 3)] for x, y in p["_pts"]]
         for k in [k for k in p if k.startswith("_")]:
             p.pop(k)
     return n
+
+
+def launch_reading(pad, used: list[dict]) -> dict | None:
+    """One inclination reading for a scheduled launch from the corrected readings of the live areas its path runs
+    through (incbias.combine()): {inc, lo, hi, areas, basis}, or None when no area's reading was corrected."""
+    reads = []
+    for c in used:
+        m = c.get("_m") or {}
+        if not m.get("inclination_n") or m.get("inclination_est") is None:
+            continue
+        offs = [(history.bearing(pad[1], pad[0], y, x) - c["azimuth"] + 180) % 360 - 180 for x, y in c.get("ring") or []]
+        reads.append({"inc": m["inclination_est"], "n": m["inclination_n"],
+                      "sd": m.get("inclination_sd") or incbias.SD_UNCORRECTED, "nm": c["downrange_nm"],
+                      "az": c["azimuth"], "half": (max(offs) - min(offs)) / 2 if offs else 0.0})
+    one = incbias.combine(pad[1], reads)
+    if not one:
+        return None
+    one["basis"] = (f"the corrected readings of the {one['areas']} closure area{'' if one['areas'] == 1 else 's'} on "
+                    "its path, weighted by distance squared over each reading's spread (its past errors and the "
+                    f"area's width); the range, {incbias.RANGE_Z:g} times the tightest area's spread, held GCAT's "
+                    "inclination for 85% of past launches read this way")
+    return one
 
 
 # ---------- NotamForChina ----------
