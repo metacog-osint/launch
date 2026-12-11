@@ -22,6 +22,8 @@ The record (`store["records"]`, one per expected launch):
   by_source per source: first_seen, last_seen, listed (still in that source's latest read), unlisted_at, the
             source's own last_updated, and its link.
   changes   every change of a compared field, with the time read and the source (kept for good, never cut).
+  updates   (in by_source, LL2 only) LL2's dated update notes (launch/ll2updates.py), each with `seen`, the time
+            Launch first read it; kept for good, also once LL2 drops one. Not compared, not shown on the Live tab.
 
 The store keeps every record ever made (never-lose-data rule, 18 Nov 2026); `active()` is the live view. A scheduled
 launch is reported, not measured.
@@ -33,6 +35,8 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
+
+from . import ll2updates
 
 SCHEMA = "launch-upcoming/1"
 LL2_API = "https://ll.thespacedevs.com/2.3.0/launches/upcoming/"
@@ -92,6 +96,7 @@ def ll2_row(r: dict) -> dict:
         "pad_country": _get(pad, "location", "country", "alpha_2_code", default=None)
                        or _get(pad, "country", "alpha_2_code", default=None),
         "lat": lat, "lon": lon, "ll2_url": r.get("url"),
+        "updates": ll2updates.from_raw(r),
     }
 
 
@@ -200,6 +205,8 @@ def ingest(store: dict, source: str, rows: list[dict], read_at: str, evidence: s
             bs.pop("unlisted_at", None)
         bs.update({"last_seen": read_at, "listed": True, "fields": fields,
                    "last_updated": row.get("last_updated"), "link": row.get(link_key) if link_key else None})
+        if row.get("updates") or bs.get("updates"):
+            bs["updates"] = ll2updates.merge(bs.get("updates"), row.get("updates"), read_at)
         if source not in rec["sources"]:
             rec["sources"].append(source)
         if evidence not in rec["evidence"]:
@@ -229,7 +236,10 @@ def join(store: dict, keep_id: str, other_id: str, at: str, basis: str) -> dict:
         if s not in a["sources"]:
             a["sources"].append(s)
     a["refs"] = {**b["refs"], **a["refs"]}
+    both = set(a["by_source"]) & set(b["by_source"])
     a["by_source"] = {**b["by_source"], **a["by_source"]}
+    for s in both:
+        _union_updates(a["by_source"][s], b["by_source"][s])
     a["evidence"] += [e for e in b["evidence"] if e not in a["evidence"]]
     a["changes"] = sorted(a["changes"] + b["changes"], key=lambda c: c["at"])
     a["aliases"] = sorted(set(a.get("aliases") or []) | set(b.get("aliases") or []) | {b["id"]})
@@ -243,6 +253,12 @@ def join(store: dict, keep_id: str, other_id: str, at: str, basis: str) -> dict:
             store["aliases"][k] = a["id"]
     _fields_from(a)
     return a
+
+
+def _union_updates(keep: dict, other: dict | None) -> None:
+    """Two copies of one source's reading: their LL2 updates as one (the earliest `seen` of each)."""
+    if (other or {}).get("updates") or keep.get("updates"):
+        keep["updates"] = ll2updates.union(keep.get("updates"), (other or {}).get("updates"))
 
 
 def resolve(store: dict, rid: str) -> dict | None:
@@ -277,6 +293,8 @@ def union(*stores: dict | None) -> dict:
                     changes.append(c)
             merged = json.loads(json.dumps(new))
             merged["changes"] = sorted(changes, key=lambda c: c["at"])
+            for s, bs in (merged.get("by_source") or {}).items():
+                _union_updates(bs, (base.get("by_source") or {}).get(s))
             merged["first_seen"] = min(base.get("first_seen") or "~", new.get("first_seen") or "~")
             merged["aliases"] = sorted(set(base.get("aliases") or []) | set(new.get("aliases") or []))
             recs[r["id"]] = merged

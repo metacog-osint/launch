@@ -15,6 +15,7 @@ import * as NL from "./nextlaunch.js";
 import * as OL from "./orbitlinks.js";
 import * as TK from "./track.js";
 import * as PF from "./prefs.js";
+import * as CL from "./changelog.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -501,6 +502,8 @@ function launchCard(r, fit = true) {
   const more = el("a", "", "Open in History"); more.href = LP.historyHref(r);
   card.append(el("p", "small muted", "A closure on the path coincides with the launch in time and place. That does not show it is for this launch. "));
   card.lastChild.appendChild(more);
+  // Its change log (changelog.js), read on the first card that shows one; the review list comes first.
+  CL.load(getJSON).then((doc) => { if (openCard === r && card.isConnected) CL.render(card, CL.entryFor(doc, r), fmt); }).catch(() => {});
   box.textContent = ""; box.appendChild(card);
   if (fit && map && LP.hasLivePath(r)) {
     const onPath = cl.filter((c) => c.role === "path" && (snap.areas || [])[c.i]).map((c) => poly(snap.areas[c.i].ring, {}));

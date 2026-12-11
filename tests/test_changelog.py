@@ -1,0 +1,195 @@
+"""The per-launch change log (launch/changelog.py): events from the kept stores, their order, and the review flags."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from launch import changelog  # noqa: E402
+
+L = "11111111-aaaa-bbbb-cccc-000000000001"
+NOW = "2026-12-06T00:00:00Z"
+
+
+def store(**over):
+    rec = {"id": f"upcoming:ll2:{L}", "refs": {"ll2": L}, "first_seen": "2026-11-23T19:16:06Z",
+           "name": "Falcon 9 | Test-1", "net": "2026-12-05T21:00:00Z", "net_precision": "Minute", "status": "Go",
+           "location": "Vandenberg SFB, CA, USA",
+           "by_source": {"ll2": {"first_seen": "2026-11-23T19:16:06Z", "last_seen": "2026-12-05T20:46:00Z", "listed": True},
+                         "rll": {"first_seen": "2026-12-01T22:46:19Z", "last_seen": "2026-12-05T20:46:00Z", "listed": True}},
+           "joins": [{"at": "2026-12-01T22:46:19Z", "joined": "upcoming:rll:1", "basis": "same place, NETs within 3 h"}],
+           "changes": [
+               {"at": "2026-11-30T19:46:10Z", "source": "ll2", "fields": {"status": ["TBC", "Go"], "status_name": ["a", "b"]}},
+               {"at": "2026-12-01T01:54:21Z", "source": "ll2",
+                "fields": {"net": ["2026-12-02T20:30:00Z", "2026-12-03T20:16:00Z"],
+                           "window_start": ["2026-12-02T20:30:00Z", "2026-12-03T20:16:00Z"]}},
+               {"at": "2026-12-01T23:46:15Z", "source": "ll2", "fields": {"net": ["2026-12-03T20:16:00Z", "2026-12-05T21:00:00Z"]}},
+               {"at": "2026-12-02T00:46:18Z", "source": "rll", "fields": {"net": ["2026-12-03T20:16:00Z", "2026-12-05T21:00:00Z"]}},
+               {"at": "2026-12-03T00:00:00Z", "source": "ll2", "fields": {"mission": ["Test?", "Test-1"]}}]}
+    rec.update(over)
+    return {"records": [rec]}
+
+
+LL2 = {"launches": [{"id": L, "name": "Falcon 9 | Test-1", "net": "2026-12-05T21:00:00Z", "status": "Success",
+                     "status_name": "Launch Successful", "location": "Vandenberg SFB, CA, USA"}],
+       "changes": [{"at": "2026-12-05T23:46:22Z", "id": L, "fields": {"status": ["In Flight", "Success"]}}]}
+LEDGER = {"closures": [
+    {"ll2": L, "area": "B4981/26", "source": "faa-nms", "level": "time and place", "distance_nm": 336, "azimuth": 170,
+     "window": ["2026-12-02T20:30:00Z", "2026-12-02T22:49:00Z"], "recorded": "2026-11-25T22:25:42Z"},
+    {"ll2": L, "area": "A1538/26 NTTT area 2", "source": "faa-nms", "level": "time and place", "distance_nm": 4100,
+     "azimuth": 200, "window": ["2026-12-02T22:17:00Z", "2026-12-03T00:31:00Z"], "recorded": "2026-12-01T01:54:12Z"},
+    {"ll2": L, "area": "navarea-xii-847-26", "source": "cordon-navwarn", "level": "time and place", "distance_nm": 12,
+     "azimuth": 180, "window": ["2026-12-02T20:30:00Z", "2026-12-02T23:31:00Z"], "recorded": "2026-11-27T16:56:16Z"}]}
+NMS = {"notices": [
+    {"number": "B4981/26", "fir": None, "issued": "2026-11-25T21:11:00.000Z", "first_seen": "2026-11-25T22:25:42Z",
+     "issuing_state": "MX", "type": "new", "start": "2026-12-02T20:30:00Z", "end": "2026-12-08T22:49:00Z"},
+    {"number": "A1538/26", "fir": "NTTT", "issued": "2026-11-25T21:55:00.000Z", "first_seen": "2026-11-25T22:25:42Z",
+     "issuing_state": "PF", "type": "replace", "refers_to": "A1517/26", "start": "2026-12-02T22:17:00Z",
+     "end": "2026-12-09T00:31:00Z"}]}
+REPORTS = {"reports": [
+    {"id": "snapi:1", "kind": "news", "publisher": "SpaceNews", "title": "Test-1 slips", "url": "https://example.org/a",
+     "grade": "B", "published_utc": "2026-12-01T03:00:00Z", "first_seen_utc": "2026-12-01T07:00:00Z",
+     "launch_hint": {"ll2": [L]}},
+    {"id": "nsf:1", "kind": "forum", "grade": "C", "retro": True, "published_utc": None, "first_seen_utc": None,
+     "launch_hint": {"ll2": [L]}}]}
+
+
+class ChangeLog(unittest.TestCase):
+    def build(self, **over):
+        return changelog.build(over.get("store", store()), over.get("ll2", LL2), over.get("ledger", LEDGER), NMS,
+                               REPORTS, over.get("areas"), NOW, over.get("extra"))
+
+    def one(self, **over):
+        return self.build(**over)["launches"][0]
+
+    def test_events_in_order_with_their_kinds(self):
+        e = self.one()
+        ats = [x["at"] for x in e["events"]]
+        self.assertEqual(ats, sorted(ats))
+        kinds = [x["kind"] for x in e["events"]]
+        for k in ("listed", "joined", "net", "status", "detail", "notice", "report", "flown"):
+            self.assertIn(k, kinds)
+        self.assertEqual((e["flown"], e["ll2"], e["status"]), (True, L, "Success"))
+
+    def test_a_slip_two_sources_show_is_one_event(self):
+        nets = [x for x in self.one()["events"] if x["kind"] == "net"]
+        self.assertEqual(len(nets), 2)
+        self.assertEqual((nets[0]["shift_h"], nets[1]["sources"]), (23.8, ["ll2", "rll"]))
+        s = self.one()["summary"]
+        self.assertEqual((s["net_moves"], s["slips"], s["net_shift_h"]), (2, 2, 72.5))
+        self.assertIn("slipped 2 times, +72.5 h in all", self.one()["review"])
+
+    def test_notice_takes_its_issue_time_and_its_place_in_order(self):
+        n = {x["number"]: x for x in self.one()["events"] if x["kind"] == "notice"}
+        self.assertEqual((n["B4981/26"]["at"], n["B4981/26"]["at_basis"]), ("2026-11-25T21:11:00Z", "issued"))
+        self.assertEqual(n["B4981/26"]["tied"], "2026-11-25T22:25:42Z")
+        self.assertEqual(n["B4981/26"]["areas"][0]["order"], 1)
+        far = n["A1538/26 NTTT"]
+        self.assertEqual((far["replaces"], far["issuing_state"], far["areas"][0]["order"], far["areas"][0]["of"]),
+                         ("A1517/26", "PF", 2, 2))
+        # An NGA warning's issue time is known only while it is live; the pad's own area is not ranked.
+        nga = n["navarea-xii-847-26"]
+        self.assertEqual((nga["at_basis"], nga["at"]), ("first tied", "2026-11-27T16:56:16Z"))
+        self.assertNotIn("order", nga["areas"][0])
+        live = [{"key": "navarea-xii-847-26", "broadcasts": [{"issued": "2026-11-26T04:07:00Z"}]}]
+        nga = {x["number"]: x for x in self.one(areas=live)["events"] if x["kind"] == "notice"}["navarea-xii-847-26"]
+        self.assertEqual((nga["at_basis"], nga["at"]), ("issued", "2026-11-26T04:07:00Z"))
+
+    def test_areas_rank_outward_by_distance_band(self):
+        """A notice reissued for the same area keeps its rank; areas at about one distance share one; one notice's
+        parts at different distances take their own; a repeated window of one area is listed once."""
+        c = lambda area, nm, rec="2026-11-26T00:00:00Z": {"ll2": L, "area": area, "source": "faa-nms", "level": "time and place",
+                                                          "distance_nm": nm, "azimuth": 155, "recorded": rec,
+                                                          "window": ["2026-12-02T20:30:00Z", "2026-12-02T22:49:00Z"]}
+        led = {"closures": [c("B4981/26", 336), c("B5029/26", 336), c("nav-1", 65), c("nav-1", 287), c("nav-1", 360),
+                            c("A1538/26 NTTT", 3807), c("A1563/26 NTTT", 3807), c("A1563/26 NTTT", 3807), c("pad", 12)]}
+        n = {x["number"]: x for x in self.one(ledger=led)["events"] if x["kind"] == "notice"}
+        rank = lambda num: [(a["distance_nm"], a.get("order"), a.get("of")) for a in n[num]["areas"]]
+        self.assertEqual(rank("B4981/26"), [(336, 2, 4)])
+        self.assertEqual(rank("B5029/26"), [(336, 2, 4)])
+        self.assertEqual(rank("nav-1"), [(65, 1, 4), (287, 2, 4), (360, 3, 4)])   # 73 NM past 287
+        self.assertEqual(rank("A1563/26 NTTT"), [(3807, 4, 4)])
+        self.assertEqual(rank("pad"), [(12, None, None)])
+        self.assertEqual(changelog.bands([12, 65, 100, 126, 3807]), {65: 1, 100: 1, 126: 2, 3807: 3})
+
+    def test_report_keeps_both_times_and_an_undated_one_is_left_out(self):
+        r = [x for x in self.one()["events"] if x["kind"] == "report"]
+        self.assertEqual(len(r), 1)
+        self.assertEqual((r[0]["at"], r[0]["seen"], r[0]["grade"]), ("2026-12-01T03:00:00Z", "2026-12-01T07:00:00Z", "B"))
+
+    def test_lead_times_run_to_the_launch(self):
+        s = self.one()["summary"]
+        self.assertEqual(s["first_notice"], "2026-11-25T21:11:00Z")
+        self.assertEqual((s["lead_listed_h"], s["lead_notice_h"]), (289.7, 239.8))
+
+    def test_a_launch_never_listed_beforehand_is_flagged(self):
+        other = "22222222-aaaa-bbbb-cccc-000000000002"
+        ll2 = {"launches": LL2["launches"] + [{"id": other, "name": "Unha | Test", "net": "2026-12-04T03:00:00Z",
+                                                "status": "Failure", "status_name": "Launch Failure"}], "changes": []}
+        doc = self.build(ll2=ll2)
+        missed = next(x for x in doc["launches"] if x["id"] == f"ll2:{other}")
+        self.assertEqual(missed["review"], ["flew with no listing read beforehand", "flew with no closure notice tied to it",
+                                            "Launch Library 2 status: Launch Failure"])
+        self.assertEqual(doc["review_counts"]["flew with no listing read beforehand"], 1)
+        # Before the stores began, nothing can be said: such a launch has no entry.
+        old = {"launches": [{"id": other, "name": "Old", "net": "2026-01-04T03:00:00Z", "status": "Success"}], "changes": []}
+        self.assertEqual([x["id"] for x in self.build(ll2=old)["launches"]], [f"upcoming:ll2:{L}"])
+
+    def test_listed_after_it_flew_is_flagged(self):
+        late = store(first_seen="2026-12-05T23:00:00Z",
+                     by_source={"ll2": {"first_seen": "2026-12-05T23:00:00Z", "listed": True}}, changes=[], joins=[])
+        self.assertIn("flew with no listing read beforehand", self.one(store=late)["review"])
+
+    def test_delisted_before_its_time(self):
+        gone = store(by_source={"ll2": {"first_seen": "2026-11-23T19:16:06Z", "last_seen": "2026-12-01T00:00:00Z",
+                                        "listed": False}})
+        e = self.one(store=gone, ll2={"launches": [], "changes": []})
+        self.assertIn("delisted", [x["kind"] for x in e["events"]])
+        self.assertIn("a source stopped listing it before its scheduled time", e["review"])
+        self.assertFalse(e["flown"])
+
+    def test_handed_in_events_join_their_launch_and_sit_beside_a_move(self):
+        extra = [{"source": "ll2-updates", "events": [
+            {"ll2": L, "kind": "update", "at": "2026-12-01T02:30:00Z", "comment": "Delayed a day", "link": None},
+            {"ll2": L, "kind": "notice-cancelled", "at": "2026-12-04T00:00:00Z", "number": "B4981/26", "by": "B5000/26",
+             "at_basis": "issued", "source": "faa-nms"},
+            {"ll2": L, "kind": "notice-expired", "at": "2026-12-04T06:00:00Z", "number": "A1538/26 NTTT",
+             "at_basis": "first missing", "end": "2026-12-09T00:31:00Z"},
+            {"ll2": L, "kind": "guess", "at": "2026-12-04T06:00:00Z"},
+            {"ll2": L, "kind": "update"}]}]
+        doc = self.build(extra=extra)
+        e = doc["launches"][0]
+        by = {x["kind"]: x for x in e["events"]}
+        for k in ("update", "notice-cancelled", "notice-expired"):
+            self.assertEqual(by[k]["lane"], "ll2-updates")
+        self.assertEqual(doc["rejected"], 2)
+        # Both moves are within 24 h of the update: shown beside it, not as its cause; the report too.
+        self.assertEqual(by["update"]["near"], ["2026-12-01T01:54:21Z", "2026-12-01T23:46:15Z"])
+        self.assertIn("near", by["report"])
+        self.assertNotIn("cause", by["update"])
+
+    def test_a_backfilled_launch_before_the_stores_gets_an_entry(self):
+        other = "33333333-aaaa-bbbb-cccc-000000000003"
+        ll2 = {"launches": LL2["launches"] + [{"id": other, "name": "Old | Retro", "net": "2025-03-04T03:00:00Z",
+                                                "status": "Success", "location": "Somewhere"}], "changes": []}
+        extra = [{"source": "backfill", "events": [{"ll2": other, "kind": "update", "at": "2025-03-01T00:00:00Z",
+                                                     "retro": True}]}]
+        got = next(x for x in self.build(ll2=ll2, extra=extra)["launches"] if x["id"] == f"ll2:{other}")
+        self.assertEqual((got["name"], got["net"], got["flown"]), ("Old | Retro", "2025-03-04T03:00:00Z", True))
+        self.assertTrue(got["events"][0]["retro"])
+
+    def test_areas_name_no_stage_until_the_closure_carries_one(self):
+        n = [x for x in self.one()["events"] if x["kind"] == "notice"]
+        self.assertFalse([a for x in n for a in x["areas"] if "stage" in a])
+        staged = {"closures": [dict(LEDGER["closures"][0], stage="first stage")] + LEDGER["closures"][1:]}
+        n = {x["number"]: x for x in self.one(ledger=staged)["events"] if x["kind"] == "notice"}
+        self.assertEqual(n["B4981/26"]["areas"][0]["stage"], "first stage")
+
+    def test_empty_stores(self):
+        doc = changelog.build(None, None, None, None, None, None, NOW)
+        self.assertEqual((doc["n"], doc["launches"], doc["since"]), (0, [], None))
+
+
+if __name__ == "__main__":
+    unittest.main()

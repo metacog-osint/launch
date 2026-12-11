@@ -31,8 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger, news, nfc, nms,  # noqa: E402
-                    nsf, overfly, pads, patterns, payloads, privacy, public, reports, rll, schedule, timing, unlisted, vehicles, wayback)
+from launch import (atom, catalog, changelog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
+                    ll2updates, news, nfc, nms, nsf, overfly, pads, patterns, payloads, privacy, public, reports, retro, rll,
+                    schedule, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -853,6 +854,12 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     if store is not None and sched_ok and tim:
         update_closure_records(snap, store, tim, data_dir, datetime.now(timezone.utc))
     snap["lanes"]["ledger"] = update_ledger(snap, areas, data_dir, root, getter, ll2_led)
+    if store is not None:   # LL2's update notes for the change log (launch/ll2updates.py); never fails the run
+        lane = snap["lanes"].setdefault("schedule", {})
+        try:
+            lane["update_events"] = update_events_file(store, ll2_led, data_dir, root)
+        except Exception as exc:  # noqa: BLE001
+            lane["update_events"] = {"status": "failed", "error": _err(exc)}
     if not only or "nms" in only:
         snap["lanes"]["nms_ledger"] = update_nms_ledger(snap, data_dir, getter)
     if not only or "news" in only:   # the graded report log, after the news lane (launch/reports.py)
@@ -883,7 +890,35 @@ def sources_doc(root: Path = ROOT) -> dict:
         out.append({"id": s["id"], "name": s["name"], "url": s["url"], "licence": s.get("licence", ""),
                     "use": s.get("use"), "grade": g, "reliability": adm["reliability"].get(g[:1], ""),
                     "credibility": adm["credibility"].get(g[1:], "")})
-    return {"basis": adm["basis"], "sources": out}
+    return {"basis": adm["basis"], "sources": out, "datasets": DATASETS}
+
+
+# Launch's own published files built from its kept stores (not sources: they are read from no one).
+DATASETS = [
+    {"path": "data/changelog.json", "schema": changelog.SCHEMA, "about": changelog.ABOUT},
+    {"path": "data/reports.json",
+     "about": "Public reports that name a launch, graded by the kind of source (launch/reports.py)."},
+    {"path": "data/nms-closures.json", "about": "Every FAA NMS closure notice Launch kept (launch/nms.py)."},
+    {"path": "data/upcoming.json", "schema": schedule.SCHEMA,
+     "about": "Scheduled launches, Launch's own multi-source record (launch/schedule.py)."},
+]
+
+
+def changelog_doc(root: Path, snap: dict) -> dict | None:
+    """The per-launch change log (launch/changelog.py) from the stores collect leaves in data/: the upcoming store,
+    the LL2 ledger, the launch ledger's closures, the NMS closure ledger and the report log. None without the
+    upcoming store or the LL2 ledger (a build from the committed baseline alone has no log to make)."""
+    def read(name):
+        path = root / "data" / name
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    store, ll2_led = read(STORE["upcoming"]), read(STORE["ll2"])
+    if store is None and ll2_led is None:
+        return None
+    # Events other modules hand in (changelog.py's docstring): a run's in data/, a committed backfill's in history/.
+    extra = [json.loads(f.read_text(encoding="utf-8")) for d in ("data", "history")
+             for f in sorted((root / d / "changelog-events").glob("*.json"))]
+    return changelog.build(store, ll2_led, read("ledger.json"), read("nms-closures.json"), read("reports.json"),
+                           snap.get("areas"), snap["generated_at"], extra)
 
 
 def world_shapes(countries: dict, step: float = 0.1) -> dict:
@@ -981,6 +1016,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
         files["data/reports.json"] = rp_path.read_text(encoding="utf-8")
+    # Each launch's dated events from the kept stores (launch/changelog.py): the Live card and History read it.
+    cl_doc = changelog_doc(root, snap)
+    if cl_doc:
+        files["data/changelog.json"] = dump(cl_doc, compact=True)
     files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on
@@ -1133,6 +1172,41 @@ def run_payloads(data: Path | None = None, out: Path = PAYLOADS_DIR, now: dateti
             "unlisted_rows": len(vres), "vehicle_ledger_lines": len(vnew), "vehicle_score": vdoc["score"]}
 
 
+def build_retro(ll2_dir: Path, launches_file: Path) -> dict:
+    """history/changelog_retro.json from LL2 pages read beforehand (launch/retro.py), the History list, the Wayback
+    TFRs' issue dates and the charted notices' texts. Returns the coverage counts."""
+    pages = sorted(ll2_dir.glob("previous_*.json"))
+    if not pages:
+        raise SystemExit(f"no previous_*.json pages in {ll2_dir}")
+    rows = []
+    for p in pages:
+        rows += json.loads(p.read_text(encoding="utf-8")).get("results") or []
+    read_at = datetime.fromtimestamp(min(p.stat().st_mtime for p in pages), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    records = json.loads(launches_file.read_text(encoding="utf-8"))["records"]
+    wb = json.loads((ROOT / "history" / "wayback.json").read_text(encoding="utf-8"))
+    tfr_issued = {t["id"]: t["issued"] for t in wb.get("tfrs") or [] if t.get("id") and t.get("issued")}
+    chart = json.loads((ROOT / "history" / "history.json").read_text(encoding="utf-8")).get("events") or []
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    doc = retro.build(rows, records, tfr_issued, chart, read_at, now)
+    (ROOT / "history" / "changelog_retro.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    (ROOT / "history" / "changelog-events").mkdir(exist_ok=True)
+    (ROOT / "history" / "changelog-events" / "retro-notices.json").write_text(
+        dump(retro.notices_file(doc), compact=True), encoding="utf-8", newline="\n")
+    return doc["coverage"]
+
+
+def update_events_file(store: dict | None, ll2_led: dict | None, data_dir: Path, root: Path = ROOT) -> dict:
+    """LL2's update notes as the change log's events file, data/changelog-events/ll2-updates.json
+    (launch/ll2updates.handed_in()): the upcoming store's, the LL2 ledger's and the committed backfill's."""
+    rp = root / "history" / "changelog_retro.json"
+    retro_doc = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else None
+    doc = ll2updates.handed_in(store, ll2_led, retro_doc, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    (data_dir / "changelog-events").mkdir(parents=True, exist_ok=True)
+    (data_dir / "changelog-events" / "ll2-updates.json").write_text(dump(doc, compact=True), encoding="utf-8",
+                                                                     newline="\n")
+    return {"status": "ok", "launches": doc["launches"], "events": doc["n"]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Launch: launch and reentry closure areas, history and matching.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1165,7 +1239,15 @@ def main(argv=None) -> int:
     w.add_argument("step", choices=["fetch", "build"])
     w.add_argument("--since", help="fetch TFR detail pages listed from this date (YYYY-MM-DD) only; newest first")
     w.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
+    rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
+                                      "-> history/changelog_retro.json")
+    rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
+    rt.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
+                    help="the History list to join (default: the built site/data/launches.json)")
     a = ap.parse_args(argv)
+    if a.cmd == "retro":
+        print("Change-log backfill:", build_retro(Path(a.ll2_dir), Path(a.launches)))
+        return 0
     if a.cmd == "payloads":
         res = run_payloads(Path(a.data) if a.data else None, out=PAYLOADS_DIR)
         for r in res["results"]:
