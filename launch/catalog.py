@@ -691,7 +691,13 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                                  f"then on {how}"
                                  + set_aside}
             many = len({round(x["azimuth"]) for x in kept}) > 1
+            # A straight line is drawn to the farthest area point (the centre of the farthest areas grouped as one,
+            # ascent.points()), the point the bend test measured against, not to the single farthest area: on
+            # 4 Aug 2022 (LM-4B, Taiyuan) six far areas group at 184.2 deg, the farthest lies at 182.7, and a line on
+            # 182.7 passed 35 NM from the near areas the test had found within 25 NM of the line.
+            line_az = round(history.bearing(pad[1], pad[0], pts[-1][1], pts[-1][0]), 1) if pts else az
             basis = ("bearing from the pad to its farthest closure area"
+                     + ("s' centre" if _adiff(line_az, az) >= 0.05 else "")
                      + (f" ({n_areas} areas on one line)" if many else ""))
             if own and target is not None and pts:
                 leg = A.final_bearing(pad, pts[-1])
@@ -707,7 +713,7 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                             "via": pts[-1:], "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside,
                             "basis": basis + f", then on the heading of {what} there ({_adiff(best, leg):.0f}° off the "
                                              "areas' line: a dog-leg)" + set_aside}
-            return {"kind": "estimated", "az": az, "nm": round(max(200, far["downrange_nm"] * 1.15)),
+            return {"kind": "estimated", "az": line_az, "nm": round(max(200, far["downrange_nm"] * 1.15)),
                     "basis": basis + set_aside, "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside}
     elif aside:
         gave_way = "; its closure areas set aside: " + ", ".join(f"{n} {A.WHY[k]}" for k, n in aside.items())

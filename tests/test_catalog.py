@@ -247,7 +247,9 @@ class Azimuths(unittest.TestCase):
         self.assertIn("payload inclination", ksc["basis"])  # a TFR round the pad sets no azimuth
         sea = [{"azimuth": 0.0, "downrange_nm": 104}, {"azimuth": 1.0, "downrange_nm": 106}, {"azimuth": 127.0, "downrange_nm": 450}]
         self.assertEqual(catalog.infer_path([121.19, 34.9], None, [], areas=sea, coarse=True)["az"], 127.0)  # the platform's own areas
-        self.assertEqual(catalog.infer_path([121.19, 34.9], None, [], areas=sea)["az"], 1.0)
+        p = catalog.infer_path([121.19, 34.9], None, [], areas=sea)
+        self.assertEqual(p["az"], 0.5)  # to the centre of the two areas grouped as the farthest point
+        self.assertIn("farthest closure areas' centre", p["basis"])
 
     def test_paths_drawn_back_to_the_pad_are_turned_round(self):
         wen = [110.95, 19.61]
