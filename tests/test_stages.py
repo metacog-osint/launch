@@ -86,6 +86,16 @@ class Calibration(unittest.TestCase):
             TAIYUAN[1], 187.0, 0.5) ** 2) ** 0.5, delta=0.15)
         self.assertIsNone(incbias.combine(TAIYUAN[1], reads[2:]))
 
+    def test_one_reading_basis_reads_for_one_area_and_for_several(self):
+        def used(nm, inc):
+            return {"_m": {"inclination_n": 5, "inclination_est": inc, "inclination_sd": 0.5}, "azimuth": 187.0,
+                    "downrange_nm": nm, "ring": []}
+        one = catalog.launch_reading(TAIYUAN, [used(335, 96.5)])
+        self.assertTrue(one["basis"].startswith("the corrected reading of the one closure area on its path;"), one)
+        self.assertNotIn("weighted", one["basis"])
+        two = catalog.launch_reading(TAIYUAN, [used(335, 96.5), used(1444, 98.0)])
+        self.assertTrue(two["basis"].startswith("the corrected readings of the 2 closure areas on its path,"), two)
+
 
 def area(az, nm, key):
     lon, lat = ascent.dest(TAIYUAN, az, nm)

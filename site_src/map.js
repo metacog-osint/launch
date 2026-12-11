@@ -241,6 +241,8 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     map.addLayer({ id: "path-hit", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 16, "line-opacity": 0.001 } });
     map.addLayer({ id: "path-casing", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 4.6 } });
     map.addLayer({ id: "path-line", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 2.2, "line-dasharray": [2.4, 1.4] } });
+    // A path's far point taken from past launches, not from a notice (app.js): a small open circle on the line.
+    map.addLayer({ id: "path-far", type: "circle", source: "la_paths", filter: ["==", ["get", "far"], 1], paint: { "circle-radius": 4, "circle-color": panel, "circle-opacity": 0, "circle-stroke-color": actor, "circle-stroke-width": 1.6 } });
     map.addLayer({ id: "paste-fill", type: "fill", source: "la_paste", paint: { "fill-color": accent, "fill-opacity": 0.2 } });
     map.addLayer({ id: "paste-line", type: "line", source: "la_paste", paint: { "line-color": accent, "line-width": 2 } });
     // Launches of the past seven days (off unless the viewer turns them on): a filled dot in the country's colour.
@@ -255,7 +257,7 @@ export async function createMap(container, model, { onPick, onHover, home }) {
   }
   map.on("style.load", addLayers);
   dark.addEventListener("change", async () => { const n = await buildStyle(); note(n.fellBack); map.setStyle(n.style, { diff: false }); });
-  const CLICK = ["pads", "recent", "path-hit", "live-fill", "zones-fill", "paste-fill", "track-hit"]; // in the order a click prefers them
+  const CLICK = ["pads", "recent", "path-far", "path-hit", "live-fill", "zones-fill", "paste-fill", "track-hit"]; // in the order a click prefers them
   const pick = (pt) => {
     const f = map.queryRenderedFeatures([[pt.x - 6, pt.y - 6], [pt.x + 6, pt.y + 6]], { layers: CLICK.filter((l) => map.getLayer(l)) });
     if (!f.length) return null;

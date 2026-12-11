@@ -215,6 +215,13 @@ function liveModel() {
     if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision)) return;
     const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, ...LP.trackInc(r) });
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor) }, geometry: { type: "LineString", coordinates: line } });
+    // A far point taken from past launches (catalog._analog_path), not from a notice: its own open circle, placed on
+    // the drawn line (which may run past 180 degrees of longitude).
+    const fp = r.path.analog && r.path.analog.point;
+    if (Array.isArray(fp)) {
+      const at = line.reduce((b, c) => { const d = Math.abs(c[1] - fp[1]) + Math.abs(((c[0] - fp[0] + 540) % 360) - 180); return d < b[0] ? [d, c] : b; }, [Infinity, fp])[1];
+      paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), far: 1 }, geometry: { type: "Point", coordinates: at } });
+    }
     // The modelled ground track of the first orbit (track.js), fading as it goes on.
     if (on) TK.fade(on.coords).forEach((p) => tracks.features.push({ type: "Feature", properties: { key, group: group(r.actor), o: p.o }, geometry: { type: "LineString", coordinates: p.coords } }));
   });
