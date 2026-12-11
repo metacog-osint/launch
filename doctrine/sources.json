@@ -105,6 +105,25 @@
       "commercial_ok": false
     },
     {
+      "id": "nk-forum-archive",
+      "name": "Novosti Kosmonavtiki forum (forum.novosti-kosmonavtiki.ru): launch threads, one per launch worldwide, read from Internet Archive copies (page 1 of the latest copy of each)",
+      "url": "https://forum.novosti-kosmonavtiki.ru/",
+      "publisher": "Novosti Kosmonavtiki forum (members' posts)",
+      "licence": "No terms stated (the forum's terms link returns its home page, read 10 Dec 2026). robots.txt refuses all agents on the live forum, so only Internet Archive copies are read. Facts only are published: thread and post links, times, titles, notice numbers and dates; no post text and no member names",
+      "use": "ingest",
+      "grade": "C3",
+      "independence_group": "nk-forum",
+      "commercial_ok": "unknown",
+      "vetting": {
+        "read": "10 Dec 2026",
+        "terms": "None stated on the forum.",
+        "robots": "User-agent: * / Disallow: / on the live forum; not crawled.",
+        "lead_time": "Since 2020, threads open a median 13 days before launch; the first post carrying a closure notice number comes a median 73 hours before launch (112 launches). Of 558 notice numbers posted, 339 are also in Launch's own notice sources.",
+        "sample": "Yearly launch index threads list 703 of 725 non-US orbital launches since 2020 (Rocket Lab's New Zealand launches left out); 254 have an archived thread copy read so far. No missile-test threads are in the index.",
+        "archive": "Internet Archive copies, mostly captured 2025 and 2026, read one request at a time with a 5-minute wait after a refusal."
+      }
+    },
+    {
       "id": "notamforchina",
       "name": "NotamForChina (github.com/mikezang/NotamForChina): Chinese launches 2012-2026 with their NOTAM numbers by FIR and window, and per-launch drop-zone maps (read at a pinned commit)",
       "url": "https://github.com/mikezang/NotamForChina",
