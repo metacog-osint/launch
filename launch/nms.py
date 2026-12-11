@@ -46,7 +46,9 @@ WORDS = re.compile(notam.LAUNCH_WORDS.pattern.replace(
 assert WORDS.pattern != notam.LAUNCH_WORDS.pattern, "STAGE was not narrowed"
 UNL_MAX_HOURS = joey.CN_MAX_HOURS
 LEDGER_URL = "https://launch.theintelligence.company/data/nms-closures.json"
-LEDGER_ABOUT = ("Every NMS closure notice Launch has kept (nms.keep), ended ones included, kept for good: one record "
+LEDGER_ABOUT = ("Every NMS closure notice Launch has kept (nms.keep), ended ones included, and every route notice (a "
+                "notice closing or changing air routes for a space launch, bounding no area: kept 'route', no rings; "
+                "nms.route_notice), kept for good: one record "
                 "per version (number, FIR, lastUpdated), with when Launch first and last saw it in Cordon's active "
                 "set (first_seen, last_seen). Email addresses in the text are replaced by '" + EMAIL_NOTE + "'. The "
                 "live areas are in snapshot.json; every raw NMS feature is in Cordon's archive "
@@ -285,6 +287,127 @@ def notice(f: dict, past: list[tuple[float, float]]) -> dict | None:
             "off_live": off_live(n.get("e_text"))}
 
 
+# ---------- route notices: launch-caused, bounding no area (ideas#1019) ----------
+
+# A notice that closes or changes air routes, procedures or an aerodrome and names a space launch as the cause, with no
+# area in its text: "RNAV RTE CLSD WI MANILA FIR: M754 (GUKUM - LULBU) ... DUE SPECIAL OPS (AEROSPACE FLT ACT)"
+# (B6557/26 RPHI), "RTE RNAV UZ5 SEGMENTS MEBNU/EGBIR ... CLSD DUE TO ROCKET FRAGMENTS" (N0105/26 SBAO), "ALTN RTE ARE
+# ESTABLISHED DUE TO AN AEROSPACE FLIGHT ACTIVITY" (Q2901/26 RJJJ). It says a launch is expected and roughly where its
+# debris falls, but it is never an area: no shape is drawn and it matches no launch as an area does. Measured on
+# Cordon's NMS archive, 19 Nov to 10 Dec 2026: 18 such notices (Manila, Recife and Atlantico, Fukuoka FIRs), none of
+# which keep() kept. "ROCKET FIRING" (FRNG) is not a cause here: it is artillery (VVHN, Nov and Dec 2026).
+ROUTE_CAUSE = re.compile(
+    r"AEROSPACE (?:FLT|FLIGHT) ACT|ROCKET (?:FRAGMENT|DEBRIS|LAUNCH|STAGE|BOOSTER)|"
+    r"SPACE ?(?:LAUNCH|DEBRIS|VEHICLE|CRAFT|FLIGHT|FLT|OPERATIONS|OPS)\b|LAUNCH VEHICLE|RE-?ENTRY|SPLASH ?DOWN|"
+    r"UNBURNED DEBRIS|FALLING (?:DEBRIS|OBJECTS|PARTS)|DEBRIS RETURN|\b(?:ROCKET|BOOSTER|FIRST|SECOND|UPPER|1ST|2ND) STAGE")
+ROUTE_WORDS = re.compile(r"\bRTE\b|\bROUTES?\b|\bAWY\b|AIRWAY|\bATS\b|\bSID\b|\bSTAR\b|PROCEDURE|\bAD\b|AERODROME|"
+                         r"\bAIRPORT\b|HLDG|HOLDING")
+ROUTE_SUBJECTS = ("A", "P", "F")   # Q-code subject: ATS routes and airspace organisation, procedures, aerodrome
+ROUTE_CLOSED = re.compile(r"\bCLSD\b|CLOSED|NOT AVBL|NOT AVAILABLE|DO NOT USE|UNAVAILABLE|SUSPENDED|\bU/S\b")
+ROUTE_CHANGED = re.compile(r"CHANGED|\bALTN\b|ALTERNATE|RE-?ROUT|SHALL BE OPERATED|FLT PLANNED RTE|FLIGHT PLANNED")
+# An ATS route designator: an optional U, K or S prefix, a letter, 1-3 digits ("M754", "UZ5", "UL540", "V75", "Q14").
+ROUTE_NAME = re.compile(r"(?<![A-Z0-9/])(?:[UKS])?[ABGHJLMNPQRTVWYZ]\d{1,3}(?![0-9/A-Z])")
+
+
+def route_names(text: str | None) -> list[str]:
+    """The ATS route designators a text names, in order, once each."""
+    out: list[str] = []
+    for m in ROUTE_NAME.finditer((text or "").upper()):
+        if m.group(0) not in out:
+            out.append(m.group(0))
+    return out
+
+
+def route_notice(n: dict, rings: list) -> str | None:
+    """A parsed NOTAM -> its route-notice kind ("route closure", "route change", "route notice") or None: not a
+    cancellation or permanent, open at most joey.MAX_DAYS, no area in its text (`rings` empty), no NOT_LAUNCH words, a
+    space-launch cause (ROUTE_CAUSE) in its E) text, and routes, procedures or an aerodrome as its subject (a Q-code
+    subject in ROUTE_SUBJECTS, or ROUTE_WORDS in the text when it has no Q-code or another). Closure first: a notice
+    that closes some routes and gives others is a closure."""
+    if n.get("type") == "cancel" or n.get("permanent") or rings:
+        return None
+    span = _span_h(n)
+    t = (n.get("e_text") or "").upper()
+    if span is None or span > joey.MAX_DAYS * 24 or NOT_LAUNCH.search(t) or not ROUTE_CAUSE.search(t):
+        return None
+    code = (n.get("q") or {}).get("code") or ""
+    if code[1:2] in AREA_SUBJECTS:
+        return None
+    if code[1:2] not in ROUTE_SUBJECTS and not ROUTE_WORDS.search(t):
+        return None
+    if ROUTE_CLOSED.search(t):
+        return "route closure"
+    if ROUTE_CHANGED.search(t):
+        return "route change"
+    return "route notice"
+
+
+def route_record(f: dict) -> dict | None:
+    """One NMS feature -> Launch's record of a route notice (no rings; `q_centre` [lon, lat] and `q_radius_nm` from
+    the Q-line, the notice's only place), or None."""
+    raw = icao_text(f)
+    if not raw:
+        return None
+    try:
+        n = notam.parse(raw)
+    except notam.ParseError:
+        return None
+    rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
+             and not (s.get("derived") or "").startswith("Q-line")]
+    kind = route_notice(n, rings)
+    if not kind:
+        return None
+    meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
+    q = n.get("q") or {}
+    return {"id": meta.get("id"), "number": n.get("number") or meta.get("number"), "type": n.get("type"),
+            "refers_to": n.get("refers_to"), "classification": meta.get("classification"), "fir": q.get("fir"),
+            "locations": n.get("locations") or [], "q_code": q.get("code"), "start": n.get("start"),
+            "end": n.get("end"), "schedule": n.get("schedule"), "lower": n.get("lower"),
+            "upper": (n.get("upper") or "").split("\n")[0].strip() or None, "issuing_state": n.get("issuing_state"),
+            "named_states": n.get("named_states") or [], "kept": "route", "route_kind": kind,
+            "routes": route_names(n.get("e_text")), "rings": [], "q_centre": q.get("centre"),
+            "q_radius_nm": q.get("radius_nm"), "issued": meta.get("issued"), "last_updated": meta.get("lastUpdated"),
+            "text": n.get("e_text") or ""}
+
+
+def _route_key(r: dict) -> str:
+    """Number and FIR, a US centre's three-letter FIR read with its K ("ZJX" and "KZJX" are one notice's twins)."""
+    fir = r.get("fir") or ((r.get("locations") or [""])[0])
+    return f"{r.get('number')}|{'K' + fir if len(fir) == 3 and fir.startswith('Z') else fir}"
+
+
+def routes_from_set(feats: list[dict], now: datetime) -> list[dict]:
+    """Route notices in Cordon's launch-areas subset (its rule passes them by their launch words), ended over a day
+    ago left out, once per number and FIR (the latest version; a US centre's twins once)."""
+    out: dict[str, dict] = {}
+    cut = now - timedelta(days=1)
+    for f in feats:
+        r = route_record(f)
+        if r and (_dt(r.get("end")) or now) >= cut:
+            k = _route_key(r)
+            if k not in out or (r.get("last_updated") or "") >= (out[k].get("last_updated") or ""):
+                out[k] = r
+    return sorted(out.values(), key=lambda r: (r.get("start") or "", r.get("number") or ""))
+
+
+def route_ties(routes: list[dict], records: list[dict], now: datetime) -> list[dict]:
+    """Each route notice with the scheduled launch it may be for (`for`: id, name, net, evidence), by the window and
+    place rule of filinglag.tie (its window holds the launch time within 2 h, the pad within 5,000 NM of the Q-line
+    centre, nearest), over the schedule's records, a closure with no listing included. None when no record fits.
+    Evidence beside a launch, never a match: the notice bounds no area."""
+    from . import filinglag   # here: filinglag reads this module's off_live
+    launches = [{**r, "key": r.get("id")} for r in records
+                if r.get("net") and r.get("lat") is not None and r.get("lon") is not None]
+    launching = {filinglag._country(r) for r in launches if filinglag._country(r)}
+    out = []
+    for n in routes:
+        hit = filinglag.tie(n, launches, launching)
+        out.append({**n, "for": {"id": hit.get("id"), "name": hit.get("name"), "net": hit.get("net"),
+                                 "net_precision": hit.get("net_precision"), "evidence": hit.get("evidence") or []}
+                    if hit else None})
+    return out
+
+
 # ---------- the store ----------
 
 def _key(n: dict) -> str:
@@ -328,9 +451,11 @@ def from_set(feats: list[dict], index: dict, past, now: datetime) -> dict:
         kinds[n["kept"]] = kinds.get(n["kept"], 0) + 1
         if n.get("off_live"):
             off[n["off_live"]] = off.get(n["off_live"], 0) + 1
+    routes = routes_from_set(feats, now)
     return {"env": index.get("env"), "mode": "cordon", "via": CORDON_NOTAMS, "bulk_at": index.get("bulk_at"),
             "pulled_to": index.get("pulled_to"), "cordon_status": index.get("lane_status"), "requests": 0,
-            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off}, "source_note": SOURCE_NOTE, "notices": notices}
+            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off, "routes": len(routes)},
+            "source_note": SOURCE_NOTE, "notices": notices, "routes": routes}
 
 
 def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = None) -> list[dict]:
