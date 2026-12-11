@@ -34,8 +34,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, changelog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
-                    ll2updates, news, nfc, nms, nsf, overfly, pads, patterns, payloads, privacy, public, reports, retro, rll,
-                    schedule, social, timing, unlisted, vehicles, wayback)
+                    ll2updates, news, nfc, nms, nodetime, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
+                    retro, rll, schedule, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -743,6 +743,56 @@ def run_social(source: str, ties: list[str], first: str | None = None, last: str
             "reports": social.faa_records(plans, tie)}
 
 
+def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None) -> tuple[list[dict], dict]:
+    """The plane each place-matched window points at (launch/nodetime.py). The first-set store (data/node-sets.json)
+    is the cache's copy, the published copy and this run's sets from Orbit's snapshot, a union; when the published
+    copy cannot be read (anything but a 404) and there is no cached copy, nothing is written, so no smaller store is
+    published. Orbit's active satellites (/data/sats.json) are read for the count of satellites in each plane; if they
+    cannot be read, the rows go without it. Never fails the run."""
+    try:
+        path = data_dir / "node-sets.json"
+        try:
+            prev = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        except ValueError:
+            prev = None
+        published, pub_exc = None, None
+        try:
+            body, _ = fetch.fetch("launch-node-sets", SITE_DATA + "node-sets.json", data_dir / "raw", "json",
+                                  getter=getter)
+            published = gnss.published_json(body)
+        except Exception as exc:  # noqa: BLE001
+            pub_exc = exc
+        fresh = (snap.get("orbit") or {}).get("first_sets") or []
+        store = nodetime.merge_sets([published, prev], fresh, snap["generated_at"])
+        held = prev is None and published is None and pub_exc is not None and getattr(pub_exc, "code", None) != 404
+        if not held:
+            path.write_text(dump(store, compact=True), encoding="utf-8", newline="\n")
+        sats, sats_note = None, None
+        try:
+            body, _ = fetch.fetch("orbit-sats", nodetime.ORBIT_SATS, None, "json", getter=getter)
+            sats = json.loads(body)
+        except Exception as exc:  # noqa: BLE001
+            sats_note = _err(exc)
+        cal_path = root / "history" / "node_cal.json"
+        base = json.loads(cal_path.read_text(encoding="utf-8"))["samples"] if cal_path.exists() else []
+        pads_path = root / "history" / "pads.json"
+        pad_points = json.loads(pads_path.read_text(encoding="utf-8"))["points"] if pads_path.exists() else []
+        sites = {s["site"]: s["pad"] for s in base}
+        sites.update({n: f["pad"] for n, f in (tim or {}).items() if n not in sites})
+        samples = nodetime.combine(base, nodetime.store_samples(store, pad_points, sites))
+        table = nodetime.calibrate(samples)
+        bt = nodetime.backtest(samples, tim)
+        rows = nodetime.planes(snap.get("matches") or [], ll2_upcoming(snap), tim, table, sats, bt["by_site"], samples)
+        _write(data_dir / "node-cal.json", {"generated_at": snap["generated_at"], "rule": " ".join(nodetime.__doc__.split()),
+                                            "table": table, "backtest": bt, "samples": samples})
+        return rows, {"status": "ok" if not held else "held", "first_sets": store["n"], "samples": len(samples),
+                      "usable_keys": sum(1 for v in table.values() if v["usable"]), "planes": len(rows),
+                      **({"sats": sats_note} if sats_note else {}),
+                      **({"note": "published store unreadable and no cached copy: not written"} if held else {})}
+    except Exception as exc:  # noqa: BLE001
+        return [], {"status": "failed", "error": _err(exc)}
+
+
 def _lane_tfr(raw_dir: Path, prev: dict, getter):
     lst, r1 = fetch.fetch("faa-tfr-list", live.TFR_LIST, raw_dir, "json", getter=getter)
     shp, r2 = fetch.fetch("faa-tfr-shapes", live.TFR_SHAPES, raw_dir, "json", getter=getter)
@@ -764,7 +814,8 @@ def _lane_tfr(raw_dir: Path, prev: dict, getter):
 
 def _lane_orbit(raw_dir: Path, prev: dict, getter):
     body, rec = fetch.fetch("orbit-snapshot", live.ORBIT_SNAPSHOT, raw_dir, "json", getter=getter)
-    return {"orbit": live.orbit_read(body)}, [rec]
+    # Each recent launch's earliest element set in Orbit's paths lane, for the node calibration (launch/nodetime.py).
+    return {"orbit": live.orbit_read(body) | {"first_sets": nodetime.read_sets(json.loads(body))}}, [rec]
 
 
 def _lane_cordon(raw_dir: Path, prev: dict, getter):
@@ -903,6 +954,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     snap["matches"] = live.match(ll2_upcoming(snap), areas, corridors, orb.get("launches") or [], flown, bias)
     # An area placed on a listed launch from another site carries no expected time from the site nearest it.
     timing.settle(snap["areas"], snap["matches"], ll2_upcoming(snap), tim)
+    # The plane a matched window points at (launch/nodetime.py): never fails the run.
+    snap["planes"], snap["lanes"]["planes"] = update_planes(snap, data_dir, root, tim, getter)
     # Closure with no listing (Ascent step 1b): only against a schedule read in this run or carried from a good one.
     sched_lane = snap["lanes"].get("schedule") or {}
     sched_ok = bool((snap.get("schedule") or {}).get("read_at")) and sched_lane.get("status") != "failed"
@@ -1070,6 +1123,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     nl_path = root / "data" / "nms-closures.json"
     if nl_path.exists():
         files["data/nms-closures.json"] = nl_path.read_text(encoding="utf-8")
+    # First element sets, kept for good, and the node calibration built from them (launch/nodetime.py).
+    for name in ("node-sets.json", "node-cal.json"):
+        if (root / "data" / name).exists():
+            files["data/" + name] = (root / "data" / name).read_text(encoding="utf-8")
     # The graded report log (launch/reports.py), kept for good; nothing on the page reads it.
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
@@ -1284,6 +1341,9 @@ def main(argv=None) -> int:
     pl.add_argument("--no-archive", action="store_true", help="skip the private-archive put of the payloads lane")
     sub.add_parser("timing", help="closure opening to launch, by site, from the built site/data/launches.json "
                                   "-> history/timing.json")
+    nd = sub.add_parser("nodetime", help="node calibration baseline: the built site/data/launches.json and Orbit's "
+                                         "active satellites -> history/node_cal.json")
+    nd.add_argument("--sats", help="Orbit's sats.json, saved (default: read it from Orbit's site)")
     sub.add_parser("incbias", help="implied-inclination calibration samples, from the built site/data/launches.json "
                                    "-> history/inc_bias.json")
     n = sub.add_parser("nfc", help="NotamForChina: fetch its files at the pinned commit, or build history/nfc.json")
@@ -1357,6 +1417,18 @@ def main(argv=None) -> int:
         doc = {"rule": " ".join(timing.__doc__.split()), "sites": timing.by_site(recs)}
         print("Timing:", {k: (v["launches"], v["median_min"]) for k, v in doc["sites"].items()})
         (ROOT / "history" / "timing.json").write_text(dump(doc), encoding="utf-8", newline="\n")
+        return 0
+    if a.cmd == "nodetime":
+        recs = json.loads((ROOT / "site" / "data" / "launches.json").read_text(encoding="utf-8"))["records"]
+        sats = json.loads(Path(a.sats).read_text(encoding="utf-8")) if a.sats else json.loads(
+            fetch.get(nodetime.ORBIT_SATS))
+        samples = nodetime.backfill(recs, sats, timing.offset)
+        tim = json.loads((ROOT / "history" / "timing.json").read_text(encoding="utf-8"))["sites"]
+        doc = {"rule": " ".join(nodetime.__doc__.split()), "sats_read": sats.get("read_at"), "samples": samples,
+               "table": nodetime.calibrate(samples), "backtest": nodetime.backtest(samples, tim)}
+        print("Node calibration:", len(samples), "samples;",
+              {k: v["count"] for k, v in doc["table"].items() if v["usable"]}, doc["backtest"]["by_site"])
+        (ROOT / "history" / "node_cal.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "incbias":
         recs = json.loads((ROOT / "site" / "data" / "launches.json").read_text(encoding="utf-8"))["records"]
