@@ -65,6 +65,18 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual(len(web.asked), n)                              # nothing asked again
             self.assertEqual([(ts, key) for ts, key, _, _ in b.pages()], [("20240101000000", KEY + "7.0")])
 
+    def test_a_page_the_archive_will_not_serve_is_kept_as_missing(self):
+        class Refused(FakeWeb):
+            def __call__(self, url):
+                self.asked.append(url)
+                raise urllib.error.HTTPError(url, 403, "Forbidden", None, None)
+        web = Refused([], {})
+        with tempfile.TemporaryDirectory() as tmp:
+            a = archive(tmp, web)
+            self.assertIsNone(a.capture("20240101000000", KEY + "7.0"))
+            self.assertIsNone(archive(tmp, web).capture("20240101000000", KEY + "7.0"))
+            self.assertEqual(len(web.asked), 1)   # asked once, not retried, not asked on the next run
+
     def test_stop_file_and_budget_end_a_run(self):
         web = FakeWeb([], {("20240101000000", "http://forum.example.org/index.php?topic=7.0"): b"x"})
         with tempfile.TemporaryDirectory() as tmp:
