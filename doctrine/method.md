@@ -1,4 +1,4 @@
-# Launch method (`launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -99,7 +99,7 @@ history, and says which scheduled launches coincide with them. Observations only
    **launch-1.9** (10 Dec 2026): a path that runs straight through its areas is drawn to its farthest area point (the
    centre of the farthest areas grouped as one), the point the bend test measures against, not on the single farthest
    area's bearing; the basis says "the farthest closure areas' centre" where the two differ.
-   **launch-1.11** (10 Dec 2026): an area nearer than 600 NM has its inclination reading corrected on past launches'
+   **launch-1.12** (10 Dec 2026): an area nearer than 600 NM has its inclination reading corrected on past launches'
    areas at a like distance (`incbias.reading()`; flown paths now carry `pts`, the area points they were read from,
    and `history/inc_bias.json` gains `area_samples`); each row carries the spread of the errors that corrected it
    (`inclination_sd`). A scheduled launch gains one reading with a range (`live.inclination`: the corrected readings of

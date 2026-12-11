@@ -21,7 +21,7 @@ the published path's own (catalog.infer_path): to its farthest closure area, or 
 drawn through its areas; a path set by the inclination itself is not a sample. History, not a forecast; an area
 is never said to be for a launch.
 
-Like with like (launch-1.11, 10 Dec 2026). Those samples are read from farthest areas, and a near area read against
+Like with like (launch-1.12, 10 Dec 2026). Those samples are read from farthest areas, and a near area read against
 them runs far looser (leave-one-out over 875 area points of 511 launches: mean absolute error 1.97 degrees at the
 farthest area, 3.54 at nearer ones, 4.83 under 300 NM). An area nearer than LIKE_NM is now corrected on past launches'
 area points at a like distance (`area_samples()`: every area point a path was read from, `path.pts`, within LIKE_RATIO

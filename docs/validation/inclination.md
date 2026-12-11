@@ -1,4 +1,4 @@
-# One inclination reading per launch, and stage roles (launch-1.11, 10 Dec 2026)
+# One inclination reading per launch, and stage roles (launch-1.12, 10 Dec 2026)
 
 Scored on the History list rebuilt offline from the live data of 10 Dec 2026 (5,120 records, launch-1.9 paths):
 511 flown low-orbit launches (LEO, sun-synchronous or polar, space station) with a GCAT inclination and 875 area
