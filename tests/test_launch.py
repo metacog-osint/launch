@@ -496,6 +496,46 @@ class LongWindows(unittest.TestCase):
         self.assertEqual(catalog.closures_holding(c, "2026-12-14T08:29:00Z", "Minute"), [])
 
 
+class DayListings(unittest.TestCase):
+    """A listing known only to the day (LL2 precision "Day") takes, by the long-window rule, any window up to 24 h
+    that opens on its NET's UTC day, where the place fits; its midnight NET matches nothing by the short rule."""
+    L = LongWindows
+
+    def run_it(self, areas, net="2026-12-11T00:00:00Z", precision="Day"):
+        up = [{"id": "u1", "name": "Angara 1.2 | Kosmos (Unknown Payload)", "net": net, "net_precision": precision,
+               **self.L.PAD}]
+        return {r["area"]: r for r in live.match(up, areas, self.L.CORR, [], self.L.SSO)}
+
+    def test_a_window_opening_that_day_counts_where_the_place_fits(self):
+        m = self.run_it([self.L.BARENTS])["Q3691/26 ULLL area 1"]
+        self.assertEqual((m["level"], m["long_window"], m["day_listing"]), ("time and place", True, True))
+        self.assertEqual(m["window"], ["2026-12-11T06:00:00Z", "2026-12-11T21:00:00Z"])
+        self.assertIn("the listing gives only the day", m["place_basis"])
+        # The same listing with a time of day at midnight: 00:00 is not in the 06:00-21:00 window, so nothing.
+        self.assertEqual(self.run_it([self.L.BARENTS], precision="Minute"), {})
+
+    def test_a_short_window_that_day_is_held_to_the_place_too(self):
+        short = {**self.L.BARENTS, "windows": [{"start": "2026-12-11T14:00:00Z", "end": "2026-12-11T16:00:00Z"}]}
+        m = self.run_it([short])["Q3691/26 ULLL area 1"]
+        self.assertEqual((m["level"], m["long_window"]), ("time and place", True))
+        # Off the pad's bands: no time-only row, whatever the window's length.
+        off = {**short, "ring": [[60.0, 50.0], [61.0, 50.0], [61.0, 51.0], [60.0, 51.0], [60.0, 50.0]]}
+        self.assertEqual(self.run_it([off]), {})
+
+    def test_another_days_window_places_nothing(self):
+        self.assertEqual(self.run_it([self.L.BARENTS], net="2026-12-14T00:00:00Z"), {})
+        midnight = {**self.L.BARENTS, "windows": [{"start": "2026-12-10T22:00:00Z", "end": "2026-12-11T02:00:00Z"}]}
+        self.assertEqual(self.run_it([midnight]), {})   # holds 00:00, but opens the day before
+
+    def test_ground_track_timed_from_the_near_window(self):
+        """The Pacific debris area is placed by the ground track from the Barents area's window opening (06:00),
+        not from the listing's midnight; the 4,100 NM area in another launch's band still is not."""
+        m = self.run_it([self.L.BARENTS, self.L.PACIFIC, self.L.EAST])
+        self.assertEqual(sorted(m), ["A5922/26 area 1", "Q3691/26 ULLL area 1"])
+        self.assertIn("under the ground track", m["A5922/26 area 1"]["place_basis"])
+        self.assertEqual(self.run_it([self.L.PACIFIC]), {})   # no near area: no direction, no time
+
+
 class GroundTrack(unittest.TestCase):
     """A far area under the launch's own ground track, at the time the track passes, is time and place (NG-25's
     South Pacific disposal areas, 24 Nov 2026, about 68 min after NET)."""

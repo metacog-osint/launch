@@ -28,6 +28,11 @@ row carries `long_window` (10 Dec 2026: the
 areas for an Angara-1.2 launch from Plesetsk ran 0600 to 2100 UTC daily and matched nothing; Plesetsk's military
 launches are usually noticed that way). Alone, a window that long holds too many launches to say anything, so there
 is no time-only row for one.
+A listing whose NET is known only to the day (LL2 precision "Day", DAY_PRECISION) has no time of day to test: it
+takes, by the same long-window rule, any window up to LONG_WINDOW_MAX_H that opens on its NET's UTC day, and nothing
+by the short rule (its NET's midnight would match whatever window happened to hold it). The place must fit near the
+pad, or the area lie under the ground track timed from the opening of the launch's own farthest placed window that
+day (the earliest its own notices allow), since the listing gives no time of day.
 None of these says an area is for a launch; each says which coincidence holds.
 
 Named, beside the level: the notice's text has the launch's mission designator (a word of letters and digits in
@@ -59,6 +64,7 @@ NGA_SERIES = {"4": ("navarea-iv", "NAVAREA IV"), "12": ("navarea-xii", "NAVAREA 
               "P": ("hydropac", "HYDROPAC"), "C": ("hydroarc", "HYDROARC")}
 WINDOW_MAX_H = 6
 LONG_WINDOW_MAX_H = 24   # a window up to a day long counts only with the place (or the ground track)
+DAY_PRECISION = {"Day"}  # a NET known only to its UTC day: any window opening that day, by the long-window rule
 NO_HISTORY = "(no history for this pad)"
 NAMED_MAX_DAYS = 7
 BEFORE_H = 1
@@ -311,6 +317,14 @@ def time_match(net: datetime, windows, max_h: float = WINDOW_MAX_H) -> tuple[dat
     return None
 
 
+def day_match(net: datetime, windows, max_h: float = LONG_WINDOW_MAX_H) -> tuple[datetime, datetime] | None:
+    """The first window up to `max_h` long that opens on `net`'s UTC day (a NET known only to the day)."""
+    for s, e in sorted(windows):
+        if e - s <= timedelta(hours=max_h) and s.astimezone(timezone.utc).date() == net.astimezone(timezone.utc).date():
+            return s, e
+    return None
+
+
 # ---------- a notice that names the launch ----------
 
 def _joined(s: str) -> str:
@@ -504,6 +518,7 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
         if u.get("lat") is None or not u.get("net"):
             continue
         net = _dt(u["net"])
+        day = u.get("net_precision") in DAY_PRECISION
         corridor = corridor_of(corridors, u["lat"], u["lon"])
         incs = flown_inclinations(flown, u["lat"], u["lon"])
         mine: list[dict] = []
@@ -511,7 +526,7 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             if a.get("off_live"):   # a NOTAM whose text says it is not a launch (nms.off_live): shown on request only
                 continue
             wins = _windows_of(a)
-            hit = time_match(net, wins)
+            hit = None if day else time_match(net, wins)
             name = named_in(u, a.get("text"))
             if not hit and name and name[1] == "mission":
                 # A notice naming the mission counts over its whole B) to C) span, not only its D) windows.
@@ -521,7 +536,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             long = False
             if not hit:
                 # A window over WINDOW_MAX_H: kept only if the place (or, in on_track, the ground track) also fits.
-                hit = time_match(net, wins, LONG_WINDOW_MAX_H)
+                # A NET known only to the day: any window up to a day long that opens on that UTC day, the same way.
+                hit = day_match(net, wins) if day else time_match(net, wins, LONG_WINDOW_MAX_H)
                 long = bool(hit)
             if not hit:
                 continue
@@ -541,6 +557,9 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                     place = False
                     place_basis = (f"over {PLACE_NM} NM from the pad on a window of {hours:g} h: it counts only "
                                    f"under the launch's ground track")
+                elif day:
+                    place_basis += (f"; the listing gives only the day and the window opens that UTC day ({round(hours, 1):g} h), "
+                                    f"so it counts only because the place fits")
                 else:
                     place_basis += f"; the window runs {hours:g} h, so it counts only because the place fits"
             level = "time and place" if place else "time"
@@ -562,19 +581,23 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                          "inclination_est": inc_est, "inclination_n": inc_n,
                          "inclination_basis": incbias.basis(inc_n), "grouped_with": grouped,
                          "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None,
-                         **({"long_window": True} if long else {})})
-        rows += [r for r in on_track(u, net, mine, areas, incs) if not (r.get("long_window") and r["level"] == "time")]
+                         **({"long_window": True} if long else {}), **({"day_listing": True} if long and day else {})})
+        rows += [r for r in on_track(u, net, mine, areas, incs, day) if not (r.get("long_window") and r["level"] == "time")]
     return rows
 
 
-def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: list[float]) -> list[dict]:
+def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: list[float],
+             day: bool = False) -> list[dict]:
     """A launch's time-only rows whose area lies under its ground track (track_fit) become time and place, with
     `track` {inc, north, t_min, nm}. The orbit comes from the launch's own farthest place-matched area beyond
-    NEAR_PAD_NM; a launch without one has no direction, so its time-only rows stay as they are."""
+    NEAR_PAD_NM; a launch without one has no direction, so its time-only rows stay as they are. `day`: the NET is
+    known only to the day, so the track is timed from the opening of that area's matched window."""
     placed = [r for r in mine if r["level"] != "time" and r["distance_nm"] > NEAR_PAD_NM]
     if not placed:
         return mine
     far = max(placed, key=lambda r: r["distance_nm"])
+    if day:
+        net = _dt(far["window"][0])
     orbits = track_orbits(u["lat"], far["azimuth"], incs, far.get("inclination_est"))
     for r in mine:
         if r["level"] != "time":
@@ -586,9 +609,12 @@ def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: 
             # areas read 134.6 against a 51.5-degree track, 25 Nov 2026): the track's own inclination stands.
             r["inclination_est"], r["inclination_basis"] = fit["inc"], "the ground track that passes over the area"
             r["inclination_n"] = None
+            after = "its window opens" if day else "NET"
             r["place_basis"] = (f"under the ground track of a {fit['inc']:g}-degree orbit (from this launch's area "
-                                f"{far['area']}) about {fit['t_min']} min after NET, {fit['nm']} NM off the area")
-            if r.get("long_window"):
+                                f"{far['area']}) about {fit['t_min']} min after {after}, {fit['nm']} NM off the area")
+            if r.get("day_listing"):
+                r["place_basis"] += "; the listing gives only the day, so it counts only because the track fits"
+            elif r.get("long_window"):
                 r["place_basis"] += "; the window runs over 6 h, so it counts only because the track fits"
     return mine
 

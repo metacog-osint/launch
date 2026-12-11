@@ -1,4 +1,4 @@
-# Launch method (`launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -81,6 +81,15 @@ history, and says which scheduled launches coincide with them. Observations only
    inclination reading (`inclination_est`), used only where past launches from the site corrected it
    (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
    path runs on at the last leg's heading. The basis says which.
+   **launch-1.9** (10 Dec 2026): a listing whose NET is known only to the day (Launch Library 2 precision "Day")
+   has no time of day to test. It now takes, by the long-window rule, any window up to 24 h that opens on its NET's
+   UTC day, where the area fits in place near the pad, or lies under the ground track timed from the opening of the
+   launch's own farthest placed window that day; the row carries `day_listing` beside `long_window`. It matches
+   nothing by the short rule: before, its NET's midnight matched whatever short window happened to hold 00:00 UTC,
+   as time-only rows. On the 10 Dec 2026 snapshot (15 listings, 3 known to the day): 7 such time-only rows gone
+   (Starlink Group 15-19 and Vega-C IRIDE 1 against Japanese and Philippine notices, Angara 1.2 against W1680/26),
+   2 rows added (Starlink Group 15-19: B5591/26 near Vandenberg, A1594/26 under the track), and the Angara 1.2's
+   areas, its NET given at its window's opening, unchanged.
    **launch-1.8** (10 Dec 2026): every heading worked out from an inclination (the azimuth from the pad, the heading
    after the last area, the tests of an area's bearing against the orbit) is now a heading over the ground: the
    heading in space (cos i = cos(lat) sin(az)) less the ground's own eastward speed, for an orbit 400 km up
