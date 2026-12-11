@@ -34,7 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, changelog, compare, feed, fetch, forums, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
+from launch import (atom, catalog, changelog, compare, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
+                    ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
                     retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
@@ -651,7 +652,7 @@ def update_compare(snap: dict, store: dict, led: dict | None, orbit_doc: dict | 
     return {"status": "ok", "verdict": row["verdict"], "runs": len(doc["runs"]), "started_at": doc["started_at"]}
 
 
-def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None) -> dict:
+def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None, root: Path | None = None) -> dict:
     """Every NMS closure notice ever kept (launch/nms.py ledger()): the cache's copy, the published copy, the release
     copy and this run's notices (only when the nms lane succeeded), a union. When the release copy cannot be read, the
     newest dated or archived copy is read too (dated_copy). With no cached copy and every other copy unreadable
@@ -684,15 +685,33 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None) -> 
     # This run's notices, or the copy a failed lane carries from its last good read, stamped with the time they
     # were read (the lane's fetched_at), so the closures Launch read itself before Cordon's first bulk stay too.
     lane = (snap.get("lanes") or {}).get("nms") or {}
-    fresh = (snap.get("nms") or {}).get("notices") or []
+    fresh = ((snap.get("nms") or {}).get("notices") or []) + ((snap.get("nms") or {}).get("routes") or [])
     seen_at = lane.get("fetched_at") or snap["generated_at"]
+    # The route notices of Cordon's NMS archive from 19 Nov 2026, before the lane kept them (ideas#1019).
+    bf_path = root / "history" / "nms_backfill.json" if root else None
+    backfill = json.loads(bf_path.read_text(encoding="utf-8")) if bf_path and bf_path.exists() else None
     before = len({nms.ledger_key(e) for d in (prev, published, released, dated) if d for e in d.get("notices") or []})
-    led = nms.ledger([published, released, dated, prev], fresh, seen_at)
+    led = nms.ledger([backfill, published, released, dated, prev], fresh, seen_at)
     led["generated_at"] = snap["generated_at"]
     path.write_text(dump(led, compact=True), encoding="utf-8", newline="\n")
     status.update({"records": led["n"], "added": led["n"] - before, "cache": prev is not None,
                    "published": published is not None, "release": released is not None, "dated": dated_day})
     return status
+
+
+def update_filing(snap: dict, data_dir: Path, root: Path, ll2_led: dict | None) -> dict:
+    """How late each state files (launch/filinglag.py), from the NMS ledger this run wrote, Joey0609's notices with an
+    issue time and the LL2 ledger: data/filing-lag.json in full, its table and pending launches in the snapshot."""
+    def read(p: Path):
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    nms_doc = read(data_dir / "nms-closures.json")
+    if ll2_led is None:
+        ll2_led = read(data_dir / STORE["ll2"])
+    doc = filinglag.build(nms_doc, None, read(root / "history" / "joey.json"), ll2_led,
+                          (snap.get("schedule") or {}).get("records") or [], datetime.now(timezone.utc))
+    (data_dir / "filing-lag.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    snap["filing_lag"] = {k: doc[k] for k in ("about", "counts", "table", "pending")}
+    return {"status": "ok", **doc["counts"], "rows": len(doc["table"]), "pending": len(doc["pending"])}
 
 
 def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -> dict:
@@ -890,6 +909,12 @@ def _lane_nms(raw_dir: Path, prev: dict, getter):
         feats[name] = nms.features(json.loads(b))
         recs.append(r)
     state = nms.from_set(feats[nms.SUBSET], index, nms.past_areas(ROOT), now)
+    # The launch-worded notices the lane leaves out, for review (ideas#1011): data/ only, never the site or snapshot.
+    try:
+        (raw_dir.parent / nms.DROPPED_FILE).write_text(dump(nms.dropped(feats[nms.SUBSET], now), compact=True),
+                                                       encoding="utf-8", newline="\n")
+    except Exception as exc:  # noqa: BLE001  the list never fails the lane
+        state["counts"]["dropped_list"] = f"not written: {type(exc).__name__}"
     if "gnss" in feats:  # GPS/GNSS NOTAMs for Noisefloor (launch/gnss.py): Cordon's set is the whole active set
         gpath = raw_dir.parent / "gnss" / "store.json"
         gnss.restore(gpath.parent, getter or fetch.get)   # the published store and days first: nothing lost
@@ -1017,7 +1042,15 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
         except Exception as exc:  # noqa: BLE001
             lane["update_events"] = {"status": "failed", "error": _err(exc)}
     if not only or "nms" in only:
-        snap["lanes"]["nms_ledger"] = update_nms_ledger(snap, data_dir, getter)
+        snap["lanes"]["nms_ledger"] = update_nms_ledger(snap, data_dir, getter, root=root)
+    # Route notices beside the launches they may be for, and how late each state files (ideas#1019).
+    snap["route_notices"] = nms.route_ties((snap.get("nms") or {}).get("routes") or [],
+                                           (snap.get("schedule") or {}).get("records") or [],
+                                           datetime.now(timezone.utc))
+    try:
+        snap["lanes"]["filing"] = update_filing(snap, data_dir, root, ll2_led)
+    except Exception as exc:  # noqa: BLE001  the table never fails the run
+        snap["lanes"]["filing"] = {"status": "failed", "error": _err(exc)}
     if not only or "news" in only:   # the graded report log, after the news lane (launch/reports.py)
         try:
             snap["lanes"]["reports"] = update_reports(snap, data_dir, root, getter)
@@ -1183,6 +1216,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     for name in ("node-sets.json", "node-cal.json"):
         if (root / "data" / name).exists():
             files["data/" + name] = (root / "data" / name).read_text(encoding="utf-8")
+    # How late each state files (launch/filinglag.py), rebuilt each run from the stores.
+    fl_path = root / "data" / "filing-lag.json"
+    if fl_path.exists():
+        files["data/filing-lag.json"] = fl_path.read_text(encoding="utf-8")
     # The graded report log (launch/reports.py), kept for good; nothing on the page reads it.
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
