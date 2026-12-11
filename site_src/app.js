@@ -285,9 +285,46 @@ function planeTable() {
     "Offset measured on", "Active satellites in that plane now", "Back-test error (node)"], rows)
     : muted("No place-matched window from a site with enough element-set samples."));
 }
+// Estimated element sets (launch/estset.py, data/estsets.json): labelled Estimate and kept apart from the
+// observations. An open set is one not yet withdrawn whose epoch is less than 3 days past; scored ones follow.
+let estLoad = null;
+const estSets = () => (estLoad = estLoad || getJSON("data/estsets.json").catch(() => { estLoad = null; return null; }));
+const plus = (x) => (x > 0 ? "+" : "") + x;
+function estBlock() {
+  const box = $("est-sets");
+  if (!box) return;
+  estSets().then((doc) => {
+    if (!doc) { put(box, muted("The estimated element sets could not be read.")); return; }
+    const frag = document.createDocumentFragment(), ests = doc.estimates || [];
+    frag.appendChild(el("p", "est-note", doc.note));
+    const open = ests.filter((e) => !e.withdrawn && Date.parse(e.epoch) > Date.now() - 3 * 86400000);
+    if (!open.length) frag.appendChild(muted("No estimate is open."));
+    open.forEach((e) => {
+      const card = el("div", "est-card");
+      card.appendChild(el("h4", "", `${doc.label}: ${e.launch_name || e.launch}`));
+      card.appendChild(el("pre", "", e.tle.join("\n")));
+      const ul = el("ul", "small");
+      ul.appendChild(el("li", "", `Epoch ${fmt(e.epoch)}; inclination ${e.inclination}°; node (RAAN) ${e.raan}°; `
+        + `${e.mean_motion} revolutions a day (${e.altitude_km} km, circular)`));
+      Object.entries(e.inputs || {}).forEach(([k, v]) => ul.appendChild(el("li", "", `Input, ${k}: ${v}`)));
+      (e.assumptions || []).forEach((a) => ul.appendChild(el("li", "", `Assumed: ${a}`)));
+      if (e.made_at) ul.appendChild(el("li", "", `Made ${fmt(e.made_at)}`));
+      card.appendChild(ul);
+      frag.appendChild(card);
+    });
+    const scored = ests.filter((e) => e.score);
+    frag.appendChild(muted(scored.length ? `Past estimates scored against each launch's first catalogued element set `
+      + `(estimate less catalogued): ${scored.length}.` : "No estimate has been scored yet."));
+    if (scored.length) frag.appendChild(table(["Launch", "Epoch (your time)", "Inclination", "Node (min)", "Altitude (km)",
+      "Withdrawn"], scored.map((e) => ({ cells: [e.launch_name || e.launch, fmt(e.epoch), plus(e.score.inclination_deg) + "°",
+      plus(e.score.node_min), plus(e.score.altitude_km), e.withdrawn] }))));
+    put(box, frag);
+  });
+}
 function liveTables() {
   const matches = snap.matches || [];
   planeTable();
+  estBlock();
   const all = LP.groupMatches(matches.filter((m) => LY.matchShown(m, lay)), snap.areas || []);
   const timeOnly = LP.groupMatches(matches, snap.areas || []).length - all.length;
   const farN = all.filter((m) => m.far).length, ms = all.filter((m) => showFar || !m.far);

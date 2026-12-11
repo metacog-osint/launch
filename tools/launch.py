@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, changelog, compare, feed, fetch, filinglag, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
-                    ll2updates, news, nfc, nms, nodetime, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
+                    ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
                     retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -792,7 +792,8 @@ def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None
         except Exception as exc:  # noqa: BLE001
             sats_note = _err(exc)
         cal_path = root / "history" / "node_cal.json"
-        base = json.loads(cal_path.read_text(encoding="utf-8"))["samples"] if cal_path.exists() else []
+        cal_doc = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else {}
+        base = cal_doc.get("samples") or []
         pads_path = root / "history" / "pads.json"
         pad_points = json.loads(pads_path.read_text(encoding="utf-8"))["points"] if pads_path.exists() else []
         sites = {s["site"]: s["pad"] for s in base}
@@ -803,12 +804,42 @@ def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None
         rows = nodetime.planes(snap.get("matches") or [], ll2_upcoming(snap), tim, table, sats, bt["by_site"], samples)
         _write(data_dir / "node-cal.json", {"generated_at": snap["generated_at"], "rule": " ".join(nodetime.__doc__.split()),
                                             "table": table, "backtest": bt, "samples": samples})
+        est = update_estsets(rows, ll2_upcoming(snap), cal_doc.get("altitudes") or {}, data_dir, snap["generated_at"],
+                             getter)
         return rows, {"status": "ok" if not held else "held", "first_sets": store["n"], "samples": len(samples),
+                      "estsets": est,
                       "usable_keys": sum(1 for v in table.values() if v["usable"]), "planes": len(rows),
                       **({"sats": sats_note} if sats_note else {}),
                       **({"note": "published store unreadable and no cached copy: not written"} if held else {})}
     except Exception as exc:  # noqa: BLE001
         return [], {"status": "failed", "error": _err(exc)}
+
+
+def update_estsets(rows: list[dict], upcoming: list[dict], altitudes: dict, data_dir: Path, now: str,
+                   getter=None) -> dict:
+    """Estimated element sets (launch/estset.py), labelled Estimate, for each plane row: data/estsets.json is the
+    published copy, the cache's and this run's, a union in which the first estimate for a launch stands. Held, as the
+    first-set store is, when the published copy cannot be read and there is no cached copy. Scored and withdrawn at
+    build, against the History list's first catalogued sets. Never in the feed or the snapshot."""
+    ups = {u.get("id"): u for u in upcoming or []}
+    fresh = [e for e in (estset.estimate(p, ups[p["launch"]], altitudes) for p in rows
+                         if ups.get(p["launch"], {}).get("lat") is not None) if e]
+    path = data_dir / "estsets.json"
+    try:
+        prev = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    except ValueError:
+        prev = None
+    published, pub_exc = None, None
+    try:
+        body, _ = fetch.fetch("launch-estsets", SITE_DATA + "estsets.json", data_dir / "raw", "json", getter=getter)
+        published = gnss.published_json(body)
+    except Exception as exc:  # noqa: BLE001
+        pub_exc = exc
+    if prev is None and published is None and pub_exc is not None and getattr(pub_exc, "code", None) != 404:
+        return {"status": "held", "fresh": len(fresh)}
+    doc = estset.ledger([published, prev], fresh, {}, now)
+    path.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    return {"status": "ok", "fresh": len(fresh), **estset.summary(doc)}
 
 
 def _lane_tfr(raw_dir: Path, prev: dict, getter):
@@ -1176,6 +1207,16 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     fl_path = root / "data" / "filing-lag.json"
     if fl_path.exists():
         files["data/filing-lag.json"] = fl_path.read_text(encoding="utf-8")
+    # Estimated element sets (launch/estset.py), kept for good: scored and withdrawn here once the launch's first
+    # catalogued set is in the store. Labelled Estimate; the feed never reads them.
+    es_path = root / "data" / "estsets.json"
+    if es_path.exists():
+        ns_path = root / "data" / "node-sets.json"
+        store = json.loads(ns_path.read_text(encoding="utf-8")) if ns_path.exists() else None
+        es_doc = json.loads(es_path.read_text(encoding="utf-8"))
+        es_doc = estset.ledger([es_doc], [], estset.first_sets_by_launch(store, index["records"]),
+                               es_doc.get("generated_at") or snap.get("generated_at"))
+        files["data/estsets.json"] = dump(es_doc, compact=True)
     # The graded report log (launch/reports.py), kept for good; nothing on the page reads it.
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
@@ -1475,7 +1516,8 @@ def main(argv=None) -> int:
         samples = nodetime.backfill(recs, sats, timing.offset)
         tim = json.loads((ROOT / "history" / "timing.json").read_text(encoding="utf-8"))["sites"]
         doc = {"rule": " ".join(nodetime.__doc__.split()), "sats_read": sats.get("read_at"), "samples": samples,
-               "table": nodetime.calibrate(samples), "backtest": nodetime.backtest(samples, tim)}
+               "table": nodetime.calibrate(samples), "backtest": nodetime.backtest(samples, tim),
+               "altitudes": estset.altitude_table(recs)}
         print("Node calibration:", len(samples), "samples;",
               {k: v["count"] for k, v in doc["table"].items() if v["usable"]}, doc["backtest"]["by_site"])
         (ROOT / "history" / "node_cal.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")

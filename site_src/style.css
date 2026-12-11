@@ -503,3 +503,7 @@ body[data-tab="patterns"] #qf { display: none; }
 .changelog .cl-events li + li { margin-top: 4px; }
 .changelog .cl-when { font-variant-numeric: tabular-nums; color: var(--muted); }
 .changelog .cl-more { display: block; }
+/* Estimated element sets: labelled, apart from the observations (launch/estset.py). */
+.est-note { border-left: 3px solid var(--warn, #b26b00); padding: 4px 8px; font-size: 0.85rem; }
+.est-card { border: 1px dashed var(--line, #999); padding: 6px 8px; margin: 6px 0; }
+.est-card h4 { margin: 0 0 4px; font-size: 0.9rem; }
