@@ -271,5 +271,135 @@ class TestCommands(unittest.TestCase):
         self.assertEqual([p["posted_utc"] for p in res["posts"]], ["2026-12-05T21:00:58Z", None])
 
 
+DID = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa"
+OTHER = "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb"
+POST_TEXT = "Testsat-9 launched from Vandenberg at 2100 UTC on a Falcon 9, three payloads aboard, orbit to follow"
+
+
+def bsky_page(cursor=None, created="2026-12-05T23:13:41.542Z", indexed="2026-12-05T23:13:42.003Z"):
+    def item(did, rkey, text, created, indexed, reason=None, reply=False):
+        rec = {"text": text, "createdAt": created, "langs": ["en"]}
+        if reply:
+            rec["reply"] = {"parent": {}}
+        it = {"post": {"uri": f"at://{did}/app.bsky.feed.post/{rkey}", "indexedAt": indexed, "record": rec,
+                       "author": {"did": did, "handle": "someone.example"}}}
+        if reason:
+            it["reason"] = {"$type": "app.bsky.feed.defs#reasonRepost", "indexedAt": indexed}
+        return it
+    return json.dumps({"cursor": cursor, "feed": [
+        item(DID, "3n3xgmfky5k2g", POST_TEXT, created, indexed),
+        item(OTHER, "3n3x7q2qxwc2o", "someone else's post", "2026-12-05T21:10:28.229Z", "2026-12-05T21:10:29Z", reason=True),
+        item(DID, "3n3xgkmm35c2g", "a reply", "2026-12-05T23:12:41.809Z", "2026-12-05T23:12:42Z", reply=True),
+        {"post": {"uri": "at://not-a-post", "record": {}}}]})
+
+
+ACCOUNTS = {"w": {"did": DID, "publisher": "Test Watcher", "author_kind": "analyst", "watcher": "test-watcher"}}
+REGISTER = {"watchers": {"test-watcher": {"name": "Test Watcher", "accounts": {"bluesky": {"did": DID}}}}}
+
+
+def pick(**over):
+    p = {"acct": "w", "rkey": "3n3xgmfky5k2g", "ll2": LL2, "claim": "outcome",
+         "title": "Test Watcher lists the Testsat-9 launch at 21:00 UTC on 5 December",
+         "extract": {"net_utc": "2026-12-05T21:00:00Z", "net_precision": "minute", "outcome": "launched"}}
+    p.update(over)
+    return p
+
+
+class TestBluesky(unittest.TestCase):
+    def test_feed_rows_keep_reposts_and_replies_apart(self):
+        rows, cursor = social.bluesky_feed(bsky_page("c1"))
+        self.assertEqual(cursor, "c1")
+        self.assertEqual([(r["did"], r["repost"], r["reply"]) for r in rows],
+                         [(DID, False, False), (OTHER, True, False), (DID, False, True)])
+        self.assertEqual((rows[0]["created_utc"], rows[0]["indexed_utc"], rows[0]["lang"]),
+                         ("2026-12-05T23:13:41Z", "2026-12-05T23:13:42Z", "en"))
+
+    def test_a_pick_becomes_a_record_with_no_post_text(self):
+        rows, _ = social.bluesky_feed(bsky_page())
+        [r] = social.bluesky_records(rows, [pick()], ACCOUNTS)
+        self.assertEqual((r["id"], r["url"], r["posted_utc"], r["time_basis"], r["watcher"]),
+                         (f"bsky:{DID}/3n3xgmfky5k2g", f"https://bsky.app/profile/{DID}/post/3n3xgmfky5k2g",
+                          "2026-12-05T23:13:41Z", "source", "test-watcher"))
+        self.assertNotIn("Vandenberg", json.dumps(r))
+        self.assertEqual(reports.check_records([reports.normalize(r)]), [])
+        self.assertEqual(reports.normalize(r)["grade"], "C")
+
+    def test_the_earlier_of_post_and_index_time(self):
+        rows, _ = social.bluesky_feed(bsky_page(created="2026-12-05T23:14:00Z", indexed="2026-12-05T23:13:50Z"))
+        self.assertEqual(social.bluesky_records(rows, [pick()], ACCOUNTS)[0]["posted_utc"], "2026-12-05T23:13:50Z")
+
+    def test_picks_are_refused_and_named(self):
+        rows, _ = social.bluesky_feed(bsky_page())
+        for bad, why in ((pick(rkey="3n3x7q2qxwc2o"), "own post"), (pick(rkey="3n3xgkmm35c2g", acct="nobody"), "account"),
+                         (pick(title="Says " + POST_TEXT[:45]), "repeats")):
+            with self.assertRaises(ValueError) as e:
+                social.bluesky_records(rows, [pick(), bad], ACCOUNTS)
+            self.assertIn(why, str(e.exception))
+        rows, _ = social.bluesky_feed(bsky_page(created="2026-12-05T20:00:00Z", indexed="2026-12-05T23:13:42Z"))
+        with self.assertRaises(ValueError) as e:
+            social.bluesky_records(rows, [pick()], ACCOUNTS)
+        self.assertIn("over an hour apart", str(e.exception))
+
+    def test_watcher_must_be_a_register_row_for_that_account(self):
+        rows, _ = social.bluesky_feed(bsky_page())
+        [r] = social.bluesky_records(rows, [pick()], ACCOUNTS)
+        self.assertEqual(reports.watcher_problems([r], REGISTER), [])
+        self.assertIn("not in", reports.watcher_problems([dict(r, watcher="nobody")], REGISTER)[0])
+        self.assertIn("publisher", reports.watcher_problems([dict(r, publisher="Someone")], REGISTER)[0])
+        self.assertIn("Bluesky account", reports.watcher_problems([dict(r, id=f"bsky:{OTHER}/x")], REGISTER)[0])
+        self.assertIn("X account", reports.watcher_problems([dict(r, platform="x")], REGISTER)[0])
+        self.assertIn("private member", " ".join(reports._problems(dict(r, author_kind="member"))))
+
+    def test_committed_register_and_records_agree(self):
+        reg = json.loads((ROOT / reports.WATCHERS_FILE).read_text(encoding="utf-8"))
+        for key, w in reg["watchers"].items():
+            self.assertRegex(key, r"^[a-z0-9-]+$")
+            self.assertIn(w["author_kind"], ("analyst", "reporter", "outlet", "official"))
+            self.assertRegex(w["accounts"]["bluesky"]["did"], r"^did:plc:[a-z2-7]{24}$")
+            self.assertFalse("x" in w["accounts"] and not w["accounts"]["x"].get("verified"), key)
+            self.assertIn(w["name"], (ROOT / "doctrine" / "method.md").read_text(encoding="utf-8"))
+        rows, _ = reports.from_files(ROOT / reports.RECORDS_DIR)
+        self.assertEqual(reports.watcher_problems(rows, reg), [])
+
+
+class TestBlueskyCommand(unittest.TestCase):
+    def setUp(self):
+        self.mod = runpy.run_path(str(ROOT / "tools" / "launch.py"), run_name="social_test")
+
+    def test_reads_back_to_a_day_before_the_oldest_pick_and_keeps_each_page(self):
+        asked, slept = [], []
+
+        def getter(url, timeout=0):
+            asked.append(url)
+            return bsky_page(None if "cursor=" in url else "c1").encode()
+
+        with tempfile.TemporaryDirectory() as t:
+            picks = Path(t) / "picks.json"
+            picks.write_text(json.dumps({"accounts": ACCOUNTS, "picks": [pick()]}), encoding="utf-8")
+            res = self.mod["run_bsky"](picks, Path(t) / "cache", getter=getter, pause=2.0, sleep=slept.append)
+            self.assertEqual(len(asked), 2)
+            self.assertTrue(asked[0].startswith(social.BSKY_FEED.format(actor="did%3Aplc%3A" + DID[8:])))
+            self.assertIn("cursor=c1", asked[1])
+            self.assertEqual(slept, [2.0, 2.0])
+            self.assertEqual([r["watcher"] for r in res["reports"]], ["test-watcher"])
+            self.mod["run_bsky"](picks, Path(t) / "cache", getter=getter, pause=2.0, sleep=slept.append)
+            self.assertEqual(len(asked), 2)
+
+    def test_reports_add_refuses_a_watcher_not_in_the_register(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "history").mkdir()
+            (root / reports.WATCHERS_FILE).write_text(json.dumps(REGISTER), encoding="utf-8")
+            rows, _ = social.bluesky_feed(bsky_page())
+            recs = social.bluesky_records(rows, [pick()], ACCOUNTS)
+            src = root / "run.json"
+            src.write_text(json.dumps({"reports": recs}), encoding="utf-8")
+            self.assertEqual(self.mod["reports_add"](src, "w-1", root=root)["records"], 1)
+            src.write_text(json.dumps({"reports": [dict(recs[0], watcher="nobody")]}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                self.mod["reports_add"](src, "w-2", root=root)
+            self.assertFalse((root / "history" / "reports" / "w-2.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

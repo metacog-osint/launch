@@ -34,6 +34,10 @@ archived forum post) and carry what the report claims and how it is dated:
 - `first_seen_utc` stays what it was: when Launch itself read the report live. A record gathered after the fact has
   none and is `retro`.
 - `check`: unchecked, confirmed or contradicted, and by what. An unverified claim is kept and shown attributed.
+- `watcher`: the key of a row in history/watchers.json, the register of known launch watchers (an analyst, reporter,
+  outlet or long-standing pen name, with the accounts it posts from and its measured record). The change log shows
+  "known watcher" beside the grade. The mark says who posted and how that account has done; it never changes the
+  grade, and like every report it never sets a match.
 The files are public, so a record holds only the fields in FIELDS: no post text, and no name, handle or profile link
 of a private person (`author_kind` member: the publisher is the community, and a link that carries the handle is
 left out). `title` is the source's own headline or thread title, else one line in Launch's words (`title_kind`).
@@ -77,7 +81,8 @@ EXTRACT_KEYS = ("net_utc", "net_precision", "prev_net_utc", "window_end_utc", "b
 HINT_KEYS = ("ll2", "gcat", "date", "time", "vehicle", "site", "payload", "tie")
 FIELDS = ("id", "kind", "platform", "publisher", "author_kind", "grade", "url", "archive_url", "title", "title_kind",
           "claim", "extract", "posted_utc", "posted_precision", "time_basis", "captured_utc", "first_seen_utc",
-          "published_utc", "retro", "lang", "launch_hint", "check", "run", "via")
+          "published_utc", "retro", "lang", "launch_hint", "check", "run", "via", "watcher")
+WATCHERS_FILE = "history/watchers.json"   # the register a record's `watcher` names
 TITLE_MAX, REASON_MAX = 200, 120
 # Links that carry an account's handle: never kept for a private member's post.
 _HANDLE_LINK = re.compile(r"(?i)^https?://(?:(?:www\.|mobile\.)?(?:x|twitter)\.com/(?!i/)[^/]+/status/"
@@ -212,6 +217,10 @@ def _problems(r: dict) -> list[str]:
             if ex.get("notices") is not None and not (isinstance(ex["notices"], list)
                                                       and all(isinstance(n, str) for n in ex["notices"])):
                 out.append("extract.notices is a list of notice numbers")
+    if r.get("watcher") is not None and not re.fullmatch(r"[a-z0-9-]{1,40}", str(r["watcher"])):
+        out.append("watcher is a register key: lower-case letters, digits and hyphens")
+    if r.get("watcher") is not None and r.get("author_kind") == "member":
+        out.append("a private member is never a known watcher")
     hint = r.get("launch_hint")
     if not isinstance(hint, dict) or not hint or set(hint) - set(HINT_KEYS):
         out.append(f"launch_hint is an object holding some of {', '.join(HINT_KEYS)}")
@@ -295,3 +304,27 @@ def from_files(folder: Path) -> tuple[list[dict], list[str]]:
             else:
                 records.append(normalize(r, f.stem))
     return records, problems
+
+
+def watcher_problems(records: list[dict], register: dict | None) -> list[str]:
+    """Records whose `watcher` is not a row of the register, or whose publisher or account is not that row's: the
+    publisher must be the row's name, and a Bluesky or X record must come from an account the row lists."""
+    rows = (register or {}).get("watchers") or {}
+    out = []
+    for r in records:
+        key = r.get("watcher") if isinstance(r, dict) else None
+        if key is None:
+            continue
+        w = rows.get(key)
+        if not isinstance(w, dict):
+            out.append(f"{r.get('id')}: watcher {key!r} is not in {WATCHERS_FILE}")
+            continue
+        if r.get("publisher") != w.get("name"):
+            out.append(f"{r.get('id')}: publisher is not the register's name for {key!r}")
+        acct = (w.get("accounts") or {}).get(r.get("platform")) or {}
+        rid = str(r.get("id") or "")
+        if r.get("platform") == "bluesky" and not (acct.get("did") and rid.startswith(f"bsky:{acct['did']}/")):
+            out.append(f"{r.get('id')}: not from the Bluesky account the register lists for {key!r}")
+        if r.get("platform") == "x" and not acct.get("verified"):
+            out.append(f"{r.get('id')}: the register lists no checked X account for {key!r}")
+    return out

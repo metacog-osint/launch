@@ -1,0 +1,187 @@
+{
+ "schema": "watchers/1",
+ "about": "Known launch watchers: public analysts, reporters, outlets and long-standing pen names whose posts on launches Launch reads by hand. A report record by one of these accounts carries `watcher` and the change log shows \"known watcher\" beside its grade. The mark says who posted and how that account has done, measured; it never changes the grade (A operator or agency, B outlet or reporter, C analyst or member) and never sets a match. A row lists only accounts checked on the platform; X accounts are left out until they are read there.",
+ "record_basis": "Each account's own posts (replies and reposts left out) on the platform named, over the dates given, counted by hand against the launches flown in Launch's change log in those dates. Delay is from lift-off as the change log gives it to the first post that reports the launch. Minute agreement compares a stated lift-off minute with Launch Library 2's. A first is a date for a launch stated before Launch Library 2 listed it. A small sample from one platform: read it as a description, not a rating.",
+ "watchers": {
+  "mcdowell": {
+   "name": "Jonathan McDowell",
+   "name_kind": "own name",
+   "author_kind": "analyst",
+   "who": "astrophysicist; publishes Jonathan's Space Report and the GCAT catalogue that Launch's history uses",
+   "covers": "every orbital launch after the fact: lift-off minute, payloads, orbit; catalogue changes",
+   "lang": [
+    "en"
+   ],
+   "accounts": {
+    "bluesky": {
+     "did": "did:plc:vqtp5dj2o6rqnge56sz2db5a",
+     "handle": "planet4589.bsky.social"
+    }
+   },
+   "record": {
+    "platform": "bluesky",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-11",
+    "launches_flown": 21,
+    "own_posts": 65,
+    "launches_reported": 14,
+    "median_delay": "13 h",
+    "delay_range": "3 min to 3.5 days",
+    "minute_agreement": "same minute as Launch Library 2 on 9 of 13; 1 to 4 min later on 4 Chinese launches, where CelesTrak gives his minute",
+    "firsts": 0,
+    "note": "posts after the fact, often in batches"
+   }
+  },
+  "kelso": {
+   "name": "T.S. Kelso (CelesTrak)",
+   "name_kind": "own name",
+   "author_kind": "analyst",
+   "who": "runs CelesTrak",
+   "covers": "element sets for each launch's objects, usually 1 to 2 days after launch",
+   "lang": [
+    "en"
+   ],
+   "accounts": {
+    "bluesky": {
+     "did": "did:plc:gqab6ilwmnhmrxr4pigamgb5",
+     "handle": "tskelso.bsky.social"
+    }
+   },
+   "record": {
+    "platform": "bluesky",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-11",
+    "launches_flown": 21,
+    "own_posts": 30,
+    "launches_reported": 13,
+    "median_delay": "21 h",
+    "delay_range": "4 h to 39 h",
+    "minute_agreement": "same minute as Launch Library 2 on 6 of 12; 1 to 10 min later on 5 Chinese launches and 1 Electron",
+    "firsts": 0,
+    "note": "reports when element sets appear"
+   }
+  },
+  "zak": {
+   "name": "Anatoly Zak (RussianSpaceWeb)",
+   "name_kind": "own name",
+   "author_kind": "reporter",
+   "who": "reporter; publishes RussianSpaceWeb",
+   "covers": "Russian launches live; reads Russian navigational and air warnings",
+   "lang": [
+    "en"
+   ],
+   "accounts": {
+    "bluesky": {
+     "did": "did:plc:jg2b5vutlufg3mm7uwyzcbee",
+     "handle": "anatolyzak.bsky.social"
+    }
+   },
+   "record": {
+    "platform": "bluesky",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-11",
+    "launches_flown": 21,
+    "own_posts": 29,
+    "launches_reported": 1,
+    "median_delay": null,
+    "delay_range": "51 s (Progress MS-36)",
+    "minute_agreement": "not stated",
+    "firsts": 1,
+    "note": "first: on 2 Dec 2026 read warnings as a Soyuz launch from Plesetsk, 2 h 22 min before Launch Library 2 added it; Launch held no notice for it"
+   }
+  },
+  "nsf": {
+   "name": "NASASpaceflight.com",
+   "name_kind": "outlet",
+   "author_kind": "outlet",
+   "who": "news outlet",
+   "covers": "US launches live, and articles",
+   "lang": [
+    "en"
+   ],
+   "accounts": {
+    "bluesky": {
+     "did": "did:plc:yifpqamzwvp3g4szr44mz37r",
+     "handle": "nasaspaceflight.com"
+    }
+   },
+   "record": {
+    "platform": "bluesky",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-11",
+    "launches_flown": 21,
+    "own_posts": 136,
+    "launches_reported": 11,
+    "median_delay": "25 min",
+    "delay_range": "10 min to 37 min, one article at 4.3 h",
+    "minute_agreement": "not stated in most posts",
+    "firsts": 0
+   }
+  },
+  "cosmic-penguin": {
+   "name": "Cosmic Penguin",
+   "name_kind": "pen name",
+   "author_kind": "analyst",
+   "who": "a long-standing public launch watcher who posts under this pen name",
+   "covers": "Chinese and Russian launches and their closure notices",
+   "lang": [
+    "en"
+   ],
+   "accounts": {
+    "bluesky": {
+     "did": "did:plc:2pr546pamw57mj7fvwf5wmip",
+     "handle": "cosmicpenguinov103.bsky.social"
+    }
+   },
+   "record": {
+    "platform": "bluesky",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-11",
+    "launches_flown": 21,
+    "own_posts": 3,
+    "launches_reported": 1,
+    "median_delay": null,
+    "delay_range": "6.3 h (3 Dec 2026 Plesetsk launch)",
+    "minute_agreement": "gave about 04:00 UTC; Launch Library 2 later gave 03:30",
+    "firsts": 0,
+    "note": "posts mainly on X, not yet measured there; on Bluesky the notice post came 2 min after a Launch Library 2 update"
+   }
+  },
+  "langbroek": {
+   "name": "Marco Langbroek",
+   "name_kind": "own name",
+   "author_kind": "analyst",
+   "who": "lecturer in space situational awareness, TU Delft; satellite tracker",
+   "covers": "navigational warnings for missile tests and reentries, reentry forecasts, tracking of classified payloads",
+   "lang": [
+    "en",
+    "nl"
+   ],
+   "accounts": {
+    "bluesky": {
+     "did": "did:plc:f6vibplbccjz2x2nhjmyvzfe",
+     "handle": "marcolangbroek.bsky.social"
+    }
+   },
+   "record": {
+    "platform": "bluesky",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-11",
+    "launches_flown": 21,
+    "own_posts": 40,
+    "launches_reported": 0,
+    "median_delay": null,
+    "delay_range": null,
+    "minute_agreement": null,
+    "firsts": 0,
+    "note": "his subjects (missile tests, reentries) are not launches in the change log, so not measurable on it; 6 posts on warnings and reentries in the span"
+   }
+  }
+ }
+}

@@ -9,6 +9,7 @@
     python tools/launch.py check           # registers + feed lint + public gate + privacy check
     python tools/launch.py reports add FILE --name NAME   # a research run's report records -> history/reports/
     python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
+    python tools/launch.py social bsky --picks FILE --out run.json   # picked Bluesky posts of known watchers
     python tools/launch.py forums fetch|build --source nsf --src DIR   # archived forum launch threads (launch/forums.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
@@ -20,6 +21,7 @@ snapshot's "lanes" block says which.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -786,6 +788,10 @@ def reports_add(src: Path, name: str, note: str | None = None, root: Path = ROOT
         raise ValueError("the file holds a list of records, or an object with a `reports` list")
     dest = root / reports.RECORDS_DIR / f"{name}.json"
     old = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else None
+    reg = root / reports.WATCHERS_FILE
+    bad = reports.watcher_problems(rows, json.loads(reg.read_text(encoding="utf-8")) if reg.exists() else None)
+    if bad:
+        raise ValueError("records refused:\n  " + "\n  ".join(bad))
     out = reports.add(old, rows, name, fetch.now_utc(),
                       note or (doc.get("source_note") if isinstance(doc, dict) else None))
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -825,6 +831,49 @@ def run_social(source: str, ties: list[str], first: str | None = None, last: str
     return {"source_note": f"FAA Command Center operations plan advisories sent {first} to {last or first} (UTC): "
                            f"{len(plans)} plans read; one record for each change of a tied launch's line",
             "reports": social.faa_records(plans, tie)}
+
+
+def bluesky_pages(actor: str, since: str, cache: Path, getter=None, pause: float = 2.0, sleep=None) -> list[dict]:
+    """The rows of one account's Bluesky author feed back to `since` (UTC), at most social.BSKY_PAGES pages. Each
+    answer is kept in `cache` under its link and the day it was read, so a page is asked for once a day; a request
+    waits `pause` seconds after the one before."""
+    import time
+    from urllib.parse import quote
+    sleep = sleep or time.sleep
+    cache.mkdir(parents=True, exist_ok=True)
+    rows, cursor, day = [], None, fetch.now_utc()[:10]
+    for _ in range(social.BSKY_PAGES):
+        url = social.BSKY_FEED.format(actor=quote(actor)) + (f"&cursor={quote(cursor)}" if cursor else "")
+        f = cache / (hashlib.sha256(f"{url}|{day}".encode()).hexdigest()[:16] + ".json")
+        if f.exists():
+            body = f.read_bytes()
+        else:
+            sleep(pause)
+            body = (getter or fetch.get)(url, 60)
+            f.write_bytes(body)
+        page, cursor = social.bluesky_feed(body)
+        rows += page
+        if not cursor or not page or min(r["created_utc"] or "9" for r in page) < since:
+            break
+    return rows
+
+
+def run_bsky(picks_file: Path, cache: Path | None = None, getter=None, pause: float = 2.0, sleep=None) -> dict:
+    """Records for the picked Bluesky posts in `picks_file` ({"accounts": {key: {did, publisher, author_kind,
+    watcher}}, "picks": [{acct, rkey, ll2, claim, title, extract}]}): each picked account's feed is read back to a
+    day before its oldest pick. Never called by collect."""
+    doc = json.loads(Path(picks_file).read_text(encoding="utf-8"))
+    accounts, picks = doc.get("accounts") or {}, doc.get("picks") or []
+    cache = cache or ROOT / "data" / "raw" / "bluesky"
+    rows = []
+    for key in sorted({p.get("acct") for p in picks if p.get("acct") in accounts}):
+        oldest = min(social.bluesky_time(p["rkey"]) or "9" for p in picks if p.get("acct") == key)
+        since = (datetime.strptime(oldest, social.FMT) - timedelta(days=1)).strftime(social.FMT) if oldest < "9" else ""
+        rows += bluesky_pages(accounts[key]["did"], since, cache, getter, pause, sleep)
+    return {"source_note": ("Bluesky posts picked by hand from known watchers' author feeds (public.api.bsky.app, "
+                            "read without an account); each dated by the post's own time; descriptions in Launch's "
+                            "words, no post text"),
+            "reports": social.bluesky_records(rows, picks, accounts)}
 
 
 def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None) -> tuple[list[dict], dict]:
@@ -1537,7 +1586,9 @@ def main(argv=None) -> int:
     rp.add_argument("--name", required=True, help="the record file's name: one per research run or source")
     rp.add_argument("--note", help="one line on where the records came from and how they were dated")
     so = sub.add_parser("social", help="hand-run readers of posts and pages about a launch (launch/social.py)")
-    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "when"])
+    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "when", "bsky"])
+    so.add_argument("--picks", help="bsky: the picks file (accounts and picked posts)")
+    so.add_argument("--cache", help="bsky: folder for the feed pages read (default data/raw/bluesky)")
     so.add_argument("args", nargs="*", help="faa: FIRST_DAY [LAST_DAY] (YYYY-MM-DD, UTC); when: post links")
     so.add_argument("--tie", action="append", default=[], help="NAME=LL2ID: the launch a name in the source is")
     so.add_argument("--out", help="write the records here (for `reports add`); default prints them")
@@ -1555,7 +1606,9 @@ def main(argv=None) -> int:
     if a.cmd == "social":
         if a.source == "faa" and not a.args:
             ap.error("social faa needs FIRST_DAY [LAST_DAY]")
-        res = run_social(a.source, a.tie, *(a.args[:2] if a.source == "faa" else ()),
+        if a.source == "bsky" and not a.picks:
+            ap.error("social bsky needs --picks FILE")
+        res = run_bsky(Path(a.picks), Path(a.cache) if a.cache else None) if a.source == "bsky" else run_social(a.source, a.tie, *(a.args[:2] if a.source == "faa" else ()),
                          urls=a.args if a.source == "when" else None)
         if a.out:
             Path(a.out).write_text(dump(res), encoding="utf-8", newline="\n")

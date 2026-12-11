@@ -38,10 +38,10 @@ function areaWords(a) {
   return [a.area, rank, where, st].filter(Boolean).join(", ");
 }
 
-/* {text, more: [lines], link: {href, label} | null} for one event. */
+/* {text, more: [lines], link: {href, label} | null, mark: {word, href} | null} for one event. */
 export function eventWords(e, fmt) {
   const more = [];
-  let text = "", link = null;
+  let text = "", link = null, mark = null;
   switch (e.kind) {
     case "listed":
       text = e.source === "closure" ? "Launch recorded a closure with no listed launch" : `Listed by ${srcName(e.source)}`;
@@ -71,7 +71,8 @@ export function eventWords(e, fmt) {
       link = e.link ? { href: e.link, label: "source" } : null;
       break;
     case "report":
-      text = `Report, grade ${e.grade || "?"}` + (e.publisher ? `, ${e.publisher}` : "") + (e.title ? `: ${e.title}` : "");
+      if (e.watcher) mark = { word: "known watcher", href: WATCHERS_HREF };
+      text = `Report, grade ${e.grade || "?"}` + (mark ? `, ${mark.word}` : "") + (e.publisher ? `, ${e.publisher}` : "") + (e.title ? `: ${e.title}` : "");
       link = e.url ? { href: e.url, label: "link" } : null;
       if (e.extracted) {
         const x = e.extracted;
@@ -85,7 +86,7 @@ export function eventWords(e, fmt) {
   if ((e.near || []).length) more.push(`Within 24 h of a move of the scheduled time (${e.near.map((t) => fmt(t)).join(", ")}); shown beside it, not as its cause`);
   if (e.seen && e.seen !== e.at) more.push(`Read by Launch ${fmt(e.seen)}`);
   if (e.retro) more.push("Read later from an archive, not as it happened");
-  return { text, more: more.filter(Boolean), link };
+  return { text, more: more.filter(Boolean), link, mark };
 }
 
 /* {review: [lines], summary: line, events: [{at, when, kind, text, more, link}]} for an entry. */
@@ -124,6 +125,9 @@ export async function find(get, r, older = false) {
   return entryFor(await load(get, OLDER_PATH), r);
 }
 
+/* The register of known launch watchers, on the method page. */
+export const WATCHERS_HREF = "https://github.com/metacog-osint/launch/blob/main/doctrine/method.md#known-watchers";
+
 const safeHref = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.test(u.trim()) ? u.trim() : null);
 
 /* The log as page nodes, appended to `box` (browser only): heading, review list, summary, then the events in a
@@ -147,7 +151,13 @@ export function render(box, entry, fmt, open = false) {
   v.events.forEach((e) => {
     const li = mk("li", "cl-" + e.kind);
     const t = mk("time", "cl-when", e.when); t.dateTime = e.at;
-    li.append(t, document.createTextNode(" " + e.text));
+    const at = e.mark ? e.text.indexOf(e.mark.word) : -1;
+    if (at < 0) li.append(t, document.createTextNode(" " + e.text));
+    else {
+      const w = mk("a", "cl-mark", e.mark.word); w.href = e.mark.href; w.rel = "noopener";
+      w.title = "In Launch's register of known launch watchers, with its measured record. It does not change the grade.";
+      li.append(t, document.createTextNode(" " + e.text.slice(0, at)), w, document.createTextNode(e.text.slice(at + e.mark.word.length)));
+    }
     const href = e.link && safeHref(e.link.href);
     if (href) { const a = mk("a", "", e.link.label); a.href = href; a.rel = "noopener"; li.append(" (", a, ")"); }
     e.more.forEach((m) => li.appendChild(mk("span", "cl-more small muted", m)));
