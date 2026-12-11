@@ -50,7 +50,9 @@ LEDGER_ABOUT = ("Every NMS closure notice Launch has kept (nms.keep), ended ones
                 "notice closing or changing air routes for a space launch, bounding no area: kept 'route', no rings; "
                 "nms.route_notice), kept for good: one record "
                 "per version (number, FIR, lastUpdated), with when Launch first and last saw it in Cordon's active "
-                "set (first_seen, last_seen). Email addresses in the text are replaced by '" + EMAIL_NOTE + "'. The "
+                "set (first_seen, last_seen), and marks, nothing removed: cancelled_by and cancel_issued (a "
+                "cancellation of the notice: Cordon's NMS archive, 19 Nov to 10 Dec 2026), replaced_by, and "
+                "first_missing (the first read whose active set lacked it before its stated end). Email addresses in the text are replaced by '" + EMAIL_NOTE + "'. The "
                 "live areas are in snapshot.json; every raw NMS feature is in Cordon's archive "
                 "(its release assets nms-archive-YYYY-MM; Cordon's notams index.json, field archive, links them).")
 # Kept, and left off the live view: notices whose text says what they are, and it is not a space launch (decided 22
@@ -593,3 +595,116 @@ def ledger(docs: list, fresh: list[dict], at: str) -> dict:
     return {"program": "launch", "dataset": "nms-closures", "source": "FAA NMS-API via Cordon",
             "source_note": SOURCE_NOTE, "about": LEDGER_ABOUT, "generated_at": at, "n": len(notices),
             "notices": notices}
+
+
+# ---------- cancelled, replaced and early-gone notices: the ledger's marks and the change log's events (ideas#1023) ----
+
+CANCELS_FILE = "history/nms_cancels.json"   # cancellations from Cordon's NMS archive, 19 Nov to 10 Dec 2026
+EVENTS_FILE = "nms-notices.json"            # data/changelog-events/: notice-cancelled and notice-expired events
+LEFT_MAX_SHARE = 0.5   # a read that would mark more than this share of the notices in force as gone marks none
+
+
+def _nf(number, fir) -> str:
+    """Number and FIR as one key, a US centre's three-letter FIR read with its K (as _route_key)."""
+    fir = fir or ""
+    return f"{number}|{'K' + fir if len(fir) == 3 and fir.startswith('Z') else fir}"
+
+
+def _z(s: str | None) -> str:
+    return (s or "").replace(".000Z", "Z")
+
+
+def mark_left(led: dict, fresh: list[dict] | None, at: str, ref: str | None = None,
+              cancels: list[dict] | None = None) -> dict:
+    """Marks on the ledger's records (every version of a number and FIR alike); nothing is removed.
+      cancelled_by, cancel_issued   a cancellation (NOTAMC) that names the notice and its FIR (both present), issued
+                                    at or after the notice: from `cancels` (CANCELS_FILE's rows). Launch's live
+                                    lane sees no cancellations: Cordon's launch-areas subset leaves them out.
+      replaced_by                   a later ledger record of the same FIR replaces it (its `refers_to`).
+      first_missing                 the first read (`at`) whose active set lacked the notice while its stated end was
+                                    still to come (later than `ref`, the time the set was taken, Cordon's
+                                    `pulled_to`); `last_seen` is the last read that had it. Only for a read that
+                                    succeeded (`fresh` given, not empty), and none at all when the read would mark
+                                    more than LEFT_MAX_SHARE of the notices in force: a short read is not a
+                                    cancellation. Cleared if the notice is seen again.
+    Returns counts."""
+    recs = led.get("notices") or []
+    groups: dict[str, list[dict]] = {}
+    for r in recs:
+        if r.get("number"):
+            groups.setdefault(_nf(r["number"], r.get("fir")), []).append(r)
+    counts = {"cancelled": 0, "replaced": 0, "first_missing": 0}
+    issued = {k: min((_z(r.get("issued")) for r in g if r.get("issued")), default="") for k, g in groups.items()}
+    for c in cancels or []:
+        k = _nf(c.get("refers_to"), c.get("fir"))
+        if not (c.get("fir") and c.get("refers_to")) or k not in groups or _z(c.get("issued")) < issued[k]:
+            continue
+        for r in groups[k]:
+            if not r.get("cancel_issued") or _z(c.get("issued")) < r["cancel_issued"]:
+                r.update({"cancelled_by": c.get("number"), "cancel_issued": _z(c.get("issued"))})
+    for r in recs:
+        k = _nf(r.get("refers_to"), r.get("fir"))
+        if r.get("refers_to") and r.get("fir") and k in groups and k != _nf(r.get("number"), r.get("fir")):
+            for o in groups[k]:
+                o["replaced_by"] = r["number"]
+    if fresh:
+        seen = {_nf(n.get("number"), n.get("fir")) for n in fresh if n.get("number")}
+        ref = _z(ref) or at
+        gone, in_force = [], 0
+        for k, g in groups.items():
+            if k in seen:
+                for r in g:
+                    r.pop("first_missing", None)
+                continue
+            end = max((_z(r.get("end")) for r in g), default="")
+            last = max((_z(r.get("last_seen")) for r in g), default="")
+            if end > ref and last and last < at:
+                in_force += 1
+                if not any(r.get("first_missing") for r in g):
+                    gone.append(g)
+        in_force += len({k for k in seen if k in groups})
+        if gone and len(gone) > LEFT_MAX_SHARE * in_force:
+            counts["first_missing_skipped"] = len(gone)
+        else:
+            for g in gone:
+                for r in g:
+                    r["first_missing"] = at
+    for g in groups.values():
+        counts["cancelled"] += any(r.get("cancelled_by") for r in g)
+        counts["replaced"] += any(r.get("replaced_by") for r in g)
+        counts["first_missing"] += any(r.get("first_missing") for r in g)
+    return counts
+
+
+def left_events(led: dict | None, launch_ledger: dict | None) -> dict:
+    """The change log's handed-in events (launch/changelog.py: notice-cancelled, notice-expired) for the notices
+    the launch ledger ties to a launch (its closures, by notice number and FIR). A cancelled notice is
+    notice-cancelled (at its cancellation's issue time); one gone before its end, neither cancelled nor replaced, is
+    notice-expired (at the first read that lacked it). A replaced notice gives neither: the replacing notice's own
+    event says what it replaces."""
+    ties: dict[str, set] = {}
+    for c in (launch_ledger or {}).get("closures") or []:
+        if c.get("source") == "faa-nms" and c.get("ll2") and c.get("area"):
+            num = c["area"].split(" area ")[0].strip()
+            ties.setdefault(num, set()).add(c["ll2"])
+    latest: dict[str, dict] = {}
+    for r in (led or {}).get("notices") or []:
+        k = f"{r.get('number')} {r.get('fir') or ''}".strip()
+        if k not in latest or _z(r.get("last_updated")) >= _z(latest[k].get("last_updated")):
+            latest[k] = r
+    events = []
+    for k, r in sorted(latest.items()):
+        if k not in ties:
+            continue
+        base = {"number": k, "source": "faa-nms", "fir": r.get("fir")}
+        if r.get("cancelled_by"):
+            ev = {**base, "kind": "notice-cancelled", "at": r["cancel_issued"], "at_basis": "issued",
+                  "by": f"{r['cancelled_by']} {r.get('fir') or ''}".strip(), "retro": True,
+                  "basis": "Cordon's NMS archive"}
+        elif r.get("first_missing") and not r.get("replaced_by"):
+            ev = {**base, "kind": "notice-expired", "at": r["first_missing"], "at_basis": "first missing",
+                  "end": _z(r.get("end")), "last_seen": _z(r.get("last_seen"))}
+        else:
+            continue
+        events += [{**ev, "ll2": i} for i in sorted(ties[k])]
+    return {"source": "nms", "events": events}

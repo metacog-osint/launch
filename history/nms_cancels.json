@@ -1,0 +1,755 @@
+{
+ "program": "launch",
+ "dataset": "nms-cancels",
+ "source": "FAA NMS-API via Cordon (Cordon's NMS archive, release assets nms-archive-2026-11 and nms-archive-2026-12)",
+ "about": "Cancellations (NOTAMC) in Cordon's NMS archive, 19 Nov to 10 Dec 2026, of notices in Launch's NMS closure ledger: the cancelling notice's number and issue time, joined by the notice it cancels and its FIR (both present), issued at or after that notice. Launch's live lane reads no cancellations (Cordon's launch-areas subset leaves them out).",
+ "covers": [
+  "2026-11-19",
+  "2026-12-10"
+ ],
+ "n": 106,
+ "cancels": [
+  {
+   "number": "B6157/26",
+   "refers_to": "B5831/26",
+   "fir": "RPHI",
+   "issued": "2026-11-19T08:30:00Z",
+   "first_pulled": "2026-11-19T08:41:06Z"
+  },
+  {
+   "number": "A6103/26",
+   "refers_to": "A5992/26",
+   "fir": "ZPKM",
+   "issued": "2026-11-20T11:19:00Z",
+   "first_pulled": "2026-11-20T11:40:57Z"
+  },
+  {
+   "number": "A6104/26",
+   "refers_to": "A5993/26",
+   "fir": "ZPKM",
+   "issued": "2026-11-20T11:20:00Z",
+   "first_pulled": "2026-11-20T11:40:57Z"
+  },
+  {
+   "number": "J7496/26",
+   "refers_to": "J7490/26",
+   "fir": "VTBB",
+   "issued": "2026-11-20T15:17:00Z",
+   "first_pulled": "2026-11-20T15:40:59Z"
+  },
+  {
+   "number": "B5674/26",
+   "refers_to": "B5612/26",
+   "fir": "NZZO",
+   "issued": "2026-11-20T20:27:00Z",
+   "first_pulled": "2026-11-20T20:41:09Z"
+  },
+  {
+   "number": "A1507/26",
+   "refers_to": "A1466/26",
+   "fir": "NTTT",
+   "issued": "2026-11-20T20:50:00Z",
+   "first_pulled": "2026-11-20T21:11:05Z"
+  },
+  {
+   "number": "A1509/26",
+   "refers_to": "A1483/26",
+   "fir": "NTTT",
+   "issued": "2026-11-20T23:06:00Z",
+   "first_pulled": "2026-11-20T23:11:01Z"
+  },
+  {
+   "number": "A1511/26",
+   "refers_to": "A1488/26",
+   "fir": "NTTT",
+   "issued": "2026-11-21T06:47:00Z",
+   "first_pulled": "2026-11-21T07:11:16Z"
+  },
+  {
+   "number": "Q2063/26",
+   "refers_to": "Q1892/26",
+   "fir": "ULLL",
+   "issued": "2026-11-21T07:28:00Z",
+   "first_pulled": "2026-11-21T07:41:02Z"
+  },
+  {
+   "number": "W4100/26",
+   "refers_to": "W4011/26",
+   "fir": "SCIZ",
+   "issued": "2026-11-21T17:17:00Z",
+   "first_pulled": "2026-11-21T17:37:37Z"
+  },
+  {
+   "number": "A1512/26",
+   "refers_to": "A1508/26",
+   "fir": "NTTT",
+   "issued": "2026-11-22T14:57:00Z",
+   "first_pulled": "2026-11-22T15:10:55Z"
+  },
+  {
+   "number": "W4102/26",
+   "refers_to": "W4013/26",
+   "fir": "SCIZ",
+   "issued": "2026-11-22T15:33:00Z",
+   "first_pulled": "2026-11-22T16:11:13Z"
+  },
+  {
+   "number": "Q2162/26",
+   "refers_to": "Q2084/26",
+   "fir": "ULLL",
+   "issued": "2026-11-22T16:42:00Z",
+   "first_pulled": "2026-11-22T17:10:51Z"
+  },
+  {
+   "number": "Q2164/26",
+   "refers_to": "Q2086/26",
+   "fir": "ULLL",
+   "issued": "2026-11-22T16:42:00Z",
+   "first_pulled": "2026-11-22T17:10:51Z"
+  },
+  {
+   "number": "A6708/26",
+   "refers_to": "A6439/26",
+   "fir": "LPPO",
+   "issued": "2026-11-23T11:42:00Z",
+   "first_pulled": "2026-11-23T12:11:02Z"
+  },
+  {
+   "number": "A3582/26",
+   "refers_to": "A3532/26",
+   "fir": "WSJC",
+   "issued": "2026-11-24T01:47:00Z",
+   "first_pulled": "2026-11-24T02:06:49Z"
+  },
+  {
+   "number": "A3583/26",
+   "refers_to": "A3533/26",
+   "fir": "WSJC",
+   "issued": "2026-11-24T01:47:00Z",
+   "first_pulled": "2026-11-24T02:06:49Z"
+  },
+  {
+   "number": "E4447/26",
+   "refers_to": "E4399/26",
+   "fir": "YMMM",
+   "issued": "2026-11-24T04:56:00Z",
+   "first_pulled": "2026-11-24T05:11:03Z"
+  },
+  {
+   "number": "A4531/26",
+   "refers_to": "A4527/26",
+   "fir": "VVHN",
+   "issued": "2026-11-24T08:03:00Z",
+   "first_pulled": "2026-11-24T08:10:56Z"
+  },
+  {
+   "number": "C8054/26",
+   "refers_to": "C7811/26",
+   "fir": "UAII",
+   "issued": "2026-11-24T10:51:00Z",
+   "first_pulled": "2026-11-24T11:11:14Z"
+  },
+  {
+   "number": "A7665/26",
+   "refers_to": "A7472/26",
+   "fir": "UAAA",
+   "issued": "2026-11-24T10:52:00Z",
+   "first_pulled": "2026-11-24T11:11:14Z"
+  },
+  {
+   "number": "K4092/26",
+   "refers_to": "K3881/26",
+   "fir": "UACN",
+   "issued": "2026-11-24T10:53:00Z",
+   "first_pulled": "2026-11-24T11:11:14Z"
+  },
+  {
+   "number": "A6756/26",
+   "refers_to": "A6727/26",
+   "fir": "LPPO",
+   "issued": "2026-11-24T12:52:00Z",
+   "first_pulled": "2026-11-24T13:11:15Z"
+  },
+  {
+   "number": "A3624/26",
+   "refers_to": "A3570/26",
+   "fir": "VOMF",
+   "issued": "2026-11-24T12:59:00Z",
+   "first_pulled": "2026-11-24T13:11:15Z"
+  },
+  {
+   "number": "B5731/26",
+   "refers_to": "B5675/26",
+   "fir": "NZZO",
+   "issued": "2026-11-24T18:33:00Z",
+   "first_pulled": "2026-11-24T18:41:12Z"
+  },
+  {
+   "number": "A1525/26",
+   "refers_to": "A1510/26",
+   "fir": "NTTT",
+   "issued": "2026-11-24T18:34:00Z",
+   "first_pulled": "2026-11-24T18:41:12Z"
+  },
+  {
+   "number": "A1526/26",
+   "refers_to": "A1518/26",
+   "fir": "NTTT",
+   "issued": "2026-11-24T18:45:00Z",
+   "first_pulled": "2026-11-24T19:10:58Z"
+  },
+  {
+   "number": "W4124/26",
+   "refers_to": "W3987/26",
+   "fir": "SCIZ",
+   "issued": "2026-11-24T19:31:00Z",
+   "first_pulled": "2026-11-24T19:41:17Z"
+  },
+  {
+   "number": "Q2372/26",
+   "refers_to": "Q2252/26",
+   "fir": "ULLL",
+   "issued": "2026-11-25T07:47:00Z",
+   "first_pulled": "2026-11-25T08:10:51Z"
+  },
+  {
+   "number": "Q2374/26",
+   "refers_to": "Q2263/26",
+   "fir": "ULLL",
+   "issued": "2026-11-25T07:47:00Z",
+   "first_pulled": "2026-11-25T08:10:51Z"
+  },
+  {
+   "number": "Q2412/26",
+   "refers_to": "Q1994/26",
+   "fir": "ULLL",
+   "issued": "2026-11-25T14:46:00Z",
+   "first_pulled": "2026-11-25T15:11:03Z"
+  },
+  {
+   "number": "Q2828/26",
+   "refers_to": "Q2504/26",
+   "fir": "RJJJ",
+   "issued": "2026-11-25T15:07:00Z",
+   "first_pulled": "2026-11-25T15:11:03Z"
+  },
+  {
+   "number": "A2756/26",
+   "refers_to": "A2752/26",
+   "fir": "VHHK",
+   "issued": "2026-11-26T08:55:00Z",
+   "first_pulled": "2026-11-26T09:11:26Z"
+  },
+  {
+   "number": "A2757/26",
+   "refers_to": "A2754/26",
+   "fir": "VHHK",
+   "issued": "2026-11-26T08:55:00Z",
+   "first_pulled": "2026-11-26T09:11:26Z"
+  },
+  {
+   "number": "Q2455/26",
+   "refers_to": "Q2422/26",
+   "fir": "ULLL",
+   "issued": "2026-11-26T09:50:00Z",
+   "first_pulled": "2026-11-26T10:11:01Z"
+  },
+  {
+   "number": "B1671/26",
+   "refers_to": "B0977/26",
+   "fir": "ENXX",
+   "issued": "2026-11-26T11:54:00Z",
+   "first_pulled": "2026-11-26T12:11:15Z"
+  },
+  {
+   "number": "C1109/26",
+   "refers_to": "C1108/26",
+   "fir": "EPWW",
+   "issued": "2026-11-26T22:06:00Z",
+   "first_pulled": "2026-11-26T22:11:18Z"
+  },
+  {
+   "number": "B5784/26",
+   "refers_to": "B5735/26",
+   "fir": "NZZC",
+   "issued": "2026-11-27T00:53:00Z",
+   "first_pulled": "2026-11-27T01:11:07Z"
+  },
+  {
+   "number": "B5785/26",
+   "refers_to": "B5736/26",
+   "fir": "NZZO",
+   "issued": "2026-11-27T00:54:00Z",
+   "first_pulled": "2026-11-27T01:11:07Z"
+  },
+  {
+   "number": "B5786/26",
+   "refers_to": "B5737/26",
+   "fir": "NZZO",
+   "issued": "2026-11-27T00:56:00Z",
+   "first_pulled": "2026-11-27T01:11:07Z"
+  },
+  {
+   "number": "B5788/26",
+   "refers_to": "B5739/26",
+   "fir": "NZZC",
+   "issued": "2026-11-27T01:09:00Z",
+   "first_pulled": "2026-11-27T01:11:07Z"
+  },
+  {
+   "number": "B5789/26",
+   "refers_to": "B5740/26",
+   "fir": "NZZO",
+   "issued": "2026-11-27T01:11:00Z",
+   "first_pulled": "2026-11-27T01:41:04Z"
+  },
+  {
+   "number": "B5790/26",
+   "refers_to": "B5741/26",
+   "fir": "NZZO",
+   "issued": "2026-11-27T01:13:00Z",
+   "first_pulled": "2026-11-27T01:41:04Z"
+  },
+  {
+   "number": "A4606/26",
+   "refers_to": "A4532/26",
+   "fir": "VVHN",
+   "issued": "2026-11-27T04:31:00Z",
+   "first_pulled": "2026-11-27T04:32:51Z"
+  },
+  {
+   "number": "E5517/26",
+   "refers_to": "E5502/26",
+   "fir": "RKRR",
+   "issued": "2026-11-27T07:32:00Z",
+   "first_pulled": "2026-11-27T07:40:58Z"
+  },
+  {
+   "number": "A0435/26",
+   "refers_to": "A0434/26",
+   "fir": "VGFR",
+   "issued": "2026-11-27T16:30:00Z",
+   "first_pulled": "2026-11-27T16:41:15Z"
+  },
+  {
+   "number": "A2788/26",
+   "refers_to": "A2784/26",
+   "fir": "VHHK",
+   "issued": "2026-11-28T07:49:00Z",
+   "first_pulled": "2026-11-28T08:10:58Z"
+  },
+  {
+   "number": "A2789/26",
+   "refers_to": "A2787/26",
+   "fir": "VHHK",
+   "issued": "2026-11-28T11:25:00Z",
+   "first_pulled": "2026-11-28T11:41:12Z"
+  },
+  {
+   "number": "P6045/26",
+   "refers_to": "P6027/26",
+   "fir": "RJJJ",
+   "issued": "2026-11-29T02:29:00Z",
+   "first_pulled": "2026-11-29T02:41:16Z"
+  },
+  {
+   "number": "A1555/26",
+   "refers_to": "A1527/26",
+   "fir": "NTTT",
+   "issued": "2026-11-29T06:56:00Z",
+   "first_pulled": "2026-11-29T07:11:18Z"
+  },
+  {
+   "number": "B5817/26",
+   "refers_to": "B5727/26",
+   "fir": "NZZO",
+   "issued": "2026-11-29T17:31:00Z",
+   "first_pulled": "2026-11-29T17:40:54Z"
+  },
+  {
+   "number": "A1557/26",
+   "refers_to": "A1517/26",
+   "fir": "NTTT",
+   "issued": "2026-11-29T17:59:00Z",
+   "first_pulled": "2026-11-29T18:10:59Z"
+  },
+  {
+   "number": "D3715/26",
+   "refers_to": "D3713/26",
+   "fir": "RKRR",
+   "issued": "2026-11-30T03:43:00Z",
+   "first_pulled": "2026-11-30T04:11:12Z"
+  },
+  {
+   "number": "A1558/26",
+   "refers_to": "A1556/26",
+   "fir": "NTTT",
+   "issued": "2026-11-30T06:48:00Z",
+   "first_pulled": "2026-11-30T07:11:14Z"
+  },
+  {
+   "number": "W4203/26",
+   "refers_to": "W4084/26",
+   "fir": "SCIZ",
+   "issued": "2026-11-30T17:04:00Z",
+   "first_pulled": "2026-11-30T17:11:11Z"
+  },
+  {
+   "number": "D3732/26",
+   "refers_to": "D3716/26",
+   "fir": "RKRR",
+   "issued": "2026-12-01T01:22:00Z",
+   "first_pulled": "2026-12-01T01:41:20Z"
+  },
+  {
+   "number": "D3734/26",
+   "refers_to": "D3714/26",
+   "fir": "RKRR",
+   "issued": "2026-12-01T01:23:00Z",
+   "first_pulled": "2026-12-01T01:41:20Z"
+  },
+  {
+   "number": "Q2873/26",
+   "refers_to": "Q2723/26",
+   "fir": "ULLL",
+   "issued": "2026-12-01T09:24:00Z",
+   "first_pulled": "2026-12-01T09:41:08Z"
+  },
+  {
+   "number": "Q2877/26",
+   "refers_to": "Q2721/26",
+   "fir": "ULLL",
+   "issued": "2026-12-01T09:25:00Z",
+   "first_pulled": "2026-12-01T09:41:08Z"
+  },
+  {
+   "number": "Q2912/26",
+   "refers_to": "Q2874/26",
+   "fir": "ULLL",
+   "issued": "2026-12-01T15:39:00Z",
+   "first_pulled": "2026-12-01T15:41:07Z"
+  },
+  {
+   "number": "Q2918/26",
+   "refers_to": "Q2878/26",
+   "fir": "ULLL",
+   "issued": "2026-12-01T15:50:00Z",
+   "first_pulled": "2026-12-01T16:11:17Z"
+  },
+  {
+   "number": "A1562/26",
+   "refers_to": "A1538/26",
+   "fir": "NTTT",
+   "issued": "2026-12-01T18:10:00Z",
+   "first_pulled": "2026-12-01T18:11:06Z"
+  },
+  {
+   "number": "Q2980/26",
+   "refers_to": "Q2913/26",
+   "fir": "ULLL",
+   "issued": "2026-12-02T10:01:00Z",
+   "first_pulled": "2026-12-02T10:12:02Z"
+  },
+  {
+   "number": "Q2984/26",
+   "refers_to": "Q2919/26",
+   "fir": "ULLL",
+   "issued": "2026-12-02T10:01:00Z",
+   "first_pulled": "2026-12-02T10:12:02Z"
+  },
+  {
+   "number": "Q2991/26",
+   "refers_to": "Q2985/26",
+   "fir": "ULLL",
+   "issued": "2026-12-02T10:51:00Z",
+   "first_pulled": "2026-12-02T11:12:20Z"
+  },
+  {
+   "number": "Q2992/26",
+   "refers_to": "Q2981/26",
+   "fir": "ULLL",
+   "issued": "2026-12-02T10:51:00Z",
+   "first_pulled": "2026-12-02T11:12:20Z"
+  },
+  {
+   "number": "A1564/26",
+   "refers_to": "A1563/26",
+   "fir": "NTTT",
+   "issued": "2026-12-02T18:12:00Z",
+   "first_pulled": "2026-12-02T18:42:13Z"
+  },
+  {
+   "number": "Q3021/26",
+   "refers_to": "Q2994/26",
+   "fir": "ULLL",
+   "issued": "2026-12-03T04:10:00Z",
+   "first_pulled": "2026-12-03T04:41:54Z"
+  },
+  {
+   "number": "Q3023/26",
+   "refers_to": "Q2996/26",
+   "fir": "ULLL",
+   "issued": "2026-12-03T04:10:00Z",
+   "first_pulled": "2026-12-03T04:41:54Z"
+  },
+  {
+   "number": "C8275/26",
+   "refers_to": "C8140/26",
+   "fir": "UATT",
+   "issued": "2026-12-03T09:11:00Z",
+   "first_pulled": "2026-12-03T09:12:10Z"
+  },
+  {
+   "number": "D3784/26",
+   "refers_to": "D3775/26",
+   "fir": "RKRR",
+   "issued": "2026-12-04T06:49:00Z",
+   "first_pulled": "2026-12-04T07:12:21Z"
+  },
+  {
+   "number": "A4765/26",
+   "refers_to": "A4759/26",
+   "fir": "VVHN",
+   "issued": "2026-12-04T07:53:00Z",
+   "first_pulled": "2026-12-04T08:11:41Z"
+  },
+  {
+   "number": "Y0878/26",
+   "refers_to": "Y0876/26",
+   "fir": "UHMM",
+   "issued": "2026-12-04T08:42:00Z",
+   "first_pulled": "2026-12-04T09:12:12Z"
+  },
+  {
+   "number": "Q3161/26",
+   "refers_to": "Q3154/26",
+   "fir": "ULLL",
+   "issued": "2026-12-04T08:51:00Z",
+   "first_pulled": "2026-12-04T09:12:12Z"
+  },
+  {
+   "number": "D3787/26",
+   "refers_to": "D3785/26",
+   "fir": "RKRR",
+   "issued": "2026-12-04T09:17:00Z",
+   "first_pulled": "2026-12-04T09:42:19Z"
+  },
+  {
+   "number": "P6152/26",
+   "refers_to": "P6086/26",
+   "fir": "RJJJ",
+   "issued": "2026-12-04T10:15:00Z",
+   "first_pulled": "2026-12-04T10:42:11Z"
+  },
+  {
+   "number": "A1572/26",
+   "refers_to": "A1542/26",
+   "fir": "NTTT",
+   "issued": "2026-12-04T16:29:00Z",
+   "first_pulled": "2026-12-04T16:42:20Z"
+  },
+  {
+   "number": "A7006/26",
+   "refers_to": "A6877/26",
+   "fir": "LPPC",
+   "issued": "2026-12-04T16:38:00Z",
+   "first_pulled": "2026-12-04T16:42:20Z"
+  },
+  {
+   "number": "A1573/26",
+   "refers_to": "A1565/26",
+   "fir": "NTTT",
+   "issued": "2026-12-04T19:12:00Z",
+   "first_pulled": "2026-12-04T19:42:29Z"
+  },
+  {
+   "number": "E4598/26",
+   "refers_to": "E4503/26",
+   "fir": "YMMM",
+   "issued": "2026-12-05T03:18:00Z",
+   "first_pulled": "2026-12-05T03:41:10Z"
+  },
+  {
+   "number": "C8311/26",
+   "refers_to": "C8276/26",
+   "fir": "UATT",
+   "issued": "2026-12-05T05:39:00Z",
+   "first_pulled": "2026-12-05T05:41:10Z"
+  },
+  {
+   "number": "A4785/26",
+   "refers_to": "A4766/26",
+   "fir": "VVHN",
+   "issued": "2026-12-05T06:01:00Z",
+   "first_pulled": "2026-12-05T06:11:10Z"
+  },
+  {
+   "number": "A4841/26",
+   "refers_to": "A4732/26",
+   "fir": "FAJO",
+   "issued": "2026-12-05T08:33:00Z",
+   "first_pulled": "2026-12-05T08:41:01Z"
+  },
+  {
+   "number": "Q3268/26",
+   "refers_to": "Q3165/26",
+   "fir": "ULLL",
+   "issued": "2026-12-05T08:54:00Z",
+   "first_pulled": "2026-12-05T09:11:23Z"
+  },
+  {
+   "number": "Y0929/26",
+   "refers_to": "Y0879/26",
+   "fir": "UHMM",
+   "issued": "2026-12-05T08:54:00Z",
+   "first_pulled": "2026-12-05T09:11:23Z"
+  },
+  {
+   "number": "A1585/26",
+   "refers_to": "A1574/26",
+   "fir": "NTTT",
+   "issued": "2026-12-06T23:26:00Z",
+   "first_pulled": "2026-12-06T23:40:56Z"
+  },
+  {
+   "number": "W4314/26",
+   "refers_to": "W4202/26",
+   "fir": "SCIZ",
+   "issued": "2026-12-06T23:35:00Z",
+   "first_pulled": "2026-12-06T23:40:56Z"
+  },
+  {
+   "number": "B6477/26",
+   "refers_to": "B6158/26",
+   "fir": "RPHI",
+   "issued": "2026-12-07T11:12:00Z",
+   "first_pulled": "2026-12-07T11:14:13Z"
+  },
+  {
+   "number": "Y1010/26",
+   "refers_to": "Y0951/26",
+   "fir": "UHMM",
+   "issued": "2026-12-07T12:21:00Z",
+   "first_pulled": "2026-12-07T12:41:02Z"
+  },
+  {
+   "number": "C8373/26",
+   "refers_to": "C8312/26",
+   "fir": "UATT",
+   "issued": "2026-12-07T15:09:00Z",
+   "first_pulled": "2026-12-07T15:11:21Z"
+  },
+  {
+   "number": "A4871/26",
+   "refers_to": "A4840/26",
+   "fir": "FAJO",
+   "issued": "2026-12-08T04:26:00Z",
+   "first_pulled": "2026-12-08T04:40:58Z"
+  },
+  {
+   "number": "A4853/26",
+   "refers_to": "A4826/26",
+   "fir": "VVHN",
+   "issued": "2026-12-09T02:51:00Z",
+   "first_pulled": "2026-12-09T03:11:22Z"
+  },
+  {
+   "number": "P6246/26",
+   "refers_to": "P6243/26",
+   "fir": "RJJJ",
+   "issued": "2026-12-09T08:22:00Z",
+   "first_pulled": "2026-12-09T08:41:23Z"
+  },
+  {
+   "number": "P6248/26",
+   "refers_to": "P6244/26",
+   "fir": "RJJJ",
+   "issued": "2026-12-09T08:22:00Z",
+   "first_pulled": "2026-12-09T08:41:23Z"
+  },
+  {
+   "number": "P6250/26",
+   "refers_to": "P6156/26",
+   "fir": "RJJJ",
+   "issued": "2026-12-09T11:01:00Z",
+   "first_pulled": "2026-12-09T11:11:06Z"
+  },
+  {
+   "number": "C8450/26",
+   "refers_to": "C8230/26",
+   "fir": "UATT",
+   "issued": "2026-12-09T12:45:00Z",
+   "first_pulled": "2026-12-09T13:11:28Z"
+  },
+  {
+   "number": "A7074/26",
+   "refers_to": "A7072/26",
+   "fir": "LPPO",
+   "issued": "2026-12-09T12:55:00Z",
+   "first_pulled": "2026-12-09T13:11:28Z"
+  },
+  {
+   "number": "C8454/26",
+   "refers_to": "C8449/26",
+   "fir": "UATT",
+   "issued": "2026-12-09T16:17:00Z",
+   "first_pulled": "2026-12-09T16:41:33Z"
+  },
+  {
+   "number": "P6262/26",
+   "refers_to": "P6260/26",
+   "fir": "RJJJ",
+   "issued": "2026-12-10T08:06:00Z",
+   "first_pulled": "2026-12-10T08:11:01Z"
+  },
+  {
+   "number": "P6263/26",
+   "refers_to": "P6261/26",
+   "fir": "RJJJ",
+   "issued": "2026-12-10T08:07:00Z",
+   "first_pulled": "2026-12-10T08:11:01Z"
+  },
+  {
+   "number": "Q3688/26",
+   "refers_to": "Q3478/26",
+   "fir": "ULLL",
+   "issued": "2026-12-10T11:03:00Z",
+   "first_pulled": "2026-12-10T11:11:00Z"
+  },
+  {
+   "number": "B5986/26",
+   "refers_to": "B5951/26",
+   "fir": "NZZC",
+   "issued": "2026-12-10T18:37:00Z",
+   "first_pulled": "2026-12-10T18:41:03Z"
+  },
+  {
+   "number": "B5987/26",
+   "refers_to": "B5952/26",
+   "fir": "NZZO",
+   "issued": "2026-12-10T18:38:00Z",
+   "first_pulled": "2026-12-10T18:41:03Z"
+  },
+  {
+   "number": "B5988/26",
+   "refers_to": "B5953/26",
+   "fir": "NZZO",
+   "issued": "2026-12-10T18:39:00Z",
+   "first_pulled": "2026-12-10T18:41:03Z"
+  },
+  {
+   "number": "B5991/26",
+   "refers_to": "B5915/26",
+   "fir": "NZZO",
+   "issued": "2026-12-10T19:09:00Z",
+   "first_pulled": "2026-12-10T19:11:21Z"
+  },
+  {
+   "number": "A1598/26",
+   "refers_to": "A1580/26",
+   "fir": "NTTT",
+   "issued": "2026-12-10T20:54:00Z",
+   "first_pulled": "2026-12-10T21:11:02Z"
+  }
+ ]
+}

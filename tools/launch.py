@@ -649,10 +649,32 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None, roo
     before = len({nms.ledger_key(e) for d in (prev, published, released, dated) if d for e in d.get("notices") or []})
     led = nms.ledger([backfill, published, released, dated, prev], fresh, seen_at)
     led["generated_at"] = snap["generated_at"]
+    # Cancelled, replaced and early-gone notices, marked on the records; nothing is removed (ideas#1023).
+    cpath = root / nms.CANCELS_FILE if root else None
+    cancels = (json.loads(cpath.read_text(encoding="utf-8")).get("cancels") if cpath and cpath.exists() else None)
+    read_ok = lane.get("status") == "ok" and not lane.get("from_previous")
+    marks = nms.mark_left(led, fresh if read_ok else None, seen_at, (snap.get("nms") or {}).get("pulled_to"), cancels)
     path.write_text(dump(led, compact=True), encoding="utf-8", newline="\n")
     status.update({"records": led["n"], "added": led["n"] - before, "cache": prev is not None,
-                   "published": published is not None, "release": released is not None, "dated": dated_day})
+                   "published": published is not None, "release": released is not None, "dated": dated_day,
+                   "marks": marks})
     return status
+
+
+def update_notice_events(data_dir: Path) -> dict:
+    """Cancelled and early-gone NMS notices of launches as the change log's events file,
+    data/changelog-events/nms-notices.json (launch/nms.py left_events), from the two ledgers this run wrote."""
+    def read(name):
+        p = data_dir / name
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    doc = nms.left_events(read("nms-closures.json"), read("ledger.json"))
+    (data_dir / "changelog-events").mkdir(parents=True, exist_ok=True)
+    (data_dir / "changelog-events" / nms.EVENTS_FILE).write_text(dump(doc, compact=True), encoding="utf-8",
+                                                                 newline="\n")
+    kinds: dict = {}
+    for e in doc["events"]:
+        kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
+    return {"status": "ok", "events": len(doc["events"]), **kinds}
 
 
 def update_filing(snap: dict, data_dir: Path, root: Path, ll2_led: dict | None) -> dict:
@@ -999,6 +1021,10 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
             lane["update_events"] = {"status": "failed", "error": _err(exc)}
     if not only or "nms" in only:
         snap["lanes"]["nms_ledger"] = update_nms_ledger(snap, data_dir, getter, root=root)
+        try:   # the change log's notice-cancelled and notice-expired events; never fails the run
+            snap["lanes"]["nms_ledger"]["events"] = update_notice_events(data_dir)
+        except Exception as exc:  # noqa: BLE001
+            snap["lanes"]["nms_ledger"]["events"] = {"status": "failed", "error": _err(exc)}
     # Route notices beside the launches they may be for, and how late each state files (ideas#1019).
     snap["route_notices"] = nms.route_ties((snap.get("nms") or {}).get("routes") or [],
                                            (snap.get("schedule") or {}).get("records") or [],
