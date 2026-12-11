@@ -1,6 +1,7 @@
 """launch/forums.py: archived forum threads. Offline; the pages are made up, in the shape of archived SMF 2.0 pages."""
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -126,6 +127,105 @@ class SmfAddressTest(unittest.TestCase):
         for other in ("?action=printpage;topic=1.0", "?topic=5.0;wap2", "?topic=5.0;prev_next=next",
                       "?board=4.0;sort=subject", "?topic='%20+%20cur_topic_id%20+%20'.0", "?action=profile;u=5"):
             self.assertIsNone(k(base + other), other)
+
+
+def smf_page(thread: str, board: str, title: str, posts: list[tuple]) -> bytes:
+    """A made-up SMF 2.0 thread page in the full layout: posts are (post id, n, 'MM/DD/YYYY hh:mm am', subject,
+    body[, last edit])."""
+    out = ['<html><head><meta charset="UTF-8"></head><body><div class="navigate_section"><ul>',
+           '<li><a href="https://forum.example.org/index.php"><span>Forum</span></a></li>',
+           f'<li><a href="https://forum.example.org/index.php?board={board}.0"><span>Launchers</span></a></li>',
+           f'<li class="last"><a href="https://forum.example.org/index.php?topic={thread}.0"><span>{title}</span></a></li>',
+           '</ul></div>']
+    for pid, n, when, subject, body, *edit in posts:
+        label = f"Reply #{n} on:" if n else "on:"
+        out.append(f'<h5 id="subject_{pid}"><a href="https://forum.example.org/index.php?topic={thread}.msg{pid}#msg{pid}">'
+                   f'{subject}</a></h5><div class="smalltext">&#171; <strong>{label} </strong>{when} &#187;</div>'
+                   f'<div class="inner" id="msg_{pid}">{body}</div>')
+        if edit:
+            out.append(f'<div class="smalltext modified" id="modified_{pid}">&#171; <em>Last Edit: {edit[0]} by x</em></div>')
+        out.append('<div class="moderatorbar"></div>')
+    out.append("</body></html>")
+    return "".join(out).encode("utf-8")
+
+
+SRC = F.Source("test", "forum.example.org", F.Smf(), "Example forum", boards={"55": "Launches"}, prefix="exw")
+T1 = "F9 : Starlink 10-1 : SLC-40 : 17 May 2024 (05:00 UTC)"
+T2 = "F9 : Starlink 10-1 : SLC-40 : 18 May 2024 (05:28 UTC)"
+LAUNCHES = [
+    {"id": "gcat:2024-090", "status": "launched", "time": "2024-05-18T05:28:00Z", "vehicle": "Falcon 9",
+     "label": "Falcon 9 | Starlink Group 10-1", "payload": "Starlink Group 10-1", "ll2": "abc"},
+    {"id": "gcat:2024-091", "status": "launched", "time": "2024-05-18T06:30:00Z", "vehicle": "Electron",
+     "label": "Electron | Other", "payload": "Other"},
+]
+
+
+def held_from(pages: list[tuple]) -> F.Held:
+    h = F.Held(SRC)
+    for ts, thread, body in pages:
+        h.add(F.read_capture(SRC, ts, f"org,example,forum)/index.php?topic={thread}.0", ts, body))
+    return h
+
+
+class BuildTest(unittest.TestCase):
+    def page(self):
+        return smf_page("700", "55", T2, [
+            ("1", 0, "05/10/2024 10:00 am", T2, "New thread.", "05/17/2024 09:00 pm"),
+            ("2", 1, "05/12/2024 08:00 am", "Re: " + T1, "NOTAM A1234/24 is out."),
+            ("3", 2, "05/13/2024 08:00 am", "Re: " + T1, "Nice."),
+            ("4", 3, "05/14/2024 09:00 am", "Re: Something I typed", "Nothing."),
+            ("5", 4, "05/15/2024 09:00 am", "Re: " + T1, "Ok."),
+            ("6", 5, "05/16/2024 11:15 pm", "Re: " + T2, "Delayed a day for weather, now May 18."),
+            ("7", 6, "05/17/2024 01:00 am", "Re: " + T2, "Thanks.", "05/17/2024 02:00 am"),
+        ])
+
+    def test_title_history_from_reply_subjects(self):
+        h = held_from([("20240520000000", "700", self.page())])
+        posts = F.thread_posts(h.threads["700"])
+        hist = F.title_history(posts, h.threads["700"])
+        self.assertEqual([(x["title"], x["at"], x["basis"], x["post"]) for x in hist],
+                         [(T1, "2024-05-12T08:00:00Z", "source", "2"), (T2, "2024-05-16T23:15:00Z", "source", "6")])
+
+    def test_join_rules(self):
+        cands = F.launch_candidates(LAUNCHES)
+        self.assertEqual(F.join_title(cands, T2)[0]["id"], "gcat:2024-090")
+        self.assertEqual(F.join_title(cands, "F9 : Starlink 10-1 : SLC-40 : 18 May 2024 (09:00 UTC)"), (None, None))
+        self.assertEqual(F.join_title(cands, "Electron : Other : 18 May 2024 (05:40 UTC)")[0]["id"], "gcat:2024-091")
+        self.assertEqual(F.join_title(cands, "F9 : Starlink 10-1 : SLC-40 : 18 May 2024")[0]["id"], "gcat:2024-090")
+        self.assertEqual(F.join_title(cands, "F9 : Starlink 10-1 : SLC-40 : NET May 2024"), (None, None))
+
+    def test_records_are_dated_by_the_post_and_carry_no_text(self):
+        from launch import reports as R
+        h = held_from([("20240520000000", "700", self.page())])
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z")
+        self.assertEqual(R.check_records([R.normalize(r) for r in rows]), [])
+        by = {r["id"]: r for r in rows}
+        self.assertEqual(by["exw:700@2"]["claim"], "announcement")
+        self.assertEqual(by["exw:700@6"]["claim"], "slip")
+        self.assertEqual(by["exw:700@6"]["posted_utc"], "2024-05-16T23:15:00Z")
+        self.assertEqual(by["exw:700@6"]["extract"], {"prev_net_utc": "2024-05-17T05:00:00Z",
+                                                      "net_utc": "2024-05-18T05:28:00Z", "net_precision": "minute"})
+        self.assertEqual(by["exw:700.2"]["extract"], {"notices": ["A1234/24"]})
+        self.assertEqual(by["exw:700.2"]["time_basis"], "source")
+        self.assertEqual(by["exw:700.6"]["claim"], "slip")
+        self.assertEqual(by["exw:700.6"]["extract"]["reason_kind"], "weather")
+        self.assertEqual(by["exw:700.2"]["launch_hint"]["gcat"], "2024-090")
+        self.assertEqual(by["exw:700.2"]["url"], "https://forum.example.org/index.php?topic=700.msg2#msg2")
+        self.assertTrue(by["exw:700.2"]["archive_url"].startswith("https://web.archive.org/web/20240520000000/"))
+        th = doc["threads"][0]
+        self.assertEqual((th["joins"]["id"], th["first_post_utc"]), ("gcat:2024-090", "2024-05-10T10:00:00Z"))
+        text = json.dumps([doc, rows])
+        for words in ("New thread", "is out", "Nice", "Something I typed", "Thanks"):
+            self.assertNotIn(words, text)
+
+    def test_a_title_seen_only_on_a_capture_is_dated_by_it(self):
+        mob = smf_page("701", "55", "Electron : Other : 18 May 2024 (05:40 UTC)", [
+            ("9", 0, "05/01/2024 10:00 am", "Electron : Other : 18 May 2024 (05:40 UTC)", "Start.")])
+        h = held_from([("20240502000000", "701", mob)])
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z")
+        r = [r for r in rows if r["id"].startswith("exw:701@")][0]
+        self.assertEqual((r["id"], r["time_basis"], r["posted_utc"], r["captured_utc"]),
+                         ("exw:701@20240502000000", "capture", None, "2024-05-02T00:00:00Z"))
 
 
 if __name__ == "__main__":

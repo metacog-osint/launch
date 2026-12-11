@@ -8,7 +8,7 @@ What is read, and what is not:
 - Only web.archive.org is requested (`Archive.get` refuses any other address). The forum itself is never asked for a
   page, a feed or a search.
 - `fetch` lists captures with the CDX API, then fetches captures with the id_ form (the bytes as archived), at most
-  one request a second, backing off when the archive says to. Every response is kept and none is fetched twice: a
+  one request every two seconds, waiting five minutes when the archive refuses or does not answer. Every response is kept and none is fetched twice: a
   rerun resumes where the last one stopped. The raw pages stay in the folder `fetch` is given; they are not
   published and not committed.
 - `build` reads those pages with regular expressions. It keeps facts only: thread and post numbers and links, thread
@@ -48,8 +48,9 @@ WEB = "https://web.archive.org/web/{ts}id_/{url}"
 SHOW = "https://web.archive.org/web/{ts}/{url}"   # the capture as a reader opens it (the link published)
 ONLY = ("https://web.archive.org/cdx/", "https://web.archive.org/web/")
 CDX_FL = "urlkey,timestamp,statuscode,length"
-PAUSE = 1.05      # seconds between any two requests
+PAUSE = 2.0       # seconds between any two requests (two fetch jobs may share the archive from one machine)
 RETRIES = 6
+BACKOFF = 300     # seconds to wait after a refusal or a timeout, then doubling (at most 900)
 STOP_FILE = "STOP"  # a file of this name in the source's folder ends a fetch after the capture in hand
 
 
@@ -114,7 +115,7 @@ class Archive:
                     again = None
             except Exception as e:  # noqa: BLE001  (network trouble: wait longer and retry)
                 err = e
-            self.sleep(min(900, again or 30 * 2 ** i))   # 429, 503 and timeouts: 30 s, then doubling
+            self.sleep(min(900, again or BACKOFF * 2 ** i))   # 429, 503, refusals and timeouts: 5 minutes, then doubling
         raise IOError(f"gave up after {RETRIES} tries: {url}: {err}")
 
     def cdx(self, name: str, prefix: str, since: str | None = None):
@@ -686,7 +687,7 @@ def read_capture(src: Source, ts: str, urlkey: str, served: str, body: bytes) ->
         return {"kind": "board", "board": k[1], "offset": k[2], "ts": served, "name": (d or {}).get("name"),
                 "threads": (d or {}).get("threads") or [], "read": bool(d)}
     d = src.engine.parse_thread(page, src.shown(served))
-    out = {"kind": "thread", "thread": k[1], "token": k[2], "ts": served, "asked": ts, "read": bool(d), "posts": [],
+    out = {"kind": "thread", "thread": k[1], "token": k[2], "ts": served, "asked": ts, "key": urlkey, "read": bool(d), "posts": [],
            "board": None, "board_name": None, "title": None, "layout": None, "offsets": []}
     if not d or (d.get("thread") and d["thread"] != k[1]):
         out["read"] = False   # an error page, or the archive served another thread's page
@@ -894,6 +895,286 @@ def fetch(src: Source, dest: Path, extra: list[str] | None = None, budget: int |
     done.update({"requests": arch.requests, "failed": arch.failed, "held": len(arch.got),
                  "threads": len(h.threads), "boards": len(h.boards)})
     return done
+
+
+# ---- build: each launch thread as facts, joined to a launch, and its report records -------------------------------
+
+JOIN_HOURS = 3     # a timed title joins the nearest launch this close (catalog.NSF_HOURS)
+_RE_PREFIX = re.compile(r"^(?:\s*(?:re|aw|sv)\s*:\s*)+", re.I)
+_OUTCOME = re.compile(r"\b(SUCCESS(?:FUL)?|FAILURE|FAILED|PARTIAL (?:SUCCESS|FAILURE)|ANOMALY)\b", re.I)
+SOURCE_NOTE = ("Archived copies (web.archive.org) of the forum's launch threads, read by a script: thread titles, "
+               "post times and links, notice numbers, and scrub or slip words with the reason class and dates they "
+               "state; no post text and no member's name. {clock} A reply's subject keeps the thread's title as it "
+               "stood when the reply was written, so a title is dated by the first held reply that carries it "
+               "(time_basis source); a title seen only on a capture is dated by that capture (time_basis capture). "
+               "A post that shows an edit is dated by the edit (time_basis edit).")
+
+
+def _bare(subject: str | None) -> str:
+    return re.sub(r"\s+", " ", _RE_PREFIX.sub("", subject or "")).strip()
+
+
+def thread_posts(caps: list[dict]) -> dict[str, dict]:
+    """One thread's posts by post id, each as the earliest held capture shows it. A post that carries nothing there
+    and something in a later capture was edited in between: the later copy, with its edit time, is kept."""
+    posts: dict[str, dict] = {}
+    for d in sorted((d for d in caps if d["read"]), key=lambda d: d["ts"]):
+        for p in d["posts"]:
+            q = posts.get(p["post"])
+            cur = {**p, "cap": d["ts"], "key": d.get("key")}
+            if q is None:
+                posts[p["post"]] = cur
+            else:
+                if q.get("s") is None and p.get("s"):
+                    q["s"] = p["s"]       # read again in the full layout: its subject line
+                if not q["c"] and p["c"]:
+                    q.update({"c": p["c"], "e": p["e"], "cap": d["ts"], "key": d.get("key")})
+    return posts
+
+
+def title_history(posts: dict[str, dict], caps: list[dict]) -> list[dict]:
+    """The thread's titles in order: [{title, at, basis, post|None, cap, key}]. From the replies' subject lines
+    ('Re: ' and the title when the reply was written): runs of one title, where a lone reply between two runs of
+    the same title (A, X, A) and a lone last reply that no capture's title confirms are dropped, being a subject the
+    member typed. Then each title a capture shows that no reply carries, dated by the earliest such capture."""
+    replies = sorted((p for p in posts.values() if p.get("t") and p.get("s") and p["n"] != 0
+                      and _RE_PREFIX.match(p["s"])), key=lambda p: (p["t"], int(p["post"])))
+    runs: list[dict] = []
+    for p in replies:
+        t = _bare(p["s"])
+        if runs and runs[-1]["title"] == t:
+            runs[-1]["n"] += 1
+        else:
+            runs.append({"title": t, "n": 1, "p": p})
+    shown = sorted(((d["ts"], _bare(d["title"]), d.get("key")) for d in caps if d["read"] and d.get("title")))
+    shown_titles = {t for _, t, _ in shown}
+    kept: list[dict] = []
+    for i, r in enumerate(runs):
+        lone = r["n"] == 1 and r["title"] not in shown_titles
+        between = 0 < i < len(runs) - 1 and runs[i - 1]["title"] == runs[i + 1]["title"]
+        if lone and (between or i == len(runs) - 1):
+            continue
+        if kept and kept[-1]["title"] == r["title"]:
+            continue
+        kept.append(r)
+    out = [{"title": r["title"], "at": r["p"]["t"], "basis": "source", "post": r["p"]["post"], "cap": r["p"]["cap"],
+            "key": r["p"]["key"]} for r in kept]
+    seen = {r["title"] for r in kept}
+    for ts, t, key in shown:
+        if t and t not in seen:
+            seen.add(t)
+            out.append({"title": t, "at": None, "basis": "capture", "post": None, "cap": ts, "key": key})
+    return sorted(out, key=lambda x: x["at"] or ts_utc(x["cap"]))
+
+
+def launch_candidates(recs: list[dict]) -> list[tuple]:
+    """(record, lift-off time) of every flown launch in the History list (site/data/launches.json records)."""
+    from . import catalog as C
+    out = []
+    for r in recs or []:
+        if r.get("status") == "launched" and r.get("time"):
+            t = C._dt(r["time"])
+            if t:
+                out.append((r, t))
+    return out
+
+
+def join_title(cands: list[tuple], title: str) -> tuple[dict | None, str | None]:
+    """The launch a thread title names, by catalog.nsf_join()'s rules, for every country: a title with a date and
+    a UTC time joins the nearest launch within JOIN_HOURS whose vehicle is not another; a title with a date and a
+    vehicle but no time joins the day's only launch of that vehicle sharing a payload word (or the only one within a
+    day); an undated title joins nothing. (record, 'timed' | 'dated') or (None, None)."""
+    from . import catalog as C, programs as P
+    x = read_title(title)
+    if not x["date"]:
+        return None, None
+    day = datetime.fromisoformat(x["date"]).replace(tzinfo=timezone.utc)
+    if x["time"]:
+        at = day + timedelta(hours=int(x["time"][:2]), minutes=int(x["time"][3:]))
+        c = sorted((abs((t - at).total_seconds()) / 3600, r["id"], r) for r, t in cands
+                   if abs((t - at).total_seconds()) <= JOIN_HOURS * 3600
+                   and not C._other_vehicle(x["vehicle"], P.vehicle(r.get("vehicle"))))
+        return (c[0][2], "timed") if c else (None, None)
+    if not x["vehicle"]:
+        return None, None
+    words = C._words(re.split(r"\s+[-:|]\s+|,", title)[0]) or C._words(title)
+    c = [(r, t) for r, t in cands if abs((t.date() - day.date()).days) <= 1 and r.get("vehicle")
+         and not C._other_vehicle(x["vehicle"], P.vehicle(r.get("vehicle"))) and words & C._payload_words(r)]
+    same = [r for r, t in c if t.date() == day.date()]
+    best = same[0] if len(same) == 1 else c[0][0] if len(c) == 1 else None
+    return (best, "dated") if best else (None, None)
+
+
+def _net(x: dict) -> tuple[str | None, str | None]:
+    if not x.get("date"):
+        return None, None
+    return (f"{x['date']}T{x['time']}:00Z", "minute") if x.get("time") else (f"{x['date']}T00:00:00Z", "day")
+
+
+def build(src: Source, h: Held, recs: list[dict], extra: list[str] | None = None, run: str | None = None,
+          at: str | None = None) -> tuple[dict, list[dict]]:
+    """(doc, report records) from what the folder holds. doc: every launch thread (a launch board's thread with a
+    launch title, and each thread in `extra`) with its link, board, title history, first post time, the launch it
+    joins, and the posts that carry a notice number, a scrub or slip word or a link to another thread's post. The
+    records (`reports/2`, launch/reports.py) are made for threads that join a launch or whose title gives a date:
+    one per title (claim announcement for the first, slip when the date moved, outcome or scrub when the title says
+    so, else other), one per notice-carrying post, and one per scrub or slip post written before the launch.
+    Everything is rebuilt from the raw pages each time, so a rerun after a longer fetch takes in the new captures."""
+    eng, run = src.engine, run or f"{src.name}-wayback"
+    cands = launch_candidates(recs)
+    extra_set = set(extra or [])
+    threads, records = [], []
+    counts = {"threads_held": len(h.threads), "launch_threads": 0, "dated": 0, "joined": 0, "titles": 0,
+              "title_changes": 0, "posts_read": 0, "posts_kept": 0, "records": 0}
+
+    def show(cap: str, key: str | None, thread: str) -> str:
+        return SHOW.format(ts=cap, url=surt_url(key) if key else eng.thread_url(src.host, thread))
+
+    def base(id_, url, archive_url, title, claim, lh):
+        return {"id": id_, "kind": "forum", "platform": "forum", "publisher": src.label, "author_kind": "member",
+                "url": url, "archive_url": archive_url, "title": title[:200], "title_kind": "source", "claim": claim,
+                "lang": src.lang, "launch_hint": lh, "via": "archive", "run": run}
+
+    for tid in sorted(h.threads, key=int):
+        caps = h.threads[tid]
+        if not (h.is_wanted(tid) or tid in extra_set):
+            continue
+        posts = thread_posts(caps)
+        if not posts and not any(d["read"] for d in caps):
+            continue
+        counts["launch_threads"] += 1
+        counts["posts_read"] += len(posts)
+        hist = title_history(posts, caps)
+        latest = (h.title_of(tid) or (hist[-1]["title"] if hist else "")).strip()
+        first = min((p for p in posts.values() if p["n"] == 0 and p.get("t")), key=lambda p: p["t"], default=None)
+        rec, how = join_title(cands, latest) if latest else (None, None)
+        if not rec:   # the latest title may have lost its date ("SUCCESS ..."): try the titles before it, latest first
+            for x in reversed(hist[:-1]):
+                rec, how = join_title(cands, x["title"])
+                if rec:
+                    break
+        lx = read_title(latest)
+        counts["dated"] += bool(lx["date"])
+        counts["joined"] += bool(rec)
+        joined = None
+        if rec:
+            joined = {"id": rec["id"], "how": how, "time": rec.get("time"), "vehicle": rec.get("vehicle"),
+                      "label": rec.get("label"), "ll2": rec.get("ll2")}
+        kept = []
+        for p in sorted(posts.values(), key=lambda p: (p.get("t") or "", int(p["post"]))):
+            if p["c"] or p.get("l"):
+                kept.append({"post": p["post"], "n": p["n"], "url": eng.post_url(src.host, tid, p["post"]),
+                             "posted_utc": p.get("t"), "edited_utc": p.get("e"), "captured_utc": ts_utc(p["cap"]),
+                             "carries": p["c"], "links": p.get("l") or []})
+        counts["posts_kept"] += len(kept)
+        titles = []
+        for x in hist:
+            r = read_title(x["title"])
+            titles.append({"title": x["title"], "from_utc": x["at"], "basis": x["basis"], "post": x["post"],
+                           "captured_utc": ts_utc(x["cap"]), "date": r["date"], "time": r["time"], "vehicle": r["vehicle"]})
+        counts["titles"] += len(titles)
+        counts["title_changes"] += max(0, len(titles) - 1)
+        caps_read = sorted(d["ts"] for d in caps if d["read"])
+        threads.append({"thread": tid, "url": eng.thread_url(src.host, tid), "board": h.board_of(tid),
+                        "board_name": src.boards.get(h.board_of(tid) or ""), "title": latest,
+                        "first_post_utc": first["t"] if first else None, "captures": len(caps_read),
+                        "first_capture_utc": ts_utc(caps_read[0]) if caps_read else None,
+                        "last_capture_utc": ts_utc(caps_read[-1]) if caps_read else None,
+                        "titles": titles, "joins": joined, "posts": kept})
+        if not rec and not lx["date"]:
+            continue
+        lh = {"date": lx["date"], "time": lx["time"], "vehicle": lx["vehicle"], "tie": "thread"}
+        if rec:
+            lh.update({"date": rec["time"][:10], "time": rec["time"][11:16], "vehicle": rec.get("vehicle")})
+            if rec.get("ll2"):
+                lh["ll2"] = [rec["ll2"]]
+            if str(rec["id"]).startswith("gcat:"):
+                lh["gcat"] = rec["id"][5:]
+        lh = {k: v for k, v in lh.items() if v}
+        prev = None
+        for i, x in enumerate(titles):
+            net, prec = _net(x)
+            ex: dict = {}
+            if i == 0:
+                claim = "announcement"
+            elif prev and x["date"] and prev["date"] and (x["date"], x["time"]) != (prev["date"], prev["time"]):
+                claim = "slip"
+                ex["prev_net_utc"] = _net(prev)[0]
+            elif _OUTCOME.search(x["title"]) and not _OUTCOME.search(prev["title"] if prev else ""):
+                claim = "outcome"
+                w = _OUTCOME.search(x["title"]).group(1).lower()
+                ex["outcome"] = "failure" if w.startswith(("fail", "anomal")) else "partial" if "partial" in w else "success"
+            elif W_SCRUB.search(x["title"]) and not W_SCRUB.search(prev["title"] if prev else ""):
+                claim = "scrub"
+            else:
+                claim = "other"
+            if net and claim in ("announcement", "slip"):
+                ex.update({"net_utc": net, "net_precision": prec})
+            if x["basis"] == "source":
+                r = base(f"{src.prefix}:{tid}@{x['post']}", eng.post_url(src.host, tid, x["post"]),
+                         show(_cap_of(posts, x["post"]), _key_of(posts, x["post"]), tid), x["title"], claim, lh)
+                r.update({"posted_utc": x["from_utc"], "posted_precision": "minute", "time_basis": "source"})
+            else:
+                key = next((d.get("key") for d in caps if d["ts"] == _cap_ts(x)), None)
+                r = base(f"{src.prefix}:{tid}@{_cap_ts(x)}", eng.thread_url(src.host, tid), show(_cap_ts(x), key, tid),
+                         x["title"], claim, lh)
+                r.update({"posted_utc": None, "time_basis": "capture"})
+            r["captured_utc"] = x["captured_utc"]
+            if ex:
+                r["extract"] = ex
+            records.append(r)
+            prev = x
+        lift = rec["time"] if rec else None
+        for p in sorted(posts.values(), key=lambda p: int(p["post"])):
+            c = p["c"]
+            if not c:
+                continue
+            claims = []
+            if c.get("notices"):
+                claims.append(("notice", {"notices": c["notices"]}))
+            before = lift is None or (p.get("t") and p["t"] < lift)
+            for word in ("scrub", "slip"):
+                if c.get(word) and before:
+                    ex = {"reason_kind": c.get("reason_kind") or "not_stated"}
+                    if len(c.get("dates") or []) == 1:
+                        ex.update({"net_utc": c["dates"][0] + "T00:00:00Z", "net_precision": "day"})
+                    claims.append((word, ex))
+            title = _bare(p.get("s")) or latest
+            for j, (claim, ex) in enumerate(claims):
+                r = base(f"{src.prefix}:{tid}.{p['post']}" + (f"#{j + 1}" if j else ""),
+                         eng.post_url(src.host, tid, p["post"]), show(p["cap"], p.get("key"), tid), title, claim, lh)
+                if p.get("e"):
+                    r.update({"posted_utc": p["e"], "posted_precision": "minute", "time_basis": "edit"})
+                elif p.get("t"):
+                    r.update({"posted_utc": p["t"], "posted_precision": "minute", "time_basis": "source"})
+                else:
+                    r.update({"posted_utc": None, "time_basis": "capture"})
+                r["captured_utc"] = ts_utc(p["cap"])
+                r["extract"] = ex
+                records.append(r)
+    counts["records"] = len(records)
+    doc = {"schema": f"{src.name}_wayback/1", "source": src.label, "host": src.host, "generated_at": at,
+           "note": ("Facts read from web.archive.org's copies of the forum's launch threads: links, titles, times, "
+                    "notice numbers and which scrub or slip words a post uses. No post text, no member names. "
+                    + src.clock_note),
+           "counts": counts, "threads": threads}
+    return doc, records
+
+
+def _cap_of(posts: dict, post: str) -> str:
+    return posts[post]["cap"]
+
+
+def _key_of(posts: dict, post: str) -> str | None:
+    return posts[post].get("key")
+
+
+def _cap_ts(x: dict) -> str:
+    return re.sub(r"\D", "", x["captured_utc"])
+
+
+def source_note(src: Source) -> str:
+    return SOURCE_NOTE.format(clock=src.clock_note)
 
 
 # ---- the forum this module was written for ------------------------------------------------------------------------

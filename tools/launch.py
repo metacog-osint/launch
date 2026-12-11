@@ -9,6 +9,7 @@
     python tools/launch.py check           # registers + feed lint + public gate + privacy check
     python tools/launch.py reports add FILE --name NAME   # a research run's report records -> history/reports/
     python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
+    python tools/launch.py forums fetch|build --source nsf --src DIR   # archived forum launch threads (launch/forums.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
                                            #  lane, payloads or copies, with the local gh login; --no-archive skips)
@@ -33,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, changelog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
+from launch import (atom, catalog, changelog, compare, feed, fetch, forums, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
                     ll2updates, news, nfc, nms, nodetime, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
                     retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
@@ -131,6 +132,7 @@ PAYLOADS_DIR = ROOT / "history" / "payloads_source"
 # metacog-osint/tic-archive) as soon as a command writes them: lane -> (sources, include globs). Only changed files
 # upload, and a snapshot identical to the lane's previous one is skipped.
 ARCHIVE_PROGRAM = "launch"
+FORUMS_SOURCE = ROOT / "history" / "forums_source"   # raw archived forum pages, one folder per forum (git-ignored)
 
 
 def archive_lanes() -> dict:
@@ -139,21 +141,62 @@ def archive_lanes() -> dict:
         "copies": ([f"history={hist}"], ["history/nfc_source/*", "history/joey_source/*",
                                          "history/wayback_source/*", "history/*-LICENSE.txt"]),
         "payloads": ([str(PAYLOADS_DIR)], []),
+        "forums": ([f"forums_source={FORUMS_SOURCE}"], []),
     }
 
 
-def archive_lane(lane: str) -> int:
+def archive_lane(lane: str, sources: list[str] | None = None) -> int:
     """Best effort, after the local write: put the lane's folders into the private archive with the local gh login.
     Returns 0, or 1 after printing an error; the local files are already written either way."""
     sys.path.append(str(Path(__file__).resolve().parent))   # after ROOT: this file must not shadow the package
     import tic_archive as ta
     src, include = archive_lanes()[lane]
+    src = sources or src
     try:
         ta.Archive(ta.GhStore(), ARCHIVE_PROGRAM, lane).put(src, include)
         return 0
     except Exception as e:   # ArchiveError, OSError, a failed gh call: the run's own output stays written
         ta.error(f"archive put {ARCHIVE_PROGRAM}/{lane} failed after the local write: {e}")
         return 1
+
+
+def forum_extra(name: str, root: Path = ROOT) -> list[str]:
+    """Threads read whatever their board: for the NASASpaceflight forum, those in history/nsf_links.json and the
+    central thread their posts point at for notices."""
+    if name != "nsf":
+        return []
+    p = root / "history" / "nsf_links.json"
+    doc = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    return sorted({str(x["topic"]) for x in doc.get("links") or [] if x.get("topic")} | {"57867"}, key=int)
+
+
+def run_forums(a) -> int:
+    forums.load_plugins()
+    src = forums.SOURCES.get(a.source)
+    if not src:
+        print(f"no forum {a.source!r}; registered: {', '.join(sorted(forums.SOURCES))}", file=sys.stderr)
+        return 2
+    raw = Path(a.src) if a.src else FORUMS_SOURCE / a.source
+    extra = forum_extra(a.source)
+    if a.step == "fetch":
+        print("Forums fetch:", forums.fetch(src, raw, extra=extra, budget=a.budget, log=lambda m: print(m, flush=True)))
+        return 0 if a.no_archive else archive_lane("forums", [f"{a.source}={raw}"])
+    rec_path = Path(a.records) if a.records else ROOT / "site" / "data" / "launches.json"
+    if not rec_path.exists():
+        print(f"{rec_path} is missing: run `build` first, or pass --records", file=sys.stderr)
+        return 2
+    recs = json.loads(rec_path.read_text(encoding="utf-8"))["records"]
+    held = forums.hold(forums.Archive(raw, log=print), src)
+    at = fetch.now_utc()
+    doc, rows = forums.build(src, held, recs, extra, at=at)
+    name = f"{a.source}-wayback"
+    out = reports.add(None, rows, name, at, forums.source_note(src))   # rebuilt whole from the raw pages each time
+    (ROOT / "history" / f"{a.source}_wayback.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    dest = ROOT / reports.RECORDS_DIR / f"{name}.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(dump(out), encoding="utf-8", newline="\n")
+    print("Forums build:", doc["counts"], "->", dest.relative_to(ROOT))
+    return 0
 
 
 def dump(obj, compact: bool = False) -> str:
@@ -1371,6 +1414,14 @@ def main(argv=None) -> int:
     w.add_argument("step", choices=["fetch", "build"])
     w.add_argument("--since", help="fetch TFR detail pages listed from this date (YYYY-MM-DD) only; newest first")
     w.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
+    fo = sub.add_parser("forums", help="archived copies of forum launch threads (launch/forums.py): fetch captures, "
+                        "or build history/<source>_wayback.json and history/reports/<source>-wayback.json")
+    fo.add_argument("step", choices=["fetch", "build"])
+    fo.add_argument("--source", default="nsf", help="a registered forum (nsf, or a launch/forum_<name>.py)")
+    fo.add_argument("--src", help="the raw folder (default history/forums_source/<source>, git-ignored)")
+    fo.add_argument("--records", help="build: the History list to join to (default site/data/launches.json)")
+    fo.add_argument("--budget", type=int, help="fetch: stop after this many requests")
+    fo.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
     rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
                                       "-> history/changelog_retro.json")
     rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
@@ -1417,6 +1468,8 @@ def main(argv=None) -> int:
                 print(f"    {s['step']}: n={s['n']}{'' if s['used'] else ' (too few, not used)'}  {top}")
         print("Payloads:", {k: v for k, v in res.items() if k != "results"}, "->", PAYLOADS_DIR)
         return 0 if a.no_archive else archive_lane("payloads")
+    if a.cmd == "forums":
+        return run_forums(a)
     if a.cmd == "wayback":
         src = ROOT / "history" / "wayback_source"
         if a.step == "fetch":
