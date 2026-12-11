@@ -190,6 +190,18 @@ history, and says which scheduled launches coincide with them. Observations only
    each state that filed for at least two earlier launches from that site, its usual lag, and whether its notice is
    in yet. History, not a forecast. The Philippines filed its multi-day "special ops (aerospace flt act)" areas for
    both Wenchang launches in the record before China did (1.7 and 20.2 days earlier).
+   **Cancelled and early-gone notices** (10 Dec 2026; no change to matching): the NMS ledger keeps every notice and
+   marks it, removing none: `cancelled_by` and `cancel_issued` (a cancellation naming the notice and its FIR, issued
+   after it), `replaced_by` (a later notice of the FIR replaces it), `first_missing` (the first read whose active set
+   lacked it while its stated end was still to come; `last_seen` is the last read that had it; no marks from a read
+   that failed or would mark over half the notices in force, and cleared if the notice is seen again). Launch's live
+   read has no cancellations (Cordon's launch-areas subset leaves them out), so cancellations come from Cordon's NMS
+   archive of 19 Nov to 10 Dec 2026 (`history/nms_cancels.json`, 106 of the ledger's notices); after that a notice
+   that goes early shows as gone, not as cancelled. A notice the launch ledger ties to a launch gives that launch's
+   change log a `notice-cancelled` event (at the cancellation's issue time) or, when gone early and neither cancelled
+   nor replaced, a `notice-expired` event (at the first read that lacked it). A replaced notice gives neither: the
+   replacing notice says what it replaces. On the first run the notices already gone carry that run's time with
+   their `last_seen`, which bounds when they went.
 6. **Not for navigation.**
 
 ## Feed contract revision 2.1 (23 Nov 2026)
