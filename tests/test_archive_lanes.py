@@ -808,8 +808,12 @@ class TestChangeLogBuilt(unittest.TestCase):
         self.assertTrue(all(e["events"] == sorted(e["events"], key=lambda v: (v["at"], v["kind"]))
                             for e in doc["launches"]))
         src = json.loads((tmp / "site" / "data" / "sources.json").read_text(encoding="utf-8"))
-        self.assertIn("data/changelog.json", [d["path"] for d in src["datasets"]])
-        self.assertIn("data/changelog.json", (tmp / "site" / "index.html").read_text(encoding="utf-8"))
+        older = json.loads((tmp / "site" / "data" / "changelog-older.json").read_text(encoding="utf-8"))
+        self.assertEqual((doc["older"], older["recent"], older["n"]), (changelog.OLDER_PATH, changelog.PATH,
+                                                                      len(older["launches"])))
+        for path in (changelog.PATH, changelog.OLDER_PATH):
+            self.assertIn(path, [d["path"] for d in src["datasets"]])
+            self.assertIn(path, (tmp / "site" / "index.html").read_text(encoding="utf-8"))
 
     def test_handed_in_events_reach_the_log(self):
         tmp = RunTree.make()

@@ -106,11 +106,21 @@ export function view(entry, fmt) {
   };
 }
 
-/* data/changelog.json, read once, on the first card that shows a log. A failed read is tried again next time. */
-let loading = null;
-export function load(get) {
-  loading = loading || get("data/changelog.json").catch((err) => { loading = null; throw err; });
-  return loading;
+/* data/changelog.json (launches not yet flown and those flown since 19 Nov 2026), read once, on the first card that
+   shows a log; data/changelog-older.json (launches flown before, from backfills) only when a History record is not
+   in the first. A failed read is tried again next time. */
+const loading = {};
+export const PATH = "data/changelog.json", OLDER_PATH = "data/changelog-older.json";
+export function load(get, path = PATH) {
+  loading[path] = loading[path] || get(path).catch((err) => { delete loading[path]; throw err; });
+  return loading[path];
+}
+
+/* The entry for `r`, from the recent file, else (`older` true) from the older one. */
+export async function find(get, r, older = false) {
+  const hit = entryFor(await load(get), r);
+  if (hit || !older) return hit;
+  return entryFor(await load(get, OLDER_PATH), r);
 }
 
 const safeHref = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.test(u.trim()) ? u.trim() : null);

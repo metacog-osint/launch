@@ -75,6 +75,8 @@ from datetime import datetime, timedelta, timezone
 from launch.ascent import CLUSTER_FRAC, CLUSTER_NM
 
 DATASET = "changelog"
+PATH = "data/changelog.json"            # launches not yet flown, and flown since the stores began
+OLDER_PATH = "data/changelog-older.json"  # launches flown before that (backfills), read by History on demand
 SCHEMA = "launch-changelog/1"
 ABOUT = ("Each launch's dated events as Launch read them: listings, moves of the scheduled time, status changes, "
          "closure notices with their issue times, public reports, and the launch itself. Built from Launch's kept "
@@ -400,12 +402,29 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
         elif kind == "launch":
             out.append(entry(i, None, None))
     out.sort(key=lambda e: (e.get("net") or "", e["id"]))
+    return {"program": "launch", "dataset": DATASET, "schema": SCHEMA, "about": ABOUT, "generated_at": now,
+            "since": since, "rejected": rejected, **_counts(out), "launches": out}
+
+
+def _counts(entries: list[dict]) -> dict:
     flags: dict = {}
-    for e in out:
+    for e in entries:
         for r in e["review"]:
             k = r.split(" time")[0] if r.startswith("slipped") else r.split(":")[0]
             k = "slipped" if k.startswith("slipped") else k
             flags[k] = flags.get(k, 0) + 1
-    return {"program": "launch", "dataset": DATASET, "schema": SCHEMA, "about": ABOUT, "generated_at": now,
-            "since": since, "n": len(out), "rejected": rejected, "flown": sum(1 for e in out if e["flown"]), "review_counts": flags,
-            "launches": out}
+    return {"n": len(entries), "flown": sum(1 for e in entries if e["flown"]), "review_counts": flags}
+
+
+def split(doc: dict) -> tuple[dict, dict]:
+    """(recent, older): the log in two files. `recent` (PATH) holds every launch not yet flown and every launch flown
+    since the stores began (`since`), which the Live cards and most History records read; `older` (OLDER_PATH) holds
+    launches flown before that, known only from handed-in backfills, which a History record reads on demand. Each
+    names the other."""
+    since = doc.get("since") or ""
+    old = [e for e in doc["launches"] if e["flown"] and since and (e.get("net") or "") < since]
+    ids = {e["id"] for e in old}
+    new = [e for e in doc["launches"] if e["id"] not in ids]
+    head = {k: v for k, v in doc.items() if k not in ("launches", "n", "flown", "review_counts")}
+    return ({**head, **_counts(new), "older": OLDER_PATH, "launches": new},
+            {**head, **_counts(old), "part": "older", "recent": PATH, "launches": old})

@@ -1008,7 +1008,10 @@ def sources_doc(root: Path = ROOT) -> dict:
 
 # Launch's own published files built from its kept stores (not sources: they are read from no one).
 DATASETS = [
-    {"path": "data/changelog.json", "schema": changelog.SCHEMA, "about": changelog.ABOUT},
+    {"path": changelog.PATH, "schema": changelog.SCHEMA, "about": changelog.ABOUT + " Launches not yet flown and those "
+     "flown since the stores began."},
+    {"path": changelog.OLDER_PATH, "schema": changelog.SCHEMA, "about": "The change log of launches flown before "
+     "Launch's stores began (19 Nov 2026), from backfills: Launch Library 2's dated updates and archived notices."},
     {"path": "data/reports.json",
      "about": "Public reports that name a launch, graded by the kind of source (launch/reports.py)."},
     {"path": "data/nms-closures.json", "about": "Every FAA NMS closure notice Launch kept (launch/nms.py)."},
@@ -1136,7 +1139,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # Each launch's dated events from the kept stores (launch/changelog.py): the Live card and History read it.
     cl_doc = changelog_doc(root, snap)
     if cl_doc:
-        files["data/changelog.json"] = dump(cl_doc, compact=True)
+        recent, older = changelog.split(cl_doc)
+        files[changelog.PATH], files[changelog.OLDER_PATH] = dump(recent, compact=True), dump(older, compact=True)
     files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on

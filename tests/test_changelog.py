@@ -193,6 +193,20 @@ class ChangeLog(unittest.TestCase):
         self.assertEqual((got["name"], got["net"], got["flown"]), ("Old | Retro", "2025-03-04T03:00:00Z", True))
         self.assertTrue(got["events"][0]["retro"])
 
+    def test_split_keeps_older_flown_launches_apart(self):
+        other = "33333333-aaaa-bbbb-cccc-000000000003"
+        ll2 = {"launches": LL2["launches"] + [{"id": other, "name": "Old | Retro", "net": "2025-03-04T03:00:00Z",
+                                                "status": "Success"}], "changes": []}
+        extra = [{"source": "backfill", "events": [{"ll2": other, "kind": "update", "at": "2025-03-01T00:00:00Z",
+                                                     "retro": True}]}]
+        doc = self.build(ll2=ll2, extra=extra)
+        recent, older = changelog.split(doc)
+        self.assertEqual([e["id"] for e in recent["launches"]], [f"upcoming:ll2:{L}"])
+        self.assertEqual([e["id"] for e in older["launches"]], [f"ll2:{other}"])
+        self.assertEqual((recent["n"], recent["flown"], older["n"], older["flown"]), (1, 1, 1, 1))
+        self.assertEqual((recent["older"], older["recent"], older["part"]), (changelog.OLDER_PATH, changelog.PATH, "older"))
+        self.assertEqual(recent["since"], doc["since"])
+
     def test_areas_name_no_stage_until_the_closure_carries_one(self):
         n = [x for x in self.one()["events"] if x["kind"] == "notice"]
         self.assertFalse([a for x in n for a in x["areas"] if "stage" in a])
