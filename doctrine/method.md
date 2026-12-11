@@ -1,4 +1,4 @@
-# Launch method (`launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -113,7 +113,7 @@ history, and says which scheduled launches coincide with them. Observations only
    carries that site's median time from a closure's opening to launch ("if a launch from there, around ..."):
    history, not a forecast. **launch-1.5**: an area that coincides in time and place with a listed launch (or names
    one), none of them from within 100 NM of that site, carries no expected time: the nearest site is not its launch's.
-   **The plane a window points at** (`launch/nodetime.py`, launch-1.9): an orbit's plane is its inclination and its
+   **The plane a window points at** (`launch/nodetime.py`, launch-1.10): an orbit's plane is its inclination and its
    node (the right ascension of the ascending node). The bearing of the farthest matched area gives the inclination
    (as above); the liftoff time gives the node. At liftoff the pad lies in the plane, so the pad's latitude and
    longitude, the time, the inclination and the heading (north or south) give a geometric node. What closure areas do
@@ -131,7 +131,7 @@ history, and says which scheduled launches coincide with them. Observations only
    active satellites in Orbit's `/data/sats.json` whose inclination is within 1 degree and whose node, carried to the
    liftoff, is within 5 minutes of the band are counted by series (the catalog name up to its first number).
    Back-test (`node-cal.json`, rebuilt each run): each sample predicted from the others' median for its key (leave
-   one out), and, where the launch had a notice window, the whole chain from the window's opening; at launch-1.9
+   one out), and, where the launch had a notice window, the whole chain from the window's opening; at launch-1.10
    only Taiyuan's sun-synchronous corridor qualified (5 launches, median error 1.3 min, 90% within 2.2 min). It is an
    observation about a plane, which many launches share; it names no payload.
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
