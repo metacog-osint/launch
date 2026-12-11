@@ -207,6 +207,20 @@ class ChangeLog(unittest.TestCase):
         self.assertEqual((recent["older"], older["recent"], older["part"]), (changelog.OLDER_PATH, changelog.PATH, "older"))
         self.assertEqual(recent["since"], doc["since"])
 
+    def test_with_stages_gives_a_likely_role_by_the_launch(self):
+        calls = []
+        def role(site, veh, nm, az):
+            calls.append((site, veh, nm, az))
+            return {"role": "first stage", "zone": 1, "of": 2, "basis": "3 launches"} if nm < 1000 else None
+        out = changelog.with_stages(LEDGER["closures"], {L: {"site": "Vandenberg", "vehicle": "Falcon 9"}}.get, role)
+        self.assertEqual([(c["area"], (c.get("stage") or {}).get("role")) for c in out],
+                         [("B4981/26", "first stage"), ("A1538/26 NTTT area 2", None), ("navarea-xii-847-26", "first stage")])
+        self.assertEqual(calls[0], ("Vandenberg", "Falcon 9", 336, 170))
+        self.assertNotIn("stage", LEDGER["closures"][0])                      # the ledger itself is not changed
+        n = {x["number"]: x for x in self.one(ledger={"closures": out})["events"] if x["kind"] == "notice"}
+        self.assertEqual(n["B4981/26"]["areas"][0]["stage"]["zone"], 1)
+        self.assertEqual(changelog.with_stages(LEDGER["closures"], lambda i: None, role), LEDGER["closures"])
+
     def test_areas_name_no_stage_until_the_closure_carries_one(self):
         n = [x for x in self.one()["events"] if x["kind"] == "notice"]
         self.assertFalse([a for x in n for a in x["areas"] if "stage" in a])

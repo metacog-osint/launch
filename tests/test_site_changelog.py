@@ -49,7 +49,9 @@ class ChangeLogCard(unittest.TestCase):
              "name": "Closure X", "retro": True},
             {"ll2": T.L, "kind": "notice", "at": "2026-11-24T01:00:00Z", "at_basis": "issued", "retro": True,
              "number": "HYDROPAC 4053/26", "source": "wayback", "link": "https://web.archive.org/x"}]}]
-        doc = changelog.build(T.store(), T.LL2, T.LEDGER, T.NMS, T.REPORTS, None, T.NOW, extra)
+        led = {"closures": [dict(T.LEDGER["closures"][0], stage={"role": "first stage", "zone": 1, "of": 2, "basis": "x"})]
+               + T.LEDGER["closures"][1:]}
+        doc = changelog.build(T.store(), T.LL2, led, T.NMS, T.REPORTS, None, T.NOW, extra)
         out = subprocess.run([NODE, "--input-type=module", "-e", SCRIPT % (json.dumps(CL), json.dumps(doc), json.dumps(T.L))],
                              capture_output=True, text=True, encoding="utf-8", check=True)
         cls.r = json.loads(out.stdout)
@@ -60,6 +62,10 @@ class ChangeLogCard(unittest.TestCase):
         self.assertEqual(self.r["byId"], "upcoming:closure:X")
         self.assertIsNone(self.r["none"])
         self.assertIsNone(self.r["empty"])
+
+    def test_a_stage_is_named_as_likely_beside_the_rank(self):
+        self.assertIn("Area B4981/26, 1 of 2 outward from the pad, 336 NM at 170°, likely first stage (zone 1 of 2)",
+                      next(x for x in self.ev if x["kind"] == "notice" and "B4981" in x["text"])["more"])
 
     def test_older_file_read_only_when_a_history_record_needs_it(self):
         self.assertEqual(self.r["found_older"], "ll2:old-1")
@@ -83,7 +89,7 @@ class ChangeLogCard(unittest.TestCase):
         n = next(x for x in self.ev if x["kind"] == "notice" and "A1538/26" in x["text"])
         self.assertEqual(n["text"], "Notice A1538/26 NTTT issued by PF, replaces A1517/26")
         self.assertIn("Area A1538/26 NTTT area 2, 2 of 2 outward from the pad, 4,100 NM at 200°", n["more"])
-        self.assertFalse([m for x in self.ev for m in x["more"] if "stage" in m])
+        self.assertEqual([m.split(",")[0] for x in self.ev for m in x["more"] if "stage" in m], ["Area B4981/26"])
         pad = next(x for x in self.ev if x["kind"] == "notice" and "navarea" in x["text"])
         self.assertEqual(pad["text"], "Notice navarea-xii-847-26 tied to the launch (issue time not known)")
         self.assertIn("Area navarea-xii-847-26, at the pad, 12 NM at 180°", pad["more"])

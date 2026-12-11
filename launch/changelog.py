@@ -56,8 +56,9 @@ names its launch by `ll2` (a Launch Library 2 id) or `launch` (an entry id here,
 A handed-in event for a launch with no entry yet gets one: from the LL2 ledger when it lists the launch, else named
 by the event's `name`.
 
-Stages: `notice` areas carry `stage` only when the closure record has one (stage roles for areas, still to come); until then the
-log ranks the areas outward from the pad (`order`, `of`) and names no stage.
+Stages: a `notice` area carries `stage` ({role, zone, of, basis}, launch/stages.py) when the closure has one:
+`with_stages()` gives it from the vehicle's recurring zones on that corridor from the site. A role is likely, never a
+finding; an area with no role names no stage. The rank outward from the pad (`order`, `of`) stands beside it.
 
 `summary` counts the moves and gives the lead times; `review` lists what a person should look at: a launch that flew
 with no listing or no notice beforehand, slips, a delisting, a failure. The reasons for a slip are not in any store
@@ -242,6 +243,19 @@ def report_events(reports: list[dict]) -> list[dict]:
         if r.get("first_seen_utc"):
             ev["seen"] = _norm(r["first_seen_utc"])
         out.append(ev)
+    return out
+
+
+def with_stages(closures: list[dict], launch_of, role) -> list[dict]:
+    """Copies of the ledger's closures, each with `stage` where `role(site, vehicle, nm, azimuth)` gives one for its
+    launch (`launch_of(ll2 id)` -> {site, vehicle} or None). A closure that already has a stage keeps it."""
+    out = []
+    for c in closures or []:
+        r = launch_of(c.get("ll2")) if not c.get("stage") else None
+        st = None
+        if r and isinstance(c.get("distance_nm"), (int, float)) and isinstance(c.get("azimuth"), (int, float)):
+            st = role(r.get("site"), r.get("vehicle"), c["distance_nm"], c["azimuth"])
+        out.append({**c, "stage": st} if st else c)
     return out
 
 
