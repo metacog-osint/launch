@@ -664,8 +664,8 @@ function detail(r) {
   box.appendChild(q);
   // The launch's change log (changelog.js), review list first: only launches since Launch began keeping its stores.
   const clSlot = el("div", "cl-slot"); box.appendChild(clSlot);
-  CL.load((p) => fetch(p, { cache: "no-cache" }).then((x) => { if (!x.ok) throw new Error(p + " " + x.status); return x.json(); }))
-    .then((doc) => { if (clSlot.isConnected) CL.render(clSlot, CL.entryFor(doc, r), fmt); }).catch(() => {});
+  CL.find((p) => fetch(p, { cache: "no-cache" }).then((x) => { if (!x.ok) throw new Error(p + " " + x.status); return x.json(); }), r, true)
+    .then((e) => { if (clSlot.isConnected) CL.render(clSlot, e, fmt); }).catch(() => {});
   sameSection(box, r);
   [...new Map((r.closures || []).map((c) => [`${c.area}|${(c.window || []).join()}`, c])).values()].forEach((c) => box.appendChild(el("p", "small", `Closure area ${c.area} coincided in ${c.level}` + (c.window ? ` (${span(c.window[0], c.window[1])})` : "") + ". Coincidence, not proof the area was for this launch.")));
   const evs = (r.chart || []).flatMap((id) => chartById.get(id) || []);

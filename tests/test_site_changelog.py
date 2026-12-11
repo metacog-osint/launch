@@ -21,6 +21,8 @@ SCRIPT = r"""
 const C = await import(%s);
 const doc = %s;
 const fmt = (s) => "<" + s + ">";
+const reads = [];
+const get = async (p) => { reads.push(p); return p === C.OLDER_PATH ? { launches: [{ id: "ll2:old-1", ll2: "old-1", events: [] }] } : doc; };
 const e = C.entryFor(doc, { ll2: %s, id: "gcat:2026-999" });
 console.log(JSON.stringify({
   found: e && e.id,
@@ -28,6 +30,9 @@ console.log(JSON.stringify({
   none: C.entryFor(doc, { ll2: "nope", id: "nope" }),
   view: C.view(e, fmt),
   empty: C.view(null, fmt),
+  found_older: (await C.find(get, { ll2: "old-1" }, true) || {}).id || null,
+  live_only: await C.find(get, { ll2: "old-1" }, false),
+  reads,
 }));
 """
 
@@ -55,6 +60,11 @@ class ChangeLogCard(unittest.TestCase):
         self.assertEqual(self.r["byId"], "upcoming:closure:X")
         self.assertIsNone(self.r["none"])
         self.assertIsNone(self.r["empty"])
+
+    def test_older_file_read_only_when_a_history_record_needs_it(self):
+        self.assertEqual(self.r["found_older"], "ll2:old-1")
+        self.assertIsNone(self.r["live_only"])
+        self.assertEqual(self.r["reads"], ["data/changelog.json", "data/changelog-older.json"])   # each read once
 
     def test_review_first_and_summary(self):
         v = self.r["view"]
