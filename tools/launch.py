@@ -865,6 +865,12 @@ def _lane_nms(raw_dir: Path, prev: dict, getter):
         feats[name] = nms.features(json.loads(b))
         recs.append(r)
     state = nms.from_set(feats[nms.SUBSET], index, nms.past_areas(ROOT), now)
+    # The launch-worded notices the lane leaves out, for review (ideas#1011): data/ only, never the site or snapshot.
+    try:
+        (raw_dir.parent / nms.DROPPED_FILE).write_text(dump(nms.dropped(feats[nms.SUBSET], now), compact=True),
+                                                       encoding="utf-8", newline="\n")
+    except Exception as exc:  # noqa: BLE001  the list never fails the lane
+        state["counts"]["dropped_list"] = f"not written: {type(exc).__name__}"
     if "gnss" in feats:  # GPS/GNSS NOTAMs for Noisefloor (launch/gnss.py): Cordon's set is the whole active set
         gpath = raw_dir.parent / "gnss" / "store.json"
         gnss.restore(gpath.parent, getter or fetch.get)   # the published store and days first: nothing lost

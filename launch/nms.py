@@ -408,6 +408,78 @@ def route_ties(routes: list[dict], records: list[dict], now: datetime) -> list[d
     return out
 
 
+# ---------- dropped: launch-worded notices keep() and route_notice() leave out (ideas#1011) ----------
+
+DROPPED_FILE = "nms-dropped.json"   # data/, written each run, never published: the private archive's state lane keeps it
+
+
+def drop_reason(n: dict, rings: list) -> str:
+    """Why a parsed notice that neither keep() nor route_notice() takes was left out, in keep()'s order."""
+    if n.get("type") == "cancel":
+        return "cancellation"
+    if n.get("permanent"):
+        return "permanent"
+    span = _span_h(n)
+    if span is None:
+        return "no end time"
+    if span > joey.MAX_DAYS * 24:
+        return f"window over {joey.MAX_DAYS} days"
+    m = NOT_LAUNCH.search(n.get("e_text") or "")
+    if m:
+        return f"not-launch words ({m.group(0).strip()})"
+    q = n.get("q") or {}
+    up = height_ft(n.get("upper"))
+    if (up is not None and up < MIN_UPPER_FL * 100) or (q and q.get("upper_fl", 999) < MIN_UPPER_FL):
+        return f"top under FL{MIN_UPPER_FL}"
+    if not WORDS.search(n.get("e_text") or ""):
+        return "only Cordon's wider words (stage, missile)"
+    code = q.get("code") or ""
+    if code[1:3] == FIR_SUBJECT:
+        return "FIR notice, no area in its text"
+    return f"Q-code subject {code[1:3] or 'none'}" + (" (area in its text)" if rings else " (no area)")
+
+
+def dropped(feats: list[dict], now: datetime) -> dict:
+    """The notices of Cordon's launch-areas subset (launch-worded by Cordon's rule) that this lane does not keep, as
+    an area or a route notice, each with drop_reason() and its text: a private list for review, written to
+    data/DROPPED_FILE and never to the site or the snapshot. Ended over a day ago left out; once per number and
+    FIR (the latest version)."""
+    out: dict[str, dict] = {}
+    cut = now - timedelta(days=1)
+    for f in feats:
+        raw = icao_text(f)
+        if not raw:
+            continue
+        try:
+            n = notam.parse(raw)
+        except notam.ParseError:
+            continue
+        rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
+                 and not (s.get("derived") or "").startswith("Q-line")]
+        if keep(n, rings, []) or route_notice(n, rings) or (_dt(n.get("end")) or now) < cut:
+            continue
+        meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
+        q = n.get("q") or {}
+        rec = {"number": n.get("number") or meta.get("number"), "fir": q.get("fir"), "type": n.get("type"),
+               "refers_to": n.get("refers_to"), "q_code": q.get("code"), "start": n.get("start"), "end": n.get("end"),
+               "lower": n.get("lower"), "upper": (n.get("upper") or "").split("\n")[0].strip() or None,
+               "issuing_state": n.get("issuing_state"), "issued": meta.get("issued"),
+               "last_updated": meta.get("lastUpdated"), "area_in_text": bool(rings), "reason": drop_reason(n, rings),
+               "text": n.get("e_text") or ""}
+        k = f"{rec['number']}|{rec['fir'] or ''}"
+        if k not in out or (rec["last_updated"] or "") >= (out[k]["last_updated"] or ""):
+            out[k] = rec
+    notices = sorted(out.values(), key=lambda r: (r["reason"], r.get("start") or "", r.get("number") or ""))
+    by: dict[str, int] = {}
+    for r in notices:
+        by[r["reason"]] = by.get(r["reason"], 0) + 1
+    return {"program": "launch", "dataset": "nms-dropped", "private": True, "generated_at": iso(now),
+            "about": "Launch-worded NMS notices (Cordon's launch-areas subset) that nms.keep and nms.route_notice "
+                     "leave out, with the reason. Not published.",
+            "source_note": SOURCE_NOTE, "n": len(notices), "by_reason": dict(sorted(by.items(), key=lambda x: -x[1])),
+            "notices": notices}
+
+
 # ---------- the store ----------
 
 def _key(n: dict) -> str:
