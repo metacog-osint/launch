@@ -1,4 +1,4 @@
-# Launch method (`launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -158,6 +158,23 @@ history, and says which scheduled launches coincide with them. Observations only
    one out), and, where the launch had a notice window, the whole chain from the window's opening; at launch-1.11
    only Taiyuan's sun-synchronous corridor qualified (5 launches, median error 1.3 min, 90% within 2.2 min). It is an
    observation about a plane, which many launches share; it names no payload.
+   **Estimated element sets** (`launch/estset.py`, `data/estsets.json`, launch-1.15): for a plane row, a set in the
+   two-line format, as hobbyist observers publish before launches whose orbit is not public, labelled **Estimate**
+   on its face: a search orbit, not an observation; no object has been tracked at these elements; not a prediction
+   of where any payload is, and silent on what the payload is. Inclination from the bearing, node at the median
+   liftoff (both from the plane row), epoch at the median liftoff, circular, catalog number 99999, and the altitude
+   the median mean altitude (GCAT's perigee and apogee) of at least 5 past successful launches from the site in the
+   same inclination band, low orbits only (LEO, sun-synchronous or polar, space station: GCAT gives GTO and GEO
+   launches a parking orbit), means under 150 km left out, and none where those launches' quartiles spread more than
+   150 km, or where Launch Library 2 lists the launch for a higher orbit. The set places nothing along the orbit: it
+   gives the plane and the period. Its inputs and assumptions are listed beside it on the Live tab. The first
+   estimate made for a launch stands; once the launch's first catalogued set is in `data/node-sets.json` the estimate
+   is withdrawn and scored against it (inclination in degrees, node in minutes, mean altitude in km, estimate less
+   catalogued), and kept. Estimates are never in the feed or the snapshot. A hobbyist's own published estimate, when
+   linked, is credited to its author with its date and marked as that author's, linked and not copied; none is
+   collected. Back-test of the altitude basis at launch-1.15, against the 12 first sets kept so far whose key has an
+   altitude: median error 144 km (0 to 545), the estimate lower in 10 of 12 (GCAT's orbit is the insertion orbit;
+   payloads raise theirs, and a kept first set can be weeks after launch). The period is the weakest figure.
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.

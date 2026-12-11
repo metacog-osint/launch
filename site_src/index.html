@@ -242,6 +242,11 @@
         satellites already in that plane, counted by series. This describes the plane only. It names no payload, and
         many launches share a plane. The Sources tab's method says how each figure is made and how it has scored.</p>
       <div class="tbl-wrap" id="plane-table" tabindex="0" role="region" aria-labelledby="plane-h"></div>
+      <h3 class="sub-h" id="est-h">Estimated element sets (estimates, not observations)</h3>
+      <p class="muted small">For a plane above whose site has a steady altitude in past launches: an element set in the
+        two-line format, as observers publish before launches whose orbit is not public, so a search can start. Each
+        is labelled, lists its inputs and assumptions, and is kept with how it scored. It never goes in the feed.</p>
+      <div class="tbl-wrap" id="est-sets" tabindex="0" role="region" aria-labelledby="est-h"></div>
       <h3 class="sub-h" id="unlisted-h">Closures with no listed launch</h3>
       <p class="muted small">A closure of six hours or less, in the next 14 days, near a site with launch-timing history,
         when the schedule shows no launch from that site in its windows. This is a closure, not a confirmed launch:
@@ -441,7 +446,7 @@
       <div class="card-head"><h2 id="src-h">Sources and method</h2></div>
       <div id="source-list" class="small"></div>
       <p class="small muted" id="lane-list"></p>
-      <p class="small">Feed method <code>launch-1.14</code>. History: GCAT's launch list since 2012 (J. McDowell,
+      <p class="small">Feed method <code>launch-1.15</code>. History: GCAT's launch list since 2012 (J. McDowell,
         planet4589.org/space/gcat, CC BY 4.0): orbital launches kept current through Orbit, and suborbital launches
         and missile firings (GCAT launch codes S, Y, A, M and L) from GCAT's own tables; Launch Library 2's schedule, read directly;
         Launch's charted notices (closure areas and NOTAM texts, a notice source: each charted event joins a GCAT launch
