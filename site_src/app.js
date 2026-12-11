@@ -490,11 +490,15 @@ function launchCard(r, fit = true) {
       const li = el("li"), b = el("button", "linkish", c.area + (a && /^[A-Z]$/.test(a.label || "") ? ` area ${a.label}` : "")); b.type = "button";
       if (a) b.addEventListener("click", () => map.fit({ type: "FeatureCollection", features: [poly(a.ring, {})] }));
       const role = c.role === "path" ? "on the path" : c.role === "pad" ? "at the pad" : "not on the path: " + c.why;
-      li.append(b, document.createTextNode(` · ${c.level} · ${c.azimuth}° / ${whole(c.nm)} NM · ${span(c.window[0], c.window[1])} · ${role}`));
+      const stage = c.stage ? ` · likely ${c.stage.role} (zone ${c.stage.zone} of ${c.stage.of})` : "";
+      li.append(b, document.createTextNode(` · ${c.level} · ${c.azimuth}° / ${whole(c.nm)} NM · ${span(c.window[0], c.window[1])} · ${role}${stage}`));
+      if (c.stage) li.title = "Likely role: " + c.stage.basis + ". History, not a finding that the area is for this launch.";
       ul.appendChild(li);
     });
     fact("Closures", ul);
   }
+  const inc = (r.live || {}).inclination;
+  if (inc) fact("Inclination", `About ${inc.inc}° (${inc.lo}–${inc.hi}°), read from its closure areas. Basis: ${inc.basis}.`);
   if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, ...LP.trackInc(r) })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
   card.appendChild(dl);
   const cmp = compareRow(r);

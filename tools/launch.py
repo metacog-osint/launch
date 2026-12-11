@@ -888,7 +888,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     flown = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]} for x in led_rows
              if x.get("kind") == "orbital" and x.get("inc") is not None and (x.get("site") or {}).get("lat") is not None]
     bias_path = root / "history" / "inc_bias.json"
-    bias = json.loads(bias_path.read_text(encoding="utf-8"))["samples"] if bias_path.exists() else None
+    bias_doc = json.loads(bias_path.read_text(encoding="utf-8")) if bias_path.exists() else {}
+    bias, area_bias = bias_doc.get("samples"), bias_doc.get("area_samples")
     data_dir.mkdir(parents=True, exist_ok=True)
     # The Ascent move (19 Nov 2026): Launch's own schedule, LL2 ledger and the side-by-side check with Orbit's.
     ll2_led, store = None, None
@@ -900,7 +901,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
         except Exception as exc:  # noqa: BLE001  the check never fails the run
             snap["lanes"]["compare"] = {"status": "failed", "error": _err(exc)}
     # Scheduled launches against closure areas: Launch's own schedule (Ascent step 4), read after the store is updated.
-    snap["matches"] = live.match(ll2_upcoming(snap), areas, corridors, orb.get("launches") or [], flown, bias)
+    snap["matches"] = live.match(ll2_upcoming(snap), areas, corridors, orb.get("launches") or [], flown, bias,
+                                  area_bias)
     # An area placed on a listed launch from another site carries no expected time from the site nearest it.
     timing.settle(snap["areas"], snap["matches"], ll2_upcoming(snap), tim)
     # Closure with no listing (Ascent step 1b): only against a schedule read in this run or carried from a good one.
@@ -1361,8 +1363,9 @@ def main(argv=None) -> int:
     if a.cmd == "incbias":
         recs = json.loads((ROOT / "site" / "data" / "launches.json").read_text(encoding="utf-8"))["records"]
         doc = {"rule": " ".join(incbias.__doc__.split()), "fields": ["lon", "lat", "bearing", "inc"],
-               "samples": incbias.samples(recs)}
-        print("Inclination calibration:", len(doc["samples"]), "samples")
+               "samples": incbias.samples(recs), "area_fields": ["lon", "lat", "bearing", "inc", "distance_nm"],
+               "area_samples": incbias.area_samples(recs)}
+        print("Inclination calibration:", len(doc["samples"]), "samples,", len(doc["area_samples"]), "area points")
         (ROOT / "history" / "inc_bias.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "joey":
