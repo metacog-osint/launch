@@ -1,9 +1,9 @@
 {
  "schema": "reports/2",
  "run": "social-2026-12-10",
- "generated_at": "2026-12-10T23:59:00Z",
- "source_note": "Hand research of 10 Dec 2026 on NROL-132: FAA Command Center operations plan advisories sent 21 Nov to 6 Dec 2026 (127 plans read, one record for each change of the launch's line, dated by the advisory's send time); two SpaceX posts on X, dated from their ids and read through a relay, not on X; the NRO press release, dated only as no later than the time Launch Library 2's update note cited it.",
- "n": 8,
+ "generated_at": "2026-12-11T01:42:45Z",
+ "source_note": "Hand research of 10 Dec 2026 on NROL-132: FAA Command Center operations plan advisories sent 21 Nov to 6 Dec 2026 (127 plans read, one record for each change of the launch's line, dated by the advisory's send time); two SpaceX posts on X, dated from their ids and read through a relay, not on X; the NRO press release, dated only as no later than the time Launch Library 2's update note cited it. Three grade C posts: two Bluesky posts by an account that relays launch schedules, each giving NROL-132 a new time (dated by the post's own time), and the Weibo post Launch Library 2 cited for the 29 Nov 2026 Long March 6C launch (not read: sign-in wall); time, platform and Launch's one-line description only, no post text and no handle.",
+ "n": 11,
  "reports": [
   {
    "id": "faa-plan:20261124-033:spacex-nrol-132",
@@ -40,6 +40,36 @@
    },
    "run": "social-2026-12-10",
    "via": "feed"
+  },
+  {
+   "id": "weibo:5370569560427106",
+   "kind": "social",
+   "platform": "weibo",
+   "publisher": "Weibo",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "https://m.weibo.cn/detail/5370569560427106",
+   "title": "The Weibo post Launch Library 2 cited for the 29 Nov Long March 6C launch success (not read: sign-in wall)",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "posted_utc": "2026-11-29T04:37:06Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-29T04:37:06Z",
+   "retro": true,
+   "lang": "zh",
+   "launch_hint": {
+    "ll2": [
+     "13270554-4bdb-42ae-916f-1bb54492204f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "relay"
   },
   {
    "id": "faa-plan:20261201-065:spacex-nrol-132",
@@ -120,6 +150,43 @@
    "via": "feed"
   },
   {
+   "id": "bsky-relay:nrol132-20261204T1823",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Bluesky",
+   "author_kind": "member",
+   "grade": "C",
+   "url": null,
+   "title": "A Bluesky account that relays launch schedules gives NROL-132 a new time, 5 Dec 19:48 UTC",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-05T19:48:00Z",
+    "net_precision": "minute",
+    "prev_net_utc": "2026-12-04T20:17:00Z",
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2026-12-04T18:23:05Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-04T18:23:05Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "api"
+  },
+  {
    "id": "faa-plan:20261204-071:spacex-nrol-132",
    "kind": "release",
    "platform": "web",
@@ -192,6 +259,43 @@
    },
    "run": "social-2026-12-10",
    "via": "feed"
+  },
+  {
+   "id": "bsky-relay:nrol132-20261205T1911",
+   "kind": "social",
+   "platform": "bluesky",
+   "publisher": "Bluesky",
+   "author_kind": "member",
+   "grade": "C",
+   "url": null,
+   "title": "A Bluesky account that relays SpaceX's launch page gives NROL-132 a new time, 5 Dec 21:01 UTC",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-05T21:01:00Z",
+    "net_precision": "minute",
+    "prev_net_utc": "2026-12-05T19:48:00Z",
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2026-12-05T19:11:51Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-05T19:11:51Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5591cfa3-6336-41ab-a37a-7c57aa28ab5f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "social-2026-12-10",
+   "via": "api"
   },
   {
    "id": "x:2129320147798397082",
