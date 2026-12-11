@@ -87,6 +87,9 @@ history, and says which scheduled launches coincide with them. Observations only
    (`catalog.ground_heading()`), as the onward track reads it back. From Taiyuan's stage-2 area a 97.5-degree orbit
    heads 191.3 degrees over the ground, not 187.8. A live path with no payload inclination carries the reading it ran
    on (`path.inc_est`), and the onward track eases to it. Back-test: `docs/validation/frame.md`.
+   **launch-1.9** (10 Dec 2026): a path that runs straight through its areas is drawn to its farthest area point (the
+   centre of the farthest areas grouped as one), the point the bend test measures against, not on the single farthest
+   area's bearing; the basis says "the farthest closure areas' centre" where the two differ.
    **launch-1.7** (10 Dec 2026): a window of more than 6 h, up to 24 h, now counts as time and place where the
    area also fits in place within 1,500 NM of the pad by the pad's own history (nearness alone, at a pad with no
    history, does not count), or, farther out, lies under the launch's ground track; the
