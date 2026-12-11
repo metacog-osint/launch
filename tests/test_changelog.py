@@ -169,6 +169,20 @@ class ChangeLog(unittest.TestCase):
         self.assertIn("near", by["report"])
         self.assertNotIn("cause", by["update"])
 
+    def test_a_handed_in_notice_is_kept_unless_the_stores_hold_its_number(self):
+        extra = [{"source": "retro-notices", "events": [
+            {"ll2": L, "kind": "notice", "at": "2026-11-24T00:00:00Z", "at_basis": "issued", "retro": True,
+             "number": "B4981/26", "source": "joey"},                       # the stores already hold it
+            {"ll2": L, "kind": "notice", "at": "2026-11-24T01:00:00Z", "at_basis": "issued", "retro": True,
+             "number": "HYDROPAC 4053/26", "source": "wayback", "link": "https://web.archive.org/x"},
+            {"ll2": L, "kind": "notice", "at": "2026-11-24T02:00:00Z", "at_basis": "issued", "retro": True,
+             "number": "HYDROPAC 4053/26", "source": "joey"}]}]            # a second copy of the one above
+        doc = self.build(extra=extra)
+        got = [x for x in doc["launches"][0]["events"] if x["kind"] == "notice" and x.get("retro")]
+        self.assertEqual([(x["number"], x["source"]) for x in got], [("HYDROPAC 4053/26", "wayback")])
+        self.assertEqual(doc["rejected"], 0)
+        self.assertEqual(changelog._notice_key("A1538/26 NTTT"), "A1538/26")
+
     def test_a_backfilled_launch_before_the_stores_gets_an_entry(self):
         other = "33333333-aaaa-bbbb-cccc-000000000003"
         ll2 = {"launches": LL2["launches"] + [{"id": other, "name": "Old | Retro", "net": "2025-03-04T03:00:00Z",
