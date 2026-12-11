@@ -106,8 +106,8 @@ class Archive:
             try:
                 return self.opener(url)
             except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    raise
+                if 400 <= e.code < 500 and e.code not in (408, 429):
+                    raise   # the archive has no usable copy (404, or 403 for a page it will not serve): not asked again
                 err = e
                 try:
                     again = float(e.headers.get("Retry-After") or 0) or None
