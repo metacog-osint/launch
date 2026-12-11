@@ -4,7 +4,7 @@
    view()      what the card shows: the review list first, a one-line summary, then each event as a time and words,
                oldest first. `fmt` formats a UTC time in the viewer's zone (tic-time.js on the page).
    A log says what Launch read and when. A report or update dated near a move of the scheduled time is shown beside
-   it, never as its cause; a notice's areas are ranked outward from the pad and no stage is named unless the record
+   it, never as its cause; a notice's areas are ranked outward from the pad, and a stage is named, as likely, only where the record
    carries one. Times stay UTC strings here. */
 
 export const SOURCE_NAMES = {
@@ -34,7 +34,8 @@ function areaWords(a) {
   const where = [a.distance_nm != null ? `${Math.round(a.distance_nm).toLocaleString("en-US")} NM` : "",
     a.azimuth != null ? `${a.azimuth}°` : ""].filter(Boolean).join(" at ");
   const rank = a.order ? `${a.order} of ${a.of} outward from the pad` : "at the pad";
-  return [a.area, rank, where, a.stage ? `stage: ${a.stage}` : ""].filter(Boolean).join(", ");
+  const st = a.stage && a.stage.role ? `likely ${a.stage.role} (zone ${a.stage.zone} of ${a.stage.of})` : "";
+  return [a.area, rank, where, st].filter(Boolean).join(", ");
 }
 
 /* {text, more: [lines], link: {href, label} | null} for one event. */

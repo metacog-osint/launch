@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, changelog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
                     ll2updates, news, nfc, nms, nodetime, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
-                    retro, rll, schedule, social, timing, unlisted, vehicles, wayback)
+                    retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -1020,10 +1020,11 @@ DATASETS = [
 ]
 
 
-def changelog_doc(root: Path, snap: dict) -> dict | None:
+def changelog_doc(root: Path, snap: dict, records: list[dict] | None = None) -> dict | None:
     """The per-launch change log (launch/changelog.py) from the stores collect leaves in data/: the upcoming store,
     the LL2 ledger, the launch ledger's closures, the NMS closure ledger and the report log. None without the
-    upcoming store or the LL2 ledger (a build from the committed baseline alone has no log to make)."""
+    upcoming store or the LL2 ledger (a build from the committed baseline alone has no log to make). `records`: the
+    History list, whose launches give each closure's likely stage (launch/stages.py)."""
     def read(name):
         path = root / "data" / name
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
@@ -1033,7 +1034,14 @@ def changelog_doc(root: Path, snap: dict) -> dict | None:
     # Events other modules hand in (changelog.py's docstring): a run's in data/, a committed backfill's in history/.
     extra = [json.loads(f.read_text(encoding="utf-8")) for d in ("data", "history")
              for f in sorted((root / d / "changelog-events").glob("*.json"))]
-    return changelog.build(store, ll2_led, read("ledger.json"), read("nms-closures.json"), read("reports.json"),
+    ledger = read("ledger.json")
+    if ledger and records:
+        table = stages.zones(records, key=catalog._veh_key)
+        by_ll2 = {r["ll2"]: r for r in records if r.get("ll2")}
+        ledger = {**ledger, "closures": changelog.with_stages(
+            ledger.get("closures"), by_ll2.get,
+            lambda site, veh, nm, az: stages.role(table, site, veh, nm, az, key=catalog._veh_key))}
+    return changelog.build(store, ll2_led, ledger, read("nms-closures.json"), read("reports.json"),
                            snap.get("areas"), snap["generated_at"], extra)
 
 
@@ -1137,7 +1145,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     if rp_path.exists():
         files["data/reports.json"] = rp_path.read_text(encoding="utf-8")
     # Each launch's dated events from the kept stores (launch/changelog.py): the Live card and History read it.
-    cl_doc = changelog_doc(root, snap)
+    cl_doc = changelog_doc(root, snap, index["records"])
     if cl_doc:
         recent, older = changelog.split(cl_doc)
         files[changelog.PATH], files[changelog.OLDER_PATH] = dump(recent, compact=True), dump(older, compact=True)
