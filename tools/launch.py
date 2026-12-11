@@ -7,6 +7,8 @@
                                            # schedule, LL2 ledger, comparison -> data/*.json for the release
     python tools/launch.py build           # site/ from history/ and data/snapshot.json
     python tools/launch.py check           # registers + feed lint + public gate + privacy check
+    python tools/launch.py reports add FILE --name NAME   # a research run's report records -> history/reports/
+    python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
                                            #  lane, payloads or copies, with the local gh login; --no-archive skips)
@@ -33,7 +35,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, changelog, compare, feed, fetch, gcat, gnss, history, incbias, joey, live, ll2ledger,  # noqa: E402
                     ll2updates, news, nfc, nms, nodetime, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
-                    retro, rll, schedule, timing, unlisted, vehicles, wayback)
+                    retro, rll, schedule, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -678,11 +680,67 @@ def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -
     nsf_path = root / "history" / "nsf_links.json"
     if nsf_path.exists():
         fresh += reports.from_nsf(json.loads(nsf_path.read_text(encoding="utf-8")))
+    filed, refused = reports.from_files(root / reports.RECORDS_DIR)   # research runs' records (reports add)
+    fresh += filed
     before = len({r.get("id") for d in (published, released) if d for r in d.get("reports") or []})
     doc = reports.log([published, released], fresh, snap["generated_at"])
     path.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
     return {"status": "ok", "records": doc["n"], "added": doc["n"] - before, "by_grade": doc["by_grade"],
-            "published": published is not None, "release": released is not None}
+            "published": published is not None, "release": released is not None, "filed": len(filed),
+            **({"refused": refused[:10]} if refused else {})}
+
+
+def reports_add(src: Path, name: str, note: str | None = None, root: Path = ROOT) -> dict:
+    """Add a research run's report records to history/reports/<name>.json (launch/reports.py, `reports/2`). `src`
+    is a JSON list of records or {"reports": [...], "source_note": "..."}. Every record is checked first; one
+    problem refuses the whole file and nothing is written."""
+    if not name or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in name):
+        raise ValueError("--name is lower-case letters, digits and hyphens")
+    doc = json.loads(Path(src).read_text(encoding="utf-8"))
+    rows = doc.get("reports") if isinstance(doc, dict) else doc
+    if not isinstance(rows, list):
+        raise ValueError("the file holds a list of records, or an object with a `reports` list")
+    dest = root / reports.RECORDS_DIR / f"{name}.json"
+    old = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else None
+    out = reports.add(old, rows, name, fetch.now_utc(),
+                      note or (doc.get("source_note") if isinstance(doc, dict) else None))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(dump(out), encoding="utf-8", newline="\n")
+    return {"file": str(dest.relative_to(root)).replace("\\", "/"), "records": out["n"],
+            "added": out["n"] - len((old or {}).get("reports") or []), "read": len(rows)}
+
+
+def run_social(source: str, ties: list[str], first: str | None = None, last: str | None = None,
+               urls: list[str] | None = None, getter=None, pause: float = 1.0, raw_dir: Path | None = None) -> dict:
+    """One hand-run reader of launch/social.py -> {"source_note", "reports"} for `reports add`. Never called by
+    collect. `faa` reads one advisory list a day from `first` to `last` and each operations plan on it, a request
+    a second; `spacex` and `rocketlab` make one request; `when` makes none."""
+    import time
+    if source == "when":
+        return {"source_note": "post times read from the ids in the links; no request made",
+                "posts": [{"url": u, **(social.post_time(u) or {"posted_utc": None})} for u in urls or []]}
+    tie = social.parse_ties(ties)
+    raw = raw_dir if raw_dir is not None else ROOT / "data" / "raw"
+    if source == "spacex":
+        body, rec = fetch.fetch("spacex-upcoming", social.SPACEX_UPCOMING, raw, "json", getter=getter)
+        return {"source_note": "SpaceX's upcoming-launch list, read once; times are local to the launch site",
+                "reports": social.spacex_records(social.spacex_upcoming(body), tie, rec["fetched_at"])}
+    if source == "rocketlab":
+        body, _ = fetch.fetch("rocketlab-news", social.ROCKETLAB_NEWS, raw, "html", getter=getter)
+        return {"source_note": "Rocket Lab's news list, read once; the page gives a day for each item",
+                "reports": social.rocketlab_records(social.rocketlab_news(body), tie)}
+    day, end, plans = datetime.strptime(first, "%Y-%m-%d"), datetime.strptime(last or first, "%Y-%m-%d"), []
+    while day <= end:
+        body, _ = fetch.fetch("faa-atcscc-list", social.FAA_LIST.format(day=day.strftime("%Y-%m-%d")), raw, "html",
+                              getter=getter)
+        for plan in social.faa_plan_list(body):
+            time.sleep(pause)
+            page, _ = fetch.fetch("faa-atcscc-plan", plan["url"], raw, "html", getter=getter)
+            plans.append({**plan, "launches": social.faa_launches(page)})
+        day += timedelta(days=1)
+    return {"source_note": f"FAA Command Center operations plan advisories sent {first} to {last or first} (UTC): "
+                           f"{len(plans)} plans read; one record for each change of a tied launch's line",
+            "reports": social.faa_records(plans, tie)}
 
 
 def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None) -> tuple[list[dict], dict]:
@@ -1304,9 +1362,37 @@ def main(argv=None) -> int:
     rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
     rt.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
                     help="the History list to join (default: the built site/data/launches.json)")
+    rp = sub.add_parser("reports", help="add a research run's report records to history/reports/ (reports/2)")
+    rp.add_argument("step", choices=["add"])
+    rp.add_argument("file", help="JSON: a list of records, or {\"reports\": [...]}")
+    rp.add_argument("--name", required=True, help="the record file's name: one per research run or source")
+    rp.add_argument("--note", help="one line on where the records came from and how they were dated")
+    so = sub.add_parser("social", help="hand-run readers of posts and pages about a launch (launch/social.py)")
+    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "when"])
+    so.add_argument("args", nargs="*", help="faa: FIRST_DAY [LAST_DAY] (YYYY-MM-DD, UTC); when: post links")
+    so.add_argument("--tie", action="append", default=[], help="NAME=LL2ID: the launch a name in the source is")
+    so.add_argument("--out", help="write the records here (for `reports add`); default prints them")
     a = ap.parse_args(argv)
     if a.cmd == "retro":
         print("Change-log backfill:", build_retro(Path(a.ll2_dir), Path(a.launches)))
+        return 0
+    if a.cmd == "reports":
+        try:
+            print("Reports:", reports_add(Path(a.file), a.name, a.note))
+        except ValueError as exc:
+            print(exc)
+            return 1
+        return 0
+    if a.cmd == "social":
+        if a.source == "faa" and not a.args:
+            ap.error("social faa needs FIRST_DAY [LAST_DAY]")
+        res = run_social(a.source, a.tie, *(a.args[:2] if a.source == "faa" else ()),
+                         urls=a.args if a.source == "when" else None)
+        if a.out:
+            Path(a.out).write_text(dump(res), encoding="utf-8", newline="\n")
+            print(f"Social {a.source}: {len(res.get('reports') or res.get('posts') or [])} records -> {a.out}")
+        else:
+            print(dump(res))
         return 0
     if a.cmd == "payloads":
         res = run_payloads(Path(a.data) if a.data else None, out=PAYLOADS_DIR)
