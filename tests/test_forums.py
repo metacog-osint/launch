@@ -173,7 +173,7 @@ class BuildTest(unittest.TestCase):
             ("1", 0, "05/10/2024 10:00 am", T2, "New thread.", "05/17/2024 09:00 pm"),
             ("2", 1, "05/12/2024 08:00 am", "Re: " + T1, "NOTAM A1234/24 is out."),
             ("3", 2, "05/13/2024 08:00 am", "Re: " + T1, "Nice."),
-            ("4", 3, "05/14/2024 09:00 am", "Re: Something I typed", "Nothing."),
+            ("4", 3, "05/14/2024 09:00 am", "Re: Something I typed", "Nothing. NOTAM A5555/24."),
             ("5", 4, "05/15/2024 09:00 am", "Re: " + T1, "Ok."),
             ("6", 5, "05/16/2024 11:15 pm", "Re: " + T2, "Delayed a day for weather, now May 18."),
             ("7", 6, "05/17/2024 01:00 am", "Re: " + T2, "Thanks.", "05/17/2024 02:00 am"),
@@ -208,8 +208,10 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(by["exw:700.2"]["extract"], {"notices": ["A1234/24"]})
         self.assertEqual(by["exw:700.2"]["time_basis"], "source")
         self.assertEqual(by["exw:700.6"]["claim"], "slip")
+        self.assertEqual(by["exw:700.4"]["title"], T2)   # a typed subject is not kept
         self.assertEqual(by["exw:700.6"]["extract"]["reason_kind"], "weather")
         self.assertEqual(by["exw:700.2"]["launch_hint"]["gcat"], "2024-090")
+        self.assertEqual(by["exw:700.2"]["title"], T1)
         self.assertEqual(by["exw:700.2"]["url"], "https://forum.example.org/index.php?topic=700.msg2#msg2")
         self.assertTrue(by["exw:700.2"]["archive_url"].startswith("https://web.archive.org/web/20240520000000/"))
         th = doc["threads"][0]

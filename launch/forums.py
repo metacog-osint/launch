@@ -1139,7 +1139,8 @@ def build(src: Source, h: Held, recs: list[dict], extra: list[str] | None = None
                     if len(c.get("dates") or []) == 1:
                         ex.update({"net_utc": c["dates"][0] + "T00:00:00Z", "net_precision": "day"})
                     claims.append((word, ex))
-            title = _bare(p.get("s")) or latest
+            title = _bare(p.get("s"))   # the title when the post was written, never a subject a member typed
+            title = title if title in {x["title"] for x in titles} else latest
             for j, (claim, ex) in enumerate(claims):
                 r = base(f"{src.prefix}:{tid}.{p['post']}" + (f"#{j + 1}" if j else ""),
                          eng.post_url(src.host, tid, p["post"]), show(p["cap"], p.get("key"), tid), title, claim, lh)
