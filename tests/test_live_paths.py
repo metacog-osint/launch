@@ -152,6 +152,18 @@ class LivePathsTest(unittest.TestCase):
         self.assertEqual(roles(r), {"a": "coincidence"})
         self.assertIn("known only to the day", r["live"]["closures"][0]["why"])
 
+    def test_a_day_listing_takes_the_areas_the_day_rule_placed(self):
+        # Plesetsk, 11 Dec 2026: an Angara-1.2 listed only to the day, its areas open 0600 to 2100 UTC that day.
+        r = rec(net_precision="Day", time="2026-11-22T00:00:00Z")
+        areas = [area(VANDENBERG, 155, 300, "a"), area(VANDENBERG, 156, 600, "b"), area(VANDENBERG, 155, 450, "other")]
+        ms = [{**row(i, a, "time and place"), **({} if a["key"] == "other" else {"long_window": True, "day_listing": True})}
+              for i, a in enumerate(areas)]
+        self.assertEqual(catalog.live_paths([r], ms, areas, {}), 1)
+        self.assertEqual(roles(r), {"a": "path", "b": "path", "other": "coincidence"})
+        self.assertAlmostEqual(r["path"]["az"], 156, delta=1.5)
+        self.assertIn("the listing gives only the day", r["path"]["basis"])
+        self.assertIn("known only to the day", next(c for c in r["live"]["closures"] if c["area"] == "other")["why"])
+
     def test_an_area_off_the_line_of_the_others_stays_a_coincidence(self):
         areas = [area(VANDENBERG, 155, 300, "a"), area(VANDENBERG, 156, 600, "b"), area(VANDENBERG, 215, 500, "side")]
         r = rec()

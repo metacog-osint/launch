@@ -761,7 +761,9 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
 # 4,000 NM away. So a time-only match counts only on the bearing the launch was already expected to take.
 
 LIVE_TIME_DEG = SPREAD_DEG      # a time-only match this near the launch's expected first bearing can set its path
-LIVE_NET_PRECISE = {None, "Second", "Minute", "Hour"}   # a NET known only to the day or coarser ties nothing
+# A NET known only to the day or coarser ties nothing by its time. A day listing ties the areas live.match() placed
+# for it by the day-listing rule (rows with `day_listing`: the window opens on the NET's UTC day and the place fits).
+LIVE_NET_PRECISE = {None, "Second", "Minute", "Hour"}
 
 
 ANALOG_NM = 10        # an earlier launch is an analog when one of its area points lies this near each live point
@@ -850,6 +852,9 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     reading, else the farthest area's) for the onward track (site_src/track.js). Each closure row gains `stage`, the
     likely role of an area at its distance and bearing (stages.role()), where the vehicle's past launches from the
     site support one. Flown paths through areas keep `pts`, the area points they were read from.
+    A launch listed only to the day has no time of day to test an area's window against: only the areas live.match()
+    placed for it (`day_listing` rows) count, the path is read from them without the window test, and the basis
+    says so.
     Returns how many paths run through live areas. Pops the paths' internal keys."""
     by: dict[str, list[dict]] = {}
     donors = sorted((d for d in recs if d.get("status") == "launched" and d.get("kind") == P.ORBITAL and d.get("pad")
@@ -878,7 +883,7 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             if stage:
                 row["stage"] = stage
             rows.append(row)
-            if not precise:
+            if not precise and not m.get("day_listing"):
                 row["why"] = "the launch's time is known only to the day or coarser"
             elif nm < MIN_AREA_NM:
                 row["role"] = "pad"
@@ -902,8 +907,8 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         used: list[dict] = []
         sub = r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN)
         p = infer_path(pad, r.get("site"), bands_by_site.get(r.get("site") or "", []), areas=cands,
-                       orbit=None if sub else r.get("orbit"), suborbital=sub, time=r.get("time"),
-                       used=used) if cands else None
+                       orbit=None if sub else r.get("orbit"), suborbital=sub,
+                       time=r.get("time") if precise else None, used=used) if cands else None
         if p and used:
             for c in used:
                 c["_row"]["role"] = "path"
@@ -912,6 +917,9 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             one = None if sub else launch_reading(pad, used)
             if one:
                 r.setdefault("live", {})["inclination"] = one
+            if not precise:
+                p["basis"] += ("; the listing gives only the day, so these areas count because their windows open "
+                               "that UTC day and the place fits, not by a time of day")
             reads = [c for c in used if c.get("onward_inc") is not None]
             if not sub and r.get("inc") is None and (one or reads):
                 # the onward track (track.js) eases to this, not to what the drawn heading alone gives

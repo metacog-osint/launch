@@ -1,4 +1,4 @@
-# Launch method (`launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -74,7 +74,7 @@ history, and says which scheduled launches coincide with them. Observations only
    window, the two records are joined and the one seen first keeps its id. A closure record is never a listing.
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
-   degrees of the launch's expected bearing, and a NET known only to the day ties nothing. A launch with no area on
+   degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on
    its ascent has no line on the Live map.
    **launch-1.5** (10 Dec 2026): a path that bends through its areas runs on from the farthest one. When the launch
    has no payload, station or orbit-class inclination, the heading there is that of the farthest area's own
@@ -108,6 +108,12 @@ history, and says which scheduled launches coincide with them. Observations only
    likely role of an area at its distance and bearing from the vehicle's past launches from the site (`stages.py`:
    first stage, fairing or middle stage, upper stage), never a finding that the area is for the launch. Numbers:
    `docs/validation/inclination.md`.
+   **launch-1.14** (10 Dec 2026): a live path for a launch listed only to the day. Since launch-1.10 such a listing
+   matches the areas whose windows open on its UTC day where the place fits (`day_listing` rows), but the live
+   path still tied nothing to it, so the Live map drew no line for it. Its path now runs through those areas, by
+   the same rule as any other launch's except that no time of day is tested against their windows; the basis says
+   the areas count by day and place. Any other row of a day listing still ties nothing. On the 11 Dec 2026
+   snapshot: the Angara 1.2 from Plesetsk gains a path through its four areas 462 to 634 NM out.
    **launch-1.7** (10 Dec 2026): a window of more than 6 h, up to 24 h, now counts as time and place where the
    area also fits in place within 1,500 NM of the pad by the pad's own history (nearness alone, at a pad with no
    history, does not count), or, farther out, lies under the launch's ground track; the
