@@ -507,3 +507,8 @@ body[data-tab="patterns"] #qf { display: none; }
 /* Sources tab: worked examples (examples.js), one rule each. */
 .how-item h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
 .how-item .how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }
+
+/* Estimated element sets: labelled, apart from the observations (launch/estset.py). */
+.est-note { border-left: 3px solid var(--warn, #b26b00); padding: 4px 8px; font-size: 0.85rem; }
+.est-card { border: 1px dashed var(--line, #999); padding: 6px 8px; margin: 6px 0; }
+.est-card h4 { margin: 0 0 4px; font-size: 0.9rem; }
