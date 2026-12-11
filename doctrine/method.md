@@ -234,7 +234,8 @@ a forum or social post. A report never sets a match, a vehicle or a join; it is 
 beside the notices and updates.
 A record posted by an account in the register below carries `watcher` and the change log shows **known watcher**
 beside its grade. The mark says who posted and how that account has done, measured over a stated span; it does not
-change the grade and it does not make the claim checked (`check` says that). The register (`history/watchers.json`)
+change the grade and it does not make the claim checked. `check` says that: an outcome is confirmed by Launch
+Library 2 at the time it gave the result; a notice claim stays unchecked until a notice Launch holds bears it out. The register (`history/watchers.json`)
 lists public analysts, reporters, outlets and long-standing pen names only, each with the accounts checked on each
 platform (Bluesky by its DID) and its measured record: own posts on Bluesky from 19 Nov to 10 Dec 2026, replies and
 reposts left out, counted by hand on 11 Dec 2026 against the 21 launches flown in the change log in those dates.
