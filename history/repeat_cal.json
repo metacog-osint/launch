@@ -1,0 +1,54 @@
+{
+ "rule": "Repeat areas: which earlier launches flew with a closure area a live notice closes again, and what that says of the payload series and the vehicle. The same area (`same()`): every corner of each ring lies within TOL_NM of a corner of the other. Notices give corners to a minute of arc, which is 1 NM, so TOL_NM is one unit of rounding. Areas within NEAR_PAD_NM of the pad are left out (a closure round a pad repeats for everything that flies there), and the earlier launch's pad lies within SITE_NM of this one's. An earlier launch's areas are every ring its History record carries (payloads.NOTICE_KEYS) and those of its charted notices. The call (`call_series`, `call_vehicle`): made only when every earlier launch on the area agrees, and it names what they flew. Its probability is how often such a call was right on past launches, each read from the launches before it alone (`calibrate`, history/repeat_cal.json), by how many earlier launches shared the area: one, or two and more. - Payload series: the earlier launches of the listed vehicle. They must all have flown one series that has a name of its own (`series_of()`): \"Communications (other)\" or \"Rideshare\" is a heading, not a series, and gets no call. - Vehicle: only for a closure no schedule lists a launch for. All earlier launches on the area, whatever flew. Where they disagree no call is made: on past launches the commonest of several series flew again about one time in four (docs/validation/repeat-areas.md). An area no earlier launch used gets none either. What it cannot show: the same area can serve another payload on the same corridor, and that is how it misses. Launches of one series come in campaigns, so the counts are not independent draws and the ranges are too narrow. The count is over all sites: most sites have too few repeated areas for a rate of their own. A repeated area does not show that a notice is for a launch. Standard library only; no request.",
+ "launches_read": "2026-12-14T17:56:05Z",
+ "payload_series": {
+  "groups": {
+   "1": {
+    "k": 63,
+    "n": 87,
+    "rate": 0.72,
+    "lo": 0.62,
+    "hi": 0.81
+   },
+   "2+": {
+    "k": 53,
+    "n": 61,
+    "rate": 0.87,
+    "lo": 0.76,
+    "hi": 0.94
+   }
+  },
+  "all": {
+   "k": 116,
+   "n": 148,
+   "rate": 0.78,
+   "lo": 0.71,
+   "hi": 0.85
+  }
+ },
+ "vehicle": {
+  "groups": {
+   "1": {
+    "k": 100,
+    "n": 116,
+    "rate": 0.86,
+    "lo": 0.79,
+    "hi": 0.92
+   },
+   "2+": {
+    "k": 133,
+    "n": 137,
+    "rate": 0.97,
+    "lo": 0.93,
+    "hi": 0.99
+   }
+  },
+  "all": {
+   "k": 233,
+   "n": 253,
+   "rate": 0.92,
+   "lo": 0.88,
+   "hi": 0.95
+  }
+ }
+}

@@ -2,6 +2,8 @@
 
 `inclination.md`: one inclination reading per launch, like-with-like calibration, stage roles (launch-1.12).
 
+`repeat-areas.md`: how often a closure area used before names the payload series and the vehicle (launch-1.18).
+
 `node.md`: which vehicles share a node offset, and node local time as mean solar time (launch-1.17).
 
 `frame.md`: headings from an inclination over a turning Earth (launch-1.8), and straight lines drawn to the

@@ -29,8 +29,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
+from . import repeats  # noqa: E402
+
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.17"
+METHOD = "launch-1.18"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -213,8 +215,10 @@ def _floor(iso: str, precision: str | None) -> str:
             "hour": f"{iso[:13]}:00:00Z"}.get(precision or "", iso)
 
 
-def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, reads: dict | None = None) -> dict | None:
-    """One record of Launch's upcoming-launch store as a feed item, or None when it has no time."""
+def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, reads: dict | None = None,
+                   rec: dict | None = None) -> dict | None:
+    """One record of Launch's upcoming-launch store as a feed item, or None when it has no time. `rec`: the launch's
+    History record, for its repeated closure areas and the payload call they give (repeats.py)."""
     try:
         net = _iso(_dt(r["net"]))
         end = _iso(_dt(r.get("window_end") or r["net"]))
@@ -229,6 +233,7 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
     when = net[:16].replace("T", " ")
     item_id = _subject(f"launch:{r['id']}")
     lat, lon = r.get("lat"), r.get("lon")
+    again = repeats.words(rec) if rec and not closure else ""
     if closure:
         cl = r.get("closure") or {}
         notices = cl.get("notices") or list((r.get("refs") or {}).values())
@@ -262,7 +267,8 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                    + (f" Provider {r.get('provider')}." if r.get("provider") else "")
                    + (f" Mission: {', '.join(mission_bits)}." if mission_bits else "")
                    + (" Data by RocketLaunch.Live." if "rll" in listing else "")
-                   + " A scheduled time is the provider's or press's, not Launch's, and often moves.")
+                   + " A scheduled time is the provider's or press's, not Launch's, and often moves."
+                   + (f" {again}" if again else ""))
         links, reads = r.get("links") or {}, reads or {}
         sources = []
         for s, src in (("ll2", SRC_LL2), ("rll", SRC_RLL)):
@@ -298,7 +304,10 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
         "measures": {"record_id": r["id"], "evidence": r.get("evidence") or [],
                      "schedule_sources": r.get("sources") or [],
                      **({"aliases": r["aliases"]} if r.get("aliases") else {}),
-                     **({"net_changes": r["net_changes"]} if r.get("net_changes") else {})},
+                     **({"net_changes": r["net_changes"]} if r.get("net_changes") else {}),
+                     **({"repeat_areas": [{"area": x["area"], "launches": x["n"], "newest": [d["id"] for d in x["launches"][:3]]}
+                                          for x in rec["live"]["repeats"]],
+                         "payload_call": rec["call"]["payload_series"]} if again else {})},
     }
     geom = {"type": "Point", "coordinates": [lon, lat]} if point else None
     return {"type": "Feature", "geometry": geom, "properties": props}
@@ -458,8 +467,10 @@ def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
     read_at = sch.get("read_at") or (lanes.get("schedule") or {}).get("fetched_at") or generated
     notice_src = {n["key"]: n.get("source") for u in snap.get("unlisted") or [] for n in u.get("notices") or []
                   if n.get("key")}
+    by_ll2 = {x["ll2"]: x for x in launches or [] if x.get("status") == "upcoming" and x.get("ll2")}
     for r in sch.get("records") or []:
-        item = _upcoming_item(r, generated, read_at, notice_src, sch.get("reads"))
+        item = _upcoming_item(r, generated, read_at, notice_src, sch.get("reads"),
+                              by_ll2.get((r.get("refs") or {}).get("ll2")))
         if item:
             features.append(item)
     gcat_at = (lanes.get("orbit") or {}).get("fetched_at") or generated
