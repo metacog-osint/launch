@@ -25,11 +25,14 @@ sets of payloads already in orbit:
                 window's opening, the node band it implies (as the local time of the descending or ascending node
                 for a sun-synchronous orbit), and the active satellites now in that plane, counted by series.
 
-A set taken long after liftoff carries the RAAN back over many days, and a satellite that changed its orbit since
-(an orbit raise, say) carries it back wrongly. MAX_SPAN_D bounds both. Beyond reach, where launches are few, a sample may span up to
-WITNESS_SPAN_D where a rocket body of the same launch, carried back on its own, gives the same plane within WITNESS_DEG. The node rate
-holds the second-order terms, without which a year's carry at 142 degrees is 2.6 degrees out. Orbit's `paths` lane keeps each new payload's first set (`first_sets`), so samples from now on are taken a
-day or two after liftoff.
+A set taken long after liftoff carries the RAAN back over many days, and a satellite that changed its orbit since (an
+orbit raise, say) carries it back wrongly. MAX_SPAN_D bounds both. Beyond reach, where launches are few, a sample may
+span up to WITNESS_SPAN_D where a rocket body of the same launch, carried back on its own, gives the same plane within
+WITNESS_DEG. The node rate holds the second-order terms, without which a year's carry at 142 degrees is 2.6 degrees
+out. Orbit's `paths` lane keeps each new payload's first set (`first_sets`), so samples from now on are taken a day or
+two after liftoff.
+
+A launch with no plane row gets the reason from `unread`.
 
 All of it is an observation about the plane: it names no payload. Standard library only.
 """
@@ -572,6 +575,62 @@ def combine(baseline: list[dict], fresh: list[dict]) -> list[dict]:
     return sorted(by.values(), key=lambda s: s["time"])
 
 
+def _placed(matches: list[dict], ups: dict[str, dict]) -> dict[str, list[dict]]:
+    """The place-matched windows of each scheduled launch."""
+    by: dict[str, list[dict]] = {}
+    for m in matches or []:
+        if m.get("level") == "time and place" and m.get("launch") in ups:
+            by.setdefault(m["launch"], []).append(m)
+    return by
+
+
+def _basis(u: dict, ms: list[dict], timing_sites: dict) -> tuple[dict, dict, str] | str:
+    """What a launch's plane is read from: (the window nearest the pad, the farthest area with an inclination, the site
+    with timing figures), or why there is nothing to read."""
+    if not ms:
+        return "no closure notice fits the launch by time and place"
+    if u.get("lat") is None or u.get("lon") is None:
+        return "the launch pad is not known"
+    far = [m for m in ms if (m.get("distance_nm") or 0) > 30 and m.get("inclination_est") is not None]
+    if not far:
+        return "no closure area away from the pad shows the orbit's inclination"
+    site = min(((n, _nm(u["lat"], u["lon"], f["pad"][1], f["pad"][0])) for n, f in (timing_sites or {}).items()),
+               key=lambda x: x[1], default=None)
+    if not site or site[1] > TIMING_NM:
+        return "too few past launches from this site with a closure window on record to time the liftoff"
+    return min(ms, key=lambda m: m.get("distance_nm") or 0), max(far, key=lambda m: m["distance_nm"]), site[0]
+
+
+def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table: dict, samples: list[dict],
+           rows: list[dict]) -> dict[str, dict]:
+    """Why each scheduled launch without a row in `rows` (planes') has none: {launch id: {why, conflict}}. `conflict` is
+    true where past launches like it exist in number and disagree, false where the evidence is missing or too thin."""
+    ups = {u.get("id"): u for u in upcoming or []}
+    by, have, out = _placed(matches, ups), {r["launch"] for r in rows}, {}
+    for lid, u in ups.items():
+        if lid in have:
+            continue
+        b, conflict = _basis(u, by.get(lid) or [], timing_sites), False
+        if isinstance(b, str):
+            why = b
+        elif not _dt((b[0].get("window") or [None])[0]) or b[1].get("azimuth") is None:
+            why = "the closure notice gives no opening time or bearing to read"
+        else:
+            _, far, site = b
+            fam = family(u.get("vehicle"))
+            corr = corridor(far["inclination_est"], descending(far["azimuth"]), u["lat"])
+            n = sum(1 for s in samples or [] if (s["site"], s["vehicle"], s["corridor"]) == (site, fam, corr))
+            need = BEYOND_MIN if corr.endswith(BEYOND) else MIN_SAMPLES
+            own, shared = table.get(f"{site}|{fam}|{corr}"), table.get(f"{site}|*|{corr}")
+            conflict = bool(own or (shared and not shared["usable"] and fam in shared["families"]))
+            if conflict:
+                why = f"the {(own or shared)['count']} past launches like this one reached planes too far apart to give one"
+            else:
+                why = f"too few past launches like this one with a known orbit ({n}; {need} needed)"
+        out[lid] = {"why": why, "conflict": conflict}
+    return out
+
+
 def planes(matches: list[dict], upcoming: list[dict], timing_sites: dict, table: dict, sats: dict | None,
            tested: dict | None = None, samples: list[dict] | None = None) -> list[dict]:
     """One row per scheduled launch with a place-matched window (live.match level "time and place"): the window
@@ -580,34 +639,23 @@ def planes(matches: list[dict], upcoming: list[dict], timing_sites: dict, table:
     calibration key. `tested`: the back-test's by_site, carried onto each row. `samples`: to count those of the
     launch's own vehicle family where the key pools the site's vehicles."""
     ups = {u.get("id"): u for u in upcoming or []}
-    by: dict[str, list[dict]] = {}
-    for m in matches or []:
-        if m.get("level") == "time and place" and m.get("launch") in ups:
-            by.setdefault(m["launch"], []).append(m)
     out = []
-    for lid, ms in by.items():
+    for lid, ms in _placed(matches, ups).items():
         u = ups[lid]
-        if u.get("lat") is None:
+        b = _basis(u, ms, timing_sites)
+        if isinstance(b, str):
             continue
-        near = min(ms, key=lambda m: m.get("distance_nm") or 0)
-        far = [m for m in ms if (m.get("distance_nm") or 0) > 30 and m.get("inclination_est") is not None]
-        if not far:
-            continue
-        far_m = max(far, key=lambda m: m["distance_nm"])
-        site = min(((n, _nm(u["lat"], u["lon"], f["pad"][1], f["pad"][0])) for n, f in (timing_sites or {}).items()),
-                   key=lambda x: x[1], default=None)
-        if not site or site[1] > TIMING_NM:
-            continue
-        tim = {**timing_sites[site[0]], "site_name": site[0]}
+        near, far_m, site = b
+        tim = {**timing_sites[site], "site_name": site}
         row = {"window": near["window"], "azimuth": far_m["azimuth"], "inclination_est": far_m["inclination_est"]}
-        p = plane({**u, "site": site[0]}, row, tim, table, sats)
+        p = plane({**u, "site": site}, row, tim, table, sats)
         if not p:
             continue
-        key = f"{site[0]}|{p['corridor']}"
-        p["calibration"]["family_samples"] = sum(1 for s in samples or [] if s["site"] == site[0]
+        key = f"{site}|{p['corridor']}"
+        p["calibration"]["family_samples"] = sum(1 for s in samples or [] if s["site"] == site
                                                  and s["corridor"] == p["corridor"]
                                                  and s["vehicle"] == p["calibration"]["family"])
-        out.append({"launch": lid, "launch_name": u.get("name"), "net": u.get("net"), "site": site[0],
+        out.append({"launch": lid, "launch_name": u.get("name"), "net": u.get("net"), "site": site,
                     "area": near.get("area"), "area_i": near.get("area_i"), "bearing_area": far_m.get("area"),
                     **p, **({"backtest": (tested or {}).get(key)} if (tested or {}).get(key) else {})})
     return sorted(out, key=lambda r: r.get("net") or "")

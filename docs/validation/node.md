@@ -157,7 +157,7 @@ corridor was predicted from them, with spans to a year where a stage confirms: 2
 minutes or less in 21 and 9.4 in one. Without the launches at Taiyuan the figures are 17 of 18 and the same 5.0. So:
 
 - the band is 5 minutes (1.25 degrees) either side of the median offset, plus the spread of the expected liftoff;
-- a key needs four launches, one more than the back-test predicts from. With fewer the reading is not made. Four
+- a key needs four launches, one more than the back-test predicts from. With fewer the plane is unknown. Four
   is one below the minimum elsewhere, and is paid for with the wider band;
 - families are not pooled: the offset is the vehicle's own turn, and no two families have flown one such corridor.
 
