@@ -1,0 +1,121 @@
+"""site_src/method.js (the Method tab), run in Node on a small scores file. Skipped where Node is not installed."""
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SRC = ROOT / "site_src"
+NODE = shutil.which("node")
+SCORES = json.loads((ROOT / "tests" / "fixtures" / "method_scores.json").read_text(encoding="utf-8"))
+KEYS = ["liftoff", "notice_tie", "inclination", "node_time", "path", "vehicle", "payload_series", "stage_roles"]
+
+SCRIPT = """
+import * as M from %s;
+import { readFileSync } from "node:fs";
+const d = JSON.parse(readFileSync(0, "utf8")), f = (t) => "<" + t + ">", out = {};
+const all = (s) => Object.fromEntries(M.KEYS.map((k) => [k, M.scoreFor(s, k)]));
+out.keys = M.KEYS; out.entries = M.ENTRIES;
+out.scored = all(d.scores);
+out.words = Object.fromEntries(M.KEYS.map((k) => [k, M.scoreWords(M.scoreFor(d.scores, k), f)]));
+out.short = Object.fromEntries(M.KEYS.map((k) => [k, M.scoreShort(M.scoreFor(d.scores, k))]));
+out.empty = [null, {}, { predictions: null, launches: null }, { predictions: [null, { key: "liftoff" }] }]
+  .map((s) => [M.scoreWords(M.scoreFor(s, "liftoff"), f), M.cardLaunches(s).length]);
+out.many = M.scoreWords(M.scoreFor({ predictions: [{ key: "path", unit: "NM", n: 12, hits: 9, misses: 3, open: 0, median_abs_err: 2.84, p90_abs_err: 138.66 }] }, "path"), f);
+out.unjudged = M.scoreShort(M.scoreFor({ predictions: [{ key: "path", n: 4 }] }, "path"));
+const ls = M.cardLaunches(d.scores);
+out.launches = ls.map((l) => l.record); out.first = M.firstLaunch(ls).record;
+out.rows = M.cardRows(d.scores, M.firstLaunch(ls), f);
+out.verdicts = [{ key: "path", predicted: 1, verdict: null }, { key: "path", predicted: null, verdict: null }, { key: "path", predicted: 1, verdict: "odd" }]
+  .map((r) => M.cardRows(null, { rows: [r] })[0].verdict);
+out.targets = ["#method?inclination", "#method", "#live?x=1", "#method?nothing", ""].map(M.target);
+out.docs = ["doctrine/predictions.md#liftoff", "https://example.org/x", null].map(M.docUrl);
+out.values = [[["2026-12-11T03:11:00Z", "2026-12-11T03:20:00Z"], ""], [{ lo: 97.5, hi: 98.3 }, "deg"], [null, "NM"], ["10:30", ""]]
+  .map(([v, u]) => M.valueText(v, u, f));
+console.log(JSON.stringify(out));
+"""
+
+
+@unittest.skipUnless(NODE, "Node is not installed")
+class MethodView(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        r = subprocess.run([NODE, "--input-type=module", "-e", SCRIPT % json.dumps((SRC / "method.js").as_uri())],
+                           input=json.dumps({"scores": SCORES}), capture_output=True, text=True, encoding="utf-8")
+        if r.returncode:
+            raise AssertionError(r.stderr)
+        cls.o = json.loads(r.stdout)
+
+    def test_every_prediction_has_a_whole_entry(self):
+        self.assertEqual(self.o["keys"], KEYS)
+        for e in self.o["entries"]:
+            for k in ("title", "says", "from", "calibrated", "doc"):
+                self.assertTrue(e[k], (e["key"], k))
+
+    def test_fallback_docs_exist(self):
+        for e in self.o["entries"]:
+            path, _, anchor = e["doc"].partition("#")
+            text = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn(f'<a id="{anchor}"></a>', text)
+
+    def test_not_scored_yet(self):
+        for words, launches in self.o["empty"]:
+            self.assertEqual((words, launches), ("Not scored yet.", 0))
+        self.assertEqual(self.o["scored"]["vehicle"]["state"], "zero")
+        self.assertEqual(self.o["short"]["vehicle"], "not scored yet")
+        self.assertIn("16 launches without one", self.o["words"]["vehicle"])
+
+    def test_score_words(self):
+        w, short = self.o["words"], self.o["short"]
+        self.assertTrue(w["liftoff"].startswith("4 of 6 hit (67%; about 50% should); median error 1.4 min, 90% within 31.6 min"))
+        self.assertIn("<2026-12-11T03:11:00Z>", w["liftoff"])            # the time goes through the formatter
+        self.assertIn("no number given for 10 other launches", w["liftoff"])
+        self.assertTrue(w["node_time"].startswith("0 of 1 hit; median error 12.5 min;"))  # one launch gives no percentage
+        self.assertTrue(w["inclination"].startswith("2 of 2 hit (about 85% should); median error 0.53°; "
+                                                    "2 more where what flew is not known yet"))
+        self.assertEqual(short["stage_roles"], "2 recorded, none scored")
+        self.assertIn("9 of 12 hit (75%); median error 2.84 NM, 90% within 138.7 NM", self.o["many"])
+        self.assertEqual(self.o["unjudged"], "4 recorded, none scored")
+
+    def test_changed_comes_from_the_file_when_it_has_the_row(self):
+        s = self.o["scored"]
+        self.assertEqual(s["liftoff"]["changed"], "launch-1.5")
+        self.assertIsNone(s["vehicle"]["changed"])                        # Launch makes no call of its own
+        self.assertTrue(s["liftoff"]["doc"].endswith("/doctrine/predictions.md#liftoff"))
+
+    def test_scorecard(self):
+        """The Taiyuan launch of 11 Dec 2026: hits, a miss and calls not made, each with its range and error."""
+        self.assertEqual(self.o["launches"], ["gcat:2026-282", "gcat:2026-280", "gcat:2026-275", "gcat:2026-260"])
+        self.assertEqual(self.o["first"], "gcat:2026-280")                # the newest has nothing scored
+        rows = {r["key"]: r for r in self.o["rows"]}
+        self.assertEqual(list(rows), KEYS)
+        self.assertEqual([r["verdict"] for r in rows.values()],
+                         ["hit", "hit", "hit", "miss", "hit", "not made", "not made", "not known yet"])
+        lift, inc, node = rows["liftoff"], rows["inclination"], rows["node_time"]
+        self.assertEqual((lift["predicted"], lift["range"], lift["error"]), ("<2026-12-11T03:12:00Z>",
+                         "<2026-12-11T03:11:00Z> to <2026-12-11T03:12:00Z>", "-1 min"))
+        self.assertEqual((inc["predicted"], inc["range"], inc["actual"], inc["error"]), ("98.1°", "97.3° to 99°", "97.49°", "-0.61°"))
+        self.assertEqual((node["predicted"], node["range"], node["actual"], node["error"]), ("LTDN 10:16-10:19", "", "LTDN 10:30", "+12.5 min"))
+        self.assertEqual((rows["path"]["predicted"], rows["path"]["error"]), ("heading 192°", "-0.7°"))
+        self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("—", "LM-4B", "—"))
+        self.assertEqual(self.o["verdicts"], ["not known yet", "not made", "odd"])
+
+    def test_addresses_and_values(self):
+        self.assertEqual(self.o["targets"], ["inclination", None, None, None, None])
+        self.assertEqual(self.o["docs"][1], "https://example.org/x")
+        self.assertTrue(self.o["docs"][2].endswith("/doctrine/method.md"))
+        self.assertEqual(self.o["values"], ["<2026-12-11T03:11:00Z> to <2026-12-11T03:20:00Z>", "97.5° to 98.3°", "—", "10:30"])
+
+    def test_page_wiring(self):
+        html = (SRC / "index.html").read_text(encoding="utf-8")
+        app = (SRC / "app.js").read_text(encoding="utf-8")
+        self.assertIn('id="tab-method"', html)
+        self.assertIn('<section class="panel" id="method"', html)
+        for key in re.findall(r'how: (?:[^"}]*&& )?"(\w+)"', app):
+            self.assertIn(key, KEYS)
+
+
+if __name__ == "__main__":
+    unittest.main()

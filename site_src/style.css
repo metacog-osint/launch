@@ -324,7 +324,7 @@ tr.up td { border-bottom-style: dashed; }
   .h-side.open { display: block; }
   .hmap { height: 400px; }
 }
-@media (max-width: 520px) { .hmap { height: 340px; } .tabs a { padding: 4px 6px; } }
+@media (max-width: 520px) { .hmap { height: 340px; } .tabs { gap: 0; } .tabs a { padding: 4px; font-size: 0.82rem; } }
 
 /* NotamForChina on the History card and the Sources tab */
 .nfc-list li { margin: 2px 0; }
@@ -504,9 +504,48 @@ body[data-tab="patterns"] #qf { display: none; }
 .changelog .cl-when { font-variant-numeric: tabular-nums; color: var(--muted); }
 .changelog .cl-more { display: block; }
 
-/* Sources tab: worked examples (examples.js), one rule each. */
-.how-item h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
-.how-item .how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }
+/* Method tab (method.js): each prediction folds open; worked examples (examples.js) sit in their entry. */
+.how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }
+a.how { font-size: 0.72rem; font-weight: 400; color: var(--muted); text-decoration: underline dotted; white-space: nowrap; }
+a.how:hover, a.how:focus { color: var(--link); }
+th a.how { margin-left: 2px; }
+#method .card { margin-bottom: 14px; }
+#method h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.m-entry { border-top: 1px solid var(--border); padding: 6px 0; scroll-margin-top: 70px; }
+.m-entry > summary { cursor: pointer; display: grid; grid-template-columns: 17em 1fr auto; gap: 2px 12px; align-items: baseline; }
+.m-entry > summary::before { content: "▸ "; grid-column: 1; grid-row: 1; color: var(--muted); }
+.m-entry[open] > summary::before { content: "▾ "; }
+.m-entry > summary .m-title { grid-column: 1; grid-row: 1; padding-left: 1.1em; }
+.m-entry > summary .m-ver { color: var(--muted); font-size: 0.78rem; }
+.m-entry > summary .m-title { font-weight: 600; }
+.m-entry[open] > summary { margin-bottom: 6px; }
+.m-facts { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 12px; margin: 0 0 6px; }
+.m-facts dt { color: var(--muted); }
+.m-facts dd { margin: 0; max-width: 72ch; }
+.m-k { color: var(--muted); margin: 6px 0 2px; }
+.m-example .how-worked { margin-top: 0; max-width: 80ch; }
+.m-long.m-capped { max-height: 22.5em; overflow-y: auto; }
+.m-v { font-weight: 600; }
+.m-v-hit { color: #2e7d32; }
+@media (prefers-color-scheme: dark) { .m-v-hit { color: #7ee787; } }
+.m-v-miss { color: var(--alarm, #c62828); }
+.m-card td:nth-child(n+4) { white-space: nowrap; }
+.m-range { color: var(--muted); }
+.m-v-open, .m-v-not-made, .m-v-other { color: var(--muted); font-weight: 400; }
+.m-learn ol { padding-left: 1.3em; max-width: 80ch; }
+.m-learn li + li { margin-top: 4px; }
+.m-card label { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.m-card select { min-width: 0; max-width: 100%; }
+@media (max-width: 520px) { .m-entry > summary { grid-template-columns: 1fr auto; } .m-entry > summary .m-score { grid-column: 1 / -1; grid-row: 2; padding-left: 1.4em; }
+  .m-facts { grid-template-columns: 1fr; } .m-facts dd { margin-bottom: 4px; } }
+@media (max-width: 520px) { /* the scorecard stacks, each value under its name */
+  .m-card :is(table, tbody, tr, td) { display: block; }
+  .m-card thead { display: none; }
+  .m-card tr { border-top: 1px solid var(--border); padding: 6px 0; }
+  .m-card td { border: 0; padding: 1px 0; text-align: left; }
+  .m-card td:not(:first-child)::before { content: attr(data-label) ": "; color: var(--muted); font-size: 0.78rem; }
+  .m-capped { max-height: 28em; }
+}
 
 /* Estimated element sets: labelled, apart from the observations (launch/estset.py). */
 .est-note { border-left: 3px solid var(--warn, #b26b00); padding: 4px 8px; font-size: 0.85rem; }
