@@ -102,7 +102,7 @@ SOCIAL_PUBLISHER = {"x": "X", "bluesky": "Bluesky", "mastodon": "Mastodon", "tel
 UNCONFIRMED_FIELDS = frozenset((
     "id", "kind", "platform", "publisher", "author_kind", "grade", "title", "title_kind", "claim", "posted_utc",
     "posted_precision", "time_basis", "first_seen_utc", "published_utc", "retro", "launch_hint", "check", "run"))
-LINKED_RUN, FORM_SINCE = "social-2026-12-10", "2026-12-10"   # filed before this form: its records stand as published
+EARLIER_RUN, FORM_SINCE = "social-2026-12-10", "2026-12-10"   # filed before this form: more fields, but no link or id
 _LL2_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 _PLATFORM_ID = re.compile(r"\d{9,}|did:", re.I)   # a post or account number; never in a date, a time or a NOTAM
 _HANDLE = re.compile(r"(?<![\w.])@\w|\bu/\w")
@@ -161,7 +161,8 @@ def _earliest(a, b):
 def log(docs: list, fresh: list[dict], at: str) -> dict:
     """The union of earlier logs (the published copy, the release copy) and this run's reports, one per id. The
     earliest `first_seen_utc` stands; a report's Launch Library 2 ids are the union of every copy's; for the other
-    fields the newer copy wins (copies taken oldest first by `generated_at`, then this run's)."""
+    fields the newer copy wins (copies taken oldest first by `generated_at`, then this run's). A copy's record that
+    opens a private individual's post is left out: such a post is kept without its link and the platform's id."""
     out: dict[str, dict] = {}
     docs = sorted((d for d in docs if d), key=lambda d: str(d.get("generated_at") or ""))
 
@@ -178,7 +179,7 @@ def log(docs: list, fresh: list[dict], at: str) -> dict:
 
     for d in docs:
         for r in d.get("reports") or []:
-            if isinstance(r, dict) and r.get("id"):
+            if isinstance(r, dict) and r.get("id") and not opens_private_post(r):
                 add(r)
     for r in fresh:
         add(r)
@@ -193,7 +194,13 @@ def log(docs: list, fresh: list[dict], at: str) -> dict:
 def unconfirmed_form(r: dict) -> bool:
     """Whether a record is a private individual's post on a social platform, which is kept in the short form."""
     return (r.get("author_kind") == "member" and (r.get("kind") == "social" or r.get("platform") in SOCIAL_PUBLISHER)
-            and not (r.get("run") == LINKED_RUN and str(r.get("posted_utc") or "~") < FORM_SINCE))
+            and not (r.get("run") == EARLIER_RUN and str(r.get("posted_utc") or "~") < FORM_SINCE))
+
+
+def opens_private_post(r: dict) -> bool:
+    """Whether a record of a private individual's social post holds what opens it: a link, or the platform's own id."""
+    return (r.get("author_kind") == "member" and (r.get("kind") == "social" or r.get("platform") in SOCIAL_PUBLISHER)
+            and bool(r.get("url") or r.get("archive_url") or _PLATFORM_ID.search(str(r.get("id") or ""))))
 
 
 def _unconfirmed_problems(r: dict) -> list[str]:
@@ -290,8 +297,11 @@ def _problems(r: dict) -> list[str]:
         out.append("check is {state: unchecked|confirmed|contradicted, by, at}")
     if unconfirmed_form(r):
         out += _unconfirmed_problems(r)
-    elif isinstance(chk, dict) and chk.get("state") == UNCONFIRMED:
-        out.append("check unconfirmed is only for a private individual's post")
+    else:
+        if opens_private_post(r):
+            out.append("a private individual's post carries a link or an id from the platform")
+        if isinstance(chk, dict) and chk.get("state") == UNCONFIRMED:
+            out.append("check unconfirmed is only for a private individual's post")
     return out
 
 
