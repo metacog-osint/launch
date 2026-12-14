@@ -5,6 +5,8 @@
    hoverText()   the one-line label shown while the pointer is over a shape on the map.
    laneNotes()   the lanes whose reading on the page is not this run's: a failed or waiting lane, or a last good
                  copy older than STALE_H hours; and the age of the whole reading.
+   repeatNote()  the earlier launches that used a scheduled launch's closure areas (launch/repeats.py, live.repeats).
+   payloadCall() the payload series those launches point to, with the chance it is right, or why no call is made.
    lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
    Times stay UTC strings here; the page formats them in the viewer's zone. */
@@ -107,6 +109,32 @@ export function hoverText(x, fmt) {
   if (x.kind === "recent") return `${x.r.label || x.r.payload || x.r.id} · launched ${fmt(x.r.time)} · click for details`;
   if (x.kind === "stack") return `${x.keys.length} launches at this pad · click to list them`;
   return "";
+}
+
+/* The earlier launches that used a scheduled launch's closure areas, newest first and each once, or null where no area
+   repeats: { areas, n, launches: [{ id, time, name }], more }. `n` counts them all, `more` those past `max`. */
+export function repeatNote(r, max = 5) {
+  const reps = ((r && r.live) || {}).repeats || [];
+  if (!reps.length) return null;
+  const by = new Map();
+  reps.forEach((x) => (x.launches || []).forEach((d) => by.set(d.id, d)));
+  const all = [...by.values()].sort((a, b) => String(b.time).localeCompare(String(a.time)));
+  const n = Math.max(all.length, ...reps.map((x) => x.n || 0)), shown = all.slice(0, max);
+  return { areas: reps.map((x) => x.area), n, more: n - shown.length,
+    launches: shown.map((d) => ({ id: d.id, time: d.time, name: `${d.vehicle || "?"} · ${d.payload || d.series || "payload not known"}` })) };
+}
+
+/* The payload call in words: { made, text }. Where none is made the reason is given only for a launch whose payload is
+   not known; null otherwise, and where the data carries no call. */
+export const PAYLOAD_NOT_KNOWN = "Payload not known";   // launch/payloads.py UNKNOWN, the record's mtype
+export function payloadCall(r) {
+  const c = ((r && r.call) || {}).payload_series;
+  if (!c) return null;
+  if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: `None made: ${c.why}.` } : null;
+  const pc = (x) => Math.round(100 * x);
+  return { made: true, text: `${c.value}, ${pc(c.p)}% (range ${pc(c.lo)} to ${pc(c.hi)}%), ${c.confidence} confidence. ` +
+    `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} of this vehicle on the area with a known payload ` +
+    `flew ${c.value}. Such calls were right for ${c.right} of ${c.cases} past launches.` };
 }
 
 /* [west, east] longitudes of the shortest arc holding every longitude: the arc's complement is the widest gap

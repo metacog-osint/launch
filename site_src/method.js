@@ -9,7 +9,9 @@
                        by_site: [{ site, n, hits, median_abs_err }] }],
        launches: [{ id, record, label, time, site, listed_before,
                     rows: [{ key, predicted, predicted_text, range, predicted_at, method, recovered, listed, actual,
-                             actual_text, actual_source, error, verdict }] }] }
+                             actual_text, actual_source, error, verdict, p, brier, why }] }] }
+   A call with a probability carries `p`, the chance it gave, and once scored its `brier`; its prediction then has the
+   mean of each (`expected_rate`, `brier`). `why` says why no call was made.
    n counts hits, misses and open rows (a number was given and what flew is not known yet), not "not made". Any field
    may be null. A missing file, a missing key or n = 0 reads "not scored yet". Every scored number shown comes from
    the file, none from this one.
@@ -116,15 +118,20 @@ export const ENTRIES = [
   },
   {
     key: "payload_series", title: "Payload series",
-    says: "For a launch whose payload is not listed: which payload series (a satellite family, such as Yaogan or " +
-      "Gaofen) the same vehicle has carried from the same site, recent launches counting more.",
-    from: "GCAT's past launches of the vehicle from the site, each counted less the older it is (halving about every " +
-      "2 years). Narrowing by orbit and closure areas was tried and is not used: it added nothing in the back-test.",
-    calibrated: "Back-test (806 launches): the top series was right 38% of the time and within the top three 60%. The " +
-      "age weighting lowered the Brier score (the error of a probability forecast, 0 is perfect) from 0.736 to 0.710 " +
-      "over 2,123 launches. Kept in Launch's own ledger and scored once the payload is known; not shown per launch " +
-      "on this site.",
-    changed: null, doc: PRED + "payload-series",
+    says: "Which payload series (a satellite family, such as Yaogan or Gaofen) a scheduled launch carries, with the " +
+      "chance that the call is right. A call is made only where the launch's closure area repeats one that earlier " +
+      "launches used and all of them flew the same series. Otherwise none is made, and the reason is given.",
+    from: "The closure areas tied to the launch more than 50 NM from its pad, against the areas of every earlier " +
+      "launch from within 30 NM of that pad. Two areas are the same when every corner of each lies within 1 NM of a " +
+      "corner of the other. Only earlier launches of the same vehicle with a known payload count, and a heading such " +
+      "as \"Rideshare\" is not a series.",
+    calibrated: "Each past launch read only from the launches before it (148 calls, to 14 Dec 2026): right 72% of the " +
+      "time after one earlier launch (63 of 87) and 87% after two or more (53 of 61). Those are the chances a call " +
+      "carries. On the same launches, naming the series the vehicle had flown most from the site was right 48% and " +
+      "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.067, not yet " +
+      "settled: its 95% range, -0.007 to +0.130, includes no gain.",
+    changed: "launch-1.18", doc: PRED + "payload-series",
+    reading: "Of calls given 87%, about one in eight should miss. The chances are pooled over all sites, and 125 of the 148 past calls were Chinese launches. The same area can serve another payload on the same corridor, and that is how a call misses.",
   },
   {
     key: "stage_roles", title: "Stage roles of areas",
@@ -167,7 +174,7 @@ export function scoreFor(scores, key) {
   const hits = num(p.hits) || 0, misses = num(p.misses) || 0, decided = hits + misses;
   return { ...base, state: "scored", n, hits, misses, open: num(p.open) || 0, not_made: num(p.not_made) || 0,
     rate: decided ? hits / decided : null, median: num(p.median_abs_err), p90: num(p.p90_abs_err),
-    newest: p.newest && (p.newest.label || p.newest.id) ? p.newest : null };
+    brier: num(p.brier), newest: p.newest && (p.newest.label || p.newest.id) ? p.newest : null };
 }
 
 const withUnit = (x, unit) => {
@@ -195,6 +202,7 @@ export function scoreWords(s, fmt = (t) => t) {
   const parts = [hitWords(s)];
   if (s.median !== null) parts.push(`median error ${withUnit(s.median, s.unit)}` +
     (s.p90 !== null && s.hits + s.misses >= MIN_PCT ? `, 90% within ${withUnit(s.p90, s.unit)}` : ""));
+  if (s.brier !== null) parts.push(`Brier score ${s.brier} (0 is perfect, 1 the worst)`);
   if (s.open && s.hits + s.misses) parts.push(`${s.open} more where what flew is not known yet`);
   if (s.not_made) parts.push(`no number given for ${s.not_made} other launch${s.not_made === 1 ? "" : "es"}`);
   let t = parts.join("; ") + ".";
@@ -243,6 +251,7 @@ export function cardRows(scores, launch, fmt = (t) => t, span = (a, b) => fmt(a)
       const range = !g ? "" : ISO.test(String(g[0])) ? span(g[0], g[1]) : valueText(g[0], u, fmt) + " to " + valueText(g[1], u, fmt);
       return { key: r.key, label: (e && e.title) || p.label || r.key,
         predicted: made ? r.predicted_text || say(r.predicted) : "—", range,
+        chance: made && num(r.p) !== null ? pct(r.p) : "", why: !made && r.why ? String(r.why) : "",
         listed: !made && r.listed ? String(r.listed) : "",
         actual: r.actual_text || say(r.actual),
         error: err === null ? "—" : (err > 0 ? "+" : "") + withUnit(err, p.unit),
@@ -375,6 +384,8 @@ export function render(box, scores, opts = {}) {
         const name = mk("span"); name.append(KEYS.includes(r.key) ? entryLink(box, r.key, r.label) : r.label);
         if (r.method) name.title = `Said ${r.at ? fmt(r.at) + " " : ""}by ${r.method}`;
         const said = mk("span", "", r.predicted);
+        if (r.chance) said.append(" ", mk("span", "m-range", `(${r.chance})`));
+        if (r.why) said.append(" ", mk("span", "m-range", `(${r.why})`));
         if (r.range) said.append(" ", mk("span", "m-range", `(range ${r.range})`));
         if (r.listed) said.append(" ", mk("span", "m-range", `(listed: ${r.listed})`));
         return [name, said, r.actual + (r.source && r.actual !== "—" ? ` (${r.source})` : ""), r.error, mk("span", "m-v m-v-" + r.verdictKey, r.verdict)];
@@ -399,7 +410,7 @@ export function render(box, scores, opts = {}) {
   li("Before a launch, each prediction is recorded with the time it was made and the method version that made it (",
     link("data/predictions.json", "predictions"), ").");
   li("After the launch flies, each is scored against what flew: Launch Library 2 for the time, GCAT for the " +
-    "inclination, the payload's first element set for the plane. A hit or a miss follows the prediction's own rule, " +
+    "inclination and the payload series, the payload's first element set for the plane. A hit or a miss follows the prediction's own rule, " +
     "given in its entry (", link("data/scores.json", "scores"), ").");
   li("A miss is reviewed for its cause: a matching rule that passed over a notice that fits, a filter that dropped " +
     "one, a calibration built on launches unlike this one, a source Launch does not read, or no notice at all. The ",

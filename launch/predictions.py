@@ -29,8 +29,11 @@ Hit rules, fixed 14 Dec 2026 before the first score was computed:
                   tolerance the plane row uses to count satellites in the plane. Error from the band's middle.
     path          the path's heading at its end is within PATH_DEG degrees of the heading over the ground that the flown
                   inclination gives there.
-    vehicle, payload_series   the series named flew. Launch publishes no call of its own for either (it shows the
-                  listing), so both read "not made" until it does; the row keeps what was listed and what flew.
+    payload_series   the series named flew (repeats.py, launch-1.18): the launch's own series, a heading such as
+                  "Rideshare" being none. The row carries the probability given (`p`) and, once scored, its Brier
+                  score, the square of p less 1 for a hit or less 0 for a miss.
+    vehicle       the vehicle named flew. For a listed launch Launch shows the listing's and makes no call, so it
+                  reads "not made"; the row keeps what was listed and what flew.
     stage_roles   recorded, not scored: no source Launch reads says where a stage fell. Always open.
 
 Standard library only; no request.
@@ -41,7 +44,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
-from . import catalog, history, notam
+from . import catalog, history, notam, repeats
 from . import nodetime as nt
 
 SCHEMA = "launch-predictions/1"
@@ -68,8 +71,8 @@ KEYS = {
              "inclination gives there.", None, "launch-1.14"),
     "vehicle": ("Vehicle", None, "The vehicle named flew. Launch shows the listing's and makes no call of its own.",
                 None, None),
-    "payload_series": ("Payload series", None, "The payload series named flew. Launch shows the listing's and makes no "
-                       "call of its own.", None, None),
+    "payload_series": ("Payload series", None, "The payload series named flew. The call is made only from closure areas "
+                       "earlier launches used.", None, "launch-1.18"),
     "stage_roles": ("Stage roles of the areas", None, "Not scored: no source Launch reads says where a stage fell.",
                     None, "launch-1.12"),
 }
@@ -166,7 +169,7 @@ def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None) -> 
         "node_time": _node(plane),
         "path": _path(r),
         "vehicle": {"made": False, "listed": veh},
-        "payload_series": {"made": False, "listed": pay},
+        "payload_series": {**((r.get("call") or {}).get("payload_series") or {"made": False}), "listed": pay},
         "stage_roles": {"made": True, "value": stage} if stage else {"made": False},
     }
 
@@ -316,7 +319,9 @@ def actuals(rec: dict | None, flown: dict | None, first: dict | None) -> dict:
         s = nt.sample({"time": flown["time"], "pad": rec["pad"], "vehicle": rec.get("vehicle")}, el)
         out["branch"] = s and s["branch"]
     src = "GCAT" if "gcat" in (rec.get("sources") or []) else "Launch Library 2"
-    for k, v in (("vehicle", rec.get("vehicle")), ("payload_series", (rec.get("programmes") or [None])[0])):
+    # Before GCAT lists the launch, a payload with no series of its own may only be one the schedule has not named.
+    series = repeats.flew(rec) if src == "GCAT" else repeats.series_of(rec)
+    for k, v in (("vehicle", rec.get("vehicle")), ("payload_series", series)):
         out[k] = (v, src) if v else None
     return out
 
@@ -346,6 +351,12 @@ def score_row(key: str, x: dict, act: dict) -> dict:
     got = act.get(seen)
     if key in ("vehicle", "payload_series"):
         row.update({"listed": x.get("listed"), "actual": got and got[0], "actual_source": got and got[1]})
+        if not x.get("made"):
+            return {**row, **({"why": x["why"]} if x.get("why") else {})}
+        row.update({"predicted": x["value"], "p": x["p"], "shared_by": x.get("shared_by"), "verdict": "open"})
+        if got:
+            ok = got[0] == x["value"]
+            row.update({"verdict": _verdict(ok), "brier": round((x["p"] - ok) ** 2, 3)})
         return row
     if got and key != "path" and key != "node_time":
         row.update({"actual": got[0], "actual_source": got[1]})
@@ -433,10 +444,14 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         sites: dict[str, list] = {}
         for x, w in made:
             sites.setdefault(x["site"] or NOT_KNOWN, []).append((x, w))
+        chance = [w for _, w in made if w.get("brier") is not None]   # a key whose calls carry a probability
+        if chance:
+            rate = round(sum(w["p"] for w in chance) / len(chance), 2)
         preds.append({
             "key": k, "label": label, "unit": unit, "hit_rule": rule, "n": len(made), "hits": count("hit", made),
             "misses": count("miss", made), "open": count("open", made), "not_made": len(rows) - len(made),
             "expected_rate": rate, "median_abs_err": med, "p90_abs_err": p90,
+            **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3)} if chance else {}),
             "newest": ({j: made[0][0][j] for j in ("id", "label", "time")} if made else None),
             "last_changed": changed, "doc": f"doctrine/predictions.md#{k.replace('_', '-')}",
             "by_site": [{"site": s, "n": len(xs), "hits": count("hit", xs), "median_abs_err": _stats(errs(xs))[0]}

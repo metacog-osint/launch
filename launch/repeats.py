@@ -1,0 +1,282 @@
+"""Repeat areas: which earlier launches flew with a closure area a live notice closes again, and what that says of the
+payload series and the vehicle.
+
+The same area (`same()`): every corner of each ring lies within TOL_NM of a corner of the other. Notices give corners
+to a minute of arc, which is 1 NM, so TOL_NM is one unit of rounding. Areas within NEAR_PAD_NM of the pad are left out
+(a closure round a pad repeats for everything that flies there), and the earlier launch's pad lies within SITE_NM of
+this one's. An earlier launch's areas are every ring its History record carries (payloads.NOTICE_KEYS) and those of
+its charted notices.
+
+The call (`call_series`, `call_vehicle`): made only when every earlier launch on the area agrees, and it names what
+they flew. Its probability is how often such a call was right on past launches, each read from the launches before it
+alone (`calibrate`, history/repeat_cal.json), by how many earlier launches shared the area: one, or two and more.
+- Payload series: the earlier launches of the listed vehicle. They must all have flown one series that has a name of
+  its own (`series_of()`): "Communications (other)" or "Rideshare" is a heading, not a series, and gets no call.
+- Vehicle: only for a closure no schedule lists a launch for. All earlier launches on the area, whatever flew.
+Where they disagree no call is made: on past launches the commonest of several series flew again about one time in
+four (docs/validation/repeat-areas.md). An area no earlier launch used gets none either.
+
+What it cannot show: the same area can serve another payload on the same corridor, and that is how it misses. Launches
+of one series come in campaigns, so the counts are not independent draws and the ranges are too narrow. The count is
+over all sites: most sites have too few repeated areas for a rate of their own. A repeated area does not show that a
+notice is for a launch.
+
+Standard library only; no request.
+"""
+from __future__ import annotations
+
+import math
+from collections import Counter, defaultdict
+
+from . import notam, payloads
+from . import programs as P
+
+TOL_NM = 1.0
+NEAR_PAD_NM = payloads.NEAR_PAD_NM
+SITE_NM = 30
+TIED = ("time and place", "grouped")
+MIN_CASES = 20       # a class with fewer past cases than this gives no probability, so no call
+INPUT = "repeat areas"   # named in each call's `inputs`, so a score can be read by what the call rested on
+CONFIDENCE = {"1": "low", "2+": "moderate"}   # one earlier launch is one example, whatever the rate
+# Programmes (programs.PROGRAMMES) that gather unrelated payloads under a state, a customer or a kind of mission.
+HEADINGS = frozenset({
+    "Reentry or landing", "Rideshare", "Test flight", "Missile test", "ASAT test (possible)", "Hypersonic test (HASTE)",
+    "Chinese commercial", "Chinese technology", "Chinese science", "Russian Earth observation", "Russian communications",
+    "Russian science", "Other military", "NRO / US national security", "US Space Force", "Crewed (US)",
+    "Station cargo (US, Japan)", "Weather (other)", "Earth observation (other)", "Communications (other)",
+    "Science (other)", "Technology (other)", P.PLA_OWNED})
+
+
+def series_of(rec: dict) -> str | None:
+    """The launch's payload series: its first programme with a name of its own, None where it has none."""
+    return next((p for p in rec.get("programmes") or [] if p not in HEADINGS), None)
+
+
+def flew(rec: dict) -> str | None:
+    """What a launch carried, for a count or a score: its series, else the heading it stands under, None where its
+    payload is not known."""
+    return series_of(rec) or (payloads.series(rec) if payloads.known(rec) else None)
+
+
+# ---------- the same area ----------
+
+def _corners(ring: list) -> list[tuple[float, float]]:
+    return [(p[0], p[1]) for p in (ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring)]
+
+
+def _gap(a: list, b: list, stop: float) -> float:
+    """The farthest any corner of either ring lies from the nearest corner of the other, NM; inf once past `stop`."""
+    worst = 0.0
+    for one, two in ((a, b), (b, a)):
+        for x, y in one:
+            k = math.cos(math.radians(y))
+            d = min(60 * math.hypot(y - v, ((x - u + 540) % 360 - 180) * k) for u, v in two)
+            if d > stop:
+                return math.inf
+            worst = max(worst, d)
+    return worst
+
+
+def same(a: list, b: list, tol: float = TOL_NM) -> bool:
+    # A hair over a minute of arc passes: 107.55 and 107.56667 degrees differ by one minute and a rounding error.
+    return _gap(_corners(a), _corners(b), tol + 0.05) <= tol + 0.05
+
+
+def rings(rec: dict, charted: dict) -> list[list]:
+    """Every closure area a History record carries farther than NEAR_PAD_NM from its pad, its charted notices' too."""
+    out = [r for key in payloads.NOTICE_KEYS for n in rec.get(key) or [] for r in payloads._rings(n)]
+    for hid in rec.get("chart") or []:
+        out += [a["ring"] for a in (charted.get(hid) or {}).get("areas") or [] if a.get("ring")]
+    return [r for r in out if r and len(r) >= 3 and _far(rec.get("pad"), r)]
+
+
+def _far(pad, ring: list) -> bool:
+    if not pad:
+        return False
+    la, lo = notam.centroid(ring)
+    return notam.haversine_nm(pad[1], pad[0], la, lo) > NEAR_PAD_NM
+
+
+def index(records: list[dict], charted: dict) -> list[tuple[dict, list[list]]]:
+    """The flown orbital launches that carry an area away from their pad, in time order, with those areas."""
+    out = []
+    for r in payloads._past(records, None):
+        rs = rings(r, charted) if r.get("pad") else []
+        if rs:
+            out.append((r, rs))
+    return out
+
+
+def earlier(pad, areas: list[list], before: str, flown: list[tuple[dict, list[list]]], tol: float = TOL_NM) -> list[tuple]:
+    """[(launch, [which of `areas` it used])] of the launches flown before `before` from within SITE_NM of `pad`."""
+    out = []
+    for r, rs in flown:
+        if r["time"] >= before:
+            break
+        if notam.haversine_nm(pad[1], pad[0], r["pad"][1], r["pad"][0]) > SITE_NM:
+            continue
+        hit = [i for i, a in enumerate(areas) if any(same(a, b, tol) for b in rs)]
+        if hit:
+            out.append((r, hit))
+    return out
+
+
+# ---------- the calls ----------
+
+def group(n: int) -> str:
+    return "1" if n == 1 else "2+"
+
+
+def _call(value: str, donors: list[dict], cal: dict | None) -> dict:
+    g = group(len(donors))
+    c = ((cal or {}).get("groups") or {}).get(g) or {}
+    if (c.get("n") or 0) < MIN_CASES:
+        return {"made": False, "why": "too few past cases to give a probability"}
+    return {"made": True, "value": value, "p": c["rate"], "lo": c["lo"], "hi": c["hi"], "right": c["k"], "cases": c["n"],
+            "shared_by": len(donors), "confidence": CONFIDENCE[g], "inputs": [INPUT]}
+
+
+def _mix(names: list[str]) -> str:
+    return ", ".join(f"{k} {n}" for k, n in sorted(Counter(names).items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def call_series(donors: list[dict], vehicle: str | None, cal: dict | None) -> dict:
+    """The payload series of a launch of `vehicle` on an area `donors` used. `cal`: calibrate()'s "payload_series"."""
+    if not donors:
+        return {"made": False, "why": "no earlier launch used the area"}
+    mine = [d for d in donors if d.get("vehicle") == vehicle and flew(d)]
+    if not mine:
+        return {"made": False, "why": "no earlier launch of this vehicle with a known payload used the area"}
+    names = [flew(d) for d in mine]
+    if len(set(names)) > 1:
+        return {"made": False, "why": "the earlier launches on the area flew different series: " + _mix(names)}
+    if not series_of(mine[0]):
+        return {"made": False, "why": f"the earlier launches on the area flew no series with a name of its own ({names[0]})"}
+    return _call(names[0], mine, cal)
+
+
+def call_vehicle(donors: list[dict], cal: dict | None) -> dict:
+    """The vehicle behind an area `donors` used. `cal`: calibrate()'s "vehicle"."""
+    if not donors:
+        return {"made": False, "why": "no earlier launch used the area"}
+    names = [d.get("vehicle") or "?" for d in donors]
+    if len(set(names)) > 1:
+        return {"made": False, "why": "the earlier launches on the area flew different vehicles: " + _mix(names)}
+    return _call(names[0], donors, cal)
+
+
+# ---------- calibration: each past launch read from the launches before it ----------
+
+def cases(records: list[dict], charted: dict, tol: float = TOL_NM) -> list[dict]:
+    """One row for each flown launch with an area an earlier launch used: what each call would have said and what
+    flew. `series` and `vehicle`: {said, right, shared_by, agree}, None where nothing could be read."""
+    flown = index(records, charted)
+    out = []
+    for r, rs in flown:
+        donors = [d for d, _ in earlier(r["pad"], rs, r["time"], flown, tol)]
+        if not donors:
+            continue
+        row = {"id": r["id"], "time": r["time"], "site": r.get("site"), "country": r.get("actor"), "label": r.get("label"),
+               "vehicle_flown": r.get("vehicle"), "series_flown": flew(r)}
+        for key, pool, name in (("vehicle", donors, lambda d: d.get("vehicle") or "?"),
+                                ("series", [d for d in donors if d.get("vehicle") == r.get("vehicle") and flew(d)], flew)):
+            actual = row[key + "_flown"]
+            cnt = Counter(name(d) for d in pool)
+            if not cnt or not actual:
+                row[key] = None
+                continue
+            top = min(cnt, key=lambda k: (-cnt[k], k))
+            row[key] = {"said": top, "right": top == actual, "shared_by": len(pool), "agree": len(cnt) == 1,
+                        "named": key == "vehicle" or any(top == series_of(d) for d in pool)}
+        out.append(row)
+    return out
+
+
+def called(rows: list[dict], key: str) -> list[dict]:
+    return [r for r in rows if r.get(key) and r[key]["agree"] and r[key]["named"]]
+
+
+def _rate(rows: list[dict], key: str) -> dict:
+    n, k = len(rows), sum(1 for r in rows if r[key]["right"])
+    lo, hi = payloads.clopper_pearson(k, n)
+    return {"k": k, "n": n, "rate": round(k / n, 2) if n else None, "lo": round(lo, 2), "hi": round(hi, 2)}
+
+
+def calibrate(records: list[dict], charted: dict) -> dict:
+    """history/repeat_cal.json: how often each call was right on past launches, by how many earlier launches shared
+    the area."""
+    rows = cases(records, charted)
+    out = {}
+    for name, key in (("payload_series", "series"), ("vehicle", "vehicle")):
+        by = defaultdict(list)
+        for r in called(rows, key):
+            by[group(r[key]["shared_by"])].append(r)
+        out[name] = {"groups": {g: _rate(by[g], key) for g in sorted(by)}, "all": _rate(called(rows, key), key)}
+    return out
+
+
+# ---------- scheduled launches ----------
+
+LIST_N = 12     # the newest earlier launches listed for an area; `n` counts them all
+
+
+def _brief(r: dict) -> dict:
+    return {"id": r["id"], "time": r["time"], "vehicle": r.get("vehicle"), "series": flew(r),
+            "payload": r.get("flight") or r.get("payload"), "inc": r.get("inc")}
+
+
+def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | None) -> int:
+    """Each upcoming orbital launch gains `call.payload_series` (call_series(), or why none is made) and, where an area
+    tied to it repeats an earlier launch's, `live.repeats`: [{area, n, launches}], newest launch first. Tied: on the
+    launch's path, or matched in time and place (TIED); an area that only shares the hours says nothing of it.
+    Returns how many launches have a repeated area."""
+    flown, done = None, 0
+    for r in records:
+        if r.get("status") != "upcoming" or r.get("kind") != P.ORBITAL or not r.get("pad"):
+            continue
+        flown = index(records, charted) if flown is None else flown
+        tied = []
+        for c in (r.get("live") or {}).get("closures") or []:
+            a = areas[c["i"]] if isinstance(c.get("i"), int) and 0 <= c["i"] < len(areas) else None
+            if a and a.get("ring") and _far(r["pad"], a["ring"]) and (c.get("role") == "path" or c.get("level") in TIED):
+                tied.append((c.get("area"), a["ring"]))
+        if not tied:
+            r["call"] = {"payload_series": {"made": False, "why": "no closure area away from its pad is tied to it"}}
+            continue
+        hits = earlier(r["pad"], [ring for _, ring in tied], r.get("time") or "9999", flown)
+        call = call_series([d for d, _ in hits], r.get("vehicle"), (cal or {}).get("payload_series"))
+        by: dict[str, dict] = {}
+        for d, which in hits:
+            for name in {tied[i][0] for i in which}:
+                by.setdefault(name, {})[d["id"]] = d
+        if call["made"]:
+            call["areas"] = sorted(by)
+        r["call"] = {"payload_series": call}
+        if by:
+            r.setdefault("live", {})["repeats"] = [
+                {"area": name, "n": len(ds), "launches": [_brief(d) for d in list(ds.values())[::-1][:LIST_N]]}
+                for name, ds in sorted(by.items())]
+            done += 1
+    return done
+
+
+def words(r: dict) -> str:
+    """The launch's repeated areas and its call as sentences, "" where no area repeats."""
+    reps = (r.get("live") or {}).get("repeats") or []
+    if not reps:
+        return ""
+    ds = {d["id"]: d for x in reps for d in x["launches"]}
+    n = max(len(ds), *(x["n"] for x in reps))
+    new = sorted(ds.values(), key=lambda d: d["time"], reverse=True)
+    named_ = "; ".join(f"{d['vehicle']} on {d['time'][:10]} ({d['payload'] or d['series'] or 'payload not known'})" for d in new[:3])
+    many = len(reps) > 1
+    out = (f"Its closure area{'s' if many else ''} {', '.join(x['area'] for x in reps)} repeat{'' if many else 's'} "
+           f"{'areas' if many else 'the area'} of {n} earlier launch{'es' if n != 1 else ''} from this site: {named_}"
+           + (f"; and {n - 3} more" if n > 3 else "") + ".")
+    c = (r.get("call") or {}).get("payload_series") or {}
+    if c.get("made"):
+        out += (f" Launch's call from that alone: payload series {c['value']}, {round(100 * c['p'])}%, {c['confidence']} "
+                f"confidence. Such calls were right for {c['right']} of {c['cases']} past launches.")
+    elif c.get("why"):
+        out += f" Launch makes no payload call: {c['why']}."
+    return out

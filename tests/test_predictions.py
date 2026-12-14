@@ -89,6 +89,38 @@ class Scores(unittest.TestCase):
         _, sc = scored(recs=[dict(FLOWN, time_uncertain=True)], sets=None)
         self.assertEqual(self.rows(sc)["liftoff"]["verdict"], "open")
 
+    CALL = {"made": True, "value": "Gaofen", "p": 0.87, "lo": 0.76, "hi": 0.94, "right": 53, "cases": 61, "shared_by": 3,
+            "confidence": "moderate", "inputs": ["repeat areas"]}
+
+    def series(self, call=None, recs=(FLOWN,)):
+        doc, sc = scored(pr.capture([upcoming(call={"payload_series": call or self.CALL})], snap()), recs)
+        return doc, self.rows(sc)["payload_series"], {q["key"]: q for q in sc["predictions"]}["payload_series"]
+
+    def test_payload_call(self):
+        doc, w, p = self.series()
+        x = doc["launches"][0]["readings"]["payload_series"]
+        self.assertEqual((x["value"], x["p"], x["inputs"], x["predicted_at"]),
+                         ("Gaofen", 0.87, ["repeat areas"], "2026-12-11T02:49:34Z"))
+        self.assertEqual((w["predicted"], w["actual"], w["verdict"], w["p"], w["brier"]), ("Gaofen", "Gaofen", "hit", 0.87, 0.017))
+        self.assertEqual((p["n"], p["hits"], p["brier"], p["expected_rate"], p["last_changed"]), (1, 1, 0.017, 0.87, "launch-1.18"))
+        _, w, p = self.series({**self.CALL, "value": "Yaogan"})
+        self.assertEqual((w["verdict"], w["brier"], p["misses"], p["brier"]), ("miss", 0.757, 1, 0.757))
+
+    def test_payload_call_open_until_the_payload_is_known(self):
+        """Before GCAT lists the launch, a payload the schedule names no series for settles nothing."""
+        _, w, p = self.series(recs=[dict(FLOWN, programmes=[], mtype="Payload not known")])
+        self.assertEqual((w["verdict"], w["actual"], p["open"], p.get("brier")), ("open", None, 1, None))
+        _, w, _ = self.series(recs=[dict(FLOWN, programmes=["Rideshare"], mtype="Rideshare", sources=["ll2"])])
+        self.assertEqual(w["verdict"], "open")
+        _, w, _ = self.series(recs=[dict(FLOWN, programmes=["Rideshare"], mtype="Rideshare")])    # GCAT lists it
+        self.assertEqual((w["verdict"], w["actual"]), ("miss", "Rideshare"))
+
+    def test_payload_call_not_made_says_why(self):
+        _, w, p = self.series({"made": False, "why": "no earlier launch used the area"})
+        self.assertEqual((w["verdict"], w["why"], w["actual"]), ("not made", "no earlier launch used the area", "Gaofen"))
+        self.assertEqual((p["n"], p["not_made"]), (0, 1))
+        self.assertNotIn("brier", p)
+
     def test_bands(self):
         x = {"made": True, "value": "2026-12-11T03:12:00Z", "lo": "2026-12-11T03:10:40Z", "hi": "2026-12-11T03:12:20Z"}
         for t, v in (("03:09:59", "miss"), ("03:10:00", "hit"), ("03:13:00", "hit"), ("03:13:01", "miss")):

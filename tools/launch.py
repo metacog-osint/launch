@@ -39,7 +39,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from launch import (atom, catalog, changelog, compare, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, predictions, privacy, public,
-                    reports,
+                    repeats, reports,
                     retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -1371,6 +1371,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         print(f"pad_fixes.json: GCAT now names a pad for {tag}; review and drop the fix")
     for tag in (index.get("site_fixes") or {}).get("stale") or []:
         print(f"site_fixes.json: {tag} no longer has the site its fix names in GCAT; review and drop the fix")
+    # Earlier launches that used a scheduled launch's closure areas, and the payload call they give (launch/repeats.py).
+    cal_path = root / "history" / "repeat_cal.json"
+    repeats.attach(index["records"], {e["id"]: e for e in catalog.chart_events(hist)}, snap.get("areas") or [],
+                   json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else None)
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
@@ -1623,6 +1627,10 @@ def main(argv=None) -> int:
     pl.add_argument("--no-archive", action="store_true", help="skip the private-archive put of the payloads lane")
     sub.add_parser("timing", help="closure opening to launch, by site, from the built site/data/launches.json "
                                   "-> history/timing.json")
+    ra = sub.add_parser("repeats", help="how often a repeated closure area named the payload series and the vehicle, "
+                                        "by past launches -> history/repeat_cal.json")
+    ra.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
+                    help="the History list to read (default: the built site/data/launches.json)")
     nd = sub.add_parser("nodetime", help="node calibration baseline: the built site/data/launches.json and Orbit's "
                                          "active satellites -> history/node_cal.json")
     nd.add_argument("--sats", help="Orbit's sats.json, saved (default: read it from Orbit's site)")
@@ -1713,6 +1721,14 @@ def main(argv=None) -> int:
         doc = {"rule": " ".join(timing.__doc__.split()), "sites": timing.by_site(recs)}
         print("Timing:", {k: (v["launches"], v["median_min"]) for k, v in doc["sites"].items()})
         (ROOT / "history" / "timing.json").write_text(dump(doc), encoding="utf-8", newline="\n")
+        return 0
+    if a.cmd == "repeats":
+        src = json.loads(Path(a.launches).read_text(encoding="utf-8"))
+        hist = json.loads((ROOT / "history" / "history.json").read_text(encoding="utf-8"))
+        doc = {"rule": " ".join(repeats.__doc__.split()), "launches_read": src.get("generated_at"),
+               **repeats.calibrate(src["records"], {e["id"]: e for e in catalog.chart_events(hist)})}
+        print("Repeat areas:", {k: doc[k]["groups"] for k in ("payload_series", "vehicle")})
+        (ROOT / "history" / "repeat_cal.json").write_text(dump(doc), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "nodetime":
         recs = json.loads((ROOT / "site" / "data" / "launches.json").read_text(encoding="utf-8"))["records"]

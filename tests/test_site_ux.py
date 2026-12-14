@@ -26,6 +26,10 @@ const nav = { source: "cordon-navwarn", key: "navarea-iv-1175-26", label: "A", h
   regions: ["NORTH ATLANTIC", "VIRGINIA"], windows: [{ start: "2026-12-08T17:00:00Z", end: "2026-12-08T22:15:00Z" }],
   broadcasts: [{ url: "https://msi.nga.mil/NavWarnings" }] };
 const bad = { ...nav, broadcasts: [{ url: "javascript:alert(1)" }] };
+const past = (n) => ({ id: "gcat:" + n, time: `2026-0${n}-01T00:00:00Z`, vehicle: "LM-6A", series: "Yaogan", payload: n === 1 ? null : "Yaogan 50-0" + n });
+const made = { made: true, value: "Yaogan", p: 0.87, lo: 0.76, hi: 0.94, right: 53, cases: 61, shared_by: 3, confidence: "moderate" };
+const called = (c, mtype) => L.payloadCall({ mtype, call: { payload_series: c } });
+const why = { made: false, why: "no earlier launch used the area" };
 const now = "2026-12-08T22:00:00Z";
 const lanes = (o) => ({ generated_at: "2026-12-08T19:46:07Z", lanes: { compare: { status: "ended" }, ...o } });
 console.log(JSON.stringify({
@@ -43,6 +47,12 @@ console.log(JSON.stringify({
     L.hoverText({ kind: "stack", keys: ["a", "b"] }, fmt),
     L.hoverText(undefined, fmt),
   ],
+  repeats: [
+    L.repeatNote({ live: { repeats: [{ area: "A1", n: 3, launches: [past(3), past(1)] }, { area: "A2", n: 2, launches: [past(2), past(1)] }] } }, 2),
+    L.repeatNote({ live: {} }), L.repeatNote({}),
+  ],
+  calls: [called(made, "Payload not known"), called({ ...made, shared_by: 1, p: 0.72, lo: 0.62, hi: 0.81, confidence: "low" }, "Navigation"),
+    called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({})],
   fresh: L.laneNotes(lanes({ tfr: { status: "ok", fetched_at: "2026-12-08T19:46:07Z" } }), now),
   failed: L.laneNotes(lanes({ tfr: { status: "failed", from_previous: true, fetched_at: "2026-12-07T19:46:07Z" },
     nms: { status: "waiting" }, orbit: { status: "ok", fetched_at: "2026-12-07T01:00:00Z" }, cordon: { status: "failed", fetched_at: null } }), now),
@@ -99,6 +109,24 @@ class LiveCard(unittest.TestCase):
         self.assertEqual(h[2], "Falcon 9 | NROL-53 · NET <2026-12-10T14:01:00Z> · click for the launch")
         self.assertEqual(h[3], "2 launches at this pad · click to list them")
         self.assertEqual(h[4], "")
+
+    def test_earlier_launches_on_the_area(self):
+        two, none, empty = self.r["repeats"]
+        self.assertEqual((two["areas"], two["n"], two["more"]), (["A1", "A2"], 3, 1))    # each launch once
+        self.assertEqual([(d["id"], d["name"]) for d in two["launches"]],
+                         [("gcat:3", "LM-6A · Yaogan 50-03"), ("gcat:2", "LM-6A · Yaogan 50-02")])
+        self.assertIsNone(none)
+        self.assertIsNone(empty)
+
+    def test_payload_call(self):
+        many, one, why, known, none = self.r["calls"]
+        self.assertTrue(many["made"])
+        self.assertEqual(many["text"], "Yaogan, 87% (range 76 to 94%), moderate confidence. All 3 earlier launches of this "
+                         "vehicle on the area with a known payload flew Yaogan. Such calls were right for 53 of 61 past launches.")
+        self.assertIn("The one earlier launch of this vehicle", one["text"])
+        self.assertEqual(why, {"made": False, "text": "None made: no earlier launch used the area."})
+        self.assertIsNone(known)                             # the payload is listed, so no reason is owed
+        self.assertIsNone(none)
 
     def test_lane_notes(self):
         self.assertEqual(self.r["fresh"], {"lanes": [], "reading_h": 2, "old": False})
