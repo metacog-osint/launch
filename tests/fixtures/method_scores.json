@@ -1,0 +1,211 @@
+{
+ "generated_at": "2026-12-14T15:00:00Z",
+ "method": "launch-1.17",
+ "predictions": [
+  {
+   "key": "liftoff",
+   "label": "Liftoff time",
+   "unit": "min",
+   "hit_rule": "within 10 min of the time that flew.",
+   "n": 1,
+   "hits": 1,
+   "misses": 0,
+   "open": 2,
+   "median_abs_err": 1,
+   "p90_abs_err": 1,
+   "newest": {
+    "id": "gcat:2026-280",
+    "label": "Long March 4B | Gaofen-7 02",
+    "time": "2026-12-11T03:11:00Z"
+   },
+   "last_changed": "launch-1.11",
+   "doc": "doctrine/predictions.md#liftoff",
+   "by_site": [
+    {
+     "site": "Taiyuan",
+     "n": 1,
+     "hits": 1,
+     "median_abs_err": 1
+    }
+   ]
+  },
+  {
+   "key": "notice_tie",
+   "label": "Notice tie level",
+   "unit": "",
+   "hit_rule": "the launch flew inside the notice's window.",
+   "n": 0,
+   "hits": 0,
+   "misses": 0,
+   "open": 3,
+   "median_abs_err": null,
+   "p90_abs_err": null,
+   "newest": null,
+   "last_changed": null,
+   "doc": "doctrine/predictions.md#notice-tie",
+   "by_site": []
+  },
+  {
+   "key": "inclination",
+   "label": "Orbit inclination",
+   "unit": "deg",
+   "hit_rule": "the real inclination inside the range.",
+   "n": 1,
+   "hits": 1,
+   "misses": 0,
+   "open": 2,
+   "median_abs_err": 0.01,
+   "p90_abs_err": 0.01,
+   "newest": {
+    "id": "gcat:2026-280",
+    "label": "Long March 4B | Gaofen-7 02",
+    "time": "2026-12-11T03:11:00Z"
+   },
+   "last_changed": "launch-1.12",
+   "doc": "doctrine/predictions.md#inclination",
+   "by_site": [
+    {
+     "site": "Taiyuan",
+     "n": 1,
+     "hits": 1,
+     "median_abs_err": 0.01
+    }
+   ]
+  },
+  {
+   "key": "node_time",
+   "label": "Orbit plane: node local time",
+   "unit": "min",
+   "hit_rule": "within 5 min of the first element set's.",
+   "n": 1,
+   "hits": 0,
+   "misses": 1,
+   "open": 0,
+   "median_abs_err": 10.8,
+   "p90_abs_err": 10.8,
+   "newest": {
+    "id": "gcat:2026-280",
+    "label": "Long March 4B | Gaofen-7 02",
+    "time": "2026-12-11T03:11:00Z"
+   },
+   "last_changed": "launch-1.17",
+   "doc": "doctrine/predictions.md#node-time",
+   "by_site": [
+    {
+     "site": "Taiyuan",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": 10.8
+    }
+   ]
+  },
+  {
+   "key": "path",
+   "label": "Flight path and far area",
+   "unit": "NM",
+   "hit_rule": "the far area within 25 NM of the line.",
+   "n": 0,
+   "hits": 0,
+   "misses": 0,
+   "open": 1,
+   "median_abs_err": null,
+   "p90_abs_err": null,
+   "newest": null,
+   "last_changed": null,
+   "doc": "doctrine/predictions.md#path",
+   "by_site": []
+  },
+  {
+   "key": "vehicle",
+   "label": "Vehicle",
+   "unit": "",
+   "hit_rule": null,
+   "n": 0,
+   "hits": 0,
+   "misses": 0,
+   "open": 0,
+   "median_abs_err": null,
+   "p90_abs_err": null,
+   "newest": null,
+   "last_changed": null,
+   "doc": "doctrine/predictions.md#vehicle",
+   "by_site": []
+  },
+  {
+   "key": "payload_series",
+   "label": "Payload series",
+   "unit": "",
+   "hit_rule": null,
+   "n": 0,
+   "hits": 0,
+   "misses": 0,
+   "open": 0,
+   "median_abs_err": null,
+   "p90_abs_err": null,
+   "newest": null,
+   "last_changed": null,
+   "doc": "doctrine/predictions.md#payload-series",
+   "by_site": []
+  }
+ ],
+ "launches": [
+  {
+   "id": "gcat:2026-280",
+   "label": "Long March 4B | Gaofen-7 02",
+   "time": "2026-12-11T03:11:00Z",
+   "site": "Taiyuan",
+   "rows": [
+    {
+     "key": "node_time",
+     "predicted": "10:19 to 10:21",
+     "predicted_at": "2026-12-10T21:00:00Z",
+     "method": "launch-1.16",
+     "actual": "10:30",
+     "actual_source": "first element set",
+     "error": -10.8,
+     "verdict": "miss"
+    },
+    {
+     "key": "vehicle",
+     "predicted": null,
+     "predicted_at": null,
+     "method": "launch-1.16",
+     "actual": "Long March 4B",
+     "actual_source": "GCAT",
+     "error": null,
+     "verdict": "not_made"
+    },
+    {
+     "key": "payload_series",
+     "predicted": null,
+     "predicted_at": null,
+     "method": "launch-1.16",
+     "actual": "Gaofen",
+     "actual_source": "GCAT",
+     "error": null,
+     "verdict": "not made"
+    },
+    {
+     "key": "inclination",
+     "predicted": 97.5,
+     "predicted_at": "2026-12-10T21:00:00Z",
+     "method": "launch-1.16",
+     "actual": 97.494,
+     "actual_source": "GCAT",
+     "error": 0.006,
+     "verdict": "hit"
+    },
+    {
+     "key": "liftoff",
+     "predicted": "2026-12-11T03:12:00Z",
+     "predicted_at": "2026-12-10T21:00:00Z",
+     "method": "launch-1.16",
+     "actual": "2026-12-11T03:11:00Z",
+     "actual_source": "GCAT",
+     "error": 1,
+     "verdict": "hit"
+    }
+   ]
+  }
+ ]
+}

@@ -44,7 +44,7 @@ export const ENTRIES = [
       "\"Names it\" beside the level means the notice's text has the mission's name. None says an area is for a launch.",
     from: "Launch Library 2's schedule; FAA NOTAMs through the FAA NMS-API and NGA navigational warnings, both read " +
       "through Cordon; FAA space-operations flight restrictions (TFRs); GCAT's launch list.",
-    calibrated: "Each rule change was replayed on the stored notices before it shipped. The closures recorded on a " +
+    calibrated: "Rules are replayed on stored notices and the launches that flew. The closures recorded on a " +
       "scheduled launch are checked against what flew: on 10 Dec 2026, of 79, 57 flew in their window, 2 outside it, " +
       "20 still pending.",
     changed: "launch-1.10", doc: VALID + "backtest.md",
@@ -63,16 +63,18 @@ export const ENTRIES = [
   },
   {
     key: "node_time", title: "Orbit plane: node and local time",
-    says: "Where the orbit crosses the equator northward (its node) and, for a sun-synchronous orbit (one that passes " +
-      "over each place at the same local solar time every day), that local time: LTDN, the local time of the " +
-      "descending node, or LTAN, ascending. Then the active satellites already in that plane, by series. Many " +
-      "launches share a plane; it names no payload.",
+    says: "Where the orbit crosses the equator (its node). For a sun-synchronous orbit, one that passes over each place " +
+      "at about the same local solar time every day, the node is given as that time: LTDN where the satellite crosses " +
+      "heading south (the descending node), LTAN where it heads north. The time is mean solar time, the steady clock " +
+      "that published values use: 12:00 is when the Sun is overhead on average over the year, and the real Sun runs " +
+      "up to about 16 minutes ahead of or behind it. Then the active satellites already in that plane, by series. " +
+      "Many launches share a plane; it names no payload.",
     from: "The pad's position, the liftoff band, the inclination above and the heading (north or south) give a " +
       "geometric node: at liftoff the pad lies in the orbit's plane.",
     calibrated: "The gap between that geometric node and the node the payload reached, measured per site, vehicle " +
-      "family and corridor from past launches' first element sets (CelesTrak's, through Orbit) carried back to " +
-      "liftoff. A corridor is used from 5 samples whose spread is 6 min or less. At launch-1.11 only Taiyuan's " +
-      "sun-synchronous corridor qualified: 5 launches, median error 1.3 min, 90% within 2.2 min.",
+      "family and corridor from past launches' element sets (CelesTrak's, through Orbit) carried back to liftoff. An " +
+      "offset is used from 5 samples whose middle half spans 6 min or less, so most sites have none yet. Each row of " +
+      "the plane table on the Live tab names the launches its offset rests on and its back-test error.",
     changed: "launch-1.11", doc: METHOD_MD,
   },
   {
@@ -156,21 +158,27 @@ export function scoreFor(scores, key) {
 }
 
 const withUnit = (x, unit) => {
-  const r = Math.abs(x) >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100;
+  const r = Math.abs(x) >= 100 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100;
   if (!unit) return String(r);
   return unit === "deg" || unit === "°" ? r + "°" : r + " " + unit;
 };
+export const MIN_PCT = 5;   // a percentage (hit rate, 90% range) is given from this many scored launches
 export const pct = (x) => Math.round(x * 100) + "%";
+
+/* "3 of 4 hit", with a percentage only when enough launches are scored for one to mean something. */
+function hitWords(s) {
+  const of = s.hits + s.misses;
+  return of ? `${s.hits} of ${of} hit` + (of >= MIN_PCT ? ` (${pct(s.rate)})` : "") : `${s.n} recorded, none judged a hit or a miss`;
+}
 
 /* The score in words. fmt formats a UTC time in the viewer's zone (tic-time.js). */
 export function scoreWords(s, fmt = (t) => t) {
   if (s.state === "none") return "Not scored yet.";
   if (s.state === "zero") return "Not scored yet: no launch has flown since it was first recorded" +
     (s.open ? ` (${s.open} waiting).` : ".");
-  const parts = [`${s.hits} hit${s.hits === 1 ? "" : "s"} of ${s.hits + s.misses} scored` +
-    (s.rate === null ? "" : ` (${pct(s.rate)})`)];
+  const parts = [hitWords(s)];
   if (s.median !== null) parts.push(`median error ${withUnit(s.median, s.unit)}` +
-    (s.p90 !== null ? `, 90% within ${withUnit(s.p90, s.unit)}` : ""));
+    (s.p90 !== null && s.n >= MIN_PCT ? `, 90% within ${withUnit(s.p90, s.unit)}` : ""));
   if (s.open) parts.push(`${s.open} waiting for the launch`);
   let t = parts.join("; ") + ".";
   if (s.newest) t += ` Newest: ${s.newest.label || s.newest.id}` + (s.newest.time ? `, ${fmt(s.newest.time)}` : "") + ".";
@@ -180,8 +188,7 @@ export function scoreWords(s, fmt = (t) => t) {
 /* The short score for the summary table. */
 export function scoreShort(s) {
   if (s.state !== "scored") return "not scored yet";
-  return (s.rate === null ? `${s.n} recorded` : `${s.hits}/${s.hits + s.misses} (${pct(s.rate)})`) +
-    (s.median !== null ? ` · median ${withUnit(s.median, s.unit)}` : "");
+  return hitWords(s) + (s.median !== null ? ` · median ${withUnit(s.median, s.unit)}` : "");
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
@@ -198,7 +205,10 @@ export function valueText(v, unit, fmt = (t) => t) {
   }
   return String(v);
 }
-const VERDICT = { hit: "hit", miss: "miss", open: "waiting" };
+/* A figure Launch gave no reading of its own for is "not made", never a hit or a miss. */
+const VERDICT = { hit: "hit", miss: "miss", open: "waiting", pending: "waiting", not_made: "not made", none: "not made" };
+const verdictOf = (r) => { const v = String(r.verdict || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return v || (r.predicted === null || r.predicted === undefined ? "not_made" : "unscored"); };
 
 /* A launch's scorecard rows in ENTRIES order (unknown keys after), each with its prediction's label and unit. */
 export function cardRows(scores, launch, fmt = (t) => t) {
@@ -209,12 +219,11 @@ export function cardRows(scores, launch, fmt = (t) => t) {
     .map((r) => {
       const p = preds.get(r.key) || {}, unit = p.unit || "";
       const e = ENTRIES.find((x) => x.key === r.key);
-      const err = num(r.error);
+      const err = num(r.error), v = verdictOf(r);
       return { key: r.key, label: p.label || (e && e.title) || r.key,
         predicted: valueText(r.predicted, unit, fmt), actual: valueText(r.actual, unit, fmt),
         error: err === null ? (r.error ? String(r.error) : "—") : (err > 0 ? "+" : "") + withUnit(err, unit),
-        verdict: VERDICT[r.verdict] || (r.verdict ? String(r.verdict) : "not scored"),
-        verdictKey: r.verdict || "none", source: r.actual_source || "", method: r.method || "",
+        verdict: VERDICT[v] || (v === "unscored" ? "not scored" : v.replace(/_/g, " ")), verdictKey: v, source: r.actual_source || "", method: r.method || "",
         at: r.predicted_at || "" };
     });
 }
@@ -234,6 +243,16 @@ function mk(tag, cls, text) {
   return e;
 }
 const link = (href, text) => { const a = mk("a", "", text); a.href = href; if (/^https?:/.test(href)) a.rel = "noopener"; return a; };
+
+/* A link to an entry on this page: it opens the entry even when the address already names it. */
+function entryLink(box, key, text) {
+  const a = link("#method?" + key, text);
+  a.addEventListener("click", (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault(); history.replaceState(null, "", "#method?" + key); open(box, key);
+  });
+  return a;
+}
 
 /* A table that scrolls past SHOW_ROWS rows, with a Show all button. */
 function longTable(head, rows) {
@@ -260,47 +279,29 @@ function longTable(head, rows) {
 }
 
 /* Render the Method tab into `box`. opts: fmt (UTC -> viewer's zone, zone named), example(key) -> Node or null (a
-   worked example from the live data), method (the feed's method version). */
+   worked example from the live data), method (the feed's method version), launch (the id of the launch to show). */
 export function render(box, scores, opts = {}) {
   const fmt = opts.fmt || ((t) => t);
   box.textContent = "";
   const intro = mk("section", "card m-intro");
   intro.append(mk("h2", "", "How Launch predicts, and how it has scored"));
   const ip = mk("p", "small");
-  ip.append("Launch makes eight kinds of prediction from closure notices and past launches. Each is history read " +
-    "forward, not a forecast of any one launch, and none says an area is for a launch. Each is recorded before the " +
-    "launch and scored after it flies. ");
+  ip.append("Launch reads eight things about a coming launch from closure notices and past launches. Each is an estimate " +
+    "from history, and none says a closure is for a launch. What was said is recorded before the launch and scored " +
+    "after it flies. ");
   const ver = (scores && scores.method) || opts.method;
   if (ver) ip.append("Method ", mk("code", "", ver), ". ");
   if (scores && scores.generated_at) ip.append(`Scores as of ${fmt(scores.generated_at)}.`);
   else ip.append("No scores are published yet: every entry reads \"not scored yet\" until the first scored launch.");
   intro.appendChild(ip);
 
-  // At a glance: one row per prediction, each a link to its entry.
-  const scored = ENTRIES.map((e) => [e, scoreFor(scores, e.key)]);
-  const t = mk("table", "m-glance"), tr = mk("tr");
-  ["Prediction", "Score (hits of scored)", "Last changed"].forEach((h) => tr.appendChild(mk("th", "", h)));
-  t.appendChild(mk("thead")).appendChild(tr);
-  const tb = t.appendChild(mk("tbody"));
-  scored.forEach(([e, s]) => {
-    const row = tb.appendChild(mk("tr"));
-    const a = link("#method?" + e.key, e.title);
-    a.addEventListener("click", (ev) => { ev.preventDefault(); open(box, e.key, true); history.replaceState(null, "", "#method?" + e.key); });
-    const c0 = mk("td"); c0.appendChild(a); c0.dataset.label = "Prediction";
-    const c1 = mk("td", s.state === "scored" ? "" : "muted", scoreShort(s)); c1.dataset.label = "Score";
-    const c2 = mk("td"); c2.dataset.label = "Last changed"; if (s.changed) c2.appendChild(mk("code", "", s.changed));
-    row.append(c0, c1, c2);
-  });
-  const tw = mk("div", "tbl-wrap"); tw.appendChild(t);
-  intro.appendChild(tw);
-  box.appendChild(intro);
-
-  const list = mk("section", "card m-list");
-  list.appendChild(mk("h2", "", "Each prediction"));
-  scored.forEach(([e, s]) => {
+  // One line per prediction: its name, its score and the version that last changed it; it opens to the entry.
+  ENTRIES.forEach((e) => {
+    const s = scoreFor(scores, e.key);
     const d = mk("details", "m-entry"); d.id = "m-" + e.key;
     const sum = mk("summary");
-    sum.append(mk("span", "m-title", e.title), mk("span", "m-score small" + (s.state === "scored" ? "" : " muted"), scoreShort(s)));
+    sum.append(mk("span", "m-title", e.title), mk("span", "m-score small" + (s.state === "scored" ? "" : " muted"), scoreShort(s)),
+      mk("code", "m-ver", s.changed || ""));
     d.appendChild(sum);
     const dl = mk("dl", "m-facts small");
     const fact = (k, v) => { const dd = mk("dd"); if (v instanceof Node) dd.appendChild(v); else dd.textContent = v; dl.append(mk("dt", "", k), dd); };
@@ -323,9 +324,9 @@ export function render(box, scores, opts = {}) {
           num(r.median_abs_err) === null ? "—" : withUnit(r.median_abs_err, s.unit)])));
       d.appendChild(bs);
     }
-    list.appendChild(d);
+    intro.appendChild(d);
   });
-  box.appendChild(list);
+  box.appendChild(intro);
 
   // One launch's scorecard: each prediction against what flew.
   const sc = mk("section", "card m-card");
@@ -335,13 +336,14 @@ export function render(box, scores, opts = {}) {
   else {
     const pick = mk("select"); pick.id = "m-launch";
     launches.forEach((l) => { const o = mk("option", "", `${l.label || l.id}${l.site ? ", " + l.site : ""}${l.time ? " · " + fmt(l.time) : ""}`); o.value = l.id; pick.appendChild(o); });
+    if (launches.some((l) => l.id === opts.launch)) pick.value = opts.launch;
     const lab = mk("label", "small"); lab.append("Launch ", pick);
     const out = mk("div");
     const show = () => {
       const l = launches.find((x) => x.id === pick.value) || launches[0];
       const rows = cardRows(scores, l, fmt).map((r) => {
         const v = mk("span", "m-v m-v-" + r.verdictKey, r.verdict);
-        const lab2 = mk("span"); lab2.append(link("#method?" + r.key, r.label));
+        const lab2 = mk("span"); lab2.append(KEYS.includes(r.key) ? entryLink(box, r.key, r.label) : r.label);
         if (r.method) lab2.title = `Predicted ${r.at ? fmt(r.at) + " " : ""}by ${r.method}`;
         return [lab2, r.predicted, r.actual + (r.source ? ` (${r.source})` : ""), r.error, v];
       });
@@ -360,13 +362,13 @@ export function render(box, scores, opts = {}) {
   li("Before a launch, each prediction is recorded with the time it was made and the method version that made it (",
     link("data/predictions.json", "predictions"), ").");
   li("After the launch flies, each is scored against what flew: Launch Library 2 and GCAT for the time, vehicle and " +
-    "payload, the payload's first element set for the orbit. A hit or a miss follows the prediction's own rule, " +
+    "payload, the payload's first element set for the plane. A hit or a miss follows the prediction's own rule, " +
     "given in its entry (", link("data/scores.json", "scores"), ").");
-  li("A miss is reviewed for its cause: a matching rule that did not tie a notice that fits, a filter that dropped " +
-    "it, a source Launch does not read, or no notice published at all. The launch's ",
+  li("A miss is reviewed for its cause: a matching rule that passed over a notice that fits, a filter that dropped " +
+    "one, a calibration built on launches unlike this one, a source Launch does not read, or no notice at all. The ",
     link("data/changelog.json", "change log"), " lists what Launch read and when.");
-  li("A change to the method ships only with a back-test on past launches, and gets a new method version, named " +
-    "on each entry here (", link(REPO + VALID, "back-tests"), ", ", link(REPO + METHOD_MD, "the method in full"), ").");
+  li("A change to how a figure is worked out ships only with a back-test on past launches, and gets a new method " +
+    "version, named on each entry here (", link(REPO + VALID, "back-tests"), ", ", link(REPO + METHOD_MD, "the method in full"), ").");
   learn.appendChild(ol);
   box.appendChild(learn);
 }
