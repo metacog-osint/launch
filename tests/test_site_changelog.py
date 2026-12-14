@@ -123,5 +123,14 @@ class ChangeLogCard(unittest.TestCase):
         self.assertTrue(href.endswith("method.md#known-watchers"))
         self.assertEqual((plain["text"], plain["mark"]), ("Report, grade C, P: T", None))
 
+    def test_an_unconfirmed_claim_says_so_and_has_no_link(self):
+        js = ("const C = await import(%s); console.log(JSON.stringify(C.eventWords({kind: 'report', grade: 'C', "
+              "unconfirmed: true, publisher: 'X', title: 'A post says so', url: null}, (s) => s)));") % json.dumps(CL)
+        out = subprocess.run([NODE, "--input-type=module", "-e", js], capture_output=True, text=True, encoding="utf-8",
+                             check=True)
+        e = json.loads(out.stdout)
+        self.assertEqual((e["text"], e["link"], e["mark"]), ("Report, grade C, unconfirmed, X: A post says so", None, None))
+
+
 if __name__ == "__main__":
     unittest.main()

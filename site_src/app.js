@@ -986,6 +986,11 @@ function trajRun(fit) {
   if (fit) map.fit({ type: "FeatureCollection", features: [...((pasteFc && pasteFc.features) || []), padFeat] });
 }
 
+// The claims in the change log that name no listed launch, read when the Sources tab opens.
+function unplaced() {
+  CL.load(getJSON).then((doc) => { const box = $("changelog-unplaced"); box.textContent = ""; CL.renderUnplaced(box, doc, fmt); }).catch(() => {});
+}
+
 function sourcesBox() {
   const box = $("source-list"); box.textContent = "";
   const ul = el("ul", "plain");
@@ -1094,6 +1099,7 @@ async function showTab() {
   tabLayers(tab);
   if (tab === "live") nextCard();
   if (tab === "patterns" && pat) corridors();
+  if (tab === "sources") unplaced();
   if (tab === "method") methodTab(MV.target(location.hash));
   if (tab === "history") {
     if (!H) H = await (Hstart = Hstart || initHistory(ix, hist));
@@ -1153,6 +1159,6 @@ async function main() {
   });
   map.resize();
   await shown;
-  if (T && T.onChange) T.onChange(() => { tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (methodLoad) methodLoad.then(drawMethod); if (openCard) launchCard(openCard, false); });
+  if (T && T.onChange) T.onChange(() => { tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (document.body.dataset.tab === "sources") unplaced(); if (methodLoad) methodLoad.then(drawMethod); if (openCard) launchCard(openCard, false); });
 }
 main().catch((err) => { document.querySelector("main").prepend(el("p", "notice", "Launch could not load its data: " + err.message)); });

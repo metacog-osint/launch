@@ -27,7 +27,8 @@ Events (`kind`), each with `at` (the event's own time, UTC) and, where it differ
              rank (`bands()`: within CLUSTER_NM, or CLUSTER_FRAC of the distance, as the flight paths group them),
              so a notice reissued for the same area keeps its rank. The log does not say which stage an area is for.
   report     a public report names the launch: `grade` (A operator or agency, B news outlet, C forum or social post),
-             publisher, title and link. `at` is its publication time, `seen` when Launch first read it.
+             publisher, title and link. `at` is its publication time, `seen` when Launch first read it. A private
+             individual's post carries `unconfirmed: true` and no link (launch/reports.py).
   flown      Launch Library 2 shows it launched: `status`
 
 Events other modules hand in (`extra`, below; this module checks them and does not need editing for them):
@@ -60,6 +61,9 @@ Stages: a `notice` area carries `stage` ({role, zone, of, basis}, launch/stages.
 `with_stages()` gives it from the vehicle's recurring zones on that corridor from the site. A role is likely, never a
 finding; an area with no role names no stage. The rank outward from the pad (`order`, `of`) stands beside it.
 
+`unplaced` (recent file only) holds the private individuals' claims that name no listed launch, as `report` events of
+no launch: the log never ties one to a closure or a launch its post did not name.
+
 `summary` counts the moves and gives the lead times; `review` lists what a person should look at: a launch that flew
 with no listing or no notice beforehand, slips, a delisting, a failure. The reasons for a slip are not in any store
 Launch keeps: a report dated near the move is the nearest thing, and the log puts them side by side.
@@ -74,6 +78,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from launch.ascent import CLUSTER_FRAC, CLUSTER_NM
+from launch.reports import UNCONFIRMED
 
 DATASET = "changelog"
 PATH = "data/changelog.json"            # launches not yet flown, and flown since the stores began
@@ -244,6 +249,8 @@ def report_events(reports: list[dict]) -> list[dict]:
             ev["seen"] = _norm(r["first_seen_utc"])
         if r.get("watcher"):
             ev["watcher"] = r["watcher"]   # a row of history/watchers.json; shown beside the grade, never raises it
+        if (r.get("check") or {}).get("state") == UNCONFIRMED:
+            ev["unconfirmed"] = True
         out.append(ev)
     return out
 
@@ -368,9 +375,13 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
     for c in ledger.get("closures") or []:
         closures.setdefault(c.get("ll2"), []).append(c)
     reports: dict = {}
+    unplaced = []
     for r in (reports_doc or {}).get("reports") or []:
-        for i in (r.get("launch_hint") or {}).get("ll2") or []:
+        ids = (r.get("launch_hint") or {}).get("ll2") or []
+        for i in ids:
             reports.setdefault(i, []).append(r)
+        if not ids and (r.get("check") or {}).get("state") == UNCONFIRMED:
+            unplaced.append(r)
     after: dict = {}
     for c in ll2_ledger.get("changes") or []:
         after.setdefault(c.get("id"), []).append(c)
@@ -419,7 +430,8 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
             out.append(entry(i, None, None))
     out.sort(key=lambda e: (e.get("net") or "", e["id"]))
     return {"program": "launch", "dataset": DATASET, "schema": SCHEMA, "about": ABOUT, "generated_at": now,
-            "since": since, "rejected": rejected, **_counts(out), "launches": out}
+            "since": since, "rejected": rejected, **_counts(out),
+            "unplaced": sorted(report_events(unplaced), key=lambda e: (e["at"], e["title"] or "")), "launches": out}
 
 
 def _counts(entries: list[dict]) -> dict:
@@ -443,4 +455,4 @@ def split(doc: dict) -> tuple[dict, dict]:
     new = [e for e in doc["launches"] if e["id"] not in ids]
     head = {k: v for k, v in doc.items() if k not in ("launches", "n", "flown", "review_counts")}
     return ({**head, **_counts(new), "older": OLDER_PATH, "launches": new},
-            {**head, **_counts(old), "part": "older", "recent": PATH, "launches": old})
+            {**{k: v for k, v in head.items() if k != "unplaced"}, **_counts(old), "part": "older", "recent": PATH, "launches": old})

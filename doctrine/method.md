@@ -275,6 +275,16 @@ records. Posts are read by hand through Bluesky's public AppView (`public.api.bs
 allows crawling the public API): `python tools/launch.py social bsky --picks FILE` dates each picked post from the
 platform's own time, and a person writes its claim and description in Launch's words. No post text is kept.
 
+## Unconfirmed claims (14 Dec 2026)
+A claim about a launch in a private individual's post on a social platform is kept as four things: the time it was
+posted, to the minute; the platform; one line in Launch's words; and the launch it concerns. It is grade C and marked
+**unconfirmed**. It carries no name, no handle, no post text, and no link or post number, since either opens the post
+and so names its author; `launch/reports.py` refuses a record that has one. A reader therefore cannot check such a
+claim from the log, and should weigh it as hearsay. It sets no match, changes no grade and no probability, and is not
+an input to any call (`inputs` in `data/predictions.json`). The mark stays after the launch: what happened is in the
+launch's own entries. A claim that names no listed launch is kept apart, under `unplaced` in `data/changelog.json`
+and at the foot of the Sources tab, and is not tied to a closure its post did not name.
+
 ## Feed contract revision 2.1 (23 Nov 2026)
 Every feed item states `subject_id` and `last_change`, and `event_start` wherever the notice gives a time. Ids do not
 change; `subject_id` is the id with any space replaced by a hyphen, because the contract allows none.
