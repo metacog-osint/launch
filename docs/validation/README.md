@@ -7,7 +7,8 @@
 `claims.md`: how often forum thread titles named the payload and the vehicle before launch, how many of those claims
 were guesses, and what they add to the repeat-area call.
 
-`node.md`: which vehicles share a node offset, and node local time as mean solar time (launch-1.17).
+`node.md`: which vehicles share a node offset, and node local time as mean solar time (launch-1.17); pads beyond the
+orbit's reach, and the node carried back with second-order terms (launch-1.20).
 
 `frame.md`: headings from an inclination over a turning Earth (launch-1.8), and straight lines drawn to the
 farthest area point (launch-1.9).

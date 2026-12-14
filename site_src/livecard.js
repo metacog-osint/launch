@@ -9,6 +9,7 @@
    payloadCall() the payload series those launches point to, with the chance it is right, or a plain word and the reason
                  (nocall.js).
    vehicleCall() the same for the vehicle behind a closure with no listed launch (the snapshot's `unlisted` rows).
+   planeNote()   the orbit plane a scheduled launch's window points at (launch/nodetime.py), or why there is none.
    lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
    Times stay UTC strings here; the page formats them in the viewer's zone. */
@@ -150,6 +151,20 @@ export function vehicleCall(u) {
   return { made: true, short: `${c.value}, ${pc(c.p)}%, ${c.confidence} confidence`,
     text: "If a launch flies: " + chance(c) + `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} ` +
       `on the area used that vehicle. Such calls were right for ${c.right} of ${c.cases} past launches.` };
+}
+
+/* The plane of the scheduled launch `r` in words, from the snapshot's `planes` and `planes_unread`; null where it has
+   neither, and for a launch that is not to orbit. */
+export function planeNote(r, snap) {
+  if (!r || !r.ll2 || (r.kind && r.kind !== "Orbital")) return null;
+  const p = ((snap && snap.planes) || []).find((x) => x.launch === r.ll2);
+  if (p) {
+    const c = p.calibration, at = p.node_local ? `${p.node_kind} about ${p.node_local[0]} to ${p.node_local[1]} local mean solar time`
+      : `Node (RAAN) about ${p.node_band[0].toFixed(1)} to ${p.node_band[1].toFixed(1)}°`;
+    return `${at}, from the closure's opening and ${c.count} past launches ${c.vehicle === "*" ? "" : "of this vehicle family "}from the site.`;
+  }
+  const no = ((snap && snap.planes_unread) || {})[r.ll2];
+  return no ? noCall(no) + "." : null;
 }
 
 /* [west, east] longitudes of the shortest arc holding every longitude: the arc's complement is the widest gap

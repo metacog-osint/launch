@@ -56,7 +56,7 @@ mean Sun. The launch above reads 10:30 where it read 10:37. Node errors do not c
 What this cannot show: the samples are few, one orbit carried back days or weeks stands for each, and a family can change
 its upper-stage profile from one launch to the next.
 
-# Pads beyond the orbit's reach (launch-1.NN, 14 Dec 2026)
+# Pads beyond the orbit's reach (launch-1.20, 14 Dec 2026)
 
 An orbit at 142 degrees turns back at 38.0 degrees of latitude. The pad at Taiyuan is at 38.9, so no such plane passes
 over it: the vehicle turns onto the orbit after liftoff, and the geometry above gives no node. Until this version these

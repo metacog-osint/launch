@@ -1,5 +1,6 @@
 """Where Launch gives no figure of its own, what a reader is told: one plain word and, where it is known, the reason.
 
+    waiting          no notice for the launch was out when it was read: usual until a few days before liftoff, not a fault
     unknown          nothing to go on: no closure tied, no earlier launch on the area, too few past launches
     unclear          the evidence conflicts: earlier launches on the area flew different vehicles or series
     schedule         the listing gives it, so Launch makes no call of its own
@@ -16,10 +17,12 @@ from __future__ import annotations
 
 from . import programs as P
 
-UNKNOWN, UNCLEAR, SCHEDULE, NO_USE, NOT_YET = "unknown", "unclear", "schedule", "does not apply", "not yet"
-WORDS = {UNKNOWN: "Unknown", UNCLEAR: "Unclear", SCHEDULE: "From the schedule", NO_USE: "Doesn't apply",
+WAITING, UNKNOWN, UNCLEAR, SCHEDULE, NO_USE, NOT_YET = ("waiting", "unknown", "unclear", "schedule", "does not apply",
+                                                        "not yet")
+WORDS = {WAITING: "No notice found", UNKNOWN: "Unknown", UNCLEAR: "Unclear", SCHEDULE: "From the schedule", NO_USE: "Doesn't apply",
          NOT_YET: "Not predicted yet"}
 
+NO_NOTICE = "no published NOTAMs or navigation warnings found for this launch yet"
 NO_ORBIT = "a suborbital flight has no orbit to read"
 NO_PAD = "its pad is not known"
 LISTED = "the schedule names the vehicle, so Launch makes no call of its own"
@@ -42,7 +45,10 @@ def suborbital(kind: str | None) -> bool:
 
 
 def say(what: str, c: dict) -> str:
-    """"Vehicle unknown: no earlier launch used this area." for a sentence of running text."""
+    """"Vehicle unknown: no earlier launch used this area." for a sentence of running text. Waiting for a notice is the
+    reason alone, as a sentence of its own."""
+    if c.get("state") == WAITING and c.get("why"):
+        return c["why"][0].upper() + c["why"][1:] + "."
     word = WORDS.get(c.get("state"), WORDS[UNKNOWN]).lower()
     return f"{what} {word}" + (f": {c['why']}" if c.get("why") else "") + "."
 

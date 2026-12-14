@@ -91,10 +91,13 @@ export const ENTRIES = [
       "family and corridor from past launches' element sets (CelesTrak's, through Orbit) carried back to liftoff. An " +
       "offset is used from 5 samples whose middle half spans 6 min or less. With too few of one family, a site's " +
       "families are pooled, but only those that agree to 6 min, and only for a family with a sample in the pool; any " +
-      "other launch gets no plane, rather than another vehicle's. Each row of " +
+      "other launch gets no plane, rather than another vehicle's. Where the pad lies farther from the equator than " +
+      "the orbit reaches (a 142° orbit turns back at 38°, short of Taiyuan), the pad is in no such plane: the offset is " +
+      "then measured from the plane that turns back on the pad's meridian, for the launch's own vehicle family alone, " +
+      "from 4 samples, and the range is at least 5 min either side. Each row of " +
       "the plane table on the Live tab says how many launches its offset rests on and its back-test error.",
-    changed: "launch-1.17", doc: PRED + "node-time",
-    reading: "The error holds the whole chain: the liftoff time, the inclination and the offset.",
+    changed: "launch-1.20", doc: PRED + "node-time",
+    reading: "A launch with no closure notice out yet has no plane: the window is what it is read from. The error holds the whole chain: the liftoff time, the inclination and the offset.",
   },
   {
     key: "path", title: "Flight path and far area",
@@ -269,7 +272,7 @@ export function cardRows(scores, launch, fmt = (t) => t, span = (a, b) => fmt(a)
       const g = Array.isArray(r.range) && r.range.length === 2 && !r.predicted_text ? r.range : null;
       const range = !g ? "" : ISO.test(String(g[0])) ? span(g[0], g[1]) : valueText(g[0], u, fmt) + " to " + valueText(g[1], u, fmt);
       return { key: r.key, label: (e && e.title) || p.label || r.key,
-        predicted: made ? r.predicted_text || say(r.predicted) : noCall(r), range,
+        predicted: made ? r.predicted_text || say(r.predicted) : noCall(r).replace(" for this launch yet", " before it flew"), range,
         chance: made && num(r.p) !== null ? pct(r.p) : "",
         listed: !made && r.listed && r.state !== "schedule" ? String(r.listed) : "",
         actual: r.actual_text || say(r.actual),

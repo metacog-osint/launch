@@ -12,8 +12,6 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import nocall as N, predictions as pr, repeats as R  # noqa: E402
 
-SITES = {"Taiyuan": {"pad": [111.6, 38.85]}}
-
 
 def due(**kw):
     return {"id": "ll2:x", "ll2": "x", "status": "upcoming", "kind": "Orbital", "vehicle": "LM-4B", "pad": [111.59, 38.86], **kw}
@@ -34,6 +32,8 @@ class Words(unittest.TestCase):
     def test_said_in_a_sentence(self):
         self.assertEqual(N.say("Vehicle", N.none(N.UNKNOWN, R.NOT_USED)), "Vehicle unknown: no earlier launch used this area.")
         self.assertEqual(N.say("Vehicle", {"made": False}), "Vehicle unknown.")
+        self.assertEqual(N.say("Vehicle", N.none(N.WAITING, N.NO_NOTICE)),
+                         "No published NOTAMs or navigation warnings found for this launch yet.")
 
     def test_the_old_words_are_gone_from_the_page(self):
         for f in (ROOT / "site_src").glob("*.*"):
@@ -94,8 +94,8 @@ class Stored(unittest.TestCase):
 class Reasons(unittest.TestCase):
     """Each new reading with no figure says why."""
 
-    def read(self, r=None, ms=(), areas=(), sites=SITES):
-        return pr.readings(r or due(), list(ms), list(areas), None, sites)
+    def read(self, r=None, ms=(), areas=(), unread=None):
+        return pr.readings(r or due(), list(ms), list(areas), None, unread)
 
     def test_nothing_tied(self):
         got = self.read()
@@ -105,9 +105,20 @@ class Reasons(unittest.TestCase):
                 self.assertTrue(x["why"], k)
             self.assertIn(x["state"], N.WORDS, k)
         self.assertEqual((got["vehicle"]["state"], got["vehicle"]["listed"]), (N.SCHEDULE, "LM-4B"))
+        for k in ("liftoff", "notice_tie", "inclination", "stage_roles"):     # nothing is out yet
+            self.assertEqual((got[k]["state"], got[k]["why"]), (N.WAITING, N.NO_NOTICE), k)
+
+    def test_a_notice_far_off_is_not_the_launchs(self):
+        self.assertEqual(self.read(ms=[row("time", nm=5000)])["notice_tie"], {
+            "made": False, "state": N.WAITING, "why": N.NO_NOTICE, "time_only": 1})
+
+    def test_never_none_out_when_one_covers_the_hours(self):
+        got = self.read(ms=[row("time", nm=195)])
+        self.assertNotIn(N.WAITING, {x.get("state") for x in got.values()})
         self.assertEqual(got["liftoff"]["why"], "no notice is tied to it")
-        self.assertEqual(got["notice_tie"]["why"], "no closure matches its listed time")
-        self.assertEqual(got["inclination"]["why"], "no closure area lies on its path")
+
+    def test_no_pad_to_look_near(self):
+        self.assertNotIn(N.WAITING, {x.get("state") for x in self.read(due(pad=None)).values()})
 
     def test_hours_alone(self):
         got = self.read(ms=[row("time")])
@@ -118,12 +129,13 @@ class Reasons(unittest.TestCase):
         self.assertIn("give no usual time", self.read(ms=[row()])["liftoff"]["why"])
 
     def test_the_plane(self):
-        why = lambda ms, **kw: self.read(ms=ms, **kw)["node_time"]["why"]
-        self.assertEqual(why([]), "no closure matches it in time and place")
-        self.assertIn("far enough out", why([row(nm=20)]))
-        self.assertIn("does not reach the latitude", why([row(inc=142.0, az=275.0)]))
-        self.assertIn("give no usual liftoff time", why([row()], sites={"Mahia": {"pad": [177.86, -39.26]}}))
-        self.assertIn("no usable offset", why([row()]))
+        """The reason is nodetime.unread()'s, carried by the snapshot."""
+        x = self.read(unread={"state": N.WAITING, "why": N.NO_NOTICE})["node_time"]
+        self.assertEqual(x, {"made": False, "state": N.WAITING, "why": N.NO_NOTICE})
+        self.assertEqual(self.read()["node_time"]["state"], N.UNKNOWN)
+        snap = {"generated_at": "2026-12-10T00:00:00Z", "planes_unread": {"x": {"state": N.UNCLEAR, "why": "w"}}}
+        got = pr.capture([due(time="2026-12-11T03:13:00Z", net_precision="Minute")], snap)
+        self.assertEqual(got[0]["readings"]["node_time"]["why"], "w")
 
     def test_suborbital(self):
         got = self.read(due(kind="Suborbital rocket", orbit="Suborbital", vehicle="Electron"))

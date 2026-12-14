@@ -43,6 +43,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
+from .nocall import NO_NOTICE, UNCLEAR, UNKNOWN, WAITING
+
 ORBIT_SATS = "https://orbit.theintelligence.company/data/sats.json"   # Orbit's active satellites (CelesTrak GP)
 ORBIT_STAGES = "https://orbit.theintelligence.company/data/sats-rd.json"   # its rocket bodies and debris (Space-Track)
 MU = 398600.4418          # km^3/s^2
@@ -450,7 +452,6 @@ BACKFILL_SKIP = {"starlink", "kuiper", "guowang", "qianfan", "oneweb"}   # raise
 SITE_NM = 30         # a pad this near a site's counts as that site's
 TIMING_NM = 100      # timing.LISTED_NM: a scheduled launch this near a site with timing figures takes them
 NOTICE_NM = 1500     # live.PLACE_NM: a notice this near a pad, for a launch's hours, may be the launch's
-NO_NOTICE = "no published NOTAMs or navigation warnings found for this launch yet"
 STORE_SCHEMA = "launch-node-sets/1"
 
 
@@ -618,16 +619,16 @@ def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table:
         if lid in have:
             continue
         ms = by.get(lid) or []
-        b, state = _basis(u, ms, timing_sites), "unknown"
+        b, state = _basis(u, ms, timing_sites), UNKNOWN
         if isinstance(b, str):
             why = b
             loose = [m for m in matches or [] if m.get("launch") == lid and (m.get("distance_nm") or 0) <= NOTICE_NM]
             if not ms and loose:
                 m = min(loose, key=lambda m: m.get("distance_nm") or 0)
                 why, state = (f"a notice for the same hours covers an area {m.get('distance_nm') or 0:,.0f} NM from the pad "
-                              f"({m.get('area')}), but it is not tied to this launch"), "unclear"
+                              f"({m.get('area')}), but it is not tied to this launch"), UNCLEAR
             elif why == NO_NOTICE or all((m.get("distance_nm") or 0) <= 30 for m in ms):
-                state = "waiting"
+                state = WAITING
         elif not _dt((b[0].get("window") or [None])[0]) or b[1].get("azimuth") is None:
             why = "the closure notice gives no opening time or bearing to read"
         else:
@@ -638,7 +639,7 @@ def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table:
             need = BEYOND_MIN if corr.endswith(BEYOND) else MIN_SAMPLES
             own, shared = table.get(f"{site}|{fam}|{corr}"), table.get(f"{site}|*|{corr}")
             if own or (shared and not shared["usable"] and fam in shared["families"]):
-                state = "unclear"
+                state = UNCLEAR
                 why = (f"the {(own or shared)['count']} past launches like this one reached planes too far apart to "
                        f"give one")
             else:

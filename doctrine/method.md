@@ -1,4 +1,4 @@
-# Launch method (`launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -147,14 +147,21 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    not show (time to orbit, a turn in the upper stages) leaves an offset between that node and the node the payload
    reached, measured per site, vehicle family and corridor (inclination to 5 degrees, sun-synchronous as one, and
    the heading) from element sets of past launches: GCAT's liftoff time, one payload's set (CelesTrak's GP data, the
-   18th Space Defense Squadron's, through Orbit), its node carried back to liftoff by the J2 node rate. Samples:
+   18th Space Defense Squadron's, through Orbit), its node carried back to liftoff by the node rate (J2 alone to launch-1.19, with SGP4's second-order
+   terms since). Samples:
    each recent launch's earliest set in Orbit's `paths` lane, kept for good (`data/node-sets.json`), and a baseline
    (`history/node_cal.json`) of Orbit's active satellites carried back no more than 120 days (longer spans and
    constellations that raise their orbits after insertion scatter too widely). A key is used from 5 samples whose
    offsets spread (interquartile) 6 minutes or less; with too few of the launch's own vehicle family, the site's
    vehicles are pooled and the row says how many were on that family. **launch-1.17** (14 Dec 2026): a family whose
    offset stands more than 6 minutes from the other families' is left out of the pool, and the pool serves only a
-   family it holds a sample of; any other launch has no plane row (docs/validation/node.md). For a scheduled launch whose areas match in
+   family it holds a sample of; any other launch has no plane row (docs/validation/node.md). **launch-1.20**
+   (14 Dec 2026): where the orbit turns back short of the pad's latitude (142 degrees from Taiyuan) no such plane holds
+   the pad, so the offset is measured from the plane that turns back on the pad's meridian at liftoff: in effect, past
+   launches' node less the sidereal angle. Such a key serves one vehicle family, is never pooled, needs 4 samples, and
+   gives at least 5 minutes either side of the median; its samples may be up to a year old where a rocket body of the
+   same launch, carried back on its own, gives the same plane within 2 degrees. The snapshot's `planes_unread` gives
+   the reason each other scheduled launch has no plane. For a scheduled launch whose areas match in
    time and place, the liftoff band is the nearest area's opening plus the site's quartiles from `timing.py`, the node
    band follows, and for a sun-synchronous orbit it is given as the local mean solar time of the node (LTDN or LTAN; apparent solar time, up to 16 minutes off, before
    launch-1.17). The

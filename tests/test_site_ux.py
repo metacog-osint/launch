@@ -57,6 +57,12 @@ console.log(JSON.stringify({
     .map((v) => L.vehicleCall(v && { call: { vehicle: v } })),
   calls: [called(made, "Payload not known"), called({ ...made, shared_by: 1, p: 0.72, lo: 0.62, hi: 0.81, confidence: "low" }, "Navigation"),
     called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({})],
+  planes: [{ ll2: "a" }, { ll2: "b" }, { ll2: "c", kind: "Orbital" }, { ll2: "d" }, { ll2: "e" }, { ll2: "c", kind: "Suborbital rocket" }]
+    .map((r) => L.planeNote(r, { planes: [
+      { launch: "a", node_band: [205.71, 208.36], calibration: { vehicle: "LM-6A", count: 4 } },
+      { launch: "b", node_band: [1, 2], node_kind: "LTDN", node_local: ["10:30", "10:33"], calibration: { vehicle: "*", count: 5 } }],
+      planes_unread: { c: { state: "waiting", why: "no published NOTAMs or navigation warnings found for this launch yet" },
+        d: { state: "unclear", why: "it is not tied" } } })),
   fresh: L.laneNotes(lanes({ tfr: { status: "ok", fetched_at: "2026-12-08T19:46:07Z" } }), now),
   failed: L.laneNotes(lanes({ tfr: { status: "failed", from_previous: true, fetched_at: "2026-12-07T19:46:07Z" },
     nms: { status: "waiting" }, orbit: { status: "ok", fetched_at: "2026-12-07T01:00:00Z" }, cordon: { status: "failed", fetched_at: null } }), now),
@@ -121,6 +127,13 @@ class LiveCard(unittest.TestCase):
                          [("gcat:3", "LM-6A · Yaogan 50-03"), ("gcat:2", "LM-6A · Yaogan 50-02")])
         self.assertIsNone(none)
         self.assertIsNone(empty)
+
+    def test_orbit_plane(self):
+        """The node, or a launch still waiting for its notices said plainly, with no "Unknown"."""
+        self.assertEqual(self.r["planes"], [
+            "Node (RAAN) about 205.7 to 208.4°, from the closure's opening and 4 past launches of this vehicle family from the site.",
+            "LTDN about 10:30 to 10:33 local mean solar time, from the closure's opening and 5 past launches from the site.",
+            "No published NOTAMs or navigation warnings found for this launch yet.", "Unclear: it is not tied.", None, None])
 
     def test_vehicle_call(self):
         one, two, none, empty, mixed, bare = self.r["vehicle"]
