@@ -403,13 +403,13 @@ function liveTables() {
 
 // Closure with no listing (launch/unlisted.py): a closure and a schedule that shows nothing for it, never a launch.
 // Its vehicle call (launch/repeats.py) is for the launch, if one comes.
-const unplaced = (u) => (u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed");
+const listedNote = (u) => (u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed");
 function unlistedTable() {
   const us = snap.unlisted || [];
   put($("unlisted-table"), us.length ? table(["Nearest site", { label: "Distance (NM)", num: true }, "Window", "Notices", "Schedule", { label: "Vehicle call", how: "vehicle" }],
     us.map((u) => ({ u, cells: [u.site, u.expect.nm, fmt(u.start) + " to " + fmt(u.end, { date: false }) + (u.more_windows ? ` and ${u.more_windows} more` : ""),
       u.notices.map((n) => n.key).join(", "),
-      unplaced(u),
+      listedNote(u),
       (LC.vehicleCall(u) || { short: "—" }).short] })),
     (r) => { const k = [...byKey.keys()].find((x) => x.startsWith("live:" + r.u.notices[0].key + ":")); if (k) pickLive(k); })
     : muted("No closure near a launch site is without a listed launch."));
@@ -539,7 +539,7 @@ function areaCard(key, x, full) {
   c.facts.forEach(([k, v]) => fact(k, v));
   const row = (snap.unlisted || []).find((u) => (u.notices || []).some((n) => n.key === (a.key || a.id)));
   if (row) {
-    fact("Launch listed", `${unplaced(row)} (${row.site})`);
+    fact("Launch listed", `${listedNote(row)} (${row.site})`);
     const again = LC.repeatNote(row), call = LC.vehicleCall(row);
     if (again) fact("Area used before", usedBefore(again));
     if (call) fact("Vehicle call", call.text, "vehicle");
