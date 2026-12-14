@@ -181,5 +181,75 @@ class Calibration(unittest.TestCase):
                 self.assertTrue(c["lo"] <= c["rate"] <= c["hi"])
 
 
+class Suborbital(unittest.TestCase):
+    def test_the_reason_is_given(self):
+        """HASTE, a suborbital Electron from Wallops: no call, and why."""
+        r = due(kind="Suborbital rocket", vehicle="Electron", pad=[-75.488235, 37.833262], live=None)
+        R.attach([r], {}, [], {"payload_series": CAL})
+        self.assertEqual(r["call"]["payload_series"],
+                         {"made": False, "why": "it is not a launch to orbit, and calls are read from those alone"})
+        r = due(pad=None)
+        R.attach([r], {}, [], {"payload_series": CAL})
+        self.assertEqual(r["call"]["payload_series"]["why"], "its pad is not known")
+
+
+VCAL = {"groups": {"1": {"k": 100, "n": 116, "rate": 0.86, "lo": 0.79, "hi": 0.92},
+                   "2+": {"k": 133, "n": 137, "rate": 0.97, "lo": 0.93, "hi": 0.99}}}
+SITES = {"Plesetsk": {"pad": [40.6, 62.9]}}
+
+
+class Unlisted(unittest.TestCase):
+    """The vehicle call for a closure no schedule lists a launch for."""
+
+    def row(self, past, rings=(BOX,), keys=("A1/26 ULLL",), cal=VCAL):
+        u = {"id": "unlisted:" + keys[0], "site": "Plesetsk", "start": "2026-12-18T02:20:00Z",
+             "notices": [{"key": k, "source": "faa-nms"} for k in keys]}
+        areas = [{"id": k, "ring": r} for k, r in zip(keys, rings)] + [{"id": "other", "ring": moved(BOX, 60)}]
+        done = R.attach_unlisted([u], past, {}, areas, SITES, {"vehicle": cal})
+        self.assertEqual(done, 1 if u.get("repeats") else 0)
+        return u, u["call"]["vehicle"]
+
+    def test_agree(self):
+        one, two = flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-06-01T00:00:00Z", "Gaofen")   # any payload counts
+        u, c = self.row([one, two])
+        self.assertEqual(c, {"made": True, "value": "LM-6A", "p": 0.97, "lo": 0.93, "hi": 0.99, "right": 133, "cases": 137,
+                             "shared_by": 2, "confidence": "moderate", "inputs": ["repeat areas"], "areas": ["A1/26 ULLL"]})
+        self.assertEqual([(x["area"], x["n"], x["launches"][0]["id"]) for x in u["repeats"]], [("A1/26 ULLL", 2, "gcat:2")])
+        w = R.words_unlisted(u)
+        self.assertIn("Closure area A1/26 ULLL repeats the area of 2 earlier launches from this site: LM-6A on 2026-06-01", w)
+        self.assertIn("if a launch flies: vehicle LM-6A, 97%, moderate confidence. Such calls were right for 133 of 137", w)
+        _, c = self.row([one])
+        self.assertEqual((c["p"], c["confidence"], c["shared_by"]), (0.86, "low", 1))
+
+    def test_disagree(self):
+        u, c = self.row([flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z", vehicle="LM-4B")])
+        self.assertEqual(c, {"made": False, "why": "the earlier launches on the area flew different vehicles: LM-4B 1, LM-6A 1"})
+        self.assertEqual(u["repeats"][0]["n"], 2)
+
+    def test_none_used_it(self):
+        u, c = self.row([flown(1, "2026-01-01T00:00:00Z", rings=(moved(BOX, 5.5),)),       # near is not the same
+                         flown(2, "2026-12-18T02:30:00Z")])                                 # flew in this very window
+        self.assertEqual(c, {"made": False, "why": "no earlier launch used the area"})
+        self.assertNotIn("repeats", u)
+        self.assertEqual(R.words_unlisted(u), "Launch makes no vehicle call: no earlier launch used the area.")
+
+    def test_two_notices_are_one_closure(self):
+        other = moved(BOX, 200)
+        u, c = self.row([flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z", rings=(other,), vehicle="LM-4B")],
+                        (BOX, other), ("A1/26 ULLL", "A2/26 ULLL"))
+        self.assertFalse(c["made"])                   # each area points to another vehicle
+        self.assertEqual([x["area"] for x in u["repeats"]], ["A1/26 ULLL", "A2/26 ULLL"])
+
+    def test_area_at_the_pad_says_nothing(self):
+        near = [[40.4, 62.8], [40.7, 62.8], [40.7, 63.0], [40.4, 62.8]]
+        _, c = self.row([flown(1, "2026-01-01T00:00:00Z")], (near,))
+        self.assertIn("more than 50 NM from the site's pad", c["why"])
+
+    def test_no_call_without_the_rates(self):
+        self.assertEqual(R.words_unlisted({}), "")
+        _, c = self.row([flown(1, "2026-01-01T00:00:00Z")], cal=None)
+        self.assertFalse(c["made"])
+
+
 if __name__ == "__main__":
     unittest.main()

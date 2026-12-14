@@ -12,7 +12,9 @@ they flew. Its probability is how often such a call was right on past launches, 
 alone (`calibrate`, history/repeat_cal.json), by how many earlier launches shared the area: one, or two and more.
 - Payload series: the earlier launches of the listed vehicle. They must all have flown one series that has a name of
   its own (`series_of()`): "Communications (other)" or "Rideshare" is a heading, not a series, and gets no call.
-- Vehicle: only for a closure no schedule lists a launch for. All earlier launches on the area, whatever flew.
+- Vehicle: only for a closure no schedule lists a launch for (`attach_unlisted`, launch-1.19). All earlier launches
+  to orbit on the area, whatever flew. Its pad is not known, so the site's own (launch/timing.py) stands in. The
+  probability is of the vehicle if a launch flies, not of a launch.
 Where they disagree no call is made: on past launches the commonest of several series flew again about one time in
 four (docs/validation/repeat-areas.md). An area no earlier launch used gets none either.
 
@@ -225,14 +227,32 @@ def _brief(r: dict) -> dict:
             "payload": r.get("flight") or r.get("payload"), "inc": r.get("inc")}
 
 
+def _repeats(hits: list[tuple], names: list[str]) -> list[dict]:
+    """[{area, n, launches}] of earlier()'s `hits`, `names` being the areas' names: newest launch first."""
+    by: dict[str, dict] = {}
+    for d, which in hits:
+        for name in {names[i] for i in which}:
+            by.setdefault(name, {})[d["id"]] = d
+    return [{"area": name, "n": len(ds), "launches": [_brief(d) for d in list(ds.values())[::-1][:LIST_N]]}
+            for name, ds in sorted(by.items())]
+
+
+NO_AREA = "no closure area away from its pad is tied to it"
+
+
 def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | None) -> int:
     """Each upcoming orbital launch gains `call.payload_series` (call_series(), or why none is made) and, where an area
     tied to it repeats an earlier launch's, `live.repeats`: [{area, n, launches}], newest launch first. Tied: on the
-    launch's path, or matched in time and place (TIED); an area that only shares the hours says nothing of it.
+    launch's path, or matched in time and place (TIED); an area that only shares the hours says nothing of it. Any
+    other upcoming launch (a suborbital one, or one with no pad) gets no call, and the reason.
     Returns how many launches have a repeated area."""
     flown, done = None, 0
     for r in records:
-        if r.get("status") != "upcoming" or r.get("kind") != P.ORBITAL or not r.get("pad"):
+        if r.get("status") != "upcoming":
+            continue
+        if r.get("kind") != P.ORBITAL or not r.get("pad"):
+            why = "its pad is not known" if r.get("kind") == P.ORBITAL else "it is not a launch to orbit, and calls are read from those alone"
+            r["call"] = {"payload_series": {"made": False, "why": why}}
             continue
         flown = index(records, charted) if flown is None else flown
         tied = []
@@ -241,23 +261,58 @@ def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | No
             if a and a.get("ring") and _far(r["pad"], a["ring"]) and (c.get("role") == "path" or c.get("level") in TIED):
                 tied.append((c.get("area"), a["ring"]))
         if not tied:
-            r["call"] = {"payload_series": {"made": False, "why": "no closure area away from its pad is tied to it"}}
+            r["call"] = {"payload_series": {"made": False, "why": NO_AREA}}
             continue
         hits = earlier(r["pad"], [ring for _, ring in tied], r.get("time") or "9999", flown)
         call = call_series([d for d, _ in hits], r.get("vehicle"), (cal or {}).get("payload_series"))
-        by: dict[str, dict] = {}
-        for d, which in hits:
-            for name in {tied[i][0] for i in which}:
-                by.setdefault(name, {})[d["id"]] = d
+        reps = _repeats(hits, [name for name, _ in tied])
         if call["made"]:
-            call["areas"] = sorted(by)
+            call["areas"] = [x["area"] for x in reps]
         r["call"] = {"payload_series": call}
-        if by:
-            r.setdefault("live", {})["repeats"] = [
-                {"area": name, "n": len(ds), "launches": [_brief(d) for d in list(ds.values())[::-1][:LIST_N]]}
-                for name, ds in sorted(by.items())]
+        if reps:
+            r.setdefault("live", {})["repeats"] = reps
             done += 1
     return done
+
+
+# ---------- closures with no listed launch ----------
+
+def attach_unlisted(rows: list[dict], records: list[dict], charted: dict, areas: list[dict], sites: dict,
+                    cal: dict | None) -> int:
+    """Each row of unlisted.closures() gains `call.vehicle` (call_vehicle(), or why none is made) and, where an area of
+    its notices repeats an earlier launch's, `repeats` as attach() gives them. `sites`: launch/timing.py's, for the
+    site's pad. Returns how many rows have a repeated area."""
+    flown, done = None, 0
+    for u in rows:
+        pad = (sites.get(u["site"]) or {}).get("pad")
+        keys = {n["key"] for n in u["notices"]}
+        mine = [a for a in areas if (a.get("key") or a.get("id")) in keys and a.get("ring") and _far(pad, a["ring"])]
+        if not mine:
+            u["call"] = {"vehicle": {"made": False, "why": f"no area of the closure lies more than {NEAR_PAD_NM:g} NM from the site's pad"}}
+            continue
+        flown = index(records, charted) if flown is None else flown
+        hits = earlier(pad, [a["ring"] for a in mine], u["start"], flown)
+        call = call_vehicle([d for d, _ in hits], (cal or {}).get("vehicle"))
+        reps = _repeats(hits, [a.get("key") or a.get("id") for a in mine])
+        if call["made"]:
+            call["areas"] = [x["area"] for x in reps]
+        u["call"] = {"vehicle": call}
+        if reps:
+            u["repeats"] = reps
+            done += 1
+    return done
+
+
+def _said(reps: list[dict], whose: str) -> str:
+    """The repeated areas and the launches that used them, as a sentence. `whose`: "Its closure area"."""
+    ds = {d["id"]: d for x in reps for d in x["launches"]}
+    n = max(len(ds), *(x["n"] for x in reps))
+    new = sorted(ds.values(), key=lambda d: d["time"], reverse=True)
+    named_ = "; ".join(f"{d['vehicle']} on {d['time'][:10]} ({d['payload'] or d['series'] or 'payload not known'})" for d in new[:3])
+    many = len(reps) > 1
+    return (f"{whose}{'s' if many else ''} {', '.join(x['area'] for x in reps)} repeat{'' if many else 's'} "
+            f"{'areas' if many else 'the area'} of {n} earlier launch{'es' if n != 1 else ''} from this site: {named_}"
+            + (f"; and {n - 3} more" if n > 3 else "") + ".")
 
 
 def words(r: dict) -> str:
@@ -265,14 +320,7 @@ def words(r: dict) -> str:
     reps = (r.get("live") or {}).get("repeats") or []
     if not reps:
         return ""
-    ds = {d["id"]: d for x in reps for d in x["launches"]}
-    n = max(len(ds), *(x["n"] for x in reps))
-    new = sorted(ds.values(), key=lambda d: d["time"], reverse=True)
-    named_ = "; ".join(f"{d['vehicle']} on {d['time'][:10]} ({d['payload'] or d['series'] or 'payload not known'})" for d in new[:3])
-    many = len(reps) > 1
-    out = (f"Its closure area{'s' if many else ''} {', '.join(x['area'] for x in reps)} repeat{'' if many else 's'} "
-           f"{'areas' if many else 'the area'} of {n} earlier launch{'es' if n != 1 else ''} from this site: {named_}"
-           + (f"; and {n - 3} more" if n > 3 else "") + ".")
+    out = _said(reps, "Its closure area")
     c = (r.get("call") or {}).get("payload_series") or {}
     if c.get("made"):
         out += (f" Launch's call from that alone: payload series {c['value']}, {round(100 * c['p'])}%, {c['confidence']} "
@@ -280,3 +328,14 @@ def words(r: dict) -> str:
     elif c.get("why"):
         out += f" Launch makes no payload call: {c['why']}."
     return out
+
+def words_unlisted(u: dict) -> str:
+    """A closure row's repeated areas and its vehicle call as sentences, "" where the row carries no call."""
+    c = (u.get("call") or {}).get("vehicle")
+    if not c:
+        return ""
+    out = _said(u["repeats"], "Closure area") + " " if u.get("repeats") else ""
+    if c.get("made"):
+        return out + (f"Launch's call from that alone, if a launch flies: vehicle {c['value']}, {round(100 * c['p'])}%, "
+                      f"{c['confidence']} confidence. Such calls were right for {c['right']} of {c['cases']} past launches.")
+    return out + f"Launch makes no vehicle call: {c['why']}."

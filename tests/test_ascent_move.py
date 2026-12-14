@@ -468,7 +468,27 @@ class Feed(unittest.TestCase):
         self.assertEqual(cl["measures"]["evidence"], ["closure with no listing"])
         self.assertEqual((cl["event_start"], cl["event_end"]), ("2026-11-15T04:59:00Z", "2026-11-15T05:28:00Z"))
         self.assertIn("not that a launch is coming", cl["summary"])
+        self.assertNotIn("vehicle_call", cl["measures"])
         self.assertEqual(cl["countries"], ["CN"])
+
+    def test_closure_item_carries_the_vehicle_call(self):
+        from tic_doctrine import contract, registers
+        _, snap = self.snap()
+        snap["unlisted"][0]["call"] = {"vehicle": {"made": False, "why": "no earlier launch used the area"}}
+        f = self.items(snap)["launch:upcoming:closure:A6149/26-ZBPE"]
+        self.assertIn("Launch makes no vehicle call: no earlier launch used the area.", f["properties"]["summary"])
+        self.assertEqual(f["properties"]["measures"]["vehicle_call"]["made"], False)
+        snap["unlisted"][0].update({
+            "call": {"vehicle": {"made": True, "value": "LM-6A", "p": 0.86, "right": 100, "cases": 116, "confidence": "low"}},
+            "repeats": [{"area": "A6149/26 ZBPE", "n": 1, "launches": [
+                {"id": "gcat:2026-1", "time": "2026-01-01T00:00:00Z", "vehicle": "LM-6A", "series": "Yaogan", "payload": "Yaogan 50-01"}]}]})
+        f = self.items(snap)["launch:upcoming:closure:A6149/26-ZBPE"]
+        self.assertIn("if a launch flies: vehicle LM-6A, 86%, low confidence", f["properties"]["summary"])
+        self.assertIn("not that a launch is coming", f["properties"]["summary"])
+        self.assertEqual(f["properties"]["measures"]["repeat_areas"],
+                         [{"area": "A6149/26 ZBPE", "launches": 1, "newest": ["gcat:2026-1"]}])
+        self.assertEqual((f["properties"]["kind"], f["properties"]["tier"]), ("observation", "routine"))
+        self.assertEqual([m for _, sev, m in contract.check(f, registers.ids(ROOT / "doctrine")) if sev == "error"], [])
 
     def test_joined_record_keeps_the_closure_id(self):
         store, snap = self.snap()

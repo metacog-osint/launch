@@ -29,6 +29,8 @@ out.call = M.scoreWords(M.scoreFor(call, "payload_series"), f);
 out.callRows = [{ key: "payload_series", predicted: "Yaogan", p: 0.87, actual: "Yaogan", brier: 0.017, verdict: "hit" },
   { key: "payload_series", predicted: null, why: "no earlier launch used the area", listed: "Starlink", verdict: "not made" }]
   .map((r) => M.cardRows(null, { rows: [r] })[0]);
+const idle = (n, hits, k) => ({ predictions: [{ key: "vehicle", n, hits, misses: 0, open: 0, not_made: 2, no_launch: k }] });
+out.idle = [idle(0, 0, 1), idle(1, 1, 3)].map((s) => M.scoreWords(M.scoreFor(s, "vehicle"), f));
 out.unjudged = M.scoreShort(M.scoreFor({ predictions: [{ key: "path", n: 4 }] }, "path"));
 const ls = M.cardLaunches(d.scores);
 out.launches = ls.map((l) => l.record); out.first = M.firstLaunch(ls).record;
@@ -91,6 +93,17 @@ class MethodView(unittest.TestCase):
         self.assertEqual((made["predicted"], made["chance"], made["why"], made["verdict"]), ("Yaogan", "87%", "", "hit"))
         self.assertEqual((none["predicted"], none["chance"], none["why"], none["listed"]),
                          ("—", "", "no earlier launch used the area", "Starlink"))
+
+    def test_closures_where_nothing_flew_are_counted_apart(self):
+        self.assertEqual(self.o["idle"], [
+            "Not scored yet: no number was given for a launch that has flown (2 launches without one); nothing flew in the "
+            "windows of 1 closure, counted apart.",
+            "1 of 1 hit; no number given for 2 other launches; nothing flew in the windows of 3 closures, counted apart."])
+
+    def test_no_rate_from_the_private_ledger(self):
+        e = {x["key"]: x for x in self.o["entries"]}["vehicle"]
+        self.assertIn("133 of 137", e["calibrated"])
+        self.assertNotIn("853", json.dumps(e))
 
     def test_changed_comes_from_the_file_when_it_has_the_row(self):
         s = self.o["scored"]

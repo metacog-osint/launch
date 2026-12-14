@@ -9,7 +9,8 @@ for these TFRs before it left them to Launch, 14 Nov 2026). Items:
     25 Nov 2026), id `launch:upcoming:<record id>` with spaces as hyphens: `launch:upcoming:ll2:<LL2 id>` for a listed
     launch and `launch:upcoming:closure:<notice key>` for a closure with no listing (marked by `measures.evidence`).
     The record keeps its id when a later source joins it, so the item does too. A scheduled time is the provider's
-    or press's; a closure record's time is the closure window's opening, not a launch time.
+    or press's; a closure record's time is the closure window's opening, not a launch time. A closure's item says which
+    earlier launches used its areas and the vehicle they point to, or why no call is made (repeats.py, launch-1.19).
   - each launch flown in the last FLOWN_DAYS days (launch-1.4), from Launch's own History record (data/launches.json:
     GCAT's launch list joined with Launch Library 2 and the closure areas kept with the launch), at the pad. Id
     `launch:flown:ll2:<LL2 id>` when Launch Library 2 holds the launch, else `launch:flown:gcat:<GCAT tag>`, so the
@@ -32,7 +33,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import repeats  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.18"
+METHOD = "launch-1.19"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -215,10 +216,15 @@ def _floor(iso: str, precision: str | None) -> str:
             "hour": f"{iso[:13]}:00:00Z"}.get(precision or "", iso)
 
 
+def _areas_used(reps: list[dict]) -> list[dict]:
+    return [{"area": x["area"], "launches": x["n"], "newest": [d["id"] for d in x["launches"][:3]]} for x in reps]
+
+
 def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, reads: dict | None = None,
-                   rec: dict | None = None) -> dict | None:
+                   rec: dict | None = None, rows: dict | None = None) -> dict | None:
     """One record of Launch's upcoming-launch store as a feed item, or None when it has no time. `rec`: the launch's
-    History record, for its repeated closure areas and the payload call they give (repeats.py)."""
+    History record, for its repeated closure areas and the payload call they give (repeats.py). `rows`: the closures
+    with no listing (unlisted.py) by notice key, for the same of a closure, whose call is the vehicle."""
     try:
         net = _iso(_dt(r["net"]))
         end = _iso(_dt(r.get("window_end") or r["net"]))
@@ -234,6 +240,7 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
     item_id = _subject(f"launch:{r['id']}")
     lat, lon = r.get("lat"), r.get("lon")
     again = repeats.words(rec) if rec and not closure else ""
+    row = None
     if closure:
         cl = r.get("closure") or {}
         notices = cl.get("notices") or list((r.get("refs") or {}).values())
@@ -244,6 +251,8 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
             if src not in srcs:
                 srcs.append(src)
         maybe = cl.get("maybe_listed") or []
+        row = next((rows[k] for k in notices if k in (rows or {})), None)
+        call = repeats.words_unlisted(row) if row else ""
         title = f"Closure with no listed launch near {r.get('location')}: window opens {when} UTC"
         summary = (f"Closure notice {', '.join(notices)} has a window {when}-{end[11:16]} UTC near "
                    f"{r.get('location')}, a site with launch history, and no schedule Launch reads lists a launch "
@@ -252,6 +261,7 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                       f"{cl['expect_at'][11:16]} UTC." if cl.get("expect_at") else "")
                    + (f" {len(maybe)} listed launch" + ("es are" if len(maybe) != 1 else " is")
                       + " dated only to a day or month, so not placed in the window." if maybe else "")
+                   + (f" {call}" if call else "")
                    + " Closures are also issued for tests and other activity, and some are cancelled: this says a "
                    "closure exists and no launch is listed for it, not that a launch is coming.")
         sources = [{**x, "accessed_at": read_at} for x in srcs]
@@ -305,9 +315,10 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                      "schedule_sources": r.get("sources") or [],
                      **({"aliases": r["aliases"]} if r.get("aliases") else {}),
                      **({"net_changes": r["net_changes"]} if r.get("net_changes") else {}),
-                     **({"repeat_areas": [{"area": x["area"], "launches": x["n"], "newest": [d["id"] for d in x["launches"][:3]]}
-                                          for x in rec["live"]["repeats"]],
-                         "payload_call": rec["call"]["payload_series"]} if again else {})},
+                     **({"repeat_areas": _areas_used(rec["live"]["repeats"]),
+                         "payload_call": rec["call"]["payload_series"]} if again else {}),
+                     **({"repeat_areas": _areas_used(row["repeats"])} if row and row.get("repeats") else {}),
+                     **({"vehicle_call": row["call"]["vehicle"]} if row and row.get("call") else {})},
     }
     geom = {"type": "Point", "coordinates": [lon, lat]} if point else None
     return {"type": "Feature", "geometry": geom, "properties": props}
@@ -467,10 +478,11 @@ def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
     read_at = sch.get("read_at") or (lanes.get("schedule") or {}).get("fetched_at") or generated
     notice_src = {n["key"]: n.get("source") for u in snap.get("unlisted") or [] for n in u.get("notices") or []
                   if n.get("key")}
+    rows = {n["key"]: u for u in snap.get("unlisted") or [] for n in u.get("notices") or [] if n.get("key")}
     by_ll2 = {x["ll2"]: x for x in launches or [] if x.get("status") == "upcoming" and x.get("ll2")}
     for r in sch.get("records") or []:
         item = _upcoming_item(r, generated, read_at, notice_src, sch.get("reads"),
-                              by_ll2.get((r.get("refs") or {}).get("ll2")))
+                              by_ll2.get((r.get("refs") or {}).get("ll2")), rows)
         if item:
             features.append(item)
     gcat_at = (lanes.get("orbit") or {}).get("fetched_at") or generated

@@ -7,6 +7,7 @@
                  copy older than STALE_H hours; and the age of the whole reading.
    repeatNote()  the earlier launches that used a scheduled launch's closure areas (launch/repeats.py, live.repeats).
    payloadCall() the payload series those launches point to, with the chance it is right, or why no call is made.
+   vehicleCall() the same for the vehicle behind a closure with no listed launch (the snapshot's `unlisted` rows).
    lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
    Times stay UTC strings here; the page formats them in the viewer's zone. */
@@ -111,10 +112,10 @@ export function hoverText(x, fmt) {
   return "";
 }
 
-/* The earlier launches that used a scheduled launch's closure areas, newest first and each once, or null where no area
-   repeats: { areas, n, launches: [{ id, time, name }], more }. `n` counts them all, `more` those past `max`. */
+/* The earlier launches that used a scheduled launch's closure areas (its History record), or those of a closure with no
+   listed launch (its `unlisted` row), newest first and each once, or null where no area repeats: { areas, n, launches: [{ id, time, name }], more }. `n` counts them all, `more` those past `max`. */
 export function repeatNote(r, max = 5) {
-  const reps = ((r && r.live) || {}).repeats || [];
+  const reps = (r && (r.repeats || (r.live || {}).repeats)) || [];
   if (!reps.length) return null;
   const by = new Map();
   reps.forEach((x) => (x.launches || []).forEach((d) => by.set(d.id, d)));
@@ -131,10 +132,21 @@ export function payloadCall(r) {
   const c = ((r && r.call) || {}).payload_series;
   if (!c) return null;
   if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: `None made: ${c.why}.` } : null;
-  const pc = (x) => Math.round(100 * x);
-  return { made: true, text: `${c.value}, ${pc(c.p)}% (range ${pc(c.lo)} to ${pc(c.hi)}%), ${c.confidence} confidence. ` +
-    `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} of this vehicle on the area with a known payload ` +
-    `flew ${c.value}. Such calls were right for ${c.right} of ${c.cases} past launches.` };
+  return { made: true, text: chance(c) + `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} ` +
+    `of this vehicle on the area with a known payload flew ${c.value}. Such calls were right for ${c.right} of ${c.cases} past launches.` };
+}
+const pc = (x) => Math.round(100 * x);
+const chance = (c) => `${c.value}, ${pc(c.p)}% (range ${pc(c.lo)} to ${pc(c.hi)}%), ${c.confidence} confidence. `;
+
+/* The vehicle call of a closure with no listed launch: { made, text, short }, null where the data carries none. The
+   reason is always given where no call is made: nothing else on the page names a vehicle for the closure. */
+export function vehicleCall(u) {
+  const c = ((u && u.call) || {}).vehicle;
+  if (!c) return null;
+  if (!c.made) return { made: false, text: `None made: ${c.why || "no reason given"}.`, short: `None made: ${c.why || "no reason given"}` };
+  return { made: true, short: `${c.value}, ${pc(c.p)}%, ${c.confidence} confidence`,
+    text: "If a launch flies: " + chance(c) + `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} ` +
+      `on the area used that vehicle. Such calls were right for ${c.right} of ${c.cases} past launches.` };
 }
 
 /* [west, east] longitudes of the shortest arc holding every longitude: the arc's complement is the widest gap
