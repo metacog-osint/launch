@@ -357,6 +357,16 @@ class Plane(unittest.TestCase):
         self.assertEqual(states, {"waiting": ["no notice", "near only", "afar"], "unclear": ["spread", "loose"],
                                   "unknown": ["no pad", "far site", "few", "beyond"]})
 
+    def test_a_notice_tied_by_name_alone_gives_no_plane(self):
+        u = {"id": "a", "lat": 5.26, "lon": -52.79, "vehicle": "Ariane 62"}
+        m = {"launch": "a", "area": "G0417/26 SOOO", "level": "time", "distance_nm": 195, "azimuth": 22.5, "inclination_est": 67.6,
+             "window": ["2026-12-17T23:36:00Z", "2026-12-18T01:06:00Z"], "named": "ARIANE6", "named_by": "vehicle"}
+        tim = {"Kourou": {"pad": [-52.79, 5.26], "median_min": 60, "q1_min": 59, "q3_min": 62, "launches": 9}}
+        self.assertEqual(nt.planes([m], [u], tim, {}, None), [])
+        x = nt.unread([m], [u], tim, {}, [], [])["a"]
+        self.assertEqual(x["state"], "unclear")
+        self.assertIn("names this launch's vehicle (G0417/26 SOOO)", x["why"])
+
     def test_no_row_without_calibration(self):
         tim = {"Taiyuan": {"pad": PAD, "launches": 19, "median_min": 9.0, "q1_min": 8.0, "q3_min": 9.0}}
         m = [{"launch": "u1", "level": "time and place", "window": [iso(T0), iso(T0)], "azimuth": 190,

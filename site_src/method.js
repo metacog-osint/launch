@@ -55,14 +55,15 @@ export const ENTRIES = [
       "\"no earlier than\" time) falls in a window of 6 h or less, or up to 1 h before it opens. Time and place: the " +
       "area also lies near the pad, on a bearing the pad's past closures used, or under the launch's ground track (the " +
       "line on the ground under its orbit). Grouped: GCAT has since dated a launch from that site inside the window. " +
-      "\"Names it\" beside the level means the notice's text has the mission's name. None says an area is for a launch.",
+      "\"Names it\" beside the level means the notice's text has the mission's name, or the " +
+      "vehicle's where no other listed launch of it falls in the notice's windows. None says an area is for a launch.",
     from: "Launch Library 2's schedule; FAA NOTAMs through the FAA NMS-API and NGA navigational warnings, both read " +
       "through Cordon; FAA space-operations flight restrictions (TFRs); GCAT's launch list.",
     calibrated: "Rules are replayed on stored notices and the launches that flew. The closures recorded on a " +
       "scheduled launch are checked against what flew: on 10 Dec 2026, of 79, 57 flew in their window, 2 outside it, " +
-      "20 still pending.",
-    changed: "launch-1.10", doc: PRED + "notice-tie",
-    reading: "A hit says the launch flew inside the window, not that the notice was issued for it. A launch with no notice tied is counted apart, not as a miss. For launches of 20 to 27 Nov 2026 only tied ones were kept, so the rate looks better than it was.",
+      "20 still pending. The vehicle's name alone tied 18 stored notices to 9 past launches, none to the wrong one.",
+    changed: "launch-1.21", doc: PRED + "notice-tie",
+    reading: "A hit says the launch flew inside the window, not that the notice was issued for it. A notice tied by the vehicle's name alone says nothing of the orbit, so its area feeds no other figure here but the liftoff time. A launch with no notice tied is counted apart, not as a miss. For launches of 20 to 27 Nov 2026 only tied ones were kept, so the rate looks better than it was.",
   },
   {
     key: "inclination", title: "Orbit inclination",

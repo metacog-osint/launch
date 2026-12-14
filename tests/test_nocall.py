@@ -117,6 +117,12 @@ class Reasons(unittest.TestCase):
         self.assertNotIn(N.WAITING, {x.get("state") for x in got.values()})
         self.assertEqual(got["liftoff"]["why"], "no notice is tied to it")
 
+    def test_tied_by_the_vehicles_name_alone(self):
+        """The tie is made; what is read from where an area lies is not."""
+        got = self.read(ms=[row("time", nm=195, named="ARIANE6", named_by="vehicle")])
+        self.assertEqual((got["notice_tie"]["made"], got["notice_tie"]["value"]), (True, "named (vehicle)"))
+        self.assertEqual({k for k in ("inclination", "node_time", "stage_roles") if got[k]["made"]}, set())
+
     def test_no_pad_to_look_near(self):
         self.assertNotIn(N.WAITING, {x.get("state") for x in self.read(due(pad=None)).values()})
 

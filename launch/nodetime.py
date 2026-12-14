@@ -625,8 +625,14 @@ def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table:
             loose = [m for m in matches or [] if m.get("launch") == lid and (m.get("distance_nm") or 0) <= NOTICE_NM]
             if not ms and loose:
                 m = min(loose, key=lambda m: m.get("distance_nm") or 0)
-                why, state = (f"a notice for the same hours covers an area {m.get('distance_nm') or 0:,.0f} NM from the pad "
-                              f"({m.get('area')}), but it is not tied to this launch"), UNCLEAR
+                named = min((x for x in loose if x.get("named")), key=lambda x: x.get("distance_nm") or 0, default=None)
+                if named:
+                    why = (f"the notice that names this launch's {'mission' if named.get('named_by') == 'mission' else 'vehicle'} "
+                           f"({named.get('area')}) lies off the directions launches from the site take, so no orbit is read from it")
+                else:
+                    why = (f"a notice for the same hours covers an area {m.get('distance_nm') or 0:,.0f} NM from the pad "
+                           f"({m.get('area')}), but it is not tied to this launch")
+                state = UNCLEAR
             elif why == NO_NOTICE or all((m.get("distance_nm") or 0) <= 30 for m in ms):
                 state = WAITING
         elif not _dt((b[0].get("window") or [None])[0]) or b[1].get("azimuth") is None:
