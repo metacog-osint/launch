@@ -15,15 +15,24 @@ sets of payloads already in orbit:
                 vehicles are pooled for a corridor, but a family whose offset stands more than APART_MIN from the
                 others' is left out of the pool, and the pool serves only the families it was measured on
                 (launch-1.17; docs/validation/node.md).
+    beyond      an orbit that turns back short of the pad's latitude (142 degrees from Taiyuan reaches 38.0, the pad is at
+                38.9) has no plane through the pad. Its offset is measured from the plane whose turning point lies on
+                the pad's meridian instead, so it is the node less the sidereal angle less a constant of the pad. Such
+                a key is one vehicle family's alone, from BEYOND_MIN samples, with a band of BEYOND_HALF_MIN either
+                side, the back-test's width.
     backtest    each sample predicted from the others' median (leave one out): the error in minutes.
     plane       for a scheduled launch with a matched window: the liftoff band that `timing.py`'s figures give from the
                 window's opening, the node band it implies (as the local time of the descending or ascending node
                 for a sun-synchronous orbit), and the active satellites now in that plane, counted by series.
 
-A set taken long after liftoff carries the RAAN back over many days, and a satellite that changed its orbit since
-(an orbit raise, say) carries it back wrongly: MAX_SPAN_D bounds the first, and the spread and back-test show the
-second. Orbit's `paths` lane keeps each new payload's first set (`first_sets`), so samples from now on are taken a
-day or two after liftoff.
+A set taken long after liftoff carries the RAAN back over many days, and a satellite that changed its orbit since (an
+orbit raise, say) carries it back wrongly. MAX_SPAN_D bounds both. Beyond reach, where launches are few, a sample may
+span up to WITNESS_SPAN_D where a rocket body of the same launch, carried back on its own, gives the same plane within
+WITNESS_DEG. The node rate holds the second-order terms, without which a year's carry at 142 degrees is 2.6 degrees
+out. Orbit's `paths` lane keeps each new payload's first set (`first_sets`), so samples from now on are taken a day or
+two after liftoff.
+
+A launch with no plane row gets the reason from `unread`.
 
 All of it is an observation about the plane: it names no payload. Standard library only.
 """
@@ -34,10 +43,14 @@ import re
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
+from .nocall import NO_NOTICE, UNCLEAR, UNKNOWN, WAITING
+
 ORBIT_SATS = "https://orbit.theintelligence.company/data/sats.json"   # Orbit's active satellites (CelesTrak GP)
+ORBIT_STAGES = "https://orbit.theintelligence.company/data/sats-rd.json"   # its rocket bodies and debris (Space-Track)
 MU = 398600.4418          # km^3/s^2
 RE = 6378.137             # km
 J2 = 1.08262668e-3
+J4 = -1.61962159e-6
 MIN_PER_DEG = 4.0         # minutes of Earth rotation (and of node local time) per degree of right ascension
 MIN_SAMPLES = 5           # a key's offset is used from this many samples
 MAX_SPAN_D = 120          # days from liftoff to the element set's epoch a sample may span
@@ -46,6 +59,11 @@ NEIGHBOUR_INC = 1.0       # degrees of inclination from the plane's for a satell
 NEIGHBOUR_MIN = 5.0       # minutes of node (1.25 degrees) beyond the node band for the same
 TOP_SERIES = 12            # series listed by name; the rest are counted together
 FAR_SPREAD_MIN = 6.0      # a key whose offsets spread (interquartile) wider than this is not used
+WITNESS_SPAN_D = 365      # the same beyond reach, where a rocket body of the launch confirms the plane
+WITNESS_DEG = 2.0         # degrees of node between the payload's plane and the rocket body's at liftoff
+BEYOND_MIN = 4            # samples for a key beyond the orbit's reach: one more than its back-test predicts from
+BEYOND_HALF_MIN = 5.0     # minutes either side of its median offset (docs/validation/node.md)
+BEYOND = "beyond reach"
 APART_MIN = 6.0           # a family whose median offset is this far from the other families' is not pooled with them
 
 
@@ -84,11 +102,24 @@ def mean_sun_deg(t: datetime) -> float:
 
 
 def node_rate_deg_day(n_rev_day: float, e: float, inc: float) -> float:
-    """Secular J2 drift of the RAAN, degrees a day, from mean motion (revolutions a day), eccentricity, inclination."""
-    n = n_rev_day * 2 * math.pi / 86400.0
-    a = (MU / n ** 2) ** (1 / 3)
-    p = a * (1 - e * e)
-    return math.degrees(-1.5 * n * J2 * (RE / p) ** 2 * math.cos(math.radians(inc))) * 86400.0
+    """Secular drift of the RAAN, degrees a day, from an element set's mean motion (revolutions a day), eccentricity and
+    inclination: the J2, J2 squared and J4 terms SGP4 uses, with its mean motion (Kozai's) turned to Brouwer's. J2
+    alone, used to launch-1.18, is 0.14 degrees in 100 days out near 98 degrees and 0.74 near 142."""
+    k2, k4 = J2 / 2, -3 * J4 / 8                       # lengths in Earth radii, time in minutes
+    ke = 60.0 * math.sqrt(MU / RE ** 3)
+    c = math.cos(math.radians(inc))
+    b2 = 1 - e * e
+    nk = n_rev_day * 2 * math.pi / 1440.0
+    a1 = (ke / nk) ** (2 / 3)
+    k = 1.5 * k2 * (3 * c * c - 1) / b2 ** 1.5
+    d1 = k / a1 ** 2
+    a0 = a1 * (1 - d1 * (1 / 3 + d1 * (1 + 134 / 81 * d1)))
+    d0 = k / a0 ** 2
+    n, a = nk / (1 + d0), a0 / (1 - d0)
+    p2 = 1 / (a * b2) ** 2
+    t = 3 * k2 * p2 * n
+    rate = -t * c + (0.5 * t * k2 * p2 * (4 - 19 * c * c) + 2.5 * k4 * p2 * p2 * n * (3 - 7 * c * c)) * c
+    return math.degrees(rate) * 1440.0
 
 
 def descending(azimuth: float) -> bool:
@@ -99,9 +130,9 @@ def descending(azimuth: float) -> bool:
 def geom_node(lat: float, lon: float, inc: float, t: datetime, desc: bool) -> float | None:
     """RAAN, degrees, of the plane through the pad at `t` with inclination `inc`, the pad on the descending half when
     `desc`. None when the pad's latitude is beyond the inclination's reach."""
-    s = math.sin(math.radians(lat)) / math.sin(math.radians(inc))
-    if abs(s) > 1:
+    if not reaches(lat, inc):
         return None
+    s = math.sin(math.radians(lat)) / math.sin(math.radians(inc))
     u = math.asin(s)                       # argument of latitude, ascending half
     if desc:
         u = math.pi - u
@@ -109,8 +140,23 @@ def geom_node(lat: float, lon: float, inc: float, t: datetime, desc: bool) -> fl
     return (gmst_deg(t) + lon - du) % 360.0
 
 
+def reaches(lat: float, inc: float) -> bool:
+    """Whether an orbit of inclination `inc` passes over latitude `lat`."""
+    return abs(math.sin(math.radians(lat))) <= abs(math.sin(math.radians(inc)))
+
+
+def pad_node(lat: float, lon: float, inc: float, t: datetime, desc: bool) -> float:
+    """The node offsets are measured from: `geom_node`'s, or, for a pad beyond the orbit's reach, that of the plane whose
+    turning point (its farthest north or south) lies on the pad's meridian at `t`, whichever way the vehicle heads."""
+    g = geom_node(lat, lon, inc, t, desc)
+    if g is not None:
+        return g
+    du = math.copysign(90.0, lat) * (1 if inc <= 90 else -1)      # the turning point's RA less the node's
+    return (gmst_deg(t) + lon - du) % 360.0
+
+
 def node_at(el: dict, t: datetime) -> float:
-    """An element set's RAAN carried from its epoch to `t` by the J2 node rate."""
+    """An element set's RAAN carried from its epoch to `t` by the node rate."""
     days = (t - _dt(el["epoch"])).total_seconds() / 86400.0
     return (el["raan"] + node_rate_deg_day(el["n"], el.get("e") or 0.0, el["i"]) * days) % 360.0
 
@@ -130,9 +176,12 @@ def hhmm(h: float) -> str:
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
-def corridor(inc: float, desc: bool) -> str:
-    """The key's corridor: the inclination to the nearest 5 degrees (sun-synchronous as one), and the branch."""
+def corridor(inc: float, desc: bool, lat: float | None = None) -> str:
+    """The key's corridor: the inclination to the nearest 5 degrees (sun-synchronous as one), and the branch; for a pad
+    latitude `lat` beyond the orbit's reach, BEYOND in place of the branch."""
     band = "SSO" if sso(inc) else f"{int(5 * round(inc / 5))}"
+    if lat is not None and not reaches(lat, inc):
+        return f"{band} {BEYOND}"
     return f"{band} {'south' if desc else 'north'}"
 
 
@@ -152,10 +201,25 @@ def family(vehicle: str | None) -> str:
     return v or "?"
 
 
-def sample(rec: dict, el: dict) -> dict | None:
+def witness(t: datetime, el: dict, bodies: list[dict]) -> float | None:
+    """Degrees between the node at `t` of the launch's nearest rocket body (elements with `ndot`, the sets' half rate of
+    change of the mean motion) and the payload's. A stage decays, so its rate is taken at its mean motion halfway."""
+    obs, out = node_at(el, t), []
+    for b in bodies or []:
+        days = (_dt(b["epoch"]) - t).total_seconds() / 86400.0
+        if days < 0 or abs(b["i"] - el["i"]) > NEIGHBOUR_INC:
+            continue
+        n = b["n"] - (b.get("ndot") or 0.0) * days
+        if n > 0:
+            out.append(_wrap(b["raan"] - node_rate_deg_day(n, b.get("e") or 0.0, b["i"]) * days - obs))
+    return min(out, key=abs, default=None)
+
+
+def sample(rec: dict, el: dict, bodies: list[dict] | None = None) -> dict | None:
     """One calibration sample from a flown History record (GCAT's: `time` to the minute, `pad`, `site`, `vehicle`)
-    and one payload's element set ({epoch, n, e, i, raan}). None when the time is not to the minute, the set spans
-    more than MAX_SPAN_D, or the pad cannot lie on the orbit."""
+    and one payload's element set ({epoch, n, e, i, raan}); `bodies`: the launch's rocket bodies' sets. None when the
+    time is not to the minute, or the set spans more than MAX_SPAN_D (beyond the orbit's reach WITNESS_SPAN_D, where
+    a body confirms the plane). Beyond reach the sample has no branch."""
     t = _dt(rec.get("time"))
     pad = rec.get("pad")
     if not t or not pad or (rec.get("time_basis") or "time") != "time" or rec.get("time_uncertain"):
@@ -164,27 +228,24 @@ def sample(rec: dict, el: dict) -> dict | None:
     if not ep:
         return None
     span = (ep - t).total_seconds() / 86400.0
-    if span < 0 or span > MAX_SPAN_D:
+    lon, lat = pad[0], pad[1]
+    near = reaches(lat, el["i"])
+    if span < 0 or span > (MAX_SPAN_D if near else WITNESS_SPAN_D):
+        return None
+    seen = witness(t, el, bodies) if span > MAX_SPAN_D else None
+    if span > MAX_SPAN_D and (seen is None or abs(seen) > WITNESS_DEG):
         return None
     obs = node_at(el, t)
-    lon, lat = pad[0], pad[1]
-    best = None
-    for desc in (False, True):
-        g = geom_node(lat, lon, el["i"], t, desc)
-        if g is None:
-            continue
-        off = _wrap(obs - g)
-        if best is None or abs(off) < abs(best[1]):
-            best = (desc, off)
-    if best is None:
-        return None
-    desc, off = best
+    desc, off = min(((d, _wrap(obs - pad_node(lat, lon, el["i"], t, d))) for d in (False, True)),
+                    key=lambda x: abs(x[1]))
     out = {"launch": rec.get("gcat") or rec.get("id"), "time": t.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "site": rec.get("site"), "vehicle": family(rec.get("vehicle")), "pad": [round(lon, 4), round(lat, 4)],
-           "inc": round(el["i"], 3), "branch": "south" if desc else "north", "corridor": corridor(el["i"], desc),
+           "inc": round(el["i"], 3), "branch": ("south" if desc else "north") if near else None,
+           "corridor": corridor(el["i"], desc, lat),
            "set_epoch": el["epoch"], "span_d": round(span, 2), "node": round(obs, 3),
-           "offset_min": round(off * MIN_PER_DEG, 2)}
-    if sso(el["i"]):
+           "offset_min": round(off * MIN_PER_DEG, 2),
+           **({"witness_deg": round(seen, 2)} if seen is not None else {})}
+    if sso(el["i"]) and near:
         out["node_local"] = hhmm(local_time_h(obs, t, desc))
         out["node_kind"] = "LTDN" if desc else "LTAN"
     return out
@@ -199,8 +260,10 @@ def _quart(xs: list[float]) -> tuple[float, float]:
 
 
 def keys(s: dict) -> list[tuple]:
-    """Most specific first: site, vehicle and corridor; then site and corridor."""
-    return [(s["site"], s["vehicle"], s["corridor"]), (s["site"], "*", s["corridor"])]
+    """Most specific first: site, vehicle and corridor; then site and corridor (not beyond reach: the offset there is
+    the vehicle's own turn, and no two families have flown one such corridor to compare)."""
+    own = [(s["site"], s["vehicle"], s["corridor"])]
+    return own if s["corridor"].endswith(BEYOND) else own + [(s["site"], "*", s["corridor"])]
 
 
 def pool(xs: list[dict]) -> tuple[list[dict], dict]:
@@ -224,7 +287,8 @@ def pool(xs: list[dict]) -> tuple[list[dict], dict]:
 
 def calibrate(samples: list[dict], min_n: int = MIN_SAMPLES) -> dict:
     """{"site|vehicle|corridor": {count, offset_min (median), q1_min, q3_min, mad_min, spans}} for keys with
-    `min_n` samples. "*" for the vehicle pools a site's corridor: the row names the `families` in the pool and those
+    `min_n` samples (one fewer beyond reach, where the band is the wider of the quartiles and BEYOND_HALF_MIN either
+    side of the median). "*" for the vehicle pools a site's corridor: the row names the `families` in the pool and those
     set `apart` (each one's median offset)."""
     groups: dict[tuple, list[dict]] = {}
     for s in samples:
@@ -233,16 +297,20 @@ def calibrate(samples: list[dict], min_n: int = MIN_SAMPLES) -> dict:
     out = {}
     for k, xs in groups.items():
         xs, apart = pool(xs) if k[1] == "*" else (xs, {})
-        if len(xs) < min_n:
+        beyond = k[2].endswith(BEYOND)
+        if len(xs) < min_n - (MIN_SAMPLES - BEYOND_MIN if beyond else 0):
             continue
         offs = [x["offset_min"] for x in xs]
         m = median(offs)
         q1, q3 = _quart(offs)
+        usable = (q3 - q1) <= FAR_SPREAD_MIN
+        if beyond:
+            q1, q3 = min(q1, m - BEYOND_HALF_MIN), max(q3, m + BEYOND_HALF_MIN)
         out["|".join(k)] = {"site": k[0], "vehicle": k[1], "corridor": k[2], "count": len(xs),
                             "offset_min": round(m, 2), "q1_min": round(q1, 2), "q3_min": round(q3, 2),
                             "mad_min": round(median(abs(o - m) for o in offs), 2),
                             "median_span_d": round(median(x["span_d"] for x in xs), 1),
-                            "usable": (q3 - q1) <= FAR_SPREAD_MIN,
+                            "usable": usable,
                             **({"families": sorted({x["vehicle"] for x in xs})} if k[1] == "*" else {}),
                             **({"apart": apart} if apart else {})}
     return dict(sorted(out.items(), key=lambda kv: (-kv[1]["count"], kv[0])))
@@ -350,7 +418,7 @@ def plane(u: dict, m: dict, timing: dict | None, table: dict, sats: dict | None,
     if not open_t:
         return None
     desc = descending(m["azimuth"])
-    corr = corridor(inc, desc)
+    corr = corridor(inc, desc, u["lat"])
     row = lookup(table, timing.get("site_name") or u.get("site") or "", u.get("vehicle"), corr)
     if not row:
         return None
@@ -359,10 +427,7 @@ def plane(u: dict, m: dict, timing: dict | None, table: dict, sats: dict | None,
     t_mid = open_t + timedelta(minutes=timing["median_min"])
     nodes = []
     for t, off in ((t_lo, row["q1_min"]), (t_hi, row["q3_min"])):
-        g = geom_node(u["lat"], u["lon"], inc, t, desc)
-        if g is None:
-            return None
-        nodes.append((g + off / MIN_PER_DEG) % 360)
+        nodes.append((pad_node(u["lat"], u["lon"], inc, t, desc) + off / MIN_PER_DEG) % 360)
     out = {"liftoff_band": [t_lo.strftime("%Y-%m-%dT%H:%M:%SZ"), t_hi.strftime("%Y-%m-%dT%H:%M:%SZ")],
            "liftoff_median": t_mid.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "inclination": inc, "branch": "south" if desc else "north", "corridor": corr,
@@ -386,6 +451,7 @@ def plane(u: dict, m: dict, timing: dict | None, table: dict, sats: dict | None,
 BACKFILL_SKIP = {"starlink", "kuiper", "guowang", "qianfan", "oneweb"}   # raise their orbits after insertion
 SITE_NM = 30         # a pad this near a site's counts as that site's
 TIMING_NM = 100      # timing.LISTED_NM: a scheduled launch this near a site with timing figures takes them
+NOTICE_NM = 1500     # live.PLACE_NM: a notice this near a pad, for a launch's hours, may be the launch's
 STORE_SCHEMA = "launch-node-sets/1"
 
 
@@ -465,10 +531,11 @@ def store_samples(store: dict | None, pads: list[dict], sites: dict[str, list[fl
     return out
 
 
-def backfill(records: list[dict], sats: dict, timing_offset=None) -> list[dict]:
+def backfill(records: list[dict], sats: dict, timing_offset=None, stages: dict | None = None) -> list[dict]:
     """Samples from Launch's History list (GCAT's flown orbital launches) and Orbit's active satellites today
     (/data/sats.json): each launch's first-listed payload in a low orbit, its set carried back to liftoff, where the
-    span is MAX_SPAN_D or less and the satellite is not of a constellation that raises its orbit after insertion.
+    span is one `sample` takes and the satellite is not of a constellation that raises its orbit after insertion.
+    `stages`: Orbit's rocket bodies and debris (/data/sats-rd.json), whose rocket bodies confirm the longer spans.
     `timing_offset`: timing.offset, for the whole-chain back-test (minutes from the window's opening)."""
     ix = {f: i for i, f in enumerate(sats["fields"])}
     recs = {r["gcat"]: r for r in records if r.get("gcat") and r.get("kind") == "Orbital"
@@ -479,10 +546,16 @@ def backfill(records: list[dict], sats: dict, timing_offset=None) -> list[dict]:
         if tag in recs and r[ix["cls"]] == "leo" and (r[ix["con"]] or "") not in BACKFILL_SKIP:
             if tag not in best or r[ix["cospar"]] < best[tag][ix["cospar"]]:
                 best[tag] = r
+    bodies: dict[str, list[dict]] = {}
+    jx = {f: i for i, f in enumerate((stages or {}).get("fields") or [])}
+    for r in (stages or {}).get("rows") or []:
+        if r[jx["type"]] == "R" and r[jx["cls"]] == "leo":
+            bodies.setdefault(str(r[jx["cospar"]] or "")[:8], []).append(
+                {k: r[jx[k]] for k in ("epoch", "n", "e", "i", "raan", "ndot")})
     out = []
     for tag, r in sorted(best.items()):
         el = {k: r[ix[k]] for k in ("epoch", "n", "e", "i", "raan")}
-        x = sample(recs[tag], el)
+        x = sample(recs[tag], el, bodies.get(tag))
         if not x:
             continue
         x["basis"] = "active set carried back"
@@ -505,6 +578,76 @@ def combine(baseline: list[dict], fresh: list[dict]) -> list[dict]:
     return sorted(by.values(), key=lambda s: s["time"])
 
 
+def _placed(matches: list[dict], ups: dict[str, dict]) -> dict[str, list[dict]]:
+    """The place-matched windows of each scheduled launch."""
+    by: dict[str, list[dict]] = {}
+    for m in matches or []:
+        if m.get("level") == "time and place" and m.get("launch") in ups:
+            by.setdefault(m["launch"], []).append(m)
+    return by
+
+
+def _basis(u: dict, ms: list[dict], timing_sites: dict) -> tuple[dict, dict, str] | str:
+    """What a launch's plane is read from: (the window nearest the pad, the farthest area with an inclination, the site
+    with timing figures), or why there is nothing to read."""
+    if not ms:
+        return NO_NOTICE
+    if u.get("lat") is None or u.get("lon") is None:
+        return "the launch pad is not known"
+    far = [m for m in ms if (m.get("distance_nm") or 0) > 30 and m.get("inclination_est") is not None]
+    if not far:
+        return ("the only notice published so far covers the pad, not the path beyond it"
+                if all((m.get("distance_nm") or 0) <= 30 for m in ms)
+                else "no closure area away from the pad shows the orbit's inclination")
+    site = min(((n, _nm(u["lat"], u["lon"], f["pad"][1], f["pad"][0])) for n, f in (timing_sites or {}).items()),
+               key=lambda x: x[1], default=None)
+    if not site or site[1] > TIMING_NM:
+        return "too few past launches from this site with a closure window on record to time the liftoff"
+    return min(ms, key=lambda m: m.get("distance_nm") or 0), max(far, key=lambda m: m["distance_nm"]), site[0]
+
+
+def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table: dict, samples: list[dict],
+           rows: list[dict]) -> dict[str, dict]:
+    """Why each scheduled launch without a row in `rows` (planes') has none: {launch id: {why, state}}. `state`:
+        waiting   no notice for it is out yet, or only one at the pad: usual this long before a launch, not a fault
+        unclear   there is evidence and it does not settle the plane: a notice for the launch's hours within NOTICE_NM of
+                  the pad that is not tied to the launch, or past launches like it that disagree
+        unknown   the evidence is missing or too thin for any other reason."""
+    ups = {u.get("id"): u for u in upcoming or []}
+    by, have, out = _placed(matches, ups), {r["launch"] for r in rows}, {}
+    for lid, u in ups.items():
+        if lid in have:
+            continue
+        ms = by.get(lid) or []
+        b, state = _basis(u, ms, timing_sites), UNKNOWN
+        if isinstance(b, str):
+            why = b
+            loose = [m for m in matches or [] if m.get("launch") == lid and (m.get("distance_nm") or 0) <= NOTICE_NM]
+            if not ms and loose:
+                m = min(loose, key=lambda m: m.get("distance_nm") or 0)
+                why, state = (f"a notice for the same hours covers an area {m.get('distance_nm') or 0:,.0f} NM from the pad "
+                              f"({m.get('area')}), but it is not tied to this launch"), UNCLEAR
+            elif why == NO_NOTICE or all((m.get("distance_nm") or 0) <= 30 for m in ms):
+                state = WAITING
+        elif not _dt((b[0].get("window") or [None])[0]) or b[1].get("azimuth") is None:
+            why = "the closure notice gives no opening time or bearing to read"
+        else:
+            _, far, site = b
+            fam = family(u.get("vehicle"))
+            corr = corridor(far["inclination_est"], descending(far["azimuth"]), u["lat"])
+            n = sum(1 for s in samples or [] if (s["site"], s["vehicle"], s["corridor"]) == (site, fam, corr))
+            need = BEYOND_MIN if corr.endswith(BEYOND) else MIN_SAMPLES
+            own, shared = table.get(f"{site}|{fam}|{corr}"), table.get(f"{site}|*|{corr}")
+            if own or (shared and not shared["usable"] and fam in shared["families"]):
+                state = UNCLEAR
+                why = (f"the {(own or shared)['count']} past launches like this one reached planes too far apart to "
+                       f"give one")
+            else:
+                why = f"too few past launches like this one with a known orbit ({n}; {need} needed)"
+        out[lid] = {"why": why, "state": state}
+    return out
+
+
 def planes(matches: list[dict], upcoming: list[dict], timing_sites: dict, table: dict, sats: dict | None,
            tested: dict | None = None, samples: list[dict] | None = None) -> list[dict]:
     """One row per scheduled launch with a place-matched window (live.match level "time and place"): the window
@@ -513,34 +656,23 @@ def planes(matches: list[dict], upcoming: list[dict], timing_sites: dict, table:
     calibration key. `tested`: the back-test's by_site, carried onto each row. `samples`: to count those of the
     launch's own vehicle family where the key pools the site's vehicles."""
     ups = {u.get("id"): u for u in upcoming or []}
-    by: dict[str, list[dict]] = {}
-    for m in matches or []:
-        if m.get("level") == "time and place" and m.get("launch") in ups:
-            by.setdefault(m["launch"], []).append(m)
     out = []
-    for lid, ms in by.items():
+    for lid, ms in _placed(matches, ups).items():
         u = ups[lid]
-        if u.get("lat") is None:
+        b = _basis(u, ms, timing_sites)
+        if isinstance(b, str):
             continue
-        near = min(ms, key=lambda m: m.get("distance_nm") or 0)
-        far = [m for m in ms if (m.get("distance_nm") or 0) > 30 and m.get("inclination_est") is not None]
-        if not far:
-            continue
-        far_m = max(far, key=lambda m: m["distance_nm"])
-        site = min(((n, _nm(u["lat"], u["lon"], f["pad"][1], f["pad"][0])) for n, f in (timing_sites or {}).items()),
-                   key=lambda x: x[1], default=None)
-        if not site or site[1] > TIMING_NM:
-            continue
-        tim = {**timing_sites[site[0]], "site_name": site[0]}
+        near, far_m, site = b
+        tim = {**timing_sites[site], "site_name": site}
         row = {"window": near["window"], "azimuth": far_m["azimuth"], "inclination_est": far_m["inclination_est"]}
-        p = plane({**u, "site": site[0]}, row, tim, table, sats)
+        p = plane({**u, "site": site}, row, tim, table, sats)
         if not p:
             continue
-        key = f"{site[0]}|{p['corridor']}"
-        p["calibration"]["family_samples"] = sum(1 for s in samples or [] if s["site"] == site[0]
+        key = f"{site}|{p['corridor']}"
+        p["calibration"]["family_samples"] = sum(1 for s in samples or [] if s["site"] == site
                                                  and s["corridor"] == p["corridor"]
                                                  and s["vehicle"] == p["calibration"]["family"])
-        out.append({"launch": lid, "launch_name": u.get("name"), "net": u.get("net"), "site": site[0],
+        out.append({"launch": lid, "launch_name": u.get("name"), "net": u.get("net"), "site": site,
                     "area": near.get("area"), "area_i": near.get("area_i"), "bearing_area": far_m.get("area"),
                     **p, **({"backtest": (tested or {}).get(key)} if (tested or {}).get(key) else {})})
     return sorted(out, key=lambda r: r.get("net") or "")

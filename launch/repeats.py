@@ -33,6 +33,7 @@ from collections import Counter, defaultdict
 
 from . import nocall, notam, payloads
 from . import programs as P
+from .nodetime import NOTICE_NM
 
 TOL_NM = 1.0
 NEAR_PAD_NM = payloads.NEAR_PAD_NM
@@ -265,7 +266,10 @@ def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | No
             if a and a.get("ring") and _far(r["pad"], a["ring"]) and (c.get("role") == "path" or c.get("level") in TIED):
                 tied.append((c.get("area"), a["ring"]))
         if not tied:
-            r["call"] = {"payload_series": nocall.none(nocall.UNKNOWN, NO_AREA)}
+            rows = (r.get("live") or {}).get("closures") or []
+            out_yet = any(c.get("level") in TIED or (c.get("nm") or 0) <= NOTICE_NM for c in rows)
+            r["call"] = {"payload_series": nocall.none(nocall.UNKNOWN, NO_AREA) if out_yet else
+                         nocall.none(nocall.WAITING, nocall.NO_NOTICE)}
             continue
         hits = earlier(r["pad"], [ring for _, ring in tied], r.get("time") or "9999", flown)
         call = call_series([d for d, _ in hits], r.get("vehicle"), (cal or {}).get("payload_series"))

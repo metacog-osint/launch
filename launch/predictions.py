@@ -80,7 +80,7 @@ KEYS = {
                    "and place, by group or by name.", None, "launch-1.10"),
     "inclination": ("Inclination", "deg", "Flown inclination inside the range given.", 0.85, "launch-1.12"),
     "node_time": ("Orbit plane (node)", "min", f"Flown orbit's node at liftoff inside the band given, or within "
-                  f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.17"),
+                  f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.20"),
     "path": ("Flight path", "deg", f"Path's heading at its end within {PATH_DEG:g} degrees of the heading the flown "
              "inclination gives there.", None, "launch-1.14"),
     "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made only for a closure with no listed launch, "
@@ -111,6 +111,13 @@ def _iso(t: datetime) -> str:
 
 def _tied(m: dict) -> bool:
     return m.get("level") in TIED or bool(m.get("named_by"))
+
+
+def _out_yet(r: dict, ms: list[dict]) -> bool:
+    """Whether a notice that may be the launch's is out: one tied to it, or one for its hours within nodetime.NOTICE_NM of
+    its pad. Farther off, one that only shares the hours is another launch's, or none's. With no pad there is no telling,
+    so True."""
+    return not r.get("pad") or any(_tied(m) or (m.get("distance_nm") or 0) <= nt.NOTICE_NM for m in ms)
 
 
 def _liftoff(ms: list[dict], areas: list[dict], plane: dict | None) -> dict:
@@ -168,35 +175,15 @@ def end_heading(pad: list, p: dict) -> dict:
     return {"value": round((history.bearing(la, lo, pad[1], pad[0]) + 180) % 360, 1), "at": [round(lo, 3), round(la, 3)]}
 
 
-def _under(pad: list, m: dict) -> bool:
-    """Whether the orbit the match row `m` gives stays short of the pad's latitude, so no node follows from it."""
-    if m.get("azimuth") is None or not 0 < m["inclination_est"] < 180:
-        return False
-    return nt.geom_node(
-        pad[1], pad[0], m["inclination_est"], datetime(2000, 1, 1, tzinfo=timezone.utc), nt.descending(m["azimuth"])) is None
-
-
-def _no_plane(r: dict, ms: list[dict], sites: dict | None) -> dict:
-    """Why a launch has no plane row: the first of nodetime.planes()' needs that it does not meet."""
-    pad = r.get("pad")
+def _no_plane(r: dict, unread: dict | None) -> dict:
+    """Why a launch has no plane row: nodetime.unread()'s reason (`unread`, the launch's)."""
     if nocall.suborbital(r.get("kind")):
         return nocall.none(nocall.NO_USE, nocall.NO_ORBIT)
-    if not pad:
+    if not r.get("pad"):
         return nocall.none(nocall.UNKNOWN, nocall.NO_PAD)
-    place = [m for m in ms if m.get("level") == "time and place"]
-    far = [m for m in place if (m.get("distance_nm") or 0) > 30 and m.get("inclination_est") is not None]
-    if not place:
-        why = "no closure matches it in time and place"
-    elif not far:
-        why = "no closure matched to it lies far enough out to give an inclination"
-    elif _under(pad, max(far, key=lambda m: m["distance_nm"])):
-        why = "the inclination read from its areas does not reach the latitude of its pad"
-    elif sites and not any(notam.haversine_nm(pad[1], pad[0], s["pad"][1], s["pad"][0]) <= nt.TIMING_NM
-                           for s in sites.values()):
-        why = "past launches from its site give no usual liftoff time"
-    else:
-        why = "past launches from its site give no usable offset for this vehicle and heading"
-    return nocall.none(nocall.UNKNOWN, why)
+    if not unread:
+        return nocall.none(nocall.UNKNOWN, "the orbit plane was not worked out in this run")
+    return nocall.none(unread["state"], unread["why"])
 
 
 def _no_inclination(r: dict, live_rows: list[dict]) -> dict:
@@ -208,9 +195,9 @@ def _no_inclination(r: dict, live_rows: list[dict]) -> dict:
                        if any(c.get("role") == "path" for c in live_rows) else "no closure area lies on its path")
 
 
-def _node(plane: dict | None, r: dict, ms: list[dict], sites: dict | None) -> dict:
+def _node(plane: dict | None, r: dict, unread: dict | None) -> dict:
     if not plane or not plane.get("node_band"):
-        return _no_plane(r, ms, sites)
+        return _no_plane(r, unread)
     lo, hi = plane["node_band"]
     mid = (lo + nt._wrap(hi - lo) / 2) % 360
     return {"made": True, "value": round(mid, 2), "lo": lo, "hi": hi, "branch": plane.get("branch"),
@@ -218,33 +205,40 @@ def _node(plane: dict | None, r: dict, ms: list[dict], sites: dict | None) -> di
             "key": {k: (plane.get("calibration") or {}).get(k) for k in ("site", "vehicle", "corridor", "count")}}
 
 
-def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None, sites: dict | None = None) -> dict:
+def _awaits(x: dict, out_yet: bool) -> dict:
+    """A reading with no figure for want of a notice, when none is out yet: that, as the reason."""
+    if out_yet or x.get("made") or x.get("state") != nocall.UNKNOWN:
+        return x
+    return {**x, **nocall.none(nocall.WAITING, nocall.NO_NOTICE)}
+
+
+def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None, unread: dict | None = None) -> dict:
     """One reading a key for the scheduled launch `r` (a History list record), from the run's match rows for it, the
-    run's areas (match rows name them by `area_i`) and its plane row. `sites`: launch/timing.py's, for the reason a
-    launch has no plane."""
+    run's areas (match rows name them by `area_i`) and its plane row, or the reason it has none (`unread`,
+    nodetime.unread)."""
     live_rows = (r.get("live") or {}).get("closures") or []
     inc = (r.get("live") or {}).get("inclination")
     stage = [{"area": c.get("area"), "nm": c.get("nm"), "role": c["stage"]["role"]} for c in live_rows if c.get("stage")]
+    out_yet = _out_yet(r, ms)
     veh, pay = r.get("vehicle"), (r.get("programmes") or [None])[0]
     return {
-        "liftoff": _liftoff(ms, areas, plane),
-        "notice_tie": _notice_tie(ms),
+        "liftoff": _awaits(_liftoff(ms, areas, plane), out_yet),
+        "notice_tie": _awaits(_notice_tie(ms), out_yet),
         "inclination": ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"], "areas": inc.get("areas")}
-                        if inc else _no_inclination(r, live_rows)),
-        "node_time": _node(plane, r, ms, sites),
+                        if inc else _awaits(_no_inclination(r, live_rows), out_yet)),
+        "node_time": _node(plane, r, unread),
         "path": _path(r),
         "vehicle": {**(nocall.none(nocall.SCHEDULE, nocall.LISTED) if veh else
                        nocall.none(nocall.UNKNOWN, "the schedule names no vehicle")), "listed": veh},
         "payload_series": {**((r.get("call") or {}).get("payload_series") or nocall.none(nocall.UNKNOWN)), "listed": pay},
-        "stage_roles": {"made": True, "value": stage} if stage else nocall.none(
+        "stage_roles": {"made": True, "value": stage} if stage else _awaits(nocall.none(
             nocall.UNKNOWN, "past launches of this vehicle do not settle which stage its areas are for"
-            if any(c.get("role") == "path" for c in live_rows) else "no closure area lies on its path"),
+            if any(c.get("role") == "path" for c in live_rows) else "no closure area lies on its path"), out_yet),
     }
 
 
-def capture(records: list[dict], snap: dict, sites: dict | None = None) -> list[dict]:
-    """This run's readings for every scheduled launch whose listed time has not passed at the run. `sites`:
-    launch/timing.py's."""
+def capture(records: list[dict], snap: dict) -> list[dict]:
+    """This run's readings for every scheduled launch whose listed time has not passed at the run."""
     at = snap["generated_at"]
     now = _dt(at)
     method = snap.get("method_version")
@@ -259,7 +253,8 @@ def capture(records: list[dict], snap: dict, sites: dict | None = None) -> list[
             continue
         if net and net <= now and r.get("net_precision") in FINE:
             continue
-        rd = readings(r, by.get(lid) or [], snap.get("areas") or [], planes.get(lid), sites)
+        rd = readings(r, by.get(lid) or [], snap.get("areas") or [], planes.get(lid),
+                      (snap.get("planes_unread") or {}).get(lid))
         out.append({"id": "ll2:" + lid, "label": r.get("label"), "site": r.get("site"), "pad": r.get("pad"),
                     "kind": r.get("kind"), "net": r.get("time"), "net_precision": r.get("net_precision"),
                     "read_at": at, "readings": {k: {**v, "predicted_at": at, "since": at, "method": method}

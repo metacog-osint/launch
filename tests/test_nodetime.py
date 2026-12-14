@@ -7,6 +7,11 @@ from launch import nodetime as nt
 T0 = datetime(2026, 11, 29, 3, 53, tzinfo=timezone.utc)
 PAD = [111.608, 38.849]   # Taiyuan LC9 (GCAT's launch point)
 
+RB_SETS = [
+    {"epoch": "2026-11-28T02:23:09.774", "n": 14.62755689, "e": 0.0202098, "i": 142.0415, "raan": 142.233},
+    {"epoch": "2026-12-13T04:29:36.329", "n": 14.62777253, "e": 0.0200755, "i": 142.0423, "raan": 225.3816},
+]
+
 
 def iso(t):
     return t.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -123,6 +128,129 @@ class Samples(unittest.TestCase):
         self.assertEqual(nt.series("2026-270A"), "(no name yet)")
 
 
+def beyond_set(t, offset_min, days_after=2.0, inc=142.0, pad=PAD, n=13.8325):
+    """An element set whose node at `t` is `offset_min` from the plane that turns back on the pad's meridian."""
+    g = nt.pad_node(pad[1], pad[0], inc, t, True) + offset_min / nt.MIN_PER_DEG
+    raan = (g + nt.node_rate_deg_day(n, 0.001, inc) * days_after) % 360
+    return {"epoch": (t + timedelta(days=days_after)).strftime("%Y-%m-%dT%H:%M:%S.%f"), "n": n, "e": 0.001, "i": inc,
+            "raan": raan}
+
+
+class BeyondReach(unittest.TestCase):
+    """A pad farther from the equator than the orbit goes: 142 degrees reaches 38.0, Taiyuan is at 38.85."""
+    OFFS = [78.9, 79.8, 80.3, 80.6]                     # Yaogan-50 01 to 04
+    HOURS = [0, 61 * 24 - 1, 283 * 24 - 4, 318 * 24 - 1]   # different days and hours, so different planes
+
+    def samples(self, offs=OFFS, vehicle="LM-6A", inc=142.0):
+        out = []
+        for i, (o, h) in enumerate(zip(offs, self.HOURS)):
+            t = T0 - timedelta(days=320) + timedelta(hours=h)
+            out.append(nt.sample(rec(f"2026-{i:03d}", t, vehicle), beyond_set(t, o, inc=inc)))
+        return out
+
+    def test_reach(self):
+        self.assertFalse(nt.reaches(PAD[1], 142.0))
+        self.assertTrue(nt.reaches(PAD[1], 97.5))
+        self.assertTrue(nt.reaches(-39.26, 42.0))
+        self.assertFalse(nt.reaches(-39.26, 38.0))
+        self.assertIsNone(nt.geom_node(PAD[1], PAD[0], 142.0, T0, True))
+
+    def test_turning_plane_meets_the_geometric_one(self):
+        # At the edge of the reach the two agree: the pad is at the turning point.
+        for lat, inc in ((38.0, 142.0 - 1e-7), (38.0, 38.0 + 1e-7), (-38.0, 38.0 + 1e-7)):
+            edge = nt.geom_node(lat, 100.0, inc, T0, False)
+            past = nt.pad_node(lat * 1.001, 100.0, inc, T0, False)
+            self.assertAlmostEqual(nt._wrap(edge - past), 0, delta=0.05, msg=(lat, inc))
+
+    def test_branch_makes_no_difference(self):
+        a, d = (nt.pad_node(PAD[1], PAD[0], 142.0, T0, x) for x in (False, True))
+        self.assertEqual(a, d)
+
+    def test_sample(self):
+        s = self.samples()[0]
+        self.assertEqual(s["corridor"], "140 beyond reach")
+        self.assertIsNone(s["branch"])
+        self.assertAlmostEqual(s["offset_min"], 78.9, delta=0.05)
+
+    def test_key_band_and_backtest(self):
+        samples = self.samples()
+        table = nt.calibrate(samples)
+        self.assertEqual(list(table), ["Taiyuan|LM-6A|140 beyond reach"])     # no pool of the site's vehicles
+        row = table["Taiyuan|LM-6A|140 beyond reach"]
+        self.assertTrue(row["usable"])
+        self.assertAlmostEqual(row["offset_min"], 80.05, delta=0.05)
+        self.assertAlmostEqual(row["q3_min"] - row["q1_min"], 2 * nt.BEYOND_HALF_MIN, delta=0.02)
+        self.assertIsNone(nt.lookup(table, "Taiyuan", "Long March 6", "140 beyond reach"))
+        bt = nt.backtest(samples)["by_site"]["Taiyuan|140 beyond reach"]
+        self.assertEqual(bt["count"], 4)
+        self.assertLess(bt["p90_abs_min"], 1.5)
+
+    def test_three_launches_make_no_key(self):
+        self.assertEqual(nt.calibrate(self.samples()[:3]), {})
+
+    def test_wide_spread_not_usable(self):
+        table = nt.calibrate(self.samples(offs=[60, 75, 85, 100]))
+        self.assertFalse(table["Taiyuan|LM-6A|140 beyond reach"]["usable"])
+
+    def test_plane_row(self):
+        u = {"lat": 38.8583, "lon": 111.5802, "site": "Taiyuan", "vehicle": "Long March 6A"}
+        m = {"window": ["2026-12-18T17:04:00Z", "2026-12-18T17:25:00Z"], "azimuth": 255.1, "inclination_est": 141.9}
+        tim = {"site_name": "Taiyuan", "launches": 19, "median_min": 9.0, "q1_min": 8.0, "q3_min": 9.0}
+        p = nt.plane(u, m, tim, nt.calibrate(self.samples()), None)
+        self.assertEqual(p["corridor"], "140 beyond reach")
+        # The plane follows the liftoff: node less sidereal angle less a constant of the pad, plus the offset.
+        want = nt.pad_node(u["lat"], u["lon"], 141.9, datetime(2026, 12, 18, 17, 12, tzinfo=timezone.utc), True)
+        self.assertAlmostEqual(nt._wrap(p["node_band"][0] - want) * 4, 80.05 - nt.BEYOND_HALF_MIN, delta=0.1)
+        self.assertAlmostEqual(nt._wrap(p["node_band"][1] - p["node_band"][0]) * 4, 2 * nt.BEYOND_HALF_MIN + 1, delta=0.1)
+        self.assertIsNone(nt.plane(u, m, tim, nt.calibrate(self.samples()[:3]), None))   # three launches: not made
+
+
+class Carry(unittest.TestCase):
+    """Carrying a node back over months."""
+
+    def test_second_order_rate(self):
+        # Two published sets of the CZ-6A R/B 2026-006B, 15.09 days apart (Space-Track.org, 28 Nov and 13 Dec 2026).
+        a, b = RB_SETS
+        days = (nt._dt(b["epoch"]) - nt._dt(a["epoch"])).total_seconds() / 86400
+        rate = (nt.node_rate_deg_day(a["n"], a["e"], a["i"]) + nt.node_rate_deg_day(b["n"], b["e"], b["i"])) / 2
+        self.assertLess(abs(nt._wrap(b["raan"] - a["raan"] - rate * days)), 0.02)      # J2 alone: 0.11
+
+    def test_long_span_needs_a_stage(self):
+        t = T0
+        el = beyond_set(t, 80.0, days_after=300)
+        stage = dict(beyond_set(t, 75.0, days_after=299, n=14.6), ndot=0.0)
+        self.assertIsNone(nt.sample(rec("x", t, "LM-6A"), el))
+        s = nt.sample(rec("x", t, "LM-6A"), el, [stage])
+        self.assertAlmostEqual(s["offset_min"], 80.0, delta=0.05)
+        self.assertAlmostEqual(s["witness_deg"], -1.25, delta=0.02)
+        self.assertIsNone(nt.sample(rec("x", t, "LM-6A"), el, [dict(stage, raan=(stage["raan"] + 5) % 360)]))
+        self.assertIsNone(nt.sample(rec("x", t, "LM-6A"), beyond_set(t, 80.0, days_after=366), [stage]))
+        # Within the orbit's reach the span stays MAX_SPAN_D.
+        near = made_set(t, 6.0, days_after=300)
+        self.assertIsNone(nt.sample(rec("x", t), near, [dict(near, ndot=0.0)]))
+
+    def test_decaying_stage_at_its_mean_motion_halfway(self):
+        el = beyond_set(T0, 80.0, days_after=100)
+        n0, half_rate = 14.5, 1e-4                       # the sets' half rate: n grows by 2e-4 a day
+        days, node = 100, nt.node_at(el, T0)
+        for d in range(days):
+            node += nt.node_rate_deg_day(n0 + 2 * half_rate * (d + 0.5), 0.001, 142.0)
+        b = {"epoch": iso(T0 + timedelta(days=days)), "n": n0 + 2 * half_rate * days, "e": 0.001, "i": 142.0,
+             "raan": node % 360, "ndot": half_rate}
+        self.assertAlmostEqual(nt.witness(T0, el, [b]), 0, delta=0.02)
+
+    def test_backfill_reads_stages(self):
+        fields = ["cospar", "cls", "con", "type", "epoch", "n", "e", "i", "raan", "ndot"]
+        row = lambda c, kind, el: [c, "leo", None, kind] + [el[k] for k in ("epoch", "n", "e", "i", "raan")] + [0.0]
+        r = dict(rec("2026-006", T0, "LM-6A"), kind="Orbital", outcome="success")
+        sats = {"fields": fields, "rows": [row("2026-006A", None, beyond_set(T0, 80.0, days_after=300))]}
+        st = {"fields": fields, "rows": [row("2026-006B", "R", beyond_set(T0, 76.0, days_after=300, n=14.6))]}
+        self.assertEqual(nt.backfill([r], sats), [])
+        self.assertEqual([s["corridor"] for s in nt.backfill([r], sats, stages=st)], ["140 beyond reach"])
+        st["rows"][0][3] = "D"                            # debris confirms nothing
+        self.assertEqual(nt.backfill([r], sats, stages=st), [])
+
+
 class Stores(unittest.TestCase):
     SNAP = {"generated_at": "2026-12-10T23:30:00Z",
             "launches": [{"launch_tag": "2026-270", "time": iso(T0), "time_uncertain": False, "vehicle": "Chang Zheng 6C",
@@ -198,6 +326,36 @@ class Plane(unittest.TestCase):
         self.assertEqual(r["node_local"], ["10:19", "10:21"])
         self.assertEqual(nt.planes(matches, [dict(ups[0], vehicle="Long March 4B")], tim, table, sats), [])
         self.assertIn("backtest", r)
+
+    def test_why_there_is_no_row(self):
+        tim = {"Taiyuan": {"pad": PAD, "launches": 19, "median_min": 9.0, "q1_min": 8.0, "q3_min": 9.0}}
+        m = {"level": "time and place", "window": [iso(T0), iso(T0)], "azimuth": 190, "distance_nm": 300,
+             "inclination_est": 97.5}
+        ids = ["no notice", "no pad", "near only", "far site", "few", "spread", "beyond", "loose", "afar", "row"]
+        ups = [{"id": i, "lat": PAD[1], "lon": PAD[0], "vehicle": "LM-2D"} for i in ids]
+        ups[1]["lat"], ups[3]["lat"], ups[4]["vehicle"], ups[5]["vehicle"] = None, 0.0, "LM-4B", "LM-6A"
+        ms = [{**m, "launch": i} for i in ids[1:]]
+        ms[1]["distance_nm"], ms[5]["inclination_est"] = 10, 142.0
+        day = lambda i: T0 - timedelta(days=i)
+        ms[6].update(level="time", distance_nm=195, area="G0417/26 SOOO")     # the same hours, not tied
+        ms[7].update(level="time", distance_nm=4107)                           # the same hours, an ocean away
+        samples = [nt.sample(rec(f"a{i}", day(i)), made_set(day(i), 6.0)) for i in range(5)]
+        samples += [nt.sample(rec("b", day(9), "LM-4B"), made_set(day(9), 17.0))]
+        samples += [nt.sample(rec(f"c{i}", day(i), "LM-6A"), made_set(day(i), o)) for i, o in enumerate([0, 10, -10, 20, -20])]
+        table = nt.calibrate(samples)
+        table.pop("Taiyuan|*|SSO south")
+        rows = nt.planes(ms, ups, tim, table, None)
+        self.assertEqual([r["launch"] for r in rows], ["row"])
+        out = nt.unread(ms, ups, tim, table, samples, rows)
+        self.assertEqual(list(out), ids[:-1])
+        for i, words in (("no notice", "no published NOTAMs"), ("loose", "195 NM from the pad (G0417/26 SOOO)"),
+                         ("afar", "no published NOTAMs"), ("no pad", "pad is not known"),
+                         ("near only", "covers the pad"), ("far site", "from this site"),
+                         ("few", "(1; 5 needed)"), ("spread", "the 5 past launches"), ("beyond", "(0; 4 needed)")):
+            self.assertIn(words, out[i]["why"], i)
+        states = {k: [i for i in out if out[i]["state"] == k] for k in ("waiting", "unclear", "unknown")}
+        self.assertEqual(states, {"waiting": ["no notice", "near only", "afar"], "unclear": ["spread", "loose"],
+                                  "unknown": ["no pad", "far site", "few", "beyond"]})
 
     def test_no_row_without_calibration(self):
         tim = {"Taiyuan": {"pad": PAD, "launches": 19, "median_min": 9.0, "q1_min": 8.0, "q3_min": 9.0}}

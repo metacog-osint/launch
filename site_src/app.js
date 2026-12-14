@@ -292,7 +292,7 @@ function planeTable() {
   });
   put($("plane-table"), rows.length ? table(["Scheduled launch", { label: "Liftoff band (your time)", how: "liftoff" }, { label: "Inclination", how: "inclination" }, { label: "Node", how: "node_time" },
     "Offset measured on", "Active satellites in that plane now", "Back-test error (node)"], rows)
-    : muted("No place-matched window from a site with enough element-set samples for its vehicle family."));
+    : muted("No scheduled launch has a plane reading now. Each launch's card says why."));
 }
 // Estimated element sets (launch/estset.py, data/estsets.json): labelled Estimate and kept apart from the
 // observations. An open set is one not yet withdrawn whose epoch is less than 3 days past; scored ones follow.
@@ -617,6 +617,8 @@ function launchCard(r, fit = true) {
   }
   const inc = (r.live || {}).inclination;
   if (inc) fact("Inclination", `About ${inc.inc}° (${inc.lo}–${inc.hi}°), read from its closure areas. Basis: ${inc.basis}.`, "inclination");
+  const plane = LC.planeNote(r, snap);
+  if (plane) fact("Orbit plane", plane, "node_time");
   if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, ...LP.trackInc(r) })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
   card.appendChild(dl);
   const cmp = compareRow(r);

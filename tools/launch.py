@@ -877,8 +877,10 @@ def run_bsky(picks_file: Path, cache: Path | None = None, getter=None, pause: fl
             "reports": social.bluesky_records(rows, picks, accounts)}
 
 
-def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None) -> tuple[list[dict], dict]:
-    """The plane each place-matched window points at (launch/nodetime.py). The first-set store (data/node-sets.json)
+def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None
+                  ) -> tuple[list[dict], dict[str, dict], dict]:
+    """(the plane each place-matched window points at, why each other scheduled launch has none, the lane's status;
+    launch/nodetime.py). The first-set store (data/node-sets.json)
     is the cache's copy, the published copy and this run's sets from Orbit's snapshot, a union; when the published
     copy cannot be read (anything but a 404) and there is no cached copy, nothing is written, so no smaller store is
     published. Orbit's active satellites (/data/sats.json) are read for the count of satellites in each plane; if they
@@ -918,17 +920,18 @@ def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None
         table = nodetime.calibrate(samples)
         bt = nodetime.backtest(samples, tim)
         rows = nodetime.planes(snap.get("matches") or [], ll2_upcoming(snap), tim, table, sats, bt["by_site"], samples)
+        unread = nodetime.unread(snap.get("matches") or [], ll2_upcoming(snap), tim, table, samples, rows)
         _write(data_dir / "node-cal.json", {"generated_at": snap["generated_at"], "rule": " ".join(nodetime.__doc__.split()),
                                             "table": table, "backtest": bt, "samples": samples})
         est = update_estsets(rows, ll2_upcoming(snap), cal_doc.get("altitudes") or {}, data_dir, snap["generated_at"],
                              getter)
-        return rows, {"status": "ok" if not held else "held", "first_sets": store["n"], "samples": len(samples),
+        return rows, unread, {"status": "ok" if not held else "held", "first_sets": store["n"], "samples": len(samples),
                       "estsets": est,
                       "usable_keys": sum(1 for v in table.values() if v["usable"]), "planes": len(rows),
                       **({"sats": sats_note} if sats_note else {}),
                       **({"note": "published store unreadable and no cached copy: not written"} if held else {})}
     except Exception as exc:  # noqa: BLE001
-        return [], {"status": "failed", "error": _err(exc)}
+        return [], {}, {"status": "failed", "error": _err(exc)}
 
 
 def update_estsets(rows: list[dict], upcoming: list[dict], altitudes: dict, data_dir: Path, now: str,
@@ -997,7 +1000,7 @@ def build_predictions(root: Path, snap: dict, records: list[dict], ledger: dict)
     flown = predictions.flown_times(records, rows)
     kept = read(root / "data" / "predictions.json")
     doc = predictions.update([kept, read(root / "history" / "predictions-recovered.json")],
-                             predictions.capture(records, snap, sites), flown, now,
+                             predictions.capture(records, snap), flown, now,
                              predictions.capture_closures(snap, sites))
     sets = estset.first_sets_by_launch(read(root / "data" / "node-sets.json"), records)
     _write(root / "data" / "predictions.json", doc)
@@ -1191,7 +1194,7 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     # An area placed on a listed launch from another site carries no expected time from the site nearest it.
     timing.settle(snap["areas"], snap["matches"], ll2_upcoming(snap), tim)
     # The plane a matched window points at (launch/nodetime.py): never fails the run.
-    snap["planes"], snap["lanes"]["planes"] = update_planes(snap, data_dir, root, tim, getter)
+    snap["planes"], snap["planes_unread"], snap["lanes"]["planes"] = update_planes(snap, data_dir, root, tim, getter)
     # Closure with no listing (Ascent step 1b): only against a schedule read in this run or carried from a good one.
     sched_lane = snap["lanes"].get("schedule") or {}
     sched_ok = bool((snap.get("schedule") or {}).get("read_at")) and sched_lane.get("status") != "failed"
@@ -1645,6 +1648,9 @@ def main(argv=None) -> int:
     nd = sub.add_parser("nodetime", help="node calibration baseline: the built site/data/launches.json and Orbit's "
                                          "active satellites -> history/node_cal.json")
     nd.add_argument("--sats", help="Orbit's sats.json, saved (default: read it from Orbit's site)")
+    nd.add_argument("--stages", help="Orbit's sats-rd.json (rocket bodies and debris), saved (default: read it too)")
+    nd.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
+                    help="the History list to read (default: the built site/data/launches.json)")
     sub.add_parser("incbias", help="implied-inclination calibration samples, from the built site/data/launches.json "
                                    "-> history/inc_bias.json")
     n = sub.add_parser("nfc", help="NotamForChina: fetch its files at the pinned commit, or build history/nfc.json")
@@ -1742,13 +1748,15 @@ def main(argv=None) -> int:
         (ROOT / "history" / "repeat_cal.json").write_text(dump(doc), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "nodetime":
-        recs = json.loads((ROOT / "site" / "data" / "launches.json").read_text(encoding="utf-8"))["records"]
+        recs = json.loads(Path(a.launches).read_text(encoding="utf-8"))["records"]
         sats = json.loads(Path(a.sats).read_text(encoding="utf-8")) if a.sats else json.loads(
             fetch.get(nodetime.ORBIT_SATS))
-        samples = nodetime.backfill(recs, sats, timing.offset)
+        stages = json.loads(Path(a.stages).read_text(encoding="utf-8")) if a.stages else json.loads(
+            fetch.get(nodetime.ORBIT_STAGES))
+        samples = nodetime.backfill(recs, sats, timing.offset, stages)
         tim = json.loads((ROOT / "history" / "timing.json").read_text(encoding="utf-8"))["sites"]
-        doc = {"rule": " ".join(nodetime.__doc__.split()), "sats_read": sats.get("read_at"), "samples": samples,
-               "table": nodetime.calibrate(samples), "backtest": nodetime.backtest(samples, tim),
+        doc = {"rule": " ".join(nodetime.__doc__.split()), "sats_read": sats.get("read_at"),
+               "stages_read": stages.get("read_at"), "samples": samples, "table": nodetime.calibrate(samples), "backtest": nodetime.backtest(samples, tim),
                "altitudes": estset.altitude_table(recs)}
         print("Node calibration:", len(samples), "samples;",
               {k: v["count"] for k, v in doc["table"].items() if v["usable"]}, doc["backtest"]["by_site"])

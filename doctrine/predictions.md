@@ -34,11 +34,12 @@ A hit rate means little from a few launches. `n` is beside every rate for that r
 <a id="no-figure"></a>
 ## Where Launch gives no figure
 
-The page gives one of five words, with the reason where it is known (`launch/nocall.py`). None is a hit or a miss. In
+The page gives one of six, with the reason where it is known (`launch/nocall.py`). None is a hit or a miss. In
 the files the reading has `made` false, with `state` and `why`; a prediction's `states` counts them.
 
 | Word | When | `state` |
 | --- | --- | --- |
+| No published NOTAMs or navigation warnings found for this launch yet | No notice for the launch was out when it was read. This is usual until a few days before liftoff, and not a fault. Once the launch has flown it reads "before it flew", and counts as No notice found. | `waiting` |
 | Unknown | Nothing to go on: no closure tied to the launch, no earlier launch on the area, too few past launches. | `unknown` |
 | Unclear | The evidence conflicts: earlier launches on the area flew different vehicles or payload series. | `unclear` |
 | From the schedule | The listing names the vehicle, so Launch makes no call of its own. | `schedule` |
@@ -58,7 +59,7 @@ launch. With none of those it reads Unknown and no more.
 - **Hit:** liftoff inside the band from the lower to the upper quartile, its ends taken outward to the whole minute.
 - **Reading it:** the band holds the middle half of past launches, so about half should hit. A rate far from 50%
   either way says the band is wrong. The error is liftoff less the median, in minutes.
-- **Unknown** where no notice is tied to the launch or the site's past launches give no usual time in such a window.
+- **No figure** where no notice is tied to the launch or the site's past launches give no usual time in such a window.
 
 <a id="notice-tie"></a>
 ## Notice tied to the launch
@@ -68,7 +69,7 @@ launch. With none of those it reads Unknown and no more.
   is shown as a coincidence and is not a call.
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
-  with no tie reads Unknown, and those are the launches to look into: a notice Launch missed, or none published.
+  with no tie has no figure, and those are the launches to look into: a notice Launch missed, or none published.
 
 <a id="inclination"></a>
 ## Inclination
@@ -86,7 +87,13 @@ launch. With none of those it reads Unknown and no more.
 - **Calibration:** that offset measured on element sets of past launches, by site, vehicle family and corridor. With too
   few of one family, a site's families are pooled, but only those that agree, and only for a family with a sample in
   the pool ([validation](../docs/validation/node.md)).
-- **Unknown** for a vehicle family with no usable offset, rather than another family's.
+- **A pad beyond the orbit's reach** (launch-1.20, 14 Dec 2026): an orbit at 142 degrees turns back at 38 degrees of
+  latitude, short of Taiyuan, so the pad is in no such plane. The offset is measured from the plane that turns back on
+  the pad's meridian instead. It serves the launch's own vehicle family alone, from 4 samples, and its range is at least
+  5 minutes either side of the median ([validation](../docs/validation/node.md#pads-beyond-the-orbits-reach-launch-120-14-dec-2026)).
+- **No figure** for a vehicle family with no usable offset, rather than another family's; and none without a window, since
+  the liftoff time is what sets the plane. A notice that covers the launch's hours within 1,500 NM of its pad but is not
+  tied to it is named in the reason, and the reading is Unclear.
 - **Hit:** the flown orbit's node, carried back to liftoff, inside the band or within 5 minutes of it (the margin
   used to count satellites in the plane). The error is from the band's middle, in minutes of node (4 to a degree),
   and holds the whole chain: liftoff, inclination and offset. Local times of the node are mean solar time.
