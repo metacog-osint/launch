@@ -145,6 +145,17 @@ class TestSchedule(unittest.TestCase):
         self.assertIsNone(f("SR-SS", "2026-11-19T06:00:00Z", "2026-11-21T14:30:00Z"))
         self.assertIsNone(f(None, "2026-11-19T06:00:00Z", "2026-11-21T14:30:00Z"))
 
+    def test_each_on_group_dates_its_own_periods(self):
+        """A6508/26 ZLHW, 14 Dec 2026: the first window was put on the second group's day and lost."""
+        f = lambda s: [(a[8:13], b[8:13]) for a, b in notam.schedule_windows(s, "2026-12-17T01:00:00Z", "2026-12-19T23:00:00Z")]
+        two = [("17T13", "17T15"), ("18T02", "18T04")]
+        self.assertEqual(notam.schedule_windows("1300-1518 ON 17, 0220-0438 ON 18", "2026-12-17T13:00:00Z", "2026-12-18T04:38:00Z"),
+                         [("2026-12-17T13:00:00Z", "2026-12-17T15:18:00Z"), ("2026-12-18T02:20:00Z", "2026-12-18T04:38:00Z")])
+        self.assertEqual(f("1300-1518 ON 17, 0220-0438 ON 18, 0500-0600 ON 19"), two + [("19T05", "19T06")])
+        self.assertEqual(f("0100-0200 0500-0600 ON 17, 0220-0438 ON 18"), [("17T01", "17T02"), ("17T05", "17T06"), ("18T02", "18T04")])
+        self.assertEqual(f("ON 17 1300-1518, ON 18 0220-0438"), two)
+        self.assertEqual(f("ON 17,18 0500-0600"), [("17T05", "17T06"), ("18T05", "18T06")])
+
     def _area(self, sched, text="ROCKET LAUNCH"):
         n = {"number": "D3560/26", "fir": "RKRR", "start": self.D3560[1], "end": self.D3560[2], "schedule": sched,
              "rings": [[[127, 33], [127.2, 33], [127.2, 33.2], [127, 33]]], "text": text, "kept": "words"}
