@@ -2,13 +2,17 @@
    its live score from data/scores.json, the method version that last changed it and the detail on GitHub, then
    "How Launch learns" and a per-launch scorecard.
 
-   data/scores.json (built by the scoring step, launch/*.py):
+   data/scores.json (launch/predictions.py, score()):
      { generated_at, method,
-       predictions: [{ key, label, unit, hit_rule, n, hits, misses, open, median_abs_err, p90_abs_err,
-                       newest: { id, label, time }, last_changed, doc, by_site: [{ site, n, hits, median_abs_err }] }],
-       launches: [{ id, label, time, site, rows: [{ key, predicted, predicted_at, method, actual, actual_source,
-                                                    error, verdict }] }] }
-   Any field may be null. A missing file, a missing key or n = 0 reads "not scored yet".
+       predictions: [{ key, label, unit, hit_rule, n, hits, misses, open, not_made, expected_rate, median_abs_err,
+                       p90_abs_err, newest: { id, label, time }, last_changed, doc,
+                       by_site: [{ site, n, hits, median_abs_err }] }],
+       launches: [{ id, record, label, time, site, listed_before,
+                    rows: [{ key, predicted, predicted_text, range, predicted_at, method, recovered, listed, actual,
+                             actual_text, actual_source, error, verdict }] }] }
+   n counts hits, misses and open rows (a number was given and what flew is not known yet), not "not made". Any field
+   may be null. A missing file, a missing key or n = 0 reads "not scored yet". Every scored number shown comes from
+   the file, none from this one.
 
    The pure parts (ENTRIES, scoreFor, scoreWords, cardRows, docUrl, target) run in Node for the tests; render()
    needs a document. */
@@ -18,8 +22,9 @@ export const SHOW_ROWS = 10;   // a longer list scrolls at about this many rows,
 
 const METHOD_MD = "doctrine/method.md";
 const VALID = "docs/validation/";
+const PRED = "doctrine/predictions.md#";
 
-/* Each prediction, in the order a launch's figures are read. `changed` and `doc` stand until scores.json gives its
+/* Each prediction, in the order a launch's figures are read. `reading`: a caution on what the score can show. `changed` and `doc` stand until scores.json gives its
    own `last_changed` and `doc`. Every claim here is checked against the code and the validation notes it names. */
 export const ENTRIES = [
   {
@@ -33,7 +38,8 @@ export const ENTRIES = [
     calibrated: "On the site's own history: the median and the middle half (quartiles) of opening-to-liftoff, " +
       "rebuilt as the history grows. An area that matches a listed launch from another site carries no expected " +
       "time, since the nearest site is not its launch's. History, not a forecast.",
-    changed: "launch-1.11", doc: METHOD_MD,
+    changed: "launch-1.5", doc: PRED + "liftoff",
+    reading: "The band holds the middle half of past launches, so about half should hit. Far from half either way says the band is wrong.",
   },
   {
     key: "notice_tie", title: "Notice tie level",
@@ -47,7 +53,8 @@ export const ENTRIES = [
     calibrated: "Rules are replayed on stored notices and the launches that flew. The closures recorded on a " +
       "scheduled launch are checked against what flew: on 10 Dec 2026, of 79, 57 flew in their window, 2 outside it, " +
       "20 still pending.",
-    changed: "launch-1.10", doc: VALID + "backtest.md",
+    changed: "launch-1.10", doc: PRED + "notice-tie",
+    reading: "A hit says the launch flew inside the window, not that the notice was issued for it. A launch with no notice tied is counted apart, not as a miss. For launches of 20 to 27 Nov 2026 only tied ones were kept, so the rate looks better than it was.",
   },
   {
     key: "inclination", title: "Orbit inclination",
@@ -59,7 +66,8 @@ export const ENTRIES = [
       "bearing and distance, whose real inclination GCAT lists. The areas are then read together, weighted toward the " +
       "farther and tighter ones. Back-test, each launch left out of its own correction (441 launches): mean error " +
       "0.97°, and the range held the real inclination 85% of the time.",
-    changed: "launch-1.12", doc: VALID + "inclination.md",
+    changed: "launch-1.12", doc: PRED + "inclination",
+    reading: "A hit only says the real figure was inside the range, so read the error and the width of the range with it.",
   },
   {
     key: "node_time", title: "Orbit plane: node and local time",
@@ -75,7 +83,8 @@ export const ENTRIES = [
       "family and corridor from past launches' element sets (CelesTrak's, through Orbit) carried back to liftoff. An " +
       "offset is used from 5 samples whose middle half spans 6 min or less, so most sites have none yet. Each row of " +
       "the plane table on the Live tab names the launches its offset rests on and its back-test error.",
-    changed: "launch-1.11", doc: METHOD_MD,
+    changed: "launch-1.11", doc: PRED + "node-time",
+    reading: "The error holds the whole chain: the liftoff time, the inclination and the offset.",
   },
   {
     key: "path", title: "Flight path and far area",
@@ -88,7 +97,8 @@ export const ENTRIES = [
     calibrated: "Back-test with each launch's farthest notice taken away, matched only against launches flown before " +
       "it (426 launches): the far area lay a median 2.8 NM off the line, against 10.0 NM for a line through the near " +
       "areas alone; 90% within 38.7 NM, against 65.6.",
-    changed: "launch-1.14", doc: VALID + "far-area.md",
+    changed: "launch-1.14", doc: PRED + "path",
+    reading: "The score tests the path's heading where it ends. It does not say how far to one side the rocket flew, or where a stage fell.",
   },
   {
     key: "vehicle", title: "Vehicle",
@@ -100,7 +110,7 @@ export const ENTRIES = [
     calibrated: "Counts with 95% ranges, kept in Launch's own ledger and scored when a launch flies in the window; " +
       "they are not shown per closure on this site. Back-test, each launch left out (853 launches): the site alone " +
       "names the right vehicle first 42% of the time, narrowed by orbit and areas 53%.",
-    changed: "vehicles-0.1", doc: VALID + "backtest.md",
+    changed: null, doc: PRED + "vehicle",
   },
   {
     key: "payload_series", title: "Payload series",
@@ -112,7 +122,7 @@ export const ENTRIES = [
       "age weighting lowered the Brier score (the error of a probability forecast, 0 is perfect) from 0.736 to 0.710 " +
       "over 2,123 launches. Kept in Launch's own ledger and scored once the payload is known; not shown per launch " +
       "on this site.",
-    changed: "payloads-0.3", doc: VALID + "backtest.md",
+    changed: null, doc: PRED + "payload-series",
   },
   {
     key: "stage_roles", title: "Stage roles of areas",
@@ -122,7 +132,8 @@ export const ENTRIES = [
       "their areas, grouped into recurring zones and counted outward: parts fall in the order they separate.",
     calibrated: "A corridor needs 3 past launches, and a zone counts where 30% of them (at least 2) had an area. " +
       "Checked against the stage labels NotamForChina gives some areas: 5 of 7 agree.",
-    changed: "launch-1.12", doc: VALID + "inclination.md#stage-roles",
+    changed: "launch-1.12", doc: PRED + "stage-roles",
+    reading: "No source Launch reads says where a stage fell, so a role is recorded and never scored.",
   },
 ];
 export const KEYS = ENTRIES.map((e) => e.key);
@@ -146,13 +157,13 @@ export function scoreFor(scores, key) {
   const entry = ENTRIES.find((e) => e.key === key) || {};
   const p = ((scores && scores.predictions) || []).find((x) => x && x.key === key);
   const base = { key, label: (p && p.label) || entry.title || key, unit: (p && p.unit) || "",
-    hit_rule: (p && p.hit_rule) || "", changed: (p && p.last_changed) || entry.changed || null,
+    hit_rule: (p && p.hit_rule) || "", changed: p ? p.last_changed || null : entry.changed || null, expected: p ? num(p.expected_rate) : null,
     doc: docUrl((p && p.doc) || entry.doc), by_site: ((p && p.by_site) || []).filter(Boolean) };
   const n = p ? num(p.n) : null;
   if (!p || n === null) return { ...base, state: "none" };
-  if (n === 0) return { ...base, state: "zero", n: 0, open: num(p.open) || 0 };
+  if (n === 0) return { ...base, state: "zero", n: 0, not_made: num(p.not_made) || 0 };
   const hits = num(p.hits) || 0, misses = num(p.misses) || 0, decided = hits + misses;
-  return { ...base, state: "scored", n, hits, misses, open: num(p.open) || 0,
+  return { ...base, state: "scored", n, hits, misses, open: num(p.open) || 0, not_made: num(p.not_made) || 0,
     rate: decided ? hits / decided : null, median: num(p.median_abs_err), p90: num(p.p90_abs_err),
     newest: p.newest && (p.newest.label || p.newest.id) ? p.newest : null };
 }
@@ -165,23 +176,27 @@ const withUnit = (x, unit) => {
 export const MIN_PCT = 5;   // a percentage (hit rate, 90% range) is given from this many scored launches
 export const pct = (x) => Math.round(x * 100) + "%";
 
-/* "3 of 4 hit", with a percentage only when enough launches are scored for one to mean something. */
+/* "3 of 4 hit", with a percentage only when enough launches are scored for one to mean something, and the share that
+   should hit where the method states one (a band that holds the middle half of past launches should miss half). */
 function hitWords(s) {
   const of = s.hits + s.misses;
-  return of ? `${s.hits} of ${of} hit` + (of >= MIN_PCT ? ` (${pct(s.rate)})` : "") : `${s.n} recorded, none judged a hit or a miss`;
+  if (!of) return `${s.n} recorded, none scored`;
+  const note = [of >= MIN_PCT ? pct(s.rate) : "", s.expected ? `about ${pct(s.expected)} should` : ""].filter(Boolean).join("; ");
+  return `${s.hits} of ${of} hit` + (note ? ` (${note})` : "");
 }
 
 /* The score in words. fmt formats a UTC time in the viewer's zone (tic-time.js). */
 export function scoreWords(s, fmt = (t) => t) {
   if (s.state === "none") return "Not scored yet.";
-  if (s.state === "zero") return "Not scored yet: no launch has flown since it was first recorded" +
-    (s.open ? ` (${s.open} waiting).` : ".");
+  if (s.state === "zero") return "Not scored yet: no number was given for a launch that has flown" +
+    (s.not_made ? ` (${s.not_made} launch${s.not_made === 1 ? "" : "es"} without one).` : ".");
   const parts = [hitWords(s)];
   if (s.median !== null) parts.push(`median error ${withUnit(s.median, s.unit)}` +
-    (s.p90 !== null && s.n >= MIN_PCT ? `, 90% within ${withUnit(s.p90, s.unit)}` : ""));
-  if (s.open) parts.push(`${s.open} waiting for the launch`);
+    (s.p90 !== null && s.hits + s.misses >= MIN_PCT ? `, 90% within ${withUnit(s.p90, s.unit)}` : ""));
+  if (s.open && s.hits + s.misses) parts.push(`${s.open} more where what flew is not known yet`);
+  if (s.not_made) parts.push(`no number given for ${s.not_made} other launch${s.not_made === 1 ? "" : "es"}`);
   let t = parts.join("; ") + ".";
-  if (s.newest) t += ` Newest: ${s.newest.label || s.newest.id}` + (s.newest.time ? `, ${fmt(s.newest.time)}` : "") + ".";
+  if (s.newest) t += ` Newest launch: ${s.newest.label || s.newest.id}` + (s.newest.time ? `, ${fmt(s.newest.time)}` : "") + ".";
   return t;
 }
 
@@ -206,25 +221,31 @@ export function valueText(v, unit, fmt = (t) => t) {
   return String(v);
 }
 /* A figure Launch gave no reading of its own for is "not made", never a hit or a miss. */
-const VERDICT = { hit: "hit", miss: "miss", open: "waiting", pending: "waiting", not_made: "not made", none: "not made" };
-const verdictOf = (r) => { const v = String(r.verdict || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  return v || (r.predicted === null || r.predicted === undefined ? "not_made" : "unscored"); };
+const VERDICTS = { "hit": "hit", "miss": "miss", "open": "not known yet", "not made": "not made" };
+/* What a row's predicted and actual values are in: not the error's unit (a node is in degrees, its error in minutes). */
+const VALUE_UNIT = { inclination: "deg", node_time: "deg", path: "deg" };
 
-/* A launch's scorecard rows in ENTRIES order (unknown keys after), each with its prediction's label and unit. */
-export function cardRows(scores, launch, fmt = (t) => t) {
+/* A launch's scorecard rows in ENTRIES order (unknown keys after). fmt: a UTC time in the viewer's zone; span: two. */
+export function cardRows(scores, launch, fmt = (t) => t, span = (a, b) => fmt(a) + " to " + fmt(b)) {
   const preds = new Map(((scores && scores.predictions) || []).filter(Boolean).map((p) => [p.key, p]));
   const order = (k) => (KEYS.indexOf(k) + 1) || 99;
   return ((launch && launch.rows) || []).filter((r) => r && r.key).slice()
     .sort((a, b) => order(a.key) - order(b.key))
     .map((r) => {
-      const p = preds.get(r.key) || {}, unit = p.unit || "";
-      const e = ENTRIES.find((x) => x.key === r.key);
-      const err = num(r.error), v = verdictOf(r);
-      return { key: r.key, label: p.label || (e && e.title) || r.key,
-        predicted: valueText(r.predicted, unit, fmt), actual: valueText(r.actual, unit, fmt),
-        error: err === null ? (r.error ? String(r.error) : "—") : (err > 0 ? "+" : "") + withUnit(err, unit),
-        verdict: VERDICT[v] || (v === "unscored" ? "not scored" : v.replace(/_/g, " ")), verdictKey: v, source: r.actual_source || "", method: r.method || "",
-        at: r.predicted_at || "" };
+      const p = preds.get(r.key) || {}, e = ENTRIES.find((x) => x.key === r.key), u = VALUE_UNIT[r.key] || "";
+      const err = num(r.error), made = r.predicted !== null && r.predicted !== undefined;
+      const say = (x) => (r.key === "path" && typeof x === "number" ? "heading " : "") + valueText(x, u, fmt);
+      const v = r.verdict || (made ? "open" : "not made");
+      // The text form (a node as a local time) carries its own band, so the range in degrees is not repeated.
+      const g = Array.isArray(r.range) && r.range.length === 2 && !r.predicted_text ? r.range : null;
+      const range = !g ? "" : ISO.test(String(g[0])) ? span(g[0], g[1]) : valueText(g[0], u, fmt) + " to " + valueText(g[1], u, fmt);
+      return { key: r.key, label: (e && e.title) || p.label || r.key,
+        predicted: made ? r.predicted_text || say(r.predicted) : "—", range,
+        listed: !made && r.listed ? String(r.listed) : "",
+        actual: r.actual_text || say(r.actual),
+        error: err === null ? "—" : (err > 0 ? "+" : "") + withUnit(err, p.unit),
+        verdict: VERDICTS[v] || String(v), verdictKey: VERDICTS[v] ? v.replace(" ", "-") : "other",
+        source: r.actual_source || "", method: r.method || "", at: r.predicted_at || "", recovered: r.recovered || "" };
     });
 }
 
@@ -232,6 +253,11 @@ export function cardRows(scores, launch, fmt = (t) => t) {
 export function cardLaunches(scores) {
   return ((scores && scores.launches) || []).filter((l) => l && l.id && (l.rows || []).length)
     .slice().sort((a, b) => String(b.time || "").localeCompare(String(a.time || "")));
+}
+/* The one shown first: the newest with a hit or a miss on more than its notice tie (most launches have that), else
+   the newest. */
+export function firstLaunch(launches) {
+  return launches.find((l) => l.rows.some((r) => r && r.key !== "notice_tie" && (r.verdict === "hit" || r.verdict === "miss"))) || launches[0] || null;
 }
 
 /* ---------- the page (browser only) ---------- */
@@ -279,7 +305,7 @@ function longTable(head, rows) {
 }
 
 /* Render the Method tab into `box`. opts: fmt (UTC -> viewer's zone, zone named), example(key) -> Node or null (a
-   worked example from the live data), method (the feed's method version), launch (the id of the launch to show). */
+   worked example from the live data), span (two UTC times), method (the feed's method version), launch (the id of the launch to show). */
 export function render(box, scores, opts = {}) {
   const fmt = opts.fmt || ((t) => t);
   box.textContent = "";
@@ -308,8 +334,9 @@ export function render(box, scores, opts = {}) {
     fact("What it says", e.says);
     fact("Made from", e.from);
     fact("Calibrated", e.calibrated);
-    fact("Score", scoreWords(s, fmt) + (s.hit_rule ? ` A hit: ${s.hit_rule}` : ""));
-    const ch = mk("span"); if (s.changed) ch.append(mk("code", "", s.changed)); else ch.append("not recorded");
+    fact("Score", scoreWords(s, fmt) + (s.hit_rule && s.state !== "none" ? ` What counts as a hit: ${s.hit_rule}` : ""));
+    if (e.reading) fact("Reading the score", e.reading);
+    const ch = mk("span"); if (s.changed) ch.append(mk("code", "", s.changed)); else ch.append("none: Launch makes no call of its own");
     fact("Last changed in", ch);
     const dd = mk("span"); dd.append(link(s.doc, "The detail, on GitHub"));
     fact("Detail", dd);
@@ -336,18 +363,26 @@ export function render(box, scores, opts = {}) {
   else {
     const pick = mk("select"); pick.id = "m-launch";
     launches.forEach((l) => { const o = mk("option", "", `${l.label || l.id}${l.site ? ", " + l.site : ""}${l.time ? " · " + fmt(l.time) : ""}`); o.value = l.id; pick.appendChild(o); });
-    if (launches.some((l) => l.id === opts.launch)) pick.value = opts.launch;
+    pick.value = launches.some((l) => l.id === opts.launch) ? opts.launch : firstLaunch(launches).id;
     const lab = mk("label", "small"); lab.append("Launch ", pick);
     const out = mk("div");
     const show = () => {
       const l = launches.find((x) => x.id === pick.value) || launches[0];
-      const rows = cardRows(scores, l, fmt).map((r) => {
-        const v = mk("span", "m-v m-v-" + r.verdictKey, r.verdict);
-        const lab2 = mk("span"); lab2.append(KEYS.includes(r.key) ? entryLink(box, r.key, r.label) : r.label);
-        if (r.method) lab2.title = `Predicted ${r.at ? fmt(r.at) + " " : ""}by ${r.method}`;
-        return [lab2, r.predicted, r.actual + (r.source ? ` (${r.source})` : ""), r.error, v];
+      const all = cardRows(scores, l, fmt, opts.span);
+      const rows = all.map((r) => {
+        const name = mk("span"); name.append(KEYS.includes(r.key) ? entryLink(box, r.key, r.label) : r.label);
+        if (r.method) name.title = `Said ${r.at ? fmt(r.at) + " " : ""}by ${r.method}`;
+        const said = mk("span", "", r.predicted);
+        if (r.range) said.append(" ", mk("span", "m-range", `(range ${r.range})`));
+        if (r.listed) said.append(" ", mk("span", "m-range", `(listed: ${r.listed})`));
+        return [name, said, r.actual + (r.source && r.actual !== "—" ? ` (${r.source})` : ""), r.error, mk("span", "m-v m-v-" + r.verdictKey, r.verdict)];
       });
-      out.replaceChildren(longTable(["Prediction", "Predicted", "What flew", { label: "Error", num: true }, "Verdict"], rows));
+      const notes = mk("p", "small muted");
+      if (l.listed_before === false) notes.append("No source Launch reads listed this launch before it flew, so no number was given. ");
+      if (all.some((r) => r.recovered)) notes.append("Read from stored copies of runs made before liftoff; the running record began later. ");
+      notes.append("A hit can rest on a wide range: read the error with it. Error is what flew less what was said. ");
+      if (l.record) notes.append(link("#history?" + new URLSearchParams({ sel: l.record }), "This launch in History"));
+      out.replaceChildren(longTable(["Prediction", "Said before launch", "What flew", { label: "Error", num: true }, "Verdict"], rows), notes);
     };
     pick.addEventListener("change", show);
     sc.append(lab, out);
@@ -361,14 +396,16 @@ export function render(box, scores, opts = {}) {
   const li = (...parts) => { const x = mk("li"); x.append(...parts); ol.appendChild(x); };
   li("Before a launch, each prediction is recorded with the time it was made and the method version that made it (",
     link("data/predictions.json", "predictions"), ").");
-  li("After the launch flies, each is scored against what flew: Launch Library 2 and GCAT for the time, vehicle and " +
-    "payload, the payload's first element set for the plane. A hit or a miss follows the prediction's own rule, " +
+  li("After the launch flies, each is scored against what flew: Launch Library 2 for the time, GCAT for the " +
+    "inclination, the payload's first element set for the plane. A hit or a miss follows the prediction's own rule, " +
     "given in its entry (", link("data/scores.json", "scores"), ").");
   li("A miss is reviewed for its cause: a matching rule that passed over a notice that fits, a filter that dropped " +
     "one, a calibration built on launches unlike this one, a source Launch does not read, or no notice at all. The ",
     link("data/changelog.json", "change log"), " lists what Launch read and when.");
   li("A change to how a figure is worked out ships only with a back-test on past launches, and gets a new method " +
-    "version, named on each entry here (", link(REPO + VALID, "back-tests"), ", ", link(REPO + METHOD_MD, "the method in full"), ").");
+    "version, named on each entry here. Numbers already recorded keep the version that made them, so old misses " +
+    "stay on the record (", link(REPO + "doctrine/predictions.md#how-a-method-change-is-accepted", "the test a change must pass"), ", ",
+    link(REPO + VALID, "back-tests"), ", ", link(REPO + METHOD_MD, "the method in full"), ").");
   learn.appendChild(ol);
   box.appendChild(learn);
 }

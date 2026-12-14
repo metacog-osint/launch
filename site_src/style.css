@@ -529,12 +529,14 @@ th a.how { margin-left: 2px; }
 .m-v-hit { color: #2e7d32; }
 @media (prefers-color-scheme: dark) { .m-v-hit { color: #7ee787; } }
 .m-v-miss { color: var(--alarm, #c62828); }
-.m-v-open, .m-v-pending, .m-v-none, .m-v-not_made, .m-v-unscored { color: var(--muted); font-weight: 400; }
+.m-card td:nth-child(n+4) { white-space: nowrap; }
+.m-range { color: var(--muted); }
+.m-v-open, .m-v-not-made, .m-v-other { color: var(--muted); font-weight: 400; }
 .m-learn ol { padding-left: 1.3em; max-width: 80ch; }
 .m-learn li + li { margin-top: 4px; }
 .m-card label { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 .m-card select { min-width: 0; max-width: 100%; }
-@media (max-width: 520px) { .m-entry > summary { grid-template-columns: 1fr auto; } .m-entry > summary .m-score { grid-column: 1; grid-row: 2; padding-left: 1.4em; }
+@media (max-width: 520px) { .m-entry > summary { grid-template-columns: 1fr auto; } .m-entry > summary .m-score { grid-column: 1 / -1; grid-row: 2; padding-left: 1.4em; }
   .m-facts { grid-template-columns: 1fr; } .m-facts dd { margin-bottom: 4px; } }
 @media (max-width: 520px) { /* the scorecard stacks, each value under its name */
   .m-card :is(table, tbody, tr, td) { display: block; }

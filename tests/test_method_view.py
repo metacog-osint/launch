@@ -25,9 +25,10 @@ out.empty = [null, {}, { predictions: null, launches: null }, { predictions: [nu
   .map((s) => [M.scoreWords(M.scoreFor(s, "liftoff"), f), M.cardLaunches(s).length]);
 out.many = M.scoreWords(M.scoreFor({ predictions: [{ key: "path", unit: "NM", n: 12, hits: 9, misses: 3, open: 0, median_abs_err: 2.84, p90_abs_err: 138.66 }] }, "path"), f);
 out.unjudged = M.scoreShort(M.scoreFor({ predictions: [{ key: "path", n: 4 }] }, "path"));
-out.launches = M.cardLaunches(d.scores).map((l) => l.id);
-out.rows = M.cardRows(d.scores, d.scores.launches[0], f);
-out.verdicts = [{ key: "path", predicted: 1, verdict: null }, { key: "path", predicted: null, verdict: null }, { key: "path", predicted: 1, verdict: "open" }]
+const ls = M.cardLaunches(d.scores);
+out.launches = ls.map((l) => l.record); out.first = M.firstLaunch(ls).record;
+out.rows = M.cardRows(d.scores, M.firstLaunch(ls), f);
+out.verdicts = [{ key: "path", predicted: 1, verdict: null }, { key: "path", predicted: null, verdict: null }, { key: "path", predicted: 1, verdict: "odd" }]
   .map((r) => M.cardRows(null, { rows: [r] })[0].verdict);
 out.targets = ["#method?inclination", "#method", "#live?x=1", "#method?nothing", ""].map(M.target);
 out.docs = ["doctrine/predictions.md#liftoff", "https://example.org/x", null].map(M.docUrl);
@@ -50,50 +51,56 @@ class MethodView(unittest.TestCase):
     def test_every_prediction_has_a_whole_entry(self):
         self.assertEqual(self.o["keys"], KEYS)
         for e in self.o["entries"]:
-            for k in ("title", "says", "from", "calibrated", "changed", "doc"):
+            for k in ("title", "says", "from", "calibrated", "doc"):
                 self.assertTrue(e[k], (e["key"], k))
 
     def test_fallback_docs_exist(self):
         for e in self.o["entries"]:
             path, _, anchor = e["doc"].partition("#")
             text = (ROOT / path).read_text(encoding="utf-8")
-            if anchor:
-                heads = [re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)]
-                self.assertIn(anchor, heads)
+            self.assertIn(f'<a id="{anchor}"></a>', text)
 
     def test_not_scored_yet(self):
         for words, launches in self.o["empty"]:
             self.assertEqual((words, launches), ("Not scored yet.", 0))
-        self.assertEqual(self.o["scored"]["stage_roles"]["state"], "none")     # no row for it in the file
-        self.assertEqual(self.o["scored"]["notice_tie"]["state"], "zero")
-        self.assertIn("3 waiting", self.o["words"]["notice_tie"])
+        self.assertEqual(self.o["scored"]["vehicle"]["state"], "zero")
         self.assertEqual(self.o["short"]["vehicle"], "not scored yet")
+        self.assertIn("16 launches without one", self.o["words"]["vehicle"])
 
     def test_score_words(self):
-        w = self.o["words"]
-        self.assertTrue(w["liftoff"].startswith("1 of 1 hit; median error 1 min"))
-        self.assertIn("<2026-12-11T03:11:00Z>", w["liftoff"])                 # the time goes through the formatter
-        self.assertNotIn("%", w["liftoff"])                                  # one launch gives no percentage
-        self.assertTrue(w["node_time"].startswith("0 of 1 hit; median error 10.8 min"))
+        w, short = self.o["words"], self.o["short"]
+        self.assertTrue(w["liftoff"].startswith("4 of 6 hit (67%; about 50% should); median error 1.4 min, 90% within 31.6 min"))
+        self.assertIn("<2026-12-11T03:11:00Z>", w["liftoff"])            # the time goes through the formatter
+        self.assertIn("no number given for 10 other launches", w["liftoff"])
+        self.assertTrue(w["node_time"].startswith("0 of 1 hit; median error 12.5 min;"))  # one launch gives no percentage
+        self.assertTrue(w["inclination"].startswith("2 of 2 hit (about 85% should); median error 0.53°; "
+                                                    "2 more where what flew is not known yet"))
+        self.assertEqual(short["stage_roles"], "2 recorded, none scored")
         self.assertIn("9 of 12 hit (75%); median error 2.84 NM, 90% within 138.7 NM", self.o["many"])
-        self.assertEqual(self.o["unjudged"], "4 recorded, none judged a hit or a miss")
+        self.assertEqual(self.o["unjudged"], "4 recorded, none scored")
 
-    def test_changed_and_doc_come_from_the_file_when_it_has_them(self):
+    def test_changed_comes_from_the_file_when_it_has_the_row(self):
         s = self.o["scored"]
-        self.assertEqual(s["node_time"]["changed"], "launch-1.17")
+        self.assertEqual(s["liftoff"]["changed"], "launch-1.5")
+        self.assertIsNone(s["vehicle"]["changed"])                        # Launch makes no call of its own
         self.assertTrue(s["liftoff"]["doc"].endswith("/doctrine/predictions.md#liftoff"))
-        self.assertEqual(s["stage_roles"]["changed"], "launch-1.12")
-        self.assertTrue(s["stage_roles"]["doc"].endswith("/docs/validation/inclination.md#stage-roles"))
 
     def test_scorecard(self):
-        rows = self.o["rows"]
-        self.assertEqual([r["key"] for r in rows], ["liftoff", "inclination", "node_time", "vehicle", "payload_series"])
-        self.assertEqual([r["verdict"] for r in rows], ["hit", "hit", "miss", "not made", "not made"])
-        self.assertEqual(rows[0]["predicted"], "<2026-12-11T03:12:00Z>")
-        self.assertEqual((rows[1]["predicted"], rows[1]["actual"], rows[1]["error"]), ("97.5°", "97.49°", "+0.01°"))
-        self.assertEqual(rows[2]["error"], "-10.8 min")
-        self.assertEqual((rows[3]["predicted"], rows[3]["error"]), ("—", "—"))
-        self.assertEqual(self.o["verdicts"], ["not scored", "not made", "waiting"])
+        """The Taiyuan launch of 11 Dec 2026: hits, a miss and calls not made, each with its range and error."""
+        self.assertEqual(self.o["launches"], ["gcat:2026-282", "gcat:2026-280", "gcat:2026-275", "gcat:2026-260"])
+        self.assertEqual(self.o["first"], "gcat:2026-280")                # the newest has nothing scored
+        rows = {r["key"]: r for r in self.o["rows"]}
+        self.assertEqual(list(rows), KEYS)
+        self.assertEqual([r["verdict"] for r in rows.values()],
+                         ["hit", "hit", "hit", "miss", "hit", "not made", "not made", "not known yet"])
+        lift, inc, node = rows["liftoff"], rows["inclination"], rows["node_time"]
+        self.assertEqual((lift["predicted"], lift["range"], lift["error"]), ("<2026-12-11T03:12:00Z>",
+                         "<2026-12-11T03:11:00Z> to <2026-12-11T03:12:00Z>", "-1 min"))
+        self.assertEqual((inc["predicted"], inc["range"], inc["actual"], inc["error"]), ("98.1°", "97.3° to 99°", "97.49°", "-0.61°"))
+        self.assertEqual((node["predicted"], node["range"], node["actual"], node["error"]), ("LTDN 10:23-10:26", "", "LTDN 10:37", "+12.5 min"))
+        self.assertEqual((rows["path"]["predicted"], rows["path"]["error"]), ("heading 192°", "-0.7°"))
+        self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("—", "LM-4B", "—"))
+        self.assertEqual(self.o["verdicts"], ["not known yet", "not made", "odd"])
 
     def test_addresses_and_values(self):
         self.assertEqual(self.o["targets"], ["inclination", None, None, None, None])

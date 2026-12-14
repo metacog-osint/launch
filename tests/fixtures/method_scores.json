@@ -1,129 +1,291 @@
 {
- "generated_at": "2026-12-14T15:00:00Z",
- "method": "launch-1.17",
+ "schema": "launch-scores/1",
+ "generated_at": "2026-12-14T16:18:49Z",
+ "method": "launch-1.16",
+ "record_began": "2026-12-14T16:18:49Z",
  "predictions": [
   {
    "key": "liftoff",
-   "label": "Liftoff time",
+   "label": "Expected liftoff",
    "unit": "min",
-   "hit_rule": "within 10 min of the time that flew.",
-   "n": 1,
-   "hits": 1,
-   "misses": 0,
-   "open": 2,
-   "median_abs_err": 1,
-   "p90_abs_err": 1,
+   "hit_rule": "Liftoff inside the band given: the window's opening plus the middle half of past launches' times in their windows, to the whole minute.",
+   "n": 6,
+   "hits": 4,
+   "misses": 2,
+   "open": 0,
+   "not_made": 10,
+   "expected_rate": 0.5,
+   "median_abs_err": 1.4,
+   "p90_abs_err": 31.6,
    "newest": {
-    "id": "gcat:2026-280",
-    "label": "Long March 4B | Gaofen-7 02",
+    "id": "ll2:4fa7ff46-0475-41a1-ab4b-3eeea7386f54",
+    "label": "Chang Zheng 4B · GF7-02",
     "time": "2026-12-11T03:11:00Z"
    },
-   "last_changed": "launch-1.11",
+   "last_changed": "launch-1.5",
    "doc": "doctrine/predictions.md#liftoff",
    "by_site": [
     {
+     "site": "Jiuquan",
+     "n": 2,
+     "hits": 2,
+     "median_abs_err": 1.4
+    },
+    {
      "site": "Taiyuan",
+     "n": 2,
+     "hits": 1,
+     "median_abs_err": 2.0
+    },
+    {
+     "site": "Cape Canaveral",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": 31.6
+    },
+    {
+     "site": "Yangjiang (sea launch)",
      "n": 1,
      "hits": 1,
-     "median_abs_err": 1
+     "median_abs_err": 0.8
     }
    ]
   },
   {
    "key": "notice_tie",
-   "label": "Notice tie level",
-   "unit": "",
-   "hit_rule": "the launch flew inside the notice's window.",
-   "n": 0,
-   "hits": 0,
+   "label": "Notice tied to the launch",
+   "unit": "min",
+   "hit_rule": "Liftoff inside a window of a notice tied to the launch by time and place, by group or by name.",
+   "n": 18,
+   "hits": 17,
    "misses": 0,
-   "open": 3,
-   "median_abs_err": null,
-   "p90_abs_err": null,
-   "newest": null,
-   "last_changed": null,
+   "open": 1,
+   "not_made": 3,
+   "expected_rate": null,
+   "median_abs_err": 0.0,
+   "p90_abs_err": 0.0,
+   "newest": {
+    "id": "ll2:548df42c-ae26-4cc9-921a-f0042941911a",
+    "label": "Electron | Insight In Shining Armor (BlackSky Gen-3 6)",
+    "time": "2026-12-14T12:34:00Z"
+   },
+   "last_changed": "launch-1.10",
    "doc": "doctrine/predictions.md#notice-tie",
-   "by_site": []
+   "by_site": [
+    {
+     "site": "Jiuquan",
+     "n": 3,
+     "hits": 3,
+     "median_abs_err": 0.0
+    },
+    {
+     "site": "Taiyuan",
+     "n": 3,
+     "hits": 3,
+     "median_abs_err": 0.0
+    },
+    {
+     "site": "Vandenberg",
+     "n": 3,
+     "hits": 3,
+     "median_abs_err": 0.0
+    },
+    {
+     "site": "Cape Canaveral",
+     "n": 2,
+     "hits": 2,
+     "median_abs_err": 0.0
+    },
+    {
+     "site": "Hainan commercial (Wenchang)",
+     "n": 2,
+     "hits": 2,
+     "median_abs_err": 0.0
+    },
+    {
+     "site": "Mahia",
+     "n": 2,
+     "hits": 2,
+     "median_abs_err": 0.0
+    },
+    {
+     "site": "Plesetsk",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": null
+    },
+    {
+     "site": "Xichang",
+     "n": 1,
+     "hits": 1,
+     "median_abs_err": 0.0
+    },
+    {
+     "site": "Yangjiang (sea launch)",
+     "n": 1,
+     "hits": 1,
+     "median_abs_err": 0.0
+    }
+   ]
   },
   {
    "key": "inclination",
-   "label": "Orbit inclination",
+   "label": "Inclination",
    "unit": "deg",
-   "hit_rule": "the real inclination inside the range.",
-   "n": 1,
-   "hits": 1,
+   "hit_rule": "Flown inclination inside the range given.",
+   "n": 4,
+   "hits": 2,
    "misses": 0,
    "open": 2,
-   "median_abs_err": 0.01,
-   "p90_abs_err": 0.01,
+   "not_made": 12,
+   "expected_rate": 0.85,
+   "median_abs_err": 0.53,
+   "p90_abs_err": 0.61,
    "newest": {
-    "id": "gcat:2026-280",
-    "label": "Long March 4B | Gaofen-7 02",
-    "time": "2026-12-11T03:11:00Z"
+    "id": "ll2:548df42c-ae26-4cc9-921a-f0042941911a",
+    "label": "Electron | Insight In Shining Armor (BlackSky Gen-3 6)",
+    "time": "2026-12-14T12:34:00Z"
    },
    "last_changed": "launch-1.12",
    "doc": "doctrine/predictions.md#inclination",
    "by_site": [
     {
+     "site": "Hainan commercial (Wenchang)",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": null
+    },
+    {
+     "site": "Mahia",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": null
+    },
+    {
+     "site": "Plesetsk",
+     "n": 1,
+     "hits": 1,
+     "median_abs_err": 0.45
+    },
+    {
      "site": "Taiyuan",
      "n": 1,
      "hits": 1,
-     "median_abs_err": 0.01
+     "median_abs_err": 0.61
     }
    ]
   },
   {
    "key": "node_time",
-   "label": "Orbit plane: node local time",
+   "label": "Orbit plane (node)",
    "unit": "min",
-   "hit_rule": "within 5 min of the first element set's.",
+   "hit_rule": "Flown orbit's node at liftoff inside the band given, or within 5 minutes of it.",
    "n": 1,
    "hits": 0,
    "misses": 1,
    "open": 0,
-   "median_abs_err": 10.8,
-   "p90_abs_err": 10.8,
+   "not_made": 15,
+   "expected_rate": null,
+   "median_abs_err": 12.5,
+   "p90_abs_err": 12.5,
    "newest": {
-    "id": "gcat:2026-280",
-    "label": "Long March 4B | Gaofen-7 02",
+    "id": "ll2:4fa7ff46-0475-41a1-ab4b-3eeea7386f54",
+    "label": "Chang Zheng 4B · GF7-02",
     "time": "2026-12-11T03:11:00Z"
    },
-   "last_changed": "launch-1.17",
+   "last_changed": "launch-1.11",
    "doc": "doctrine/predictions.md#node-time",
    "by_site": [
     {
      "site": "Taiyuan",
      "n": 1,
      "hits": 0,
-     "median_abs_err": 10.8
+     "median_abs_err": 12.5
     }
    ]
   },
   {
    "key": "path",
-   "label": "Flight path and far area",
-   "unit": "NM",
-   "hit_rule": "the far area within 25 NM of the line.",
-   "n": 0,
-   "hits": 0,
-   "misses": 0,
-   "open": 1,
-   "median_abs_err": null,
-   "p90_abs_err": null,
-   "newest": null,
-   "last_changed": null,
+   "label": "Flight path",
+   "unit": "deg",
+   "hit_rule": "Path's heading at its end within 5 degrees of the heading the flown inclination gives there.",
+   "n": 15,
+   "hits": 8,
+   "misses": 1,
+   "open": 6,
+   "not_made": 1,
+   "expected_rate": null,
+   "median_abs_err": 1.3,
+   "p90_abs_err": 9.6,
+   "newest": {
+    "id": "ll2:548df42c-ae26-4cc9-921a-f0042941911a",
+    "label": "Electron | Insight In Shining Armor (BlackSky Gen-3 6)",
+    "time": "2026-12-14T12:34:00Z"
+   },
+   "last_changed": "launch-1.14",
    "doc": "doctrine/predictions.md#path",
-   "by_site": []
+   "by_site": [
+    {
+     "site": "Vandenberg",
+     "n": 5,
+     "hits": 0,
+     "median_abs_err": 9.6
+    },
+    {
+     "site": "Cape Canaveral",
+     "n": 2,
+     "hits": 2,
+     "median_abs_err": 2.5
+    },
+    {
+     "site": "Jiuquan",
+     "n": 2,
+     "hits": 2,
+     "median_abs_err": 1.15
+    },
+    {
+     "site": "Taiyuan",
+     "n": 2,
+     "hits": 2,
+     "median_abs_err": 0.4
+    },
+    {
+     "site": "Hainan commercial (Wenchang)",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": null
+    },
+    {
+     "site": "Mahia",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": null
+    },
+    {
+     "site": "Plesetsk",
+     "n": 1,
+     "hits": 1,
+     "median_abs_err": 2.8
+    },
+    {
+     "site": "Yangjiang (sea launch)",
+     "n": 1,
+     "hits": 1,
+     "median_abs_err": 0.5
+    }
+   ]
   },
   {
    "key": "vehicle",
    "label": "Vehicle",
-   "unit": "",
-   "hit_rule": null,
+   "unit": null,
+   "hit_rule": "The vehicle named flew. Launch shows the listing's and makes no call of its own.",
    "n": 0,
    "hits": 0,
    "misses": 0,
    "open": 0,
+   "not_made": 16,
+   "expected_rate": null,
    "median_abs_err": null,
    "p90_abs_err": null,
    "newest": null,
@@ -134,76 +296,392 @@
   {
    "key": "payload_series",
    "label": "Payload series",
-   "unit": "",
-   "hit_rule": null,
+   "unit": null,
+   "hit_rule": "The payload series named flew. Launch shows the listing's and makes no call of its own.",
    "n": 0,
    "hits": 0,
    "misses": 0,
    "open": 0,
+   "not_made": 16,
+   "expected_rate": null,
    "median_abs_err": null,
    "p90_abs_err": null,
    "newest": null,
    "last_changed": null,
    "doc": "doctrine/predictions.md#payload-series",
    "by_site": []
+  },
+  {
+   "key": "stage_roles",
+   "label": "Stage roles of the areas",
+   "unit": null,
+   "hit_rule": "Not scored: no source Launch reads says where a stage fell.",
+   "n": 2,
+   "hits": 0,
+   "misses": 0,
+   "open": 2,
+   "not_made": 14,
+   "expected_rate": null,
+   "median_abs_err": null,
+   "p90_abs_err": null,
+   "newest": {
+    "id": "ll2:548df42c-ae26-4cc9-921a-f0042941911a",
+    "label": "Electron | Insight In Shining Armor (BlackSky Gen-3 6)",
+    "time": "2026-12-14T12:34:00Z"
+   },
+   "last_changed": "launch-1.12",
+   "doc": "doctrine/predictions.md#stage-roles",
+   "by_site": [
+    {
+     "site": "Mahia",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": null
+    },
+    {
+     "site": "Taiyuan",
+     "n": 1,
+     "hits": 0,
+     "median_abs_err": null
+    }
+   ]
   }
  ],
  "launches": [
   {
-   "id": "gcat:2026-280",
-   "label": "Long March 4B | Gaofen-7 02",
-   "time": "2026-12-11T03:11:00Z",
-   "site": "Taiyuan",
+   "id": "ll2:8fca9e92-5fe8-405e-8713-a4c9ccff9c95",
+   "record": "gcat:2026-282",
+   "label": "Falcon 9 FT5 · NROL-53",
+   "time": "2026-12-11T14:00:00Z",
+   "site": "Vandenberg",
+   "listed_before": true,
    "rows": [
     {
-     "key": "node_time",
-     "predicted": "10:19 to 10:21",
-     "predicted_at": "2026-12-10T21:00:00Z",
+     "key": "liftoff",
+     "predicted": null,
+     "predicted_at": "2026-12-11T13:56:03Z",
      "method": "launch-1.16",
-     "actual": "10:30",
+     "actual": "2026-12-11T14:00:00Z",
+     "actual_source": "Launch Library 2",
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    {
+     "key": "notice_tie",
+     "predicted": null,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "actual": "2026-12-11T14:00:00Z",
+     "actual_source": "Launch Library 2",
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    {
+     "key": "inclination",
+     "predicted": null,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    {
+     "key": "node_time",
+     "predicted": null,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    {
+     "key": "path",
+     "predicted": 159.3,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "open",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z",
+     "through_areas": false
+    },
+    {
+     "key": "vehicle",
+     "predicted": null,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "actual": "Falcon 9",
+     "actual_source": "GCAT",
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z",
+     "listed": "Falcon 9"
+    },
+    {
+     "key": "payload_series",
+     "predicted": null,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "actual": "NRO / US national security",
+     "actual_source": "GCAT",
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z",
+     "listed": "NRO / US national security"
+    },
+    {
+     "key": "stage_roles",
+     "predicted": null,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    }
+   ]
+  },
+  {
+   "id": "ll2:4fa7ff46-0475-41a1-ab4b-3eeea7386f54",
+   "record": "gcat:2026-280",
+   "label": "Chang Zheng 4B · GF7-02",
+   "time": "2026-12-11T03:11:00Z",
+   "site": "Taiyuan",
+   "listed_before": true,
+   "rows": [
+    {
+     "key": "liftoff",
+     "predicted": "2026-12-11T03:12:00Z",
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": "2026-12-11T03:11:00Z",
+     "actual_source": "Launch Library 2",
+     "error": -1.0,
+     "verdict": "hit",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z",
+     "range": [
+      "2026-12-11T03:11:00Z",
+      "2026-12-11T03:12:00Z"
+     ]
+    },
+    {
+     "key": "notice_tie",
+     "predicted": "time and place",
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": "2026-12-11T03:11:00Z",
+     "actual_source": "Launch Library 2",
+     "error": 0.0,
+     "verdict": "hit",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    {
+     "key": "inclination",
+     "predicted": 98.1,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": 97.494,
      "actual_source": "first element set",
-     "error": -10.8,
-     "verdict": "miss"
+     "error": -0.61,
+     "verdict": "hit",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z",
+     "range": [
+      97.3,
+      99.0
+     ]
+    },
+    {
+     "key": "node_time",
+     "predicted": 54.25,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": 57.368,
+     "actual_source": "first element set",
+     "error": 12.5,
+     "verdict": "miss",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z",
+     "range": [
+      53.92,
+      54.58
+     ],
+     "predicted_text": "LTDN 10:23-10:26",
+     "actual_text": "LTDN 10:37"
+    },
+    {
+     "key": "path",
+     "predicted": 192.0,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": 191.3,
+     "actual_source": "first element set",
+     "error": -0.7,
+     "verdict": "hit",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z",
+     "through_areas": true
+    },
+    {
+     "key": "vehicle",
+     "predicted": null,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": "LM-4B",
+     "actual_source": "GCAT",
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z",
+     "listed": "LM-4B"
+    },
+    {
+     "key": "payload_series",
+     "predicted": null,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": "Gaofen",
+     "actual_source": "GCAT",
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z",
+     "listed": null
+    },
+    {
+     "key": "stage_roles",
+     "predicted": "A6388/26 ZHWH: first stage; A4861/26 VVHM: upper stage",
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "open",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    }
+   ]
+  },
+  {
+   "id": "ll2:a7943bb6-c5b4-4c16-b2c1-b2fc1dbae9ef",
+   "record": "gcat:2026-275",
+   "label": "Soyuz-2-1B · Rassvet-3 G3",
+   "time": "2026-12-03T03:30:00Z",
+   "site": "Plesetsk",
+   "listed_before": false,
+   "rows": [
+    {
+     "key": "liftoff",
+     "predicted": null,
+     "predicted_at": null,
+     "method": null,
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    {
+     "key": "notice_tie",
+     "predicted": null,
+     "predicted_at": null,
+     "method": null,
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    {
+     "key": "inclination",
+     "predicted": null,
+     "predicted_at": null,
+     "method": null,
+     "actual": 82.29,
+     "actual_source": "GCAT",
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    {
+     "key": "node_time",
+     "predicted": null,
+     "predicted_at": null,
+     "method": null,
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    {
+     "key": "path",
+     "predicted": null,
+     "predicted_at": null,
+     "method": null,
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
     },
     {
      "key": "vehicle",
      "predicted": null,
      "predicted_at": null,
-     "method": "launch-1.16",
-     "actual": "Long March 4B",
+     "method": null,
+     "actual": "Soyuz-2.1b",
      "actual_source": "GCAT",
      "error": null,
-     "verdict": "not_made"
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed",
+     "listed": null
     },
     {
      "key": "payload_series",
      "predicted": null,
      "predicted_at": null,
-     "method": "launch-1.16",
-     "actual": "Gaofen",
+     "method": null,
+     "actual": "Rassvet",
      "actual_source": "GCAT",
      "error": null,
-     "verdict": "not made"
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed",
+     "listed": null
     },
     {
-     "key": "inclination",
-     "predicted": 97.5,
-     "predicted_at": "2026-12-10T21:00:00Z",
-     "method": "launch-1.16",
-     "actual": 97.494,
-     "actual_source": "GCAT",
-     "error": 0.006,
-     "verdict": "hit"
-    },
+     "key": "stage_roles",
+     "predicted": null,
+     "predicted_at": null,
+     "method": null,
+     "actual": null,
+     "actual_source": null,
+     "error": null,
+     "verdict": "not made",
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    }
+   ]
+  },
+  {
+   "id": "ll2:a2975167-7c6f-4403-99e1-b40df17c8140",
+   "record": "gcat:2026-260",
+   "label": "Chang Zheng 8A · WHDW 30",
+   "time": "2026-11-20T11:59:00Z",
+   "site": "Hainan commercial (Wenchang)",
+   "listed_before": true,
+   "rows": [
     {
-     "key": "liftoff",
-     "predicted": "2026-12-11T03:12:00Z",
-     "predicted_at": "2026-12-10T21:00:00Z",
-     "method": "launch-1.16",
-     "actual": "2026-12-11T03:11:00Z",
-     "actual_source": "GCAT",
-     "error": 1,
-     "verdict": "hit"
+     "key": "notice_tie",
+     "predicted": "time and place",
+     "predicted_at": "2026-11-18T23:26:18Z",
+     "method": null,
+     "actual": "2026-11-20T11:59:00Z",
+     "actual_source": "Launch Library 2",
+     "error": 0.0,
+     "verdict": "hit",
+     "recovered": "launch ledger's tied closures"
     }
    ]
   }

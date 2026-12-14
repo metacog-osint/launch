@@ -279,7 +279,7 @@ const signed = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
 function planeTable() {
   const rows = (snap.planes || []).map((p) => {
     const c = p.calibration, nb = p.neighbours, bt = p.backtest;
-    const node = p.node_local ? `${p.node_kind} ${range(p.node_local[0], p.node_local[1])} local solar time`
+    const node = p.node_local ? `${p.node_kind} ${range(p.node_local[0], p.node_local[1])} local mean solar time`
       : `node (RAAN) ${range(p.node_band[0].toFixed(1), p.node_band[1].toFixed(1))}°`;
     const pooled = c.vehicle === "*" ? `${c.site}'s vehicles pooled` : `${c.site}, ${c.vehicle}`;
     const own = c.vehicle === "*" ? (c.family_samples ? `; ${c.family_samples} on ${c.family}` : `; none on ${c.family}`) : "";
@@ -1049,7 +1049,7 @@ let methodLoad = null, methodScores = null;
 // Drawn again when the viewer changes the time zone or clock, with the same entries open and the same launch picked.
 function drawMethod() {
   const box = $("method-box"), was = [...box.querySelectorAll("details[open]")].map((d) => d.id), pick = ($("m-launch") || {}).value;
-  MV.render(box, methodScores, { fmt, example: howExample, method: snap.method_version, launch: pick });
+  MV.render(box, methodScores, { fmt, span, example: howExample, method: snap.method_version, launch: pick });
   was.forEach((id) => { if ($(id)) $(id).open = true; });
 }
 async function methodTab(key) {
