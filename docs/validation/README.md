@@ -10,6 +10,8 @@ were guesses, and what they add to the repeat-area call.
 `node.md`: which vehicles share a node offset, and node local time as mean solar time (launch-1.17); pads beyond the
 orbit's reach, and the node carried back with second-order terms (launch-1.20).
 
+`named.md`: notices tied to a launch by the vehicle's name alone (launch-1.21), from `tools/backtest_named.py`.
+
 `frame.md`: headings from an inclination over a turning Earth (launch-1.8), and straight lines drawn to the
 farthest area point (launch-1.9).
 

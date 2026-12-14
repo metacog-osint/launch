@@ -878,7 +878,8 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             la, lo = notam.centroid(a["ring"])
             az, nm = history.bearing(pad[1], pad[0], la, lo), notam.haversine_nm(pad[1], pad[0], la, lo)
             row = {"i": i, "area": m.get("area"), "source": m.get("area_source"), "level": m.get("level"),
-                   "window": m.get("window"), "azimuth": round(az, 1), "nm": round(nm), "role": "coincidence"}
+                   "window": m.get("window"), "azimuth": round(az, 1), "nm": round(nm), "role": "coincidence",
+                   **({"named": m["named"]} if m.get("named") else {})}
             stage = stages.role(zones, r.get("site"), r.get("vehicle"), nm, az, key=_veh_key)
             if stage:
                 row["stage"] = stage
@@ -890,9 +891,10 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             elif nm > AREA_NM:
                 row["why"] = f"{nm:,.0f} NM from the pad, farther than an ascent's closure areas are read"
             elif m.get("level") == "time" and m.get("named_by") != "mission" and expected is None:
-                row["why"] = "the time fits, and no expected bearing to test the place against"
+                row["why"] = (("the notice names the vehicle" if m.get("named") else "the time fits")
+                              + ", and there is no expected bearing to test the place against")
             elif m.get("level") == "time" and m.get("named_by") != "mission" and _adiff(az, expected) > LIVE_TIME_DEG:
-                row["why"] = f"the time fits, but it lies {_adiff(az, expected):.0f}\u00b0 off the launch's expected bearing"
+                row["why"] = f"{'the notice names the vehicle' if m.get('named') else 'the time fits'}, but it lies {_adiff(az, expected):.0f}\u00b0 off the launch's expected bearing"
             else:
                 # The area's inclination reading sets an onward heading only where past launches corrected it
                 # (inclination_n) or a ground track gave it: the bearing's plain reading is the great circle's own.

@@ -191,7 +191,7 @@ class Matching(unittest.TestCase):
 
     def test_named(self):
         """A mission designator in the text names the launch (hyphens ignored) and lets a longer window match; the
-        vehicle's name counts only where the place fits too."""
+        vehicle's name counts where the place fits too, or where one listed launch of it fits."""
         self.assertEqual(live.mission_words({"name": "Falcon 9 Block 5 | NROL-136", "mission": "NROL-136"}), ["NROL136"])
         self.assertEqual(live.mission_words({"name": "Starship | Starlink Group 31-2 (Starship Flight 15)"}), [])
         self.assertEqual(live.vehicle_pattern("Ariane 64 Block 2").pattern, r"\bARIANE[\s-]*6")
@@ -209,7 +209,26 @@ class Matching(unittest.TestCase):
                 "windows": [{"start": "2026-11-22T15:00:00Z", "end": "2026-11-22T17:00:00Z"}], "text": "FALCON 9 LAUNCH"}
         self.assertEqual(live.match(up, [near], [], [])[0]["named_by"], "vehicle")
         far = {**near, "ring": [[150, -40], [151, -40], [151, -41], [150, -40]]}
-        self.assertIsNone(live.match(up, [far], [], [])[0]["named"])
+        one = live.match(up, [far], [], [])[0]
+        self.assertEqual((one["named"], one["named_by"], one["level"]), ("FALCON 9", "vehicle", "time"))
+        other = {**up[0], "id": "u2", "name": "Falcon 9 Block 5 | X", "mission": "X", "lat": 28.5, "lon": -80.6}
+        for kw, want in (({"net": "2026-11-22T15:30:00Z"}, None), ({"net": "2026-11-23T15:30:00Z"}, "FALCON 9"),
+                         ({"net": "2026-11-22T00:00:00Z", "net_precision": "Day"}, None),
+                         ({"net": "2026-11-30T00:00:00Z", "net_precision": "Month"}, None),
+                         ({"net": "2026-11-22T15:30:00Z", "vehicle": "Electron"}, "FALCON 9")):
+            got = [r["named"] for r in live.match([up[0], {**other, **kw}], [far], [], []) if r["launch"] == "u1"]
+            self.assertEqual(got, [want], kw)
+        early = [{**up[0], "net": "2026-11-22T14:30:00Z"}]                  # within the hour before it opens: time alone
+        self.assertIsNone(live.match(early, [far], [], [])[0]["named"])
+        wide = {**far, "windows": [{"start": "2026-11-22T10:00:00Z", "end": "2026-11-22T18:00:00Z"}]}
+        self.assertEqual(live.match(up, [wide], [], []), [])                # a vehicle's name does not lengthen a window
+
+    def test_a_version_letter_left_out(self):
+        pat = live.vehicle_pattern("Vega-C")
+        for text, want in (("ROCKET VEGA(VV31) LAUNCH", True), ("LAUNCH VEGA-C VV31", True), ("VEGA C", True),
+                           ("VEGA LAUNCH", True), ("VEGA E LAUNCH", False), ("VEGAN", False)):
+            self.assertEqual(bool(pat.search(text)), want, text)
+        self.assertIsNone(live.vehicle_pattern("Minotaur-C").search("MINOTAUR IV LAUNCH"))
 
     def test_cordon_launch_warnings(self):
         """NGA warnings come from Cordon's feed (decided 17 Nov 2026): launch hazards kept, missile firings left out,

@@ -102,6 +102,7 @@ out.siteQ = [L.parse(q).site, L.parse(q).match, L.query(L.parse(q)), L.parse("ma
 out.settle = [L.settle(s({ site: "Nowhere", launch: "z" }), ["Taiyuan"], ["a"]), L.settle(s({ site: "Taiyuan", launch: "a" }), ["Taiyuan"], ["a"])]
   .map((x) => [x.site, x.launch]);
 out.matchShown = ["time", "time and place", "grouped"].map((level) => [L.matchShown({ level }, D), L.matchShown({ level }, s({ match: "place" }))]);
+out.matchNamed = L.matchShown({ level: "time", named: "ARIANE6" }, s({ match: "place" }));
 const rv = { actor: "CN", site: "Taiyuan" }, rs = (o) => L.recentShown(rv, s({ show: ["recent"], ...o }));
 out.recentFocus = [rs({ site: "Taiyuan" }), rs({ site: "Xichang" }), rs({ launch: "a" })];
 const pc = { site: "Vandenberg", pad_code: "SLC4E", pad_name: "Space Launch Complex 4E" }, pn = { site: "Mahia", pad_name: "Pad B" };
@@ -167,6 +168,7 @@ class LayersJsTest(unittest.TestCase):
                                            "site=Hainan+commercial+%28Wenchang%29&match=place", "all"])
         self.assertEqual(self.o["settle"], [["", ""], ["Taiyuan", "a"]])   # a flown or unknown name is dropped
         self.assertEqual(self.o["matchShown"], [[True, False], [True, True], [True, True]])
+        self.assertTrue(self.o["matchNamed"])                 # a notice that names the launch is more than its hours
 
     def test_summary_line(self):
         self.assertEqual(self.o["sum"], ["Showing 1 of 1 area and 1 of 1 scheduled launch on the map.",

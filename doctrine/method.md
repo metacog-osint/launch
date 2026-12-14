@@ -1,4 +1,4 @@
-# Launch method (`launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -62,6 +62,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    and digits in LL2's mission name, hyphens ignored, such as NROL-136), which also lets a window of up to 7 days
    match; or the vehicle's name (ARIANE 6 for an Ariane 64) where the place fits too. A match named by its mission is
    kept with the launch and may set its live path like a time-and-place match. Still a coincidence of words.
+   **launch-1.21** (14 Dec 2026): the vehicle's name also counts where the place does not fit, when the listed time lies
+   inside one of the notice's windows of 6 hours or less and no other listed launch of that vehicle falls in any of them
+   (`live.only_one`). The drop areas of a launch that turns after liftoff, as from Kourou to a sun-synchronous orbit,
+   lie off the orbit's bearing. Such a row stays at the level "time", and its area feeds no inclination, path, orbit
+   plane or repeat-area call: the name says whose notice it is, not where the launch goes
+   (docs/validation/named.md).
    **Off the live view** (`nms.off_live()`, 22 Nov 2026): a kept NOTAM whose text says it is an amateur rocketry
    window, no longer in force or an aerodrome notice, or, without space words (space, satellite, orbit, reentry,
    debris, rocket launch), a missile firing, an airdrop or airlift, a military exercise, an explosives demolition, a navaid flight

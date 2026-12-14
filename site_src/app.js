@@ -609,7 +609,7 @@ function launchCard(r, fit = true) {
       if (a) b.addEventListener("click", () => map.fit({ type: "FeatureCollection", features: [poly(a.ring, {})] }));
       const role = c.role === "path" ? "on the path" : c.role === "pad" ? "at the pad" : "not on the path: " + c.why;
       const stage = c.stage ? ` · likely ${c.stage.role} (zone ${c.stage.zone} of ${c.stage.of})` : "";
-      li.append(b, document.createTextNode(` · ${c.level} · ${c.azimuth}° / ${whole(c.nm)} NM · ${span(c.window[0], c.window[1])} · ${role}${stage}`));
+      li.append(b, document.createTextNode(` · ${c.level}${c.named ? ", names it" : ""} · ${c.azimuth}° / ${whole(c.nm)} NM · ${span(c.window[0], c.window[1])} · ${role}${stage}`));
       if (c.stage) li.title = "Likely role: " + c.stage.basis + ". History, not a finding that the area is for this launch.";
       ul.appendChild(li);
     });

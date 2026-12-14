@@ -73,7 +73,7 @@ export const settle = (s, sites, launches, lists = {}) => {
 };
 
 /* Coincidences the match choice keeps. */
-export const matchShown = (m, s) => s.match !== "place" || m.level !== "time";
+export const matchShown = (m, s) => s.match !== "place" || m.level !== "time" || !!m.named;
 
 /* The scheduled launches each notice coincides with in time and place (or grouped), with their sites:
    notice key -> [{ launch, site }]. A notice in here is read from those pads, not from the nearest one. */

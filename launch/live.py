@@ -37,7 +37,11 @@ None of these says an area is for a launch; each says which coincidence holds.
 
 Named, beside the level: the notice's text has the launch's mission designator (a word of letters and digits in
 LL2's mission name, hyphens ignored: NROL-136, VA271 if LL2 had it, LE-04), `named_by` "mission"; or the
-vehicle's name (ARIANE 6 for an Ariane 64) in an area that also fits in place, `named_by` "vehicle". A mission
+vehicle's name (ARIANE 6 for an Ariane 64), `named_by` "vehicle", in an area that also fits in place, or, where the
+place does not fit, when only one listed launch of that vehicle falls in the notice's windows (only_one(), launch-1.21:
+the drop areas off Kourou lie well off the bearing of a sun-synchronous orbit, since the vehicle turns after liftoff).
+Such a row stays at the level "time": the name says whose notice it is, and nothing read from where an area lies (the
+inclination, the path, the orbit plane) uses it. A mission
 designator also lets a window up to NAMED_MAX_DAYS match, since a debris area that names its launch often stays
 open for the backup days (Tahiti's A1508/26 for NROL-136, five days). Still a coincidence of words: it is shown as
 such.
@@ -65,6 +69,7 @@ NGA_SERIES = {"4": ("navarea-iv", "NAVAREA IV"), "12": ("navarea-xii", "NAVAREA 
 WINDOW_MAX_H = 6
 LONG_WINDOW_MAX_H = 24   # a window up to a day long counts only with the place (or the ground track)
 DAY_PRECISION = {"Day"}  # a NET known only to its UTC day: any window opening that day, by the long-window rule
+FINE_PRECISION = {None, "Second", "Minute", "Hour"}   # a NET with a time of day to test against a window
 NO_HISTORY = "(no history for this pad)"
 NAMED_MAX_DAYS = 7
 BEFORE_H = 1
@@ -360,6 +365,11 @@ def vehicle_pattern(v: str | None) -> re.Pattern | None:
             break
     if sum(c.isalpha() for c in "".join(parts)) < 4:
         return None
+    if len(parts) > 1 and re.fullmatch(r"[A-Z]", parts[-1]) and len("".join(parts[:-1])) >= 4:
+        # A version letter is often left out ("ROCKET VEGA(VV31)" for a Vega-C): the name counts without it, unless
+        # another version follows.
+        base = r"[\s-]*".join(re.escape(x) for x in parts[:-1])
+        return re.compile(rf"\b{base}(?:[\s-]*{parts[-1]}\b|\b(?![\s-]*(?:[A-Z]|[IVX]+|\d+)\b))")
     tail = "" if parts[-1].isdigit() and len(parts[-1]) == 1 else r"\b"
     return re.compile(r"\b" + r"[\s-]*".join(re.escape(x) for x in parts) + tail)
 
@@ -377,6 +387,29 @@ def named_in(u: dict, text: str | None) -> tuple[str, str] | None:
     pat = vehicle_pattern(u.get("vehicle"))
     m = pat.search(up) if pat else None
     return (m.group(0), "vehicle") if m else None
+
+
+def only_one(u: dict, upcoming: list[dict], text: str | None, windows: list[tuple[datetime, datetime]]) -> bool:
+    """Whether `u` is the one listed launch that a notice naming its vehicle can be for: its NET, known to the hour or
+    better, lies inside a window of WINDOW_MAX_H or less, and no other listed launch of a vehicle the text names falls in
+    any window of the notice (one known only to the day or the month: on the day, or in the month, of a window)."""
+    if u.get("net_precision") not in FINE_PRECISION:
+        return False
+    net = _dt(u["net"])
+    if not any(s <= net <= e and e - s <= timedelta(hours=WINDOW_MAX_H) for s, e in windows):
+        return False
+    for x in upcoming:
+        if x is u or not x.get("net") or (named_in({"vehicle": x.get("vehicle")}, text) is None):
+            continue
+        t, p = _dt(x["net"]), x.get("net_precision")
+        if p in FINE_PRECISION:
+            if any(s <= t <= e for s, e in windows):
+                return False
+        else:
+            fmt = "%Y%m%d" if p in DAY_PRECISION else "%Y%m"
+            if any(t.strftime(fmt) in (s.strftime(fmt), e.strftime(fmt)) for s, e in windows):
+                return False
+    return True
 
 
 def corridor_of(corridors: list[dict], lat: float, lon: float, within_nm: float = 15) -> dict | None:
@@ -567,8 +600,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                 else:
                     place_basis += f"; the window runs {hours:g} h, so it counts only because the place fits"
             level = "time and place" if place else "time"
-            if name and name[1] == "vehicle" and not place:
-                name = None   # a vehicle's name alone: many launches share it, so it counts only with the place
+            if name and name[1] == "vehicle" and not place and not only_one(u, upcoming, a.get("text"), wins):
+                name = None   # many launches share a vehicle: its name alone counts only where one listed launch fits
             grouped = None
             if place:
                 for g in recent:
