@@ -42,6 +42,12 @@ The files are public, so a record holds only the fields in FIELDS: no post text,
 of a private person (`author_kind` member: the publisher is the community, and a link that carries the handle is
 left out). `title` is the source's own headline or thread title, else one line in Launch's words (`title_kind`).
 
+A private individual's post on a social platform (`unconfirmed_form()`) is kept in a shorter form: the time it was
+posted, to the minute; the platform; one line in Launch's words; the launch it concerns; and `check` state
+`unconfirmed`. It carries no link and no id from the platform, because either opens the post and so names its author,
+and no handle. Its id is the run's name and a number. A forum thread is not such a post, and every other author kind
+keeps its link.
+
 Standard-library Python only.
 """
 from __future__ import annotations
@@ -59,7 +65,9 @@ ABOUT = ("Public reports that name or point at a launch, as Launch read them: ne
          "sets no match, vehicle or join. Forum titles are marked retro: they have no first-seen time. Records with "
          "a `claim` are posts and pages found for a launch by hand or by a hand-run reader: `time_basis` says how "
          "each is dated (`source` the platform's own time, `edit` an edit's, `capture` only a no-later-than bound, "
-         "`none` undated), and `check` whether the claim was later confirmed. No post text is kept.")
+         "`none` undated), and `check` whether the claim was later confirmed. A private individual's post is kept as "
+         "its time, its platform and one line in Launch's words, marked `unconfirmed`, with no link and no name. No "
+         "post text is kept.")
 SCHEMA = "reports/2"
 RECORDS_DIR = "history/reports"   # one file per research run or source, written by `reports add`
 KINDS = ("news", "forum", "social", "release")
@@ -74,7 +82,8 @@ NET_PRECISIONS = PRECISIONS + ("month", "quarter", "year")
 REASON_KINDS = ("weather", "vehicle", "payload", "ground", "range", "recovery", "regulatory", "not_stated", "other")
 TITLE_KINDS = ("source", "ours")
 TIES = ("named", "thread", "inferred")
-CHECKS = ("unchecked", "confirmed", "contradicted")
+UNCONFIRMED = "unconfirmed"          # the one check state of a private individual's post, and of nothing else
+CHECKS = ("unchecked", "confirmed", "contradicted", UNCONFIRMED)
 VIA = ("feed", "api", "archive", "browser", "search", "relay")
 EXTRACT_KEYS = ("net_utc", "net_precision", "prev_net_utc", "window_end_utc", "backup_utc", "reason", "reason_kind",
                 "notices", "outcome")
@@ -87,6 +96,17 @@ TITLE_MAX, REASON_MAX = 200, 120
 # Links that carry an account's handle: never kept for a private member's post.
 _HANDLE_LINK = re.compile(r"(?i)^https?://(?:(?:www\.|mobile\.)?(?:x|twitter)\.com/(?!i/)[^/]+/status/"
                           r"|bsky\.app/profile/|[^/]+/@[^/]+/|(?:www\.)?reddit\.com/u(?:ser)?/|(?:m\.)?weibo\.c(?:n|om)/u/)")
+# A private individual's post: what its record may hold, the platforms it can come from and the publisher each gives.
+SOCIAL_PUBLISHER = {"x": "X", "bluesky": "Bluesky", "mastodon": "Mastodon", "telegram": "Telegram", "weibo": "Weibo",
+                    "wechat": "WeChat", "reddit": "Reddit", "youtube": "YouTube"}
+UNCONFIRMED_FIELDS = frozenset((
+    "id", "kind", "platform", "publisher", "author_kind", "grade", "title", "title_kind", "claim", "posted_utc",
+    "posted_precision", "time_basis", "first_seen_utc", "published_utc", "retro", "launch_hint", "check", "run"))
+LINKED_RUN, FORM_SINCE = "social-2026-12-10", "2026-12-10"   # filed before this form: its records stand as published
+_LL2_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+_PLATFORM_ID = re.compile(r"\d{9,}|did:", re.I)   # a post or account number; never in a date, a time or a NOTAM
+_HANDLE = re.compile(r"(?<![\w.])@\w|\bu/\w")
+_LINK = re.compile(r"(?i)://|\bwww\.|\b(?:x|twitter|t|bsky|weibo|reddit|youtube|youtu|redd)\.(?:com|co|cn|app|social|be|it)\b")
 _UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 GRADES = {"A": "operator or agency release", "B": "news outlet", "C": "forum or social post"}
 # Spaceflight News API `news_site` names that are a launch operator or a space agency (grade A). Compared lowercased.
@@ -170,6 +190,41 @@ def log(docs: list, fresh: list[dict], at: str) -> dict:
             "reports": reports}
 
 
+def unconfirmed_form(r: dict) -> bool:
+    """Whether a record is a private individual's post on a social platform, which is kept in the short form."""
+    return (r.get("author_kind") == "member" and (r.get("kind") == "social" or r.get("platform") in SOCIAL_PUBLISHER)
+            and not (r.get("run") == LINKED_RUN and str(r.get("posted_utc") or "~") < FORM_SINCE))
+
+
+def _unconfirmed_problems(r: dict) -> list[str]:
+    """What keeps a private individual's post out of the log: anything that opens the post or names its author."""
+    out = []
+    extra = sorted(k for k in set(r) - UNCONFIRMED_FIELDS if r[k] is not None)
+    if extra:
+        out.append(f"a private individual's post carries no {', '.join(extra)}")
+    if not re.fullmatch(r"[a-z]+-\d{4}-\d{2}-\d{2}:\d{2}", str(r.get("id") or "")):
+        out.append("the id of a private individual's post is the run's name and a number (name-YYYY-MM-DD:NN)")
+    elif r.get("run") and str(r["id"]).rsplit(":", 1)[0] != r["run"]:
+        out.append("the id of a private individual's post starts with its run's name")
+    if r.get("publisher") != SOCIAL_PUBLISHER.get(r.get("platform")):
+        out.append("the publisher of a private individual's post is the platform's name")
+    if r.get("title_kind") != "ours":
+        out.append("the title of a private individual's post is in Launch's words (title_kind ours)")
+    hint = r.get("launch_hint") if isinstance(r.get("launch_hint"), dict) else {}
+    text = json.dumps({**r, "launch_hint": {k: v for k, v in hint.items() if k != "ll2"}}, ensure_ascii=False)
+    for rx, what in ((_LINK, "a link"), (_PLATFORM_ID, "an id from the platform"), (_HANDLE, "a handle")):
+        if rx.search(text):
+            out.append(f"a private individual's post carries {what}")
+    if any(not _LL2_ID.fullmatch(str(i)) for i in hint.get("ll2") or []):
+        out.append("launch_hint.ll2 is not a Launch Library 2 id")
+    if r.get("time_basis") != "source" or r.get("posted_precision") == "second" \
+            or not str(r.get("posted_utc") or "").endswith(":00Z"):
+        out.append("a private individual's post is dated by its own time, to the minute and no finer")
+    if r.get("check") != {"state": UNCONFIRMED}:
+        out.append("a private individual's post is marked unconfirmed, and nothing else")
+    return out
+
+
 def _problems(r: dict) -> list[str]:
     """What is wrong with one `reports/2` record, as short lines. Empty means it may go in a record file."""
     out = []
@@ -233,12 +288,17 @@ def _problems(r: dict) -> list[str]:
     if chk is not None and (not isinstance(chk, dict) or chk.get("state") not in CHECKS
                             or set(chk) - {"state", "by", "at"}):
         out.append("check is {state: unchecked|confirmed|contradicted, by, at}")
+    if unconfirmed_form(r):
+        out += _unconfirmed_problems(r)
+    elif isinstance(chk, dict) and chk.get("state") == UNCONFIRMED:
+        out.append("check unconfirmed is only for a private individual's post")
     return out
 
 
 def normalize(r: dict, run: str | None = None) -> dict:
     """A record as it is kept: the grade from the author kind, `published_utc` equal to `posted_utc`, `retro` from
-    `first_seen_utc`, `check` unchecked unless given, the run's name, and the fields in schema order."""
+    `first_seen_utc`, `check` unchecked unless given (unconfirmed for a private individual's post), the run's name, and
+    the fields in schema order."""
     r = dict(r)
     if r.get("author_kind") in GRADE_OF:
         r["grade"] = GRADE_OF[r["author_kind"]]
@@ -246,9 +306,9 @@ def normalize(r: dict, run: str | None = None) -> dict:
     r["published_utc"] = r["posted_utc"]
     r.setdefault("first_seen_utc", None)
     r["retro"] = not r["first_seen_utc"]
-    r.setdefault("check", {"state": "unchecked"})
     if run and not r.get("run"):
         r["run"] = run
+    r.setdefault("check", {"state": UNCONFIRMED if unconfirmed_form(r) else "unchecked"})
     return {k: r[k] for k in FIELDS if k in r}
 
 

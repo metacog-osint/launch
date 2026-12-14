@@ -186,7 +186,8 @@ class TestRecordChecks(unittest.TestCase):
             got = reports.check_records([r])
             self.assertTrue(any(want in g for g in got), (want, got))
         self.assertTrue(any("id used twice" in g for g in reports.check_records([record(), record()])))
-        self.assertEqual(reports.check_records([record(author_kind="member")]), [])   # the handle-free link is fine
+        self.assertEqual(reports.check_records([record()]), [])   # every other author kind keeps its link
+        self.assertTrue(any("carries no url" in g for g in reports.check_records([record(author_kind="member")])))
 
     def test_add_refuses_a_whole_file_on_one_problem(self):
         with self.assertRaises(ValueError) as cm:

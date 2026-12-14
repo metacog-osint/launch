@@ -1,0 +1,277 @@
+{
+ "schema": "reports/2",
+ "run": "unconfirmed-2026-12-14",
+ "generated_at": "2026-12-14T20:31:03Z",
+ "source_note": "Claims about launches in posts on X by private individuals, read by hand on 14 Dec 2026. Each record gives the time posted (to the minute), the platform and one line in Launch's words, and is marked unconfirmed. No name, handle, post text or link is kept, so the claims cannot be checked from here.",
+ "n": 10,
+ "reports": [
+  {
+   "id": "unconfirmed-2026-12-14:01",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post gives three satellites as the load of the Kinetica 1 sea launch off Guangdong, eight days before it flew",
+   "title_kind": "ours",
+   "claim": "announcement",
+   "posted_utc": "2026-11-22T16:52:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-22T16:52:00Z",
+   "retro": true,
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:02",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post dates the Kinetica 1 sea launch off Guangdong 29 November, as the schedule then did; it flew on 1 December",
+   "title_kind": "ours",
+   "claim": "announcement",
+   "posted_utc": "2026-11-22T16:52:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-22T16:52:00Z",
+   "retro": true,
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:03",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post reports the roll-out of a Long March 12 for a launch on 14 December, the date then listed; it flew that day",
+   "title_kind": "ours",
+   "claim": "announcement",
+   "posted_utc": "2026-12-11T01:43:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-11T01:43:00Z",
+   "retro": true,
+   "launch_hint": {
+    "ll2": [
+     "5ce59e3a-c343-430f-ae4e-e608ba536754"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:04",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post says a closure notice is out for a Kinetica 1 launch on 15 December, the date then listed",
+   "title_kind": "ours",
+   "claim": "notice",
+   "posted_utc": "2026-12-12T12:40:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-12T12:40:00Z",
+   "retro": true,
+   "launch_hint": {
+    "ll2": [
+     "987c220c-0e1f-41ed-95b4-5980efa8e907"
+    ],
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:05",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post calls another Long March 6-series launch from Taiyuan in December unlikely, two days before this one was listed",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-12-12T12:40:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-12T12:40:00Z",
+   "retro": true,
+   "launch_hint": {
+    "ll2": [
+     "71b49ac5-941f-4804-9943-e9346877914a"
+    ],
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:06",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post passes on a rumour of a further commercial launch from Jiuquan in December and guesses at a Kuaizhou 11 or a Ceres-1, or else a Long March 2 or 4",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-12-12T12:40:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-12T12:40:00Z",
+   "retro": true,
+   "launch_hint": {
+    "date": "2026-12",
+    "site": "Jiuquan",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:07",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post says a closure notice is out for a Long March 8A launch on 21 December, China time",
+   "title_kind": "ours",
+   "claim": "notice",
+   "posted_utc": "2026-12-12T12:40:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-12T12:40:00Z",
+   "retro": true,
+   "launch_hint": {
+    "ll2": [
+     "b6d8c3ba-e676-4366-b3fe-5769486a91ce"
+    ],
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:08",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post asks if the rumoured commercial launch from Jiuquan could be a Kinetica 2 carrying Qianfan satellites",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-12-12T12:59:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-12T12:59:00Z",
+   "retro": true,
+   "launch_hint": {
+    "date": "2026-12",
+    "site": "Jiuquan",
+    "vehicle": "Kinetica 2",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:09",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post puts the Kinetica 2 flights with Qianfan satellites and with Qingzhou in 2027, not December 2026, citing a published article",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-12-12T17:08:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-12T17:08:00Z",
+   "retro": true,
+   "launch_hint": {
+    "date": "2027",
+    "vehicle": "Kinetica 2",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  },
+  {
+   "id": "unconfirmed-2026-12-14:10",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "X",
+   "author_kind": "member",
+   "grade": "C",
+   "title": "A post says USSF-491 has already flown, with satellites that track aircraft and cruise missiles; probably a mix-up with USSF-321, which flew on 14 December",
+   "title_kind": "ours",
+   "claim": "other",
+   "posted_utc": "2026-12-14T16:57:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-14T16:57:00Z",
+   "retro": true,
+   "launch_hint": {
+    "ll2": [
+     "05ffd064-8ad7-417e-a36c-905f046c602f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unconfirmed"
+   },
+   "run": "unconfirmed-2026-12-14"
+  }
+ ]
+}

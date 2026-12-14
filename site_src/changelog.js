@@ -72,7 +72,7 @@ export function eventWords(e, fmt) {
       break;
     case "report":
       if (e.watcher) mark = { word: "known watcher", href: WATCHERS_HREF };
-      text = `Report, grade ${e.grade || "?"}` + (mark ? `, ${mark.word}` : "") + (e.publisher ? `, ${e.publisher}` : "") + (e.title ? `: ${e.title}` : "");
+      text = `Report, grade ${e.grade || "?"}` + (e.unconfirmed ? ", unconfirmed" : "") + (mark ? `, ${mark.word}` : "") + (e.publisher ? `, ${e.publisher}` : "") + (e.title ? `: ${e.title}` : "");
       link = e.url ? { href: e.url, label: "link" } : null;
       if (e.extracted) {
         const x = e.extracted;
@@ -123,6 +123,27 @@ export async function find(get, r, older = false) {
   const hit = entryFor(await load(get), r);
   if (hit || !older) return hit;
   return entryFor(await load(get, OLDER_PATH), r);
+}
+
+/* Private individuals' claims that name no listed launch (`unplaced` in data/changelog.json), in a fold of their own:
+   none is tied to a launch or a closure its post did not name. Nothing is added when there are none. */
+export function renderUnplaced(box, doc, fmt) {
+  const list = (doc && doc.unplaced) || [];
+  if (!list.length) return null;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const d = mk("details", "notam changelog");
+  d.appendChild(mk("summary", "", `Unconfirmed claims that name no listed launch (${list.length})`));
+  d.appendChild(mk("p", "small muted", "From posts by private individuals, in Launch's words. Not tied to any launch or closure, and no part of any call Launch makes."));
+  const ol = mk("ol", "cl-events");
+  list.forEach((e) => {
+    const li = mk("li", "cl-report"), t = mk("time", "cl-when", fmt(e.at));
+    t.dateTime = e.at;
+    li.append(t, document.createTextNode(" " + eventWords(e, fmt).text));
+    ol.appendChild(li);
+  });
+  d.appendChild(ol);
+  box.appendChild(d);
+  return d;
 }
 
 /* The register of known launch watchers, on the method page. */

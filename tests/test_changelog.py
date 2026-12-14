@@ -121,6 +121,22 @@ class ChangeLog(unittest.TestCase):
         w = changelog.report_events([dict(REPORTS["reports"][0], watcher="test-watcher")])
         self.assertEqual((w[0]["watcher"], w[0]["grade"]), ("test-watcher", "B"))
 
+    def test_an_unconfirmed_claim_is_marked_and_never_tied_to_what_its_post_did_not_name(self):
+        c = {"id": "unconfirmed-2026-12-02:01", "kind": "social", "publisher": "X", "grade": "C", "title": "A post says so",
+             "published_utc": "2026-12-01T05:00:00Z", "first_seen_utc": None, "check": {"state": "unconfirmed"}}
+        rep = {"reports": REPORTS["reports"] + [
+            {**c, "launch_hint": {"ll2": [L]}},
+            {**c, "id": "unconfirmed-2026-12-02:02", "title": "A post guesses", "launch_hint": {"site": "Jiuquan"}}]}
+        doc = changelog.build(store(), LL2, LEDGER, NMS, rep, None, NOW)
+        r = [x for x in doc["launches"][0]["events"] if x["kind"] == "report"]
+        self.assertEqual([(x["title"], x.get("unconfirmed"), x.get("url")) for x in r],
+                         [("Test-1 slips", None, "https://example.org/a"), ("A post says so", True, None)])
+        self.assertEqual([(x["title"], x["unconfirmed"]) for x in doc["unplaced"]], [("A post guesses", True)])
+        self.assertNotIn("A post guesses", str(doc["launches"]))
+        recent, older = changelog.split(doc)
+        self.assertEqual((len(recent["unplaced"]), "unplaced" in older), (1, False))
+        self.assertEqual(self.build()["unplaced"], [])
+
     def test_lead_times_run_to_the_launch(self):
         s = self.one()["summary"]
         self.assertEqual(s["first_notice"], "2026-11-25T21:11:00Z")

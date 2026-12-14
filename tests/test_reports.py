@@ -109,5 +109,81 @@ class TestCollectStep(unittest.TestCase):
         self.assertIsNone(doc)
 
 
+def claim(**over):
+    """A private individual's post in the form it is kept in. Made up."""
+    r = {"id": "unconfirmed-2026-01-02:01", "kind": "social", "platform": "x", "publisher": "X", "author_kind": "member",
+         "title": "A post says a Testrocket flies on 5 January", "title_kind": "ours", "claim": "speculation",
+         "posted_utc": "2026-01-02T03:04:00Z", "posted_precision": "minute", "time_basis": "source",
+         "launch_hint": {"ll2": ["11111111-2222-3333-4444-555555555555"], "tie": "named"}}
+    return {**r, **over}
+
+
+class TestUnconfirmedClaims(unittest.TestCase):
+    RUN = "unconfirmed-2026-01-02"
+
+    def refused(self, r, want):
+        got = reports.check_records([reports.normalize(r, self.RUN)])
+        self.assertTrue(any(want in g for g in got), (want, got))
+        with self.assertRaises(ValueError):
+            reports.add(None, [r], self.RUN, "2026-01-03T00:00:00Z")
+
+    def test_the_form_is_accepted_and_marked(self):
+        r = reports.normalize(claim(), self.RUN)
+        self.assertEqual(reports.check_records([r]), [])
+        self.assertEqual((r["grade"], r["check"]), ("C", {"state": "unconfirmed"}))
+        self.assertFalse({"url", "archive_url", "via", "extract", "watcher"} & set(r))
+        (p,) = reports.add(None, [claim()], self.RUN, "2026-01-03T00:00:00Z")["reports"]
+        self.assertEqual(p, r)
+
+    def test_a_link_is_refused(self):
+        for k in ("url", "archive_url"):
+            self.refused(claim(**{k: "https://x.com/i/status/9999999999999999999"}), f"carries no {k}")
+        for t in ("See https://example.org/p", "See x.com/i/status/1", "See bsky.app/profile/x", "See t.co/abc"):
+            self.refused(claim(title=t), "carries a link")
+
+    def test_an_id_from_the_platform_is_refused(self):
+        for i in ("x:9999999999999999999", "x:9999999999999999999#a", "bsky:did:plc:abc/3kabc", "unconfirmed-2026-01-02",
+                  "unconfirmed-2026-01-02:9999999999999999999", "unconfirmed-2026-01-02:a1b2c3"):
+            self.refused(claim(id=i), "the id of a private individual's post")
+        self.refused(claim(id="other-2026-01-02:01"), "starts with its run's name")
+        self.refused(claim(title="Post 9999999999999999999 says so"), "an id from the platform")
+        self.refused(claim(launch_hint={"payload": "9999999999999999999"}), "an id from the platform")
+        self.refused(claim(launch_hint={"ll2": ["9999999999999999999"]}), "not a Launch Library 2 id")
+
+    def test_a_handle_or_a_name_for_a_publisher_is_refused(self):
+        self.refused(claim(title="@someone says a Testrocket flies"), "a handle")
+        self.refused(claim(launch_hint={"vehicle": "Testrocket, says u/someone"}), "a handle")
+        self.refused(claim(publisher="Some One"), "the platform's name")
+        self.refused(claim(watcher="some-one"), "carries no watcher")
+
+    def test_other_fields_finer_times_and_other_marks_are_refused(self):
+        self.refused(claim(extract={"outcome": "flew"}), "carries no extract")
+        self.refused(claim(title_kind="source"), "in Launch's words")
+        self.refused(claim(posted_utc="2026-01-02T03:04:05Z"), "no finer")       # an X post's number holds its second
+        self.refused(claim(posted_precision="second"), "no finer")
+        for state in ("unchecked", "confirmed"):
+            self.refused(claim(check={"state": state}), "marked unconfirmed")
+
+    def test_the_rule_is_for_private_individuals_social_posts_only(self):
+        thread = claim(kind="forum", platform="forum", publisher="A forum", url="https://example.org/t/1", id="f:1")
+        self.assertEqual(reports.check_records([reports.normalize(thread, "run-1")]), [])
+        analyst = claim(author_kind="analyst", publisher="An Analyst", url="https://x.com/i/status/1", id="x:1")
+        self.assertEqual(reports.check_records([reports.normalize(analyst, "run-1")]), [])
+        bad = reports.check_records([reports.normalize(dict(analyst, check={"state": "unconfirmed"}), "run-1")])
+        self.assertTrue(any("only for a private individual's post" in b for b in bad), bad)
+        self.refused(claim(kind="news", url="https://x.com/i/status/1"), "carries no url")     # the platform decides too
+        # The earlier run's name lets no new post through.
+        late = reports.normalize(claim(url="https://x.com/i/status/1"), "social-2026-12-10")
+        self.assertEqual(reports.check_records([dict(late, posted_utc="2026-12-09T00:00:00Z")])[:1], [])
+        self.assertTrue(reports.check_records([dict(late, posted_utc="2026-12-11T00:00:00Z")]))
+
+    def test_every_filed_record_passes(self):
+        got, problems = reports.from_files(ROOT / reports.RECORDS_DIR)
+        self.assertEqual(problems, [])
+        for r in got:
+            if reports.unconfirmed_form(r):
+                self.assertFalse(set(r) - reports.UNCONFIRMED_FIELDS, r["id"])
+
+
 if __name__ == "__main__":
     unittest.main()
