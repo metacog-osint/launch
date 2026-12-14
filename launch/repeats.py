@@ -36,6 +36,7 @@ NEAR_PAD_NM = payloads.NEAR_PAD_NM
 SITE_NM = 30
 TIED = ("time and place", "grouped")
 MIN_CASES = 20       # a class with fewer past cases than this gives no probability, so no call
+INPUT = "repeat areas"   # named in each call's `inputs`, so a score can be read by what the call rested on
 CONFIDENCE = {"1": "low", "2+": "moderate"}   # one earlier launch is one example, whatever the rate
 # Programmes (programs.PROGRAMMES) that gather unrelated payloads under a state, a customer or a kind of mission.
 HEADINGS = frozenset({
@@ -132,7 +133,7 @@ def _call(value: str, donors: list[dict], cal: dict | None) -> dict:
     if (c.get("n") or 0) < MIN_CASES:
         return {"made": False, "why": "too few past cases to give a probability"}
     return {"made": True, "value": value, "p": c["rate"], "lo": c["lo"], "hi": c["hi"], "right": c["k"], "cases": c["n"],
-            "shared_by": len(donors), "confidence": CONFIDENCE[g]}
+            "shared_by": len(donors), "confidence": CONFIDENCE[g], "inputs": [INPUT]}
 
 
 def _mix(names: list[str]) -> str:

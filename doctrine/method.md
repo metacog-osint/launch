@@ -1,4 +1,4 @@
-# Launch method (`launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -181,6 +181,17 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    collected. Back-test of the altitude basis at launch-1.15, against the 12 first sets kept so far whose key has an
    altitude: median error 144 km (0 to 545), the estimate lower in 10 of 12 (GCAT's orbit is the insertion orbit;
    payloads raise theirs, and a kept first set can be weeks after launch). The period is the weakest figure.
+   **Repeat areas** (`launch/repeats.py`, **launch-1.18**, 14 Dec 2026): a scheduled orbital launch whose tied closure
+   area, more than 50 NM from its pad, is the same as one an earlier launch from within 30 NM of that pad used carries
+   those launches (`live.repeats`). The same: every corner of each ring within 1 NM of a corner of the other, the
+   minute of arc that notices are written in. Tied: on the launch's path, or matched in time and place or by group; an
+   area that only shares the hours says nothing of it. Where every earlier launch of the same vehicle on the area, its
+   payload known, flew one payload series with a name of its own, the launch carries that series as Launch's call
+   (`call.payload_series`) with the rate at which such calls were right on past launches: 72% after one earlier launch,
+   87% after two or more (148 calls, each read from the launches before it alone; `docs/validation/repeat-areas.md`).
+   Otherwise no call is made and `why` gives the reason. Shown on the launch's card and in its feed item, where
+   `measures` carries `repeat_areas` and `payload_call`; frozen before liftoff and scored after it
+   ([predictions.md](predictions.md#payload-series)).
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.

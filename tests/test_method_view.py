@@ -24,6 +24,11 @@ out.short = Object.fromEntries(M.KEYS.map((k) => [k, M.scoreShort(M.scoreFor(d.s
 out.empty = [null, {}, { predictions: null, launches: null }, { predictions: [null, { key: "liftoff" }] }]
   .map((s) => [M.scoreWords(M.scoreFor(s, "liftoff"), f), M.cardLaunches(s).length]);
 out.many = M.scoreWords(M.scoreFor({ predictions: [{ key: "path", unit: "NM", n: 12, hits: 9, misses: 3, open: 0, median_abs_err: 2.84, p90_abs_err: 138.66 }] }, "path"), f);
+const call = { predictions: [{ key: "payload_series", n: 1, hits: 1, misses: 0, open: 0, not_made: 3, expected_rate: 0.87, brier: 0.017, last_changed: "launch-1.18" }] };
+out.call = M.scoreWords(M.scoreFor(call, "payload_series"), f);
+out.callRows = [{ key: "payload_series", predicted: "Yaogan", p: 0.87, actual: "Yaogan", brier: 0.017, verdict: "hit" },
+  { key: "payload_series", predicted: null, why: "no earlier launch used the area", listed: "Starlink", verdict: "not made" }]
+  .map((r) => M.cardRows(null, { rows: [r] })[0]);
 out.unjudged = M.scoreShort(M.scoreFor({ predictions: [{ key: "path", n: 4 }] }, "path"));
 const ls = M.cardLaunches(d.scores);
 out.launches = ls.map((l) => l.record); out.first = M.firstLaunch(ls).record;
@@ -78,6 +83,14 @@ class MethodView(unittest.TestCase):
         self.assertEqual(short["stage_roles"], "2 recorded, none scored")
         self.assertIn("9 of 12 hit (75%); median error 2.84 NM, 90% within 138.7 NM", self.o["many"])
         self.assertEqual(self.o["unjudged"], "4 recorded, none scored")
+
+    def test_a_call_with_a_probability(self):
+        self.assertEqual(self.o["call"], "1 of 1 hit (about 87% should); Brier score 0.017 (0 is perfect, 1 the worst); "
+                                         "no number given for 3 other launches.")
+        made, none = self.o["callRows"]
+        self.assertEqual((made["predicted"], made["chance"], made["why"], made["verdict"]), ("Yaogan", "87%", "", "hit"))
+        self.assertEqual((none["predicted"], none["chance"], none["why"], none["listed"]),
+                         ("—", "", "no earlier launch used the area", "Starlink"))
 
     def test_changed_comes_from_the_file_when_it_has_the_row(self):
         s = self.o["scored"]

@@ -1,0 +1,185 @@
+"""launch/repeats.py: the earlier launches that used a closure area, and the payload series they point to. Offline."""
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
+
+from launch import repeats as R  # noqa: E402
+
+PAD = [40.5749, 62.9273]       # Plesetsk, LC-35/1
+BOX = [[33.0, 70.0], [35.0, 70.0], [35.0, 71.0], [33.0, 71.0], [33.0, 70.0]]
+NM = 1 / 60                    # a minute of arc of latitude, in degrees
+CAL = {"groups": {"1": {"k": 63, "n": 87, "rate": 0.72, "lo": 0.62, "hi": 0.81},
+                  "2+": {"k": 53, "n": 61, "rate": 0.87, "lo": 0.76, "hi": 0.94}}}
+
+
+def moved(ring, north_nm=0.0):
+    return [[x, round(y + north_nm * NM, 5)] for x, y in ring]
+
+
+def flown(n, time, series="Yaogan", vehicle="LM-6A", rings=(BOX,), pad=PAD, **kw):
+    return {"id": f"gcat:{n}", "time": time, "status": "launched", "kind": "Orbital", "vehicle": vehicle, "pad": pad,
+            "programmes": [series] if series else [], "mtype": "Military / intelligence", "flight": f"{series} {n}",
+            "closures": [{"ring": r, "area": f"A{n}"} for r in rings], **kw}
+
+
+def due(**kw):
+    return {"id": "ll2:x", "ll2": "x", "time": "2026-12-18T17:10:00Z", "status": "upcoming", "kind": "Orbital",
+            "vehicle": "LM-6A", "pad": PAD, "live": {"closures": [{"i": 0, "area": "A1/26", "role": "path"}]}, **kw}
+
+
+def attach(rec, past, ring=BOX, cal=CAL):
+    done = R.attach([*past, rec], {}, [{"ring": ring}], {"payload_series": cal})
+    return done, rec["call"]["payload_series"]
+
+
+class SameArea(unittest.TestCase):
+    def test_within_a_minute_of_arc(self):
+        self.assertTrue(R.same(BOX, BOX))
+        self.assertTrue(R.same(BOX, moved(BOX, 1)))          # the notices' own rounding
+        self.assertFalse(R.same(BOX, moved(BOX, 1.2)))
+        self.assertTrue(R.same(BOX, BOX[2:4] + BOX[:3]))     # another first corner
+        self.assertTrue(R.same(BOX, BOX[::-1]))              # the other way round
+
+    def test_both_ways(self):
+        """Every corner of each: an area that holds all of another's corners and one more is not the same."""
+        more = BOX[:-1] + [[32.0, 70.5], BOX[0]]
+        self.assertFalse(R.same(BOX, more))
+        self.assertFalse(R.same(more, BOX))
+
+    def test_over_the_date_line(self):
+        a = [[179.995, 10.0], [178.0, 10.0], [178.0, 12.0], [179.995, 10.0]]
+        self.assertTrue(R.same(a, [[-179.995, 10.0], [178.0, 10.0], [178.0, 12.0], [-179.995, 10.0]]))
+
+
+class Earlier(unittest.TestCase):
+    def ids(self, past, before="2026-12-18T17:10:00Z", pad=PAD, ring=BOX):
+        return [d["id"] for d, _ in R.earlier(pad, [ring], before, R.index(past, {}))]
+
+    def test_only_launches_before_this_one(self):
+        past = [flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-06-01T00:00:00Z"), flown(3, "2026-09-01T00:00:00Z")]
+        self.assertEqual(self.ids(past), ["gcat:1", "gcat:2", "gcat:3"])
+        self.assertEqual(self.ids(past, before="2026-06-01T00:00:00Z"), ["gcat:1"])    # not the launch itself
+
+    def test_left_out(self):
+        past = [flown(1, "2026-01-01T00:00:00Z", pad=[60.0, 50.0]),                    # another site
+                flown(2, "2026-01-02T00:00:00Z", status="upcoming"),
+                flown(3, "2026-01-03T00:00:00Z", rings=(moved(BOX, 30),))]             # another area
+        self.assertEqual(self.ids(past), [])
+        near = [[40.4, 62.8], [40.7, 62.8], [40.7, 63.0], [40.4, 62.8]]                # round the pad
+        self.assertEqual(self.ids([flown(4, "2026-01-04T00:00:00Z", rings=(near,))], ring=near), [])
+
+    def test_charted_areas_count(self):
+        r = flown(1, "2026-01-01T00:00:00Z", rings=(), chart=["hist:a"])
+        self.assertEqual([x["id"] for x, _ in R.index([r], {"hist:a": {"areas": [{"ring": BOX}]}})], ["gcat:1"])
+
+    def test_angara_11_dec_2026(self):
+        """The Angara-1.2 of 11 Dec 2026: its areas repeat those of 21 Aug 2025 and 23 Apr 2026, as charted, and not
+        those of the Angara-1.2 of 25 Nov 2025, which flew another way."""
+        def rec(i, time, *rings):
+            return flown(i, time, "Kosmos (Russian military)", "Angara-1.2", rings)
+        past = [
+            rec("2025-182", "2025-08-21T09:32:00Z",
+                [[-127.211389, 32.846667], [-128.701944, 33.101389], [-129.628611, 28.600556], [-128.269444, 28.336667], [-127.211389, 32.846667]],
+                [[33.869444, 70.771111], [32.611389, 70.565556], [33.957222, 69.580278], [35.220278, 69.763611], [33.869444, 70.771111]]),
+            rec("2025-273", "2025-11-25T13:42:00Z",
+                [[51.22517, 74.066713], [49.216832, 72.950047], [50.600169, 72.73338], [52.679218, 73.881617], [51.22517, 74.066713]]),
+            rec("2026-090", "2026-04-23T08:29:00Z",
+                [[-128.70071, 33.1005], [-129.621043, 28.600167], [-128.257043, 28.323833], [-127.20421, 32.838167], [-128.70071, 33.1005]],
+                [[32.914444, 71.886111], [32.083333, 72.383333], [32.083333, 71.75], [32.914444, 71.886111]])]
+        live = {
+            "A5922/26": [[-128.26167, 28.32861], [-129.62389, 28.60028], [-128.70111, 33.10083], [-127.20694, 32.84139], [-128.26167, 28.32861]],
+            "Q3691/26 area 1": [[33.95722, 69.58028], [35.22028, 69.76361], [33.86944, 70.77111], [32.61139, 70.56556], [33.95722, 69.58028]],
+            "Q3691/26 area 2": [[32.91444, 71.88611], [32.08333, 71.75], [32.08333, 72.38333], [32.91444, 71.88611]]}
+        r = due(time="2026-12-11T10:50:00Z", vehicle="Angara-1.2",
+                live={"closures": [{"i": i, "area": a, "level": "time and place"} for i, a in enumerate(live)]})
+        R.attach([*past, r], {}, [{"ring": x} for x in live.values()], {"payload_series": CAL})
+        got = {x["area"]: [d["id"] for d in x["launches"]] for x in r["live"]["repeats"]}
+        self.assertEqual(got, {"A5922/26": ["gcat:2026-090", "gcat:2025-182"], "Q3691/26 area 1": ["gcat:2025-182"],
+                               "Q3691/26 area 2": ["gcat:2026-090"]})
+        c = r["call"]["payload_series"]
+        self.assertEqual((c["made"], c["value"], c["shared_by"], c["p"]), (True, "Kosmos (Russian military)", 2, 0.87))
+
+
+class Call(unittest.TestCase):
+    def test_agree(self):
+        two = [flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-06-01T00:00:00Z")]
+        r = due()
+        done, c = attach(r, two)
+        self.assertEqual(done, 1)
+        self.assertEqual(c, {"made": True, "value": "Yaogan", "p": 0.87, "lo": 0.76, "hi": 0.94, "right": 53, "cases": 61,
+                             "shared_by": 2, "confidence": "moderate", "inputs": ["repeat areas"], "areas": ["A1/26"]})
+        self.assertEqual([(x["area"], x["n"], x["launches"][0]["id"]) for x in r["live"]["repeats"]], [("A1/26", 2, "gcat:2")])
+        self.assertIn("payload series Yaogan, 87%, moderate confidence", R.words(r))
+        _, c = attach(due(), two[:1])
+        self.assertEqual((c["p"], c["confidence"], c["shared_by"]), (0.72, "low", 1))
+
+    def not_made(self, past, why, **kw):
+        r = due()
+        _, c = attach(r, past, **kw)
+        self.assertFalse(c["made"])
+        self.assertIn(why, c["why"])
+        self.assertNotIn("p", c)
+        return r
+
+    def test_disagree(self):
+        r = self.not_made([flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z", "Gaofen"),
+                           flown(3, "2026-03-01T00:00:00Z")], "different series: Yaogan 2, Gaofen 1")
+        self.assertEqual(r["live"]["repeats"][0]["n"], 3)    # the launches are still named
+        self.assertIn("makes no payload call", R.words(r))
+
+    def test_heading_is_no_series(self):
+        self.not_made([flown(1, "2026-01-01T00:00:00Z", "Rideshare")], "no series with a name of its own (Rideshare)")
+
+    def test_too_few_cases(self):
+        past = [flown(1, "2026-01-01T00:00:00Z")]
+        self.not_made(past, "too few past cases", cal={"groups": {"1": {"k": 15, "n": 19, "rate": 0.79, "lo": 0.5, "hi": 0.9}}})
+        self.not_made(past, "too few past cases", cal=None)
+
+    def test_other_vehicle_or_payload_not_known(self):
+        self.not_made([flown(1, "2026-01-01T00:00:00Z", vehicle="LM-4B"),
+                       flown(2, "2026-02-01T00:00:00Z", None, mtype="Payload not known")], "no earlier launch of this vehicle")
+
+    def test_no_earlier_launch_and_no_area(self):
+        self.assertEqual(R.words(self.not_made([], "no earlier launch used the area")), "")
+        r = due(live={"closures": [{"i": 0, "area": "A1/26", "role": "off", "level": "time"}]})   # shares the hours only
+        _, c = attach(r, [flown(1, "2026-01-01T00:00:00Z")])
+        self.assertIn("no closure area away from its pad", c["why"])
+        self.assertNotIn("repeats", r["live"])
+
+    def test_vehicle(self):
+        past = [flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z", "Gaofen")]
+        self.assertEqual(R.call_vehicle(past, CAL)["value"], "LM-6A")
+        past.append(flown(3, "2026-03-01T00:00:00Z", vehicle="LM-4B"))
+        self.assertIn("different vehicles: LM-6A 2, LM-4B 1", R.call_vehicle(past, CAL)["why"])
+
+
+class Calibration(unittest.TestCase):
+    def test_each_launch_from_those_before_it(self):
+        past = [flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z"), flown(3, "2026-03-01T00:00:00Z", "Gaofen"),
+                flown(4, "2026-04-01T00:00:00Z")]
+        rows = {r["id"]: r["series"] for r in R.cases(past, {})}
+        self.assertNotIn("gcat:1", rows)                     # nothing flew there before it
+        self.assertEqual([(k, v["said"], v["right"], v["agree"]) for k, v in rows.items()],
+                         [("gcat:2", "Yaogan", True, True), ("gcat:3", "Yaogan", False, True), ("gcat:4", "Yaogan", True, False)])
+        cal = R.calibrate(past, {})["payload_series"]        # the fourth's earlier launches disagree, so no call
+        self.assertEqual([(g, c["k"], c["n"]) for g, c in cal["groups"].items()], [("1", 1, 1), ("2+", 0, 1)])
+
+    def test_file(self):
+        doc = json.loads((ROOT / "history" / "repeat_cal.json").read_text(encoding="utf-8"))
+        for key in ("payload_series", "vehicle"):
+            g = doc[key]["groups"]
+            self.assertEqual(set(g), {"1", "2+"})
+            self.assertEqual(sum(c["n"] for c in g.values()), doc[key]["all"]["n"])
+            for c in g.values():
+                self.assertGreaterEqual(c["n"], R.MIN_CASES)
+                self.assertEqual(c["rate"], round(c["k"] / c["n"], 2))
+                self.assertTrue(c["lo"] <= c["rate"] <= c["hi"])
+
+
+if __name__ == "__main__":
+    unittest.main()

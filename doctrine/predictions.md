@@ -84,8 +84,27 @@ was listed and what flew.
 <a id="payload-series"></a>
 ## Payload series
 
-Launch shows the listing's payload. For an unknown payload it publishes no series, so the row reads not made and keeps
-what flew.
+From launch-1.18 (14 Dec 2026). Before it Launch made no call, and those rows read not made.
+
+- **Inputs:** the closure areas tied to the launch more than 50 NM from its pad, and the areas of every earlier launch
+  from within 30 NM of that pad (`launch/repeats.py`). An area repeats an earlier one when every corner of each lies
+  within 1 NM of a corner of the other. The call names its inputs (`inputs`).
+- **The call:** made only when every earlier launch of the same vehicle on the area, its payload known, flew one
+  series with a name of its own. A series is the family: Yaogan, not Yaogan-50. "Rideshare" or "Communications
+  (other)" is a heading, not a series.
+- **Its probability** (`p`): how often such a call was right on past launches, each read from the launches before it
+  alone: 72% after one earlier launch (63 of 87), 87% after two or more (53 of 61). Kept in `history/repeat_cal.json`;
+  the back-test and its limits are in [repeat-areas.md](../docs/validation/repeat-areas.md). Confidence is given apart:
+  low on one earlier launch, moderate on two or more.
+- **Hit:** the launch's own series is the one named. GCAT's payload settles it. Before GCAT lists the launch, Launch
+  Library 2's payload does if it names a series, and the row stays open if it does not.
+- **Brier score:** the square of `p` less 1 for a hit, or less 0 for a miss: 0 is perfect, 1 the worst. At 87% a hit
+  scores 0.017 and a miss 0.757. The mean over all scored calls is given beside the hit rate, and the share that
+  should hit is the mean of the probabilities given.
+- **Not made**, with the reason in the row (`why`): no closure area away from the pad is tied to the launch, no earlier
+  launch used the area, or those that did flew different series or none with a name of its own.
+- **What it does not show:** the same area can serve another payload on the same corridor. A call does not say that the
+  notice is for this launch.
 
 <a id="stage-roles"></a>
 ## Stage roles of the areas

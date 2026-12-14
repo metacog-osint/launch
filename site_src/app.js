@@ -572,6 +572,14 @@ function launchCard(r, fit = true) {
   card.appendChild(head);
   fact("Vehicle", r.ll2_vehicle || r.vehicle);
   fact("Payload", r.payload);
+  const again = LC.repeatNote(r), call = LC.payloadCall(r);
+  if (again) {
+    const s = el("span", "", `${again.areas.join(", ")} ${again.areas.length > 1 ? "repeat areas" : "repeats the area"} of ${again.n} earlier launch${again.n === 1 ? "" : "es"} from this site: `);
+    again.launches.forEach((d, i) => { const a = el("a", "", d.name); a.href = LP.historyHref(d); s.append(i ? "; " : "", a, ` (${fmt(d.time, { time: false, year: true })})`); });
+    if (again.more) s.append(`; and ${again.more} more`);
+    fact("Area used before", s);
+  }
+  if (call) fact("Payload call", call.text, "payload_series");
   fact("NET", netText(r.time, r.net_precision) + (r.ll2_status ? ` · ${r.ll2_status}` : ""));
   if (u.window_start && u.window_end) fact("Window", span(u.window_start, u.window_end));
   fact("Pad", [r.pad_name, r.site].filter(Boolean).join(", "));
