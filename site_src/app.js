@@ -17,6 +17,7 @@ import * as TK from "./track.js";
 import * as PF from "./prefs.js";
 import * as CL from "./changelog.js";
 import * as EX from "./examples.js";
+import * as MV from "./method.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -50,7 +51,7 @@ function mark(cc) {
 }
 function table(head, rows, onRow) {
   const t = el("table"), th = el("thead"), tr = el("tr");
-  head.forEach((h) => tr.appendChild(el("th", h.num ? "num" : "", h.label || h)));
+  head.forEach((h) => { const c = tr.appendChild(el("th", h.num ? "num" : "", h.label || h)); if (h.how) c.append(" ", MV.howLink(h.how)); });
   th.appendChild(tr); t.appendChild(th);
   const tb = el("tbody");
   rows.forEach((r) => {
@@ -289,7 +290,7 @@ function planeTable() {
       nb ? `${nb.count} within ${nb.inc_tol}° and ${nb.node_tol_min} min${series ? ": " + series : ""}` : "not read this run",
       bt ? `median ${bt.median_abs_min} min, 90% within ${bt.p90_abs_min} min (${bt.count} launches)` : "none yet"] };
   });
-  put($("plane-table"), rows.length ? table(["Scheduled launch", "Liftoff band (your time)", "Inclination", "Node",
+  put($("plane-table"), rows.length ? table(["Scheduled launch", { label: "Liftoff band (your time)", how: "liftoff" }, { label: "Inclination", how: "inclination" }, { label: "Node", how: "node_time" },
     "Offset measured on", "Active satellites in that plane now", "Back-test error (node)"], rows)
     : muted("No place-matched window from a site with enough element-set samples."));
 }
@@ -346,7 +347,7 @@ function liveTables() {
     return s;
   };
   put($("match-table"), ms.length ? table(
-    ["Scheduled launch", "NET", "Area", "Window (your time)", "Level", { label: "Heading / distance (NM)", num: true }, "Why"],
+    ["Scheduled launch", "NET", "Area", "Window (your time)", { label: "Level", how: "notice_tie" }, { label: "Heading / distance (NM)", num: true }, "Why"],
     ms.map((m) => ({ m, cells: [m.launch_name, fmt(m.net), m.area + (m.parts.length ? ` (areas ${m.parts.join(", ")})` : ""),
       span(m.window[0], m.window[1]), lvlBadge(m), `${range(m.az[0], m.az[1], (x) => x + "°")} / ${range(m.nm[0], m.nm[1])}`,
       (m.level === "grouped" ? "GCAT launch " + m.grouped_with.launch_tag : m.place_basis)
@@ -383,7 +384,7 @@ function liveTables() {
   const kept = every.filter((r) => { const i = Number(r.key.slice(r.key.lastIndexOf(":") + 1)); return LY.areaKept(r.a, tiedTo.get(i) || [], lay, now, un) && (!only || only.areas.has(i)); });
   const shown = listAll ? every : kept;
   $("off-count").textContent = `(${off})`;
-  put($("area-table"), shown.length ? table(["Source", "Notice", "Where", "Windows"], shown, (r) => pickLive(r.key))
+  put($("area-table"), shown.length ? table(["Source", "Notice", "Where", { label: "Windows", how: "liftoff" }], shown, (r) => pickLive(r.key))
     : muted(every.length ? "No live area matches the filters over the map." : "No live areas."));
   if (kept.length < every.length) {
     const b = el("button", "linkish small", listAll ? `List only the ${kept.length} that match the filters over the map` : `List all ${every.length}`); b.type = "button";
@@ -529,11 +530,11 @@ function areaCard(key, x, full) {
   card.appendChild(head);
   if (a.label && a.source !== "cordon-navwarn" && !c.text) card.appendChild(el("p", "small", a.label));
   if (a.off_live) card.appendChild(el("p", "small badge-warn", `Not a launch notice (${a.off_live}): it matches no launch.`));
-  const fact = (k, v) => { const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; dl.append(el("dt", "", k), d); };
+  const fact = (k, v, how) => { const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; const t = el("dt", "", k); if (how) t.append(" ", MV.howLink(how)); dl.append(t, d); };
   if (c.windows.length) fact(c.windows.length + c.more === 1 ? "Window" : "Windows", c.windows.map((w) => span(w.start, w.end)).join("; ") + (c.more ? ` and ${c.more} more` : ""));
   else fact("Window", "none read from the notice: see its text");
   c.facts.forEach(([k, v]) => fact(k, v));
-  if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a) : ""));
+  if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a) : ""), a.expect ? "liftoff" : null);
   (x.launches || []).forEach((r) => {
     const b = el("button", "linkish", r.label); b.type = "button";
     b.addEventListener("click", () => launchCard(r));
@@ -566,10 +567,10 @@ function areaCard(key, x, full) {
 function launchCard(r, fit = true) {
   openCard = r; openArea = null;
   const box = $("map-info"), u = scheduled(r) || {}, card = el("div", "launch-card"), dl = el("dl");
-  const fact = (k, v) => { if (v === null || v === undefined || v === "") return; const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; dl.append(el("dt", "", k), d); };
+  const fact = (k, v, how) => { if (v === null || v === undefined || v === "") return; const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; const t = el("dt", "", k); if (how) t.append(" ", MV.howLink(how)); dl.append(t, d); };
   const head = el("h3", "", r.label); head.append(" ", mark(r.actor));
   card.appendChild(head);
-  fact("Vehicle", r.ll2_vehicle || r.vehicle);
+  fact("Vehicle", r.ll2_vehicle || r.vehicle, "vehicle");
   fact("Payload", r.payload);
   fact("NET", netText(r.time, r.net_precision) + (r.ll2_status ? ` · ${r.ll2_status}` : ""));
   if (u.window_start && u.window_end) fact("Window", span(u.window_start, u.window_end));
@@ -578,7 +579,7 @@ function launchCard(r, fit = true) {
   const sourceNames = [...new Set(cl.map((c) => SRC_LABEL[c.source] || c.source))];
   fact("Sources", ["Schedule: Launch Library 2", ...(sourceNames.length ? ["closures: " + sourceNames.join(", ")] : [])].join("; "));
   fact("Path", !LP.hasLivePath(r) ? "None drawn on this map: no live closure area lies on this launch's expected ascent."
-    : `Estimated: ${r.path.via && r.path.via.length ? `through ${r.path.via.length} point${r.path.via.length === 1 ? "" : "s"}, then on ${r.path.az}°` : `azimuth ${r.path.az}°`}, drawn ${whole(r.path.nm)} NM. Basis: ${r.path.basis}.`);
+    : `Estimated: ${r.path.via && r.path.via.length ? `through ${r.path.via.length} point${r.path.via.length === 1 ? "" : "s"}, then on ${r.path.az}°` : `azimuth ${r.path.az}°`}, drawn ${whole(r.path.nm)} NM. Basis: ${r.path.basis}.`, "path");
   if (cl.length) {
     const ul = el("ul", "plain lc-areas");
     cl.forEach((c) => {
@@ -591,10 +592,10 @@ function launchCard(r, fit = true) {
       if (c.stage) li.title = "Likely role: " + c.stage.basis + ". History, not a finding that the area is for this launch.";
       ul.appendChild(li);
     });
-    fact("Closures", ul);
+    fact("Closures", ul, cl.some((c) => c.stage) ? "stage_roles" : "notice_tie");
   }
   const inc = (r.live || {}).inclination;
-  if (inc) fact("Inclination", `About ${inc.inc}° (${inc.lo}–${inc.hi}°), read from its closure areas. Basis: ${inc.basis}.`);
+  if (inc) fact("Inclination", `About ${inc.inc}° (${inc.lo}–${inc.hi}°), read from its closure areas. Basis: ${inc.basis}.`, "inclination");
   if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, ...LP.trackInc(r) })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
   card.appendChild(dl);
   const cmp = compareRow(r);
@@ -1007,32 +1008,16 @@ function sourcesBox() {
     box.appendChild(p);
   }
   $("lane-list").textContent = "Lanes: " + Object.entries(snap.lanes || {}).map(([k, v]) => `${k} ${v.status}` + (v.fetched_at ? " (" + fmt(v.fetched_at) + ")" : "") + (v.from_previous ? ", last good copy" : "")).join("; ") + ".";
-  howBox();
 }
 
-/* "How the numbers are worked out": each rule with a current row's numbers filled in (examples.js). */
-function howBox() {
-  const box = $("how-list");
-  if (!box) return;
-  box.textContent = "";
+/* The Method tab (method.js): each prediction's entry, its score from data/scores.json (missing: "not scored yet"),
+   and, for three of them, a worked example on the current live data (examples.js). */
+function howExample(key) {
   const recs = (ix && ix.records) || [], n1 = (x) => x.toFixed(1), n3 = (x) => x.toFixed(3);
-  $("how-read").textContent = `Numbers from the live areas read ${fmt(snap.generated_at)}; they change with each read.`;
-  const part = (title, rule, worked, none) => {
-    const s = el("section", "how-item");
-    s.append(el("h3", "", title), el("p", "small", rule));
-    s.append(worked ? el("p", "small how-worked", worked) : el("p", "small muted", none));
-    box.appendChild(s);
-  };
-  const i = EX.inclination(snap, recs);
-  part("Inclination from a bearing",
-    "Inclination is the tilt of an orbit against the equator: 0° follows the equator, 90° crosses the poles, over 90° " +
-    "runs against Earth's spin. A rocket that flies straight out from a pad at latitude L on bearing A reaches an orbit " +
-    "with cos i = cos L × sin A. The bearing from the pad to a closure area downrange stands in for A. Plain readings " +
-    "like this miss by a few degrees (dog-legs, Earth's spin), so Launch takes off the median miss of the past launches " +
-    "from the same site nearest that bearing, whose real orbits GCAT lists. A launch whose path runs through several " +
-    "areas gets one reading from all of them, weighted toward the farther and tighter areas, with a range; past " +
-    "launches read this way had their real inclination inside the range 85% of the time.",
-    i && `${i.launch} (NET ${fmt(i.net)}) from ${i.site}, latitude ${n1(i.lat)}°. Area ${i.area} lies ${i.nm} NM away on ` +
+  const note = (t) => el("p", "small how-worked", t);
+  if (key === "inclination") {
+    const i = EX.inclination(snap, recs);
+    return i && note(`${i.launch} (NET ${fmt(i.net)}) from ${i.site}, latitude ${n1(i.lat)}°. Area ${i.area} lies ${i.nm} NM away on ` +
       `bearing ${n1(i.az)}°. cos i = cos ${n1(i.lat)}° × sin ${n1(i.az)}° = ${n3(i.cosLat)} × ${n3(i.sinAz)} = ${n3(i.c)}, ` +
       `so i = ${n1(i.plain)}°. The ${i.n} past launches from ${i.site} nearest that bearing read ` +
       `${n1(Math.abs(i.correction))}° too ${i.correction >= 0 ? "low" : "high"} (median), so the estimate is ${n1(i.plain)}° ` +
@@ -1041,34 +1026,41 @@ function howBox() {
         ? ` Read together with the other ${i.one.areas - 1} area${i.one.areas === 2 ? "" : "s"} on its path, the ` +
           `launch's one reading is ${n1(i.one.inc)}°, range ${n1(i.one.lo)}° to ${n1(i.one.hi)}°.`
         : ` It is the only area on its path, so the launch's one reading is ${n1(i.one.inc)}°, range ` +
-          `${n1(i.one.lo)}° to ${n1(i.one.hi)}°.`),
-    "No scheduled launch has a place-matched area with a site correction right now.");
-  const e = EX.expected(snap);
-  part("Expected liftoff from a window",
-    "A closure area near a launch site carries that site's usual time from a closure opening to liftoff: the median " +
-    "over its past launches (windows of 6 h or less), and the middle half of them. It is history, not a forecast, " +
-    "and it does not say the area is for a launch.",
-    e && `Area ${e.area} is closed ${span(e.open, e.close)}; it lies ${e.nm} NM from ${e.site}. Over ` +
+          `${n1(i.one.lo)}° to ${n1(i.one.hi)}°.`));
+  }
+  if (key === "liftoff") {
+    const e = EX.expected(snap);
+    return e && note(`Area ${e.area} is closed ${span(e.open, e.close)}; it lies ${e.nm} NM from ${e.site}. Over ` +
       `${e.launches} past launches from ${e.site}, liftoff came a median ${e.median} min after the closure opened ` +
       `(middle half ${e.q1} to ${e.q3} min). So if a launch from there: around ${fmt(e.at)}, the middle half ` +
-      `${span(e.from, e.to)}.`,
-    "No live area near a launch site with timing history right now.");
-  const t = EX.track(snap, recs);
-  part("Ground-track test",
-    "A ground track is the line on the ground under a satellite as Earth turns beneath its orbit. A far area whose " +
-    "window alone ties it to a launch also counts as time and place when the track of the launch's orbit (from its " +
-    "farthest place-matched area), flown from the pad at NET, passes within 150 NM of the area 10 to 110 min after " +
-    "NET, at a time the area's window allows: an upper stage's disposal area, for example. A ground track is not airspace.",
-    t && `${t.launch} (NET ${fmt(t.net)})${t.site ? " from " + t.site : ""}: its farthest area implies a ${n1(t.inc)}° ` +
+      `${span(e.from, e.to)}.`);
+  }
+  if (key === "notice_tie") {
+    const t = EX.track(snap, recs);
+    return t && note(`Ground-track test. ${t.launch} (NET ${fmt(t.net)})${t.site ? " from " + t.site : ""}: its farthest area implies a ${n1(t.inc)}° ` +
       `orbit, heading ${t.north ? "north" : "south"} from the pad. Flown from the pad at NET, that track passes ` +
       `${t.nm ? t.nm + " NM from" : "over"} area ${t.area} about ${t.tMin} min later, at ${fmt(t.over)}` +
       (t.window.length === 2 ? `, inside its window (${span(t.window[0], t.window[1])})` : "") + ", so the area counts as " +
-      "time and place." + (t.longWindow ? " Its window runs over 6 h, so it counts only because the track fits." : ""),
-    "No live area is placed by a ground track right now.");
+      "time and place." + (t.longWindow ? " Its window runs over 6 h, so it counts only because the track fits." : ""));
+  }
+  return null;
+}
+let methodLoad = null;
+async function methodTab(key) {
+  const box = $("method-box");
+  if (!box) return;
+  if (!methodLoad) {
+    methodLoad = getJSON("data/scores.json").catch(() => null).then((scores) => {
+      MV.render(box, scores, { fmt, example: howExample, method: snap && snap.method });
+    });
+  }
+  await methodLoad;
+  if (key) MV.open(box, key);
+  else window.scrollTo(0, 0);
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["live", "history", "patterns", "paste", "sources"];
+const TABS = ["live", "history", "patterns", "paste", "sources", "method"];
 const MAP_TABS = { live: "live", patterns: "patterns", paste: "paste" }; // tabs that show the shared map
 async function showTab() {
   const name = (location.hash.replace(/^#/, "").split("?")[0]) || "live";
@@ -1094,6 +1086,7 @@ async function showTab() {
   tabLayers(tab);
   if (tab === "live") nextCard();
   if (tab === "patterns" && pat) corridors();
+  if (tab === "method") methodTab(MV.target(location.hash));
   if (tab === "history") {
     if (!H) H = await (Hstart = Hstart || initHistory(ix, hist));
     // A History address with filters (a link from Live, a bookmark) takes that view; the bare tab link keeps the last one.
