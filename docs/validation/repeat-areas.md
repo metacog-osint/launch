@@ -45,6 +45,14 @@ own. It carries the rate of its class (one earlier launch, or two and more), the
 of launches that share the area. Confidence is low on one earlier launch and moderate on two or more. Otherwise the
 record says no call was made, and why.
 
+## The vehicle call for a closure with no listed launch (launch-1.19)
+
+The rates above read each past launch from its own pad. For a closure with no listed launch the pad is not known, and
+the site's median pad (`history/timing.json`) stands in for it. Read that way, the 579 launches with an area that flew
+from a site with timing history give the same call, or none, in every case. They hold 212 of the 253 vehicle calls:
+78 of 90 right after one earlier launch (87%) and 119 of 122 after two or more (98%), so the pooled rates stand.
+The other 41 were from sites with too few timed launches, near which no closure is listed.
+
 ## What was tried and not kept
 
 - **Naming the commonest series where the launches disagree:** no better than the base rate (24% against 23%).

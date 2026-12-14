@@ -1,7 +1,7 @@
 # What Launch says before a launch, and how it is scored
 
-For each scheduled launch, Launch works out a few numbers from closure notices and past launches. This page lists each
-one: what goes in, what it is calibrated on, and the rule that calls it a hit or a miss. The rules were fixed on
+For each scheduled launch, Launch works out a few numbers from closure notices and past launches. For a closure near a
+launch site with no listed launch it names the vehicle, where earlier launches point to one. This page lists each one: what goes in, what it is calibrated on, and the rule that calls it a hit or a miss. The rules were fixed on
 14 Dec 2026, before the first score was computed. The code is `launch/predictions.py`; how each number is made in
 full is in [method.md](method.md).
 
@@ -20,7 +20,13 @@ full is in [method.md](method.md).
   liftoff it is used for, and are marked `recovered`. From 29 Nov 2026 the copies are whole. For 20 to 27 Nov only the
   notices tied to a launch were kept, so those launches have that one row, and a launch of those days with no tied
   notice has no entry: this leaves the hit rate of the notice ties for those days looking better than it was.
-- A launch no source listed before it flew is in the scores with `listed_before` false and nothing made.
+- A launch no source listed before it flew is in the scores with `listed_before` false and nothing made, except the
+  vehicle where Launch made a call from its closure.
+- Closures with no listed launch are kept apart in both files (`closures`), from launch-1.19. Each has the notices, the
+  windows still ahead and one reading, the [vehicle](#vehicle). It is frozen when the first window opens, as it stood
+  at the last run before. Two verdicts are for them alone, and in no count of calls: **no launch**, where nothing
+  Launch reads flew in a window by 7 days after the last one closed, and **duplicate**, where another closure read
+  later is that launch's.
 
 A hit rate means little from a few launches. `n` is beside every rate for that reason.
 
@@ -78,8 +84,28 @@ A hit rate means little from a few launches. `n` is beside every rate for that r
 <a id="vehicle"></a>
 ## Vehicle
 
-Launch shows the vehicle the schedule lists and makes no call of its own, so the row reads not made. It keeps what
-was listed and what flew.
+From launch-1.19 (14 Dec 2026), for a closure near a launch site in whose windows no schedule lists a launch from that
+site. For a listed launch Launch shows the vehicle the schedule lists and makes no call of its own, so that row reads
+not made; it keeps what was listed and what flew.
+
+- **Inputs:** the closure's areas more than 50 NM from the site's pad, and the areas of every earlier launch to orbit
+  from within 30 NM of it (`launch/repeats.py`; the same test of two areas as the [payload series](#payload-series)).
+  The launch's own pad is not known, so the site's stands in. The call names its inputs (`inputs`): nothing else
+  enters it.
+- **The call:** made only when every earlier launch on the area flew on the same vehicle.
+- **Its probability** (`p`): how often such a call was right on past launches, each read from the launches before it
+  alone: 86% after one earlier launch (100 of 116), 97% after two or more (133 of 137). Naming the vehicle the site
+  had flown most was right for 33% of the same launches. Kept in `history/repeat_cal.json`; the back-test is in
+  [repeat-areas.md](../docs/validation/repeat-areas.md). Confidence is low on one earlier launch, moderate on two or
+  more.
+- **Frozen** when the closure's first window opens. If a schedule lists a launch before that, the closure leaves the
+  list and its last call stands.
+- **Hit:** the vehicle that flew inside a window, from within 100 NM of the site, is the one named. The launch's own row
+  then shows the call. The Brier score is as for the payload series.
+- **Not made**, with the reason in the row (`why`): no earlier launch used the area, those that did flew on different
+  vehicles, or no area of the closure lies away from the pad.
+- **No launch:** where nothing flew, the closure is counted apart (`no_launch`), not as a miss. The probability comes
+  from launches that flew: it is of the vehicle if a launch flies, and says nothing of whether one will.
 
 <a id="payload-series"></a>
 ## Payload series
@@ -102,7 +128,8 @@ From launch-1.18 (14 Dec 2026). Before it Launch made no call, and those rows re
   scores 0.017 and a miss 0.757. The mean over all scored calls is given beside the hit rate, and the share that
   should hit is the mean of the probabilities given.
 - **Not made**, with the reason in the row (`why`): no closure area away from the pad is tied to the launch, no earlier
-  launch used the area, or those that did flew different series or none with a name of its own.
+  launch used the area, or those that did flew different series or none with a name of its own. From launch-1.19 the
+  reason is given for a suborbital flight too: calls are read from launches to orbit alone.
 - **What it does not show:** the same area can serve another payload on the same corridor. A call does not say that the
   notice is for this launch.
 

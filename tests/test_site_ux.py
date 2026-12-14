@@ -28,6 +28,7 @@ const nav = { source: "cordon-navwarn", key: "navarea-iv-1175-26", label: "A", h
 const bad = { ...nav, broadcasts: [{ url: "javascript:alert(1)" }] };
 const past = (n) => ({ id: "gcat:" + n, time: `2026-0${n}-01T00:00:00Z`, vehicle: "LM-6A", series: "Yaogan", payload: n === 1 ? null : "Yaogan 50-0" + n });
 const made = { made: true, value: "Yaogan", p: 0.87, lo: 0.76, hi: 0.94, right: 53, cases: 61, shared_by: 3, confidence: "moderate" };
+const fleet = { made: true, value: "LM-6A", p: 0.97, lo: 0.93, hi: 0.99, right: 133, cases: 137, shared_by: 3, confidence: "moderate" };
 const called = (c, mtype) => L.payloadCall({ mtype, call: { payload_series: c } });
 const why = { made: false, why: "no earlier launch used the area" };
 const now = "2026-12-08T22:00:00Z";
@@ -49,8 +50,10 @@ console.log(JSON.stringify({
   ],
   repeats: [
     L.repeatNote({ live: { repeats: [{ area: "A1", n: 3, launches: [past(3), past(1)] }, { area: "A2", n: 2, launches: [past(2), past(1)] }] } }, 2),
-    L.repeatNote({ live: {} }), L.repeatNote({}),
+    L.repeatNote({ live: {} }), L.repeatNote({}), L.repeatNote({ repeats: [{ area: "A9", n: 1, launches: [past(1)] }] }),
   ],
+  vehicle: [{ ...fleet, p: 0.86, lo: 0.79, hi: 0.92, right: 100, cases: 116, shared_by: 1, confidence: "low" }, fleet, why, null]
+    .map((v) => L.vehicleCall(v && { call: { vehicle: v } })),
   calls: [called(made, "Payload not known"), called({ ...made, shared_by: 1, p: 0.72, lo: 0.62, hi: 0.81, confidence: "low" }, "Navigation"),
     called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({})],
   fresh: L.laneNotes(lanes({ tfr: { status: "ok", fetched_at: "2026-12-08T19:46:07Z" } }), now),
@@ -111,12 +114,23 @@ class LiveCard(unittest.TestCase):
         self.assertEqual(h[4], "")
 
     def test_earlier_launches_on_the_area(self):
-        two, none, empty = self.r["repeats"]
+        two, none, empty, _ = self.r["repeats"]
         self.assertEqual((two["areas"], two["n"], two["more"]), (["A1", "A2"], 3, 1))    # each launch once
         self.assertEqual([(d["id"], d["name"]) for d in two["launches"]],
                          [("gcat:3", "LM-6A · Yaogan 50-03"), ("gcat:2", "LM-6A · Yaogan 50-02")])
         self.assertIsNone(none)
         self.assertIsNone(empty)
+
+    def test_vehicle_call(self):
+        one, two, none, empty = self.r["vehicle"]
+        self.assertEqual(one["text"], "If a launch flies: LM-6A, 86% (range 79 to 92%), low confidence. The one earlier launch on "
+                         "the area used that vehicle. Such calls were right for 100 of 116 past launches.")
+        self.assertEqual((two["short"], two["made"]), ("LM-6A, 97%, moderate confidence", True))
+        self.assertIn("All 3 earlier launches on the area", two["text"])
+        self.assertEqual(none, {"made": False, "text": "None made: no earlier launch used the area.",
+                                "short": "None made: no earlier launch used the area"})
+        self.assertIsNone(empty)
+        self.assertEqual(self.r["repeats"][3]["areas"], ["A9"])    # a closure's row holds its repeats itself
 
     def test_payload_call(self):
         many, one, why, known, none = self.r["calls"]

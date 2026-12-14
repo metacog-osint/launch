@@ -147,6 +147,117 @@ class Scores(unittest.TestCase):
         self.assertEqual({w["verdict"] for w in sc["launches"][0]["rows"]}, {"not made"})
 
 
+SITES = {"Jiuquan": {"pad": [100.291, 40.958]}}
+N1, N2 = "A6508/26 ZLHW", "A6509/26 ZLHW"
+WIN = ("2026-12-18T02:20:00Z", "2026-12-18T04:38:00Z")
+VEH = {"made": True, "value": "Lijian-1", "p": 0.97, "lo": 0.93, "hi": 0.99, "right": 133, "cases": 137, "shared_by": 2,
+       "confidence": "moderate", "inputs": ["repeat areas"], "areas": [N2]}
+NO_CALL = {"made": False, "why": "no earlier launch used the area"}
+
+
+def closed(at, call=VEH, keys=(N1, N2), windows=(WIN,)):
+    """A run's snapshot with one closure near Jiuquan no schedule lists a launch for."""
+    return {"generated_at": at, "method_version": "launch-1.19", "lanes": {}, "matches": [], "planes": [],
+            "areas": [{"id": k, "windows": [{"start": a, "end": b} for a, b in windows]} for k in keys],
+            "unlisted": [{"id": "unlisted:" + keys[0], "site": "Jiuquan", "start": windows[0][0], "end": windows[0][1],
+                          "notices": [{"key": k, "source": "faa-nms"} for k in keys], "call": {"vehicle": call}}]}
+
+
+def flew(t="2026-12-18T02:31:00Z", vehicle="Lijian-1", i="gcat:2026-290", **kw):
+    return {"id": i, "status": "launched", "time": t, "kind": "Orbital", "label": f"{vehicle} test", "vehicle": vehicle,
+            "site": "Jiuquan", "pad": [100.1, 40.85], "programmes": [], "sources": ["gcat"], **kw}
+
+
+class Closures(unittest.TestCase):
+    """The vehicle call for a closure with no listed launch: frozen when its window opens, scored by what flew."""
+
+    def run_at(self, doc, at, *, snap_=None, recs=()):
+        new = pr.capture_closures(snap_, SITES) if snap_ else []
+        return pr.update([doc], [], pr.flown_times(list(recs)), at, new)
+
+    def store(self, call=VEH, **kw):
+        return self.run_at(None, "2026-12-18T00:11:00Z", snap_=closed("2026-12-18T00:11:00Z", call, **kw))
+
+    def score(self, doc, recs, now="2026-12-18T12:00:00Z"):
+        recs = list(recs)
+        doc = self.run_at(doc, now, recs=recs)
+        sc = pr.score(doc, recs, [], {}, "m", now)
+        return sc, {p["key"]: p for p in sc["predictions"]}["vehicle"]
+
+    def test_kept_and_frozen_at_the_opening(self):
+        doc = self.run_at(None, "2026-12-17T06:11:00Z", snap_=closed("2026-12-17T06:11:00Z", NO_CALL, keys=(N1,)))
+        doc = self.run_at(doc, "2026-12-18T00:11:00Z", snap_=closed("2026-12-18T00:11:00Z"))
+        [e] = doc["closures"]
+        x = e["readings"]["vehicle"]
+        self.assertEqual((e["id"], e["notices"], e["opens"], e.get("frozen")), ("closure:" + N1, [N1, N2], WIN[0], None))
+        self.assertEqual((x["value"], x["since"], x["prev"]["why"]), ("Lijian-1", "2026-12-18T00:11:00Z", NO_CALL["why"]))
+        late = closed("2026-12-18T06:11:00Z", {**VEH, "value": "Ceres-1"}, windows=(WIN, ("2026-12-19T02:20:00Z", "2026-12-19T04:38:00Z")))
+        after = self.run_at(doc, "2026-12-18T06:11:00Z", snap_=late)
+        [e] = after["closures"]                       # a later window of the same notice is not read again
+        self.assertEqual((e["frozen"], e["readings"]["vehicle"]["value"], e["readings"]["vehicle"]["predicted_at"]),
+                         ("2026-12-18T06:11:00Z", "Lijian-1", "2026-12-18T00:11:00Z"))
+        self.assertNotIn("prev", e["readings"]["vehicle"])
+        self.assertEqual(self.run_at(after, "2026-12-19T00:00:00Z", snap_=late)["closures"], after["closures"])
+
+    def test_nothing_is_read_once_the_window_is_open(self):
+        self.assertEqual(pr.capture_closures(closed("2026-12-18T02:20:00Z"), SITES), [])
+        self.assertEqual(self.store()["launches"], [])
+
+    def test_a_frozen_copy_stands(self):
+        doc = self.store()
+        done = self.run_at(doc, "2026-12-18T06:11:00Z")
+        self.assertIn("frozen", pr.update([doc, done], [], {}, "2026-12-18T02:00:00Z")["closures"][0])
+
+    def test_hit_and_miss(self):
+        sc, p = self.score(self.store(), [flew()])
+        [c] = sc["closures"]
+        self.assertEqual((c["record"], c["rows"][0]["verdict"], c["rows"][0]["brier"]), ("gcat:2026-290", "hit", 0.001))
+        self.assertEqual((p["n"], p["hits"], p["not_made"], p["expected_rate"], p["last_changed"]), (1, 1, 0, 0.97, "launch-1.19"))
+        self.assertEqual((p["newest"]["label"], p["by_site"][0]["site"]), ("Lijian-1 test", "Jiuquan"))
+        _, p = self.score(self.store(), [flew(vehicle="Ceres-1")])
+        self.assertEqual((p["misses"], p["brier"]), (1, 0.941))
+
+    def test_the_launch_carries_the_call(self):
+        """One Launch Library 2 lists after it flew: its scorecard has the closure's call, counted once."""
+        sc, p = self.score(self.store(), [flew(ll2="x", sources=["ll2"], net_precision="Minute")])
+        w = {r["key"]: r for r in sc["launches"][0]["rows"]}["vehicle"]
+        self.assertEqual((w["predicted"], w["verdict"], w["closure"], sc["launches"][0]["listed_before"]),
+                         ("Lijian-1", "hit", "closure:" + N1, False))
+        self.assertEqual((p["n"], p["not_made"]), (1, 0))
+
+    def test_open_then_no_launch_is_not_a_miss(self):
+        others = [flew("2026-12-18T05:00:00Z"), flew(i="b", pad=[111.6, 38.9]), flew(i="c", status="upcoming"),
+                  flew(i="d", kind="Combat launch")]   # after the window, another site, not flown, a combat launch
+        sc, p = self.score(self.store(), others)
+        self.assertEqual((sc["closures"][0]["rows"][0]["verdict"], p["n"], p["open"]), ("open", 1, 1))
+        sc, p = self.score(self.store(), others, now="2026-12-26T00:00:00Z")
+        self.assertEqual((sc["closures"][0]["rows"][0]["verdict"], p["n"], p["misses"], p["not_made"], p["no_launch"]),
+                         ("no launch", 0, 0, 0, 1))
+        _, p = self.score(self.store(), [flew()], now="2026-12-26T00:00:00Z")      # listed late: scored then
+        self.assertEqual((p["hits"], p.get("no_launch")), (1, None))
+
+    def test_a_time_not_known_settles_nothing(self):
+        sc, _ = self.score(self.store(), [flew("2026-12-18T00:00:00Z", time_basis="date")], now="2026-12-26T00:00:00Z")
+        self.assertEqual(sc["closures"][0]["rows"][0]["verdict"], "open")
+
+    def test_not_made_says_why(self):
+        sc, p = self.score(self.store(NO_CALL), [flew()])
+        w = sc["closures"][0]["rows"][0]
+        self.assertEqual((w["verdict"], w["why"], w["actual"]), ("not made", NO_CALL["why"], "Lijian-1"))
+        self.assertEqual((p["n"], p["not_made"]), (0, 1))
+        _, p = self.score(self.store(NO_CALL), [])                                 # nothing known to have flown yet
+        self.assertEqual((p["n"], p["not_made"]), (0, 0))
+
+    def test_one_launch_scores_one_closure(self):
+        doc = self.run_at(None, "2026-12-17T06:11:00Z", snap_=closed("2026-12-17T06:11:00Z", keys=("A1/26 ZLHW",)))
+        doc = self.run_at(doc, "2026-12-18T00:11:00Z", snap_=closed("2026-12-18T00:11:00Z"))   # the notice replaced
+        sc, p = self.score(doc, [flew()])
+        got = {c["id"]: c["rows"][0] for c in sc["closures"]}
+        self.assertEqual((got["closure:" + N1]["verdict"], got["closure:A1/26 ZLHW"]["verdict"], got["closure:A1/26 ZLHW"]["scored_as"]),
+                         ("hit", "duplicate", "closure:" + N1))
+        self.assertEqual((p["n"], p["hits"]), (1, 1))
+
+
 class Record(unittest.TestCase):
     def test_nothing_after_liftoff(self):
         doc, _ = scored()

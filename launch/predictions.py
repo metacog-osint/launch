@@ -12,10 +12,21 @@ coarse and the last run turns out to be after liftoff, the reading falls back to
 made. `recovered` marks a reading taken later from a stored copy of an earlier run (history/predictions-recovered.json;
 each copy was written before the liftoff it is used for).
 
+Closures with no listed launch (`capture_closures`, launch-1.19): each row of the snapshot's `unlisted` list
+(unlisted.py) is read the same way for one key, the vehicle (repeats.call_vehicle): the call, or why none is made. An
+entry keeps its id (`closure:<notice key>`) while any of its notices stays in a row. It holds the windows still ahead
+at the reading and freezes when the first of them opens, as it stood at the last run before; a notice in a frozen
+entry is not read again for a later window. An entry whose closure leaves the list first, because a launch was
+listed or the notice was withdrawn, keeps its last reading and freezes at the same time.
+
 Score (`score`): data/scores.json, rebuilt each build from the frozen record with no request. What flew comes, in the
 order it arrives, from Launch Library 2 (time, vehicle, payload), GCAT through Orbit (inclination) and the first
 catalogued element set (data/node-sets.json: node, and the inclination until GCAT gives one). Verdicts: hit, miss,
-open (a call was made and what flew is not known yet) and not made.
+open (a call was made and what flew is not known yet) and not made. A frozen closure is scored by the launch that
+flew inside one of its windows from within LISTED_NM of its site, whatever its kind; that launch's own row then shows
+the closure's call. Two more verdicts are for closures alone and are in no count of calls: "no launch", where nothing
+Launch reads flew by NO_LAUNCH_DAYS days after the last window closed (one listed later is scored then), and
+"duplicate", where another closure read later is the launch's.
 
 Hit rules, fixed 14 Dec 2026 before the first score was computed:
 
@@ -32,8 +43,9 @@ Hit rules, fixed 14 Dec 2026 before the first score was computed:
     payload_series   the series named flew (repeats.py, launch-1.18): the launch's own series, a heading such as
                   "Rideshare" being none. The row carries the probability given (`p`) and, once scored, its Brier
                   score, the square of p less 1 for a hit or less 0 for a miss.
-    vehicle       the vehicle named flew. For a listed launch Launch shows the listing's and makes no call, so it
-                  reads "not made"; the row keeps what was listed and what flew.
+    vehicle       the vehicle named flew. A call is made only for a closure with no listed launch (launch-1.19), with
+                  its probability and Brier score as for the payload series. For a listed launch Launch shows the
+                  listing's, so it reads "not made"; the row keeps what was listed and what flew.
     stage_roles   recorded, not scored: no source Launch reads says where a stage fell. Always open.
 
 Standard library only; no request.
@@ -44,7 +56,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
-from . import catalog, history, notam, repeats
+from . import catalog, history, notam, repeats, timing
 from . import nodetime as nt
 
 SCHEMA = "launch-predictions/1"
@@ -56,6 +68,8 @@ UNLISTED_H = 3   # a stored copy this near a liftoff that does not list the laun
 FINE = ("Second", "Minute", "Hour")   # a listed time this precise has passed once the clock is past it
 TIED = ("time and place", "grouped")
 NOT_KNOWN = "not known"
+LISTED_NM = timing.LISTED_NM   # a launch this near a closure's site is that site's, as in unlisted.py
+NO_LAUNCH_DAYS = 7   # time for Launch Library 2 and GCAT to list what flew
 
 # key: label, unit of the error, the hit rule in one sentence, the share of launches the rule should hold (None where
 # the method states none) and the method version that last changed the predictor.
@@ -69,8 +83,9 @@ KEYS = {
                   f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.17"),
     "path": ("Flight path", "deg", f"Path's heading at its end within {PATH_DEG:g} degrees of the heading the flown "
              "inclination gives there.", None, "launch-1.14"),
-    "vehicle": ("Vehicle", None, "The vehicle named flew. Launch shows the listing's and makes no call of its own.",
-                None, None),
+    "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made only for a closure with no listed launch, "
+                "from closure areas earlier launches used; for a listed launch Launch shows the listing's.", None,
+                "launch-1.19"),
     "payload_series": ("Payload series", None, "The payload series named flew. The call is made only from closure areas "
                        "earlier launches used.", None, "launch-1.18"),
     "stage_roles": ("Stage roles of the areas", None, "Not scored: no source Launch reads says where a stage fell.",
@@ -198,6 +213,32 @@ def capture(records: list[dict], snap: dict) -> list[dict]:
     return out
 
 
+def capture_closures(snap: dict, sites: dict) -> list[dict]:
+    """This run's vehicle reading for every closure with no listed launch (`snap["unlisted"]`, once
+    repeats.attach_unlisted has run) that has a window not open yet. `sites`: launch/timing.py's, for the pad."""
+    at = snap["generated_at"]
+    now = _dt(at)
+    out = []
+    for u in snap.get("unlisted") or []:
+        keys = [n["key"] for n in u.get("notices") or [] if n.get("key")]
+        wins = set()
+        for a in snap.get("areas") or []:
+            if (a.get("key") or a.get("id")) in keys:
+                for w in a.get("windows") or []:
+                    s, e = _dt(w.get("start")), _dt(w.get("end"))
+                    if s and e and now < s < e and e - s <= timedelta(hours=timing.MAX_WINDOW_H):
+                        wins.add((_iso(s), _iso(e)))
+        if not wins:
+            continue
+        wins = sorted(wins)
+        call = (u.get("call") or {}).get("vehicle") or {"made": False}
+        out.append({"id": "closure:" + keys[0], "site": u.get("site"), "pad": (sites.get(u.get("site")) or {}).get("pad"),
+                    "notices": sorted(keys), "windows": [list(w) for w in wins], "opens": wins[0][0], "read_at": at,
+                    "readings": {"vehicle": {**call, "predicted_at": at, "since": at,
+                                             "method": snap.get("method_version")}}})
+    return out
+
+
 # ---------- freeze ----------
 
 _STAMP = ("predicted_at", "since", "method", "prev", "recovered")
@@ -228,12 +269,12 @@ def _before(x: dict, liftoff: datetime) -> dict:
             "note": "first read after liftoff"}
 
 
-def merge(*copies: dict | None) -> dict[str, dict]:
-    """Every launch in every copy of the record: a frozen entry stands over one that is not, the first copy's over
+def merge(*copies: dict | None, key: str = "launches") -> dict[str, dict]:
+    """Every launch (or closure: `key`) in every copy of the record: a frozen entry stands over one that is not, the first copy's over
     later ones, and of two not frozen the one read last."""
     by: dict[str, dict] = {}
     for doc in copies:
-        for e in (doc or {}).get("launches") or []:
+        for e in (doc or {}).get(key) or []:
             o = by.get(e["id"])
             if o is None or (e.get("frozen") and not o.get("frozen")) or (
                     bool(e.get("frozen")) == bool(o.get("frozen")) is False and e["read_at"] > o["read_at"]):
@@ -262,9 +303,32 @@ def flown_times(records: list[dict], ledger_rows: list[dict] | None = None) -> d
     return out
 
 
-def update(copies: list[dict | None], fresh: list[dict], flown: dict[str, dict], now: str) -> dict:
+def _closures(copies: list[dict | None], fresh: list[dict], now: str) -> list[dict]:
+    """The record's closures: the copies', those whose first window has opened frozen, and this run's readings. A row
+    that shares a notice with an entry is that entry."""
+    by = merge(*copies, key="closures")
+
+    def freeze(e: dict) -> dict:
+        if e.get("frozen") or _dt(e["opens"]) > _dt(now):
+            return e
+        return {**e, "frozen": now, "readings": {k: {a: b for a, b in v.items() if a != "prev"}
+                                                 for k, v in e["readings"].items()}}
+    by = {k: freeze(e) for k, e in by.items()}
+    for e in fresh:
+        same = [o for _, o in sorted(by.items()) if set(o["notices"]) & set(e["notices"])]
+        if any(o.get("frozen") or o["read_at"] >= e["read_at"] for o in same):
+            continue
+        o = same[0] if same else {"id": e["id"], "notices": [], "readings": {}}
+        by[o["id"]] = {**e, "id": o["id"], "notices": sorted(set(o["notices"]) | set(e["notices"])),
+                       "readings": {k: _renew(o["readings"].get(k), v) for k, v in e["readings"].items()}}
+    return sorted(by.values(), key=lambda e: (e["opens"], e["id"]))
+
+
+def update(copies: list[dict | None], fresh: list[dict], flown: dict[str, dict], now: str,
+           fresh_closures: list[dict] | None = None) -> dict:
     """The record: the copies' launches (`merge`), this run's readings for those not frozen, and those seen to have
-    flown frozen as they stood before liftoff. Nothing is dropped."""
+    flown frozen as they stood before liftoff; the closures with no listed launch beside them (`_closures`). Nothing
+    is dropped."""
     by = merge(*copies)
     for e in fresh:
         o = by.get(e["id"])
@@ -284,8 +348,9 @@ def update(copies: list[dict | None], fresh: list[dict], flown: dict[str, dict],
     rows = sorted(by.values(), key=lambda e: (e.get("liftoff") or e.get("net") or "", e["id"]))
     return {"schema": SCHEMA, "generated_at": now, "began": began, "n": len(rows),
             "note": "What Launch said of each listed launch, kept as it stood at the last run before liftoff and not "
-                    "changed after. Readings from a later look at a stored copy are marked recovered.",
-            "launches": rows}
+                    "changed after. Readings from a later look at a stored copy are marked recovered. `closures`: "
+                    "what it said of each closure with no listed launch, kept as it stood before its window opened.",
+            "launches": rows, "closures": _closures(copies, fresh_closures or [], now)}
 
 
 # ---------- score ----------
@@ -400,6 +465,55 @@ def score_row(key: str, x: dict, act: dict) -> dict:
     return row
 
 
+def flew_in(e: dict, records: list[dict], flown: dict[str, dict]) -> tuple[dict | None, bool]:
+    """(the launch that flew inside a window of the closure entry `e` from within LISTED_NM of its site, whether one
+    flew there that day whose time is not known well enough to say). Of several: one to orbit first, then one whose
+    kept notices include one of the entry's, then the nearest pad."""
+    wins = [(_dt(a), _dt(b)) for a, b in e["windows"]]
+    first, last = _iso(wins[0][0] - timedelta(days=1)), _iso(max(b for _, b in wins) + timedelta(days=1))
+    found, unsure = [], False
+    for r in records or []:
+        if r.get("status") != "launched" or r.get("kind") == "Combat launch" or not r.get("pad") or not e.get("pad") \
+                or not first <= (r.get("time") or "") <= last:
+            continue
+        nm = notam.haversine_nm(r["pad"][1], r["pad"][0], e["pad"][1], e["pad"][0])
+        if nm > LISTED_NM:
+            continue
+        f = flown.get(r.get("ll2")) or {"time": r["time"], "coarse": r.get("time_basis") == "date" or r.get("time_uncertain")}
+        t = _dt(f["time"])
+        if f.get("coarse"):
+            unsure = unsure or any(a.date() <= t.date() <= b.date() for a, b in wins)
+        elif any(a <= t <= b for a, b in wins):
+            kept = {c.get("area") for c in r.get("closures") or []}
+            found.append(((r.get("kind") != catalog.P.ORBITAL, not kept & set(e["notices"]), nm, r["id"]), r, f["time"]))
+    if not found:
+        return None, unsure
+    _, r, t = min(found, key=lambda x: x[0])
+    return {"record": r["id"], "label": r.get("label"), "time": t, "rec": r}, False
+
+
+def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now: str) -> list[dict]:
+    """The frozen closures against what flew in their windows, newest first (data/scores.json `closures`). A launch
+    scores one closure, the one read last before it."""
+    out, taken = [], {}
+    for e in sorted((c for c in store.get("closures") or [] if c.get("frozen")), key=lambda c: (c["read_at"], c["id"]),
+                    reverse=True):
+        hit, unsure = flew_in(e, records, flown)
+        r = (hit or {}).get("rec") or {}
+        row = score_row("vehicle", e["readings"]["vehicle"], {"vehicle": actuals(r, None, None).get("vehicle")})
+        if hit and hit["record"] in taken:
+            row.update({"verdict": "duplicate", "scored_as": taken[hit["record"]]})
+            row.pop("brier", None)
+        elif hit:
+            taken[hit["record"]] = e["id"]
+        elif not unsure and _dt(e["windows"][-1][1]) + timedelta(days=NO_LAUNCH_DAYS) <= _dt(now):
+            row["verdict"] = "no launch"
+        out.append({"id": e["id"], "site": e.get("site"), "notices": e["notices"], "windows": e["windows"],
+                    "record": hit and hit["record"], "label": (hit or {}).get("label") or f"Closure near {e.get('site')}",
+                    "time": hit["time"] if hit else e["opens"], "rows": [row]})
+    return sorted(out, key=lambda c: (c["time"], c["id"]), reverse=True)
+
+
 def _stats(errs: list[float]) -> tuple[float | None, float | None]:
     e = sorted(abs(x) for x in errs)
     return (round(median(e), 2), round(e[min(len(e) - 1, int(0.9 * len(e)))], 2)) if e else (None, None)
@@ -407,7 +521,8 @@ def _stats(errs: list[float]) -> tuple[float | None, float | None]:
 
 def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, first_sets: dict | None,
           method: str, now: str) -> dict:
-    """data/scores.json: every flown launch of the record, newest first, and each key's totals. `first_sets`: first
+    """data/scores.json: every flown launch of the record, newest first, its frozen closures (`score_closures`), and each
+    key's totals. `first_sets`: first
     element set by LL2 id (estset.first_sets_by_launch). A launch that flew since the record began and was never read
     beforehand is listed with nothing made and `listed_before` false: there was no listing to say anything of."""
     flown = flown_times(records, ledger_rows)
@@ -434,9 +549,22 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
                          "site": r.get("site"), "listed_before": False,
                          "rows": [score_row(k, {"made": False}, act) for k in KEYS]})
     launches.sort(key=lambda x: x["time"] or "", reverse=True)
+    closures = score_closures(store, records, flown, now)
+    # A launch that flew in a closure's window carries that closure's call as its vehicle row. The rest are counted
+    # on their own: those scored by a launch not in the list, and open calls. A closure nothing flew in is in no count.
+    by_rec = {c["record"]: c for c in closures if c["record"] and c["rows"][0]["verdict"] != "duplicate"}
+    for x in launches:
+        c = by_rec.pop(x["record"], None)
+        if c:
+            x["rows"] = [{**c["rows"][0], "listed": w.get("listed"), "closure": c["id"]} if w["key"] == "vehicle" else w
+                         for w in x["rows"]]
+    apart = [c for c in closures if c["id"] in {v["id"] for v in by_rec.values()}
+             or (not c["record"] and c["rows"][0]["verdict"] == "open")]
+    idle = sum(1 for c in closures if c["rows"][0]["verdict"] == "no launch")
     preds = []
     for k, (label, unit, rule, rate, changed) in KEYS.items():
-        rows = [(x, w) for x in launches for w in x["rows"] if w["key"] == k]
+        rows = [(x, w) for x in sorted([*launches, *apart], key=lambda x: x["time"] or "", reverse=True)
+                for w in x["rows"] if w["key"] == k]
         made = [(x, w) for x, w in rows if w["verdict"] != "not made"]
         count = lambda v, xs: sum(1 for _, w in xs if w["verdict"] == v)
         errs = lambda xs: [w["error"] for _, w in xs if w["error"] is not None]
@@ -450,6 +578,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         preds.append({
             "key": k, "label": label, "unit": unit, "hit_rule": rule, "n": len(made), "hits": count("hit", made),
             "misses": count("miss", made), "open": count("open", made), "not_made": len(rows) - len(made),
+            **({"no_launch": idle} if k == "vehicle" and idle else {}),
             "expected_rate": rate, "median_abs_err": med, "p90_abs_err": p90,
             **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3)} if chance else {}),
             "newest": ({j: made[0][0][j] for j in ("id", "label", "time")} if made else None),
@@ -457,7 +586,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             "by_site": [{"site": s, "n": len(xs), "hits": count("hit", xs), "median_abs_err": _stats(errs(xs))[0]}
                         for s, xs in sorted(sites.items(), key=lambda kv: (-len(kv[1]), kv[0]))]})
     return {"schema": SCORES_SCHEMA, "generated_at": now, "method": method, "record_began": store.get("began"),
-            "predictions": preds, "launches": launches}
+            "predictions": preds, "launches": launches, "closures": closures}
 
 
 # ---------- recovery ----------

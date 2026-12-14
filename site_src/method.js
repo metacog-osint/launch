@@ -9,7 +9,10 @@
                        by_site: [{ site, n, hits, median_abs_err }] }],
        launches: [{ id, record, label, time, site, listed_before,
                     rows: [{ key, predicted, predicted_text, range, predicted_at, method, recovered, listed, actual,
-                             actual_text, actual_source, error, verdict, p, brier, why }] }] }
+                             actual_text, actual_source, error, verdict, p, brier, why, closure }] }],
+       closures: [{ id, site, notices, windows, record, label, time, rows }] }
+   closures: the closures with no listed launch whose window has opened; a launch that flew in one carries its row
+   (`closure` names it). `no_launch` on the vehicle's prediction: the closures nothing flew in.
    A call with a probability carries `p`, the chance it gave, and once scored its `brier`; its prediction then has the
    mean of each (`expected_rate`, `brier`). `why` says why no call was made.
    n counts hits, misses and open rows (a number was given and what flew is not known yet), not "not made". Any field
@@ -106,15 +109,18 @@ export const ENTRIES = [
   },
   {
     key: "vehicle", title: "Vehicle",
-    says: "For a listed launch the vehicle shown is Launch Library 2's, not Launch's. For a closure with no listed " +
-      "launch, Launch counts which vehicles flew from that site before, narrowed by the orbit the areas imply and by " +
-      "past areas in the same places.",
-    from: "GCAT's past launches from the site; the areas' inclination reading; past notice areas within 60 NM of " +
-      "this one's.",
-    calibrated: "Counts with 95% ranges, kept in Launch's own ledger and scored when a launch flies in the window; " +
-      "they are not shown per closure on this site. Back-test, each launch left out (853 launches): the site alone " +
-      "names the right vehicle first 42% of the time, narrowed by orbit and areas 53%.",
-    changed: null, doc: PRED + "vehicle",
+    says: "The vehicle behind a closure near a launch site that no schedule lists a launch for, if a launch comes, with " +
+      "the chance that the call is right. A call is made only where the closure's area repeats one that earlier " +
+      "launches used and all of them flew on the same vehicle. Otherwise none is made, and the reason is given. For a " +
+      "listed launch the vehicle shown is Launch Library 2's, not Launch's.",
+    from: "The closure's areas more than 50 NM from the site's pad, against the areas of every earlier launch to orbit " +
+      "from within 30 NM of it. Two areas are the same when every corner of each lies within 1 NM of a corner of the " +
+      "other.",
+    calibrated: "Each past launch read only from the launches before it (253 calls, to 14 Dec 2026): right 86% of the " +
+      "time after one earlier launch (100 of 116) and 97% after two or more (133 of 137). Those are the chances a " +
+      "call carries. On the same launches, naming the vehicle the site had flown most was right 33% of the time.",
+    changed: "launch-1.19", doc: PRED + "vehicle",
+    reading: "The call is frozen when the closure's first window opens, and scored by the launch that flies in a window. A closure where nothing flew is counted apart, not as a miss. The chances are pooled over all sites, and 216 of the 253 past calls were Chinese launches. They come from launches that flew, so a call says nothing of whether one will.",
   },
   {
     key: "payload_series", title: "Payload series",
@@ -169,6 +175,7 @@ export function scoreFor(scores, key) {
     hit_rule: (p && p.hit_rule) || "", changed: p ? p.last_changed || null : entry.changed || null, expected: p ? num(p.expected_rate) : null,
     doc: docUrl((p && p.doc) || entry.doc), by_site: ((p && p.by_site) || []).filter(Boolean) };
   const n = p ? num(p.n) : null;
+  if (p) base.no_launch = num(p.no_launch) || 0;
   if (!p || n === null) return { ...base, state: "none" };
   if (n === 0) return { ...base, state: "zero", n: 0, not_made: num(p.not_made) || 0 };
   const hits = num(p.hits) || 0, misses = num(p.misses) || 0, decided = hits + misses;
@@ -194,17 +201,21 @@ function hitWords(s) {
   return `${s.hits} of ${of} hit` + (note ? ` (${note})` : "");
 }
 
+const idleWords = (s) => `nothing flew in the windows of ${s.no_launch} closure${s.no_launch === 1 ? "" : "s"}, counted apart`;
+
 /* The score in words. fmt formats a UTC time in the viewer's zone (tic-time.js). */
 export function scoreWords(s, fmt = (t) => t) {
   if (s.state === "none") return "Not scored yet.";
   if (s.state === "zero") return "Not scored yet: no number was given for a launch that has flown" +
-    (s.not_made ? ` (${s.not_made} launch${s.not_made === 1 ? "" : "es"} without one).` : ".");
+    (s.not_made ? ` (${s.not_made} launch${s.not_made === 1 ? "" : "es"} without one)` : "") +
+    (s.no_launch ? `; ${idleWords(s)}.` : ".");
   const parts = [hitWords(s)];
   if (s.median !== null) parts.push(`median error ${withUnit(s.median, s.unit)}` +
     (s.p90 !== null && s.hits + s.misses >= MIN_PCT ? `, 90% within ${withUnit(s.p90, s.unit)}` : ""));
   if (s.brier !== null) parts.push(`Brier score ${s.brier} (0 is perfect, 1 the worst)`);
   if (s.open && s.hits + s.misses) parts.push(`${s.open} more where what flew is not known yet`);
   if (s.not_made) parts.push(`no number given for ${s.not_made} other launch${s.not_made === 1 ? "" : "es"}`);
+  if (s.no_launch) parts.push(idleWords(s));
   let t = parts.join("; ") + ".";
   if (s.newest) t += ` Newest launch: ${s.newest.label || s.newest.id}` + (s.newest.time ? `, ${fmt(s.newest.time)}` : "") + ".";
   return t;
@@ -391,7 +402,8 @@ export function render(box, scores, opts = {}) {
         return [name, said, r.actual + (r.source && r.actual !== "—" ? ` (${r.source})` : ""), r.error, mk("span", "m-v m-v-" + r.verdictKey, r.verdict)];
       });
       const notes = mk("p", "small muted");
-      if (l.listed_before === false) notes.append("No source Launch reads listed this launch before it flew, so no number was given. ");
+      if (l.listed_before === false) notes.append("No source Launch reads listed this launch before it flew, so " +
+        (l.rows.some((r) => r && r.closure) ? "the only call is the one made from its closure areas. " : "no number was given. "));
       if (all.some((r) => r.recovered)) notes.append("Read from stored copies of runs made before liftoff; the running record began later. ");
       notes.append("A hit can rest on a wide range: read the error with it. Error is what flew less what was said. ");
       if (l.record) notes.append(link("#history?" + new URLSearchParams({ sel: l.record }), "This launch in History"));

@@ -984,7 +984,8 @@ def update_predictions(snap: dict, data_dir: Path, getter=None) -> dict:
 
 def build_predictions(root: Path, snap: dict, records: list[dict], ledger: dict) -> dict[str, str]:
     """data/predictions.json and data/scores.json (launch/predictions.py): this run's readings for the scheduled
-    launches, frozen for those that have flown, and every frozen one scored. The record is also left in data/, for
+    launches, frozen for those that have flown, and for the closures with no listed launch, frozen for those whose
+    window has opened; and every frozen one scored. The record is also left in data/, for
     the next run's cache. No request."""
     if ((snap.get("lanes") or {}).get("predictions") or {}).get("status") == "held":
         raise SystemExit("The prediction record's published copy could not be read and there is no cached copy: not "
@@ -992,10 +993,12 @@ def build_predictions(root: Path, snap: dict, records: list[dict], ledger: dict)
     def read(p: Path):
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     now, rows = snap["generated_at"], ledger.get("launches") or []
+    sites = (read(root / "history" / "timing.json") or {}).get("sites") or {}
     flown = predictions.flown_times(records, rows)
     kept = read(root / "data" / "predictions.json")
     doc = predictions.update([kept, read(root / "history" / "predictions-recovered.json")],
-                             predictions.capture(records, snap), flown, now)
+                             predictions.capture(records, snap), flown, now,
+                             predictions.capture_closures(snap, sites))
     sets = estset.first_sets_by_launch(read(root / "data" / "node-sets.json"), records)
     _write(root / "data" / "predictions.json", doc)
     return {predictions.PATH: dump(doc, compact=True),
@@ -1257,7 +1260,8 @@ DATASETS = [
     {"path": changelog.OLDER_PATH, "schema": changelog.SCHEMA, "about": "The change log of launches flown before "
      "Launch's stores began (19 Nov 2026), from backfills: Launch Library 2's dated updates and archived notices."},
     {"path": predictions.PATH, "schema": predictions.SCHEMA,
-     "about": "What Launch said of each scheduled launch, kept as it stood before liftoff (doctrine/predictions.md)."},
+     "about": "What Launch said of each scheduled launch, kept as it stood before liftoff, and of each closure with no "
+              "listed launch, kept as it stood before its window opened (doctrine/predictions.md)."},
     {"path": predictions.SCORES_PATH, "schema": predictions.SCORES_SCHEMA,
      "about": "Those numbers scored against what flew, by launch and by prediction (doctrine/predictions.md)."},
     {"path": "data/reports.json",
@@ -1373,8 +1377,15 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         print(f"site_fixes.json: {tag} no longer has the site its fix names in GCAT; review and drop the fix")
     # Earlier launches that used a scheduled launch's closure areas, and the payload call they give (launch/repeats.py).
     cal_path = root / "history" / "repeat_cal.json"
-    repeats.attach(index["records"], {e["id"]: e for e in catalog.chart_events(hist)}, snap.get("areas") or [],
-                   json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else None)
+    rep_cal = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else None
+    charted = {e["id"]: e for e in catalog.chart_events(hist)}
+    repeats.attach(index["records"], charted, snap.get("areas") or [], rep_cal)
+    # The same for a closure with no listed launch, whose call is the vehicle: into the snapshot's `unlisted` rows.
+    tim_path = root / "history" / "timing.json"
+    if snap.get("unlisted"):
+        repeats.attach_unlisted(snap["unlisted"], index["records"], charted, snap.get("areas") or [],
+                                json.loads(tim_path.read_text(encoding="utf-8"))["sites"] if tim_path.exists() else {},
+                                rep_cal)
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),

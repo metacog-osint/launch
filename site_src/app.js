@@ -402,12 +402,15 @@ function liveTables() {
 }
 
 // Closure with no listing (launch/unlisted.py): a closure and a schedule that shows nothing for it, never a launch.
+// Its vehicle call (launch/repeats.py) is for the launch, if one comes.
+const unplaced = (u) => (u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed");
 function unlistedTable() {
   const us = snap.unlisted || [];
-  put($("unlisted-table"), us.length ? table(["Nearest site", { label: "Distance (NM)", num: true }, "Window", "Notices", "Schedule"],
+  put($("unlisted-table"), us.length ? table(["Nearest site", { label: "Distance (NM)", num: true }, "Window", "Notices", "Schedule", { label: "Vehicle call", how: "vehicle" }],
     us.map((u) => ({ u, cells: [u.site, u.expect.nm, fmt(u.start) + " to " + fmt(u.end, { date: false }) + (u.more_windows ? ` and ${u.more_windows} more` : ""),
       u.notices.map((n) => n.key).join(", "),
-      u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed"] })),
+      unplaced(u),
+      (LC.vehicleCall(u) || { short: "—" }).short] })),
     (r) => { const k = [...byKey.keys()].find((x) => x.startsWith("live:" + r.u.notices[0].key + ":")); if (k) pickLive(k); })
     : muted("No closure near a launch site is without a listed launch."));
 }
@@ -534,6 +537,13 @@ function areaCard(key, x, full) {
   if (c.windows.length) fact(c.windows.length + c.more === 1 ? "Window" : "Windows", c.windows.map((w) => span(w.start, w.end)).join("; ") + (c.more ? ` and ${c.more} more` : ""));
   else fact("Window", "none read from the notice: see its text");
   c.facts.forEach(([k, v]) => fact(k, v));
+  const row = (snap.unlisted || []).find((u) => (u.notices || []).some((n) => n.key === (a.key || a.id)));
+  if (row) {
+    fact("Launch listed", `${unplaced(row)} (${row.site})`);
+    const again = LC.repeatNote(row), call = LC.vehicleCall(row);
+    if (again) fact("Area used before", usedBefore(again));
+    if (call) fact("Vehicle call", call.text, "vehicle");
+  }
   if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a) : ""), a.expect ? "liftoff" : null);
   (x.launches || []).forEach((r) => {
     const b = el("button", "linkish", r.label); b.type = "button";
@@ -563,6 +573,14 @@ function areaCard(key, x, full) {
   box.replaceChildren(card);
 }
 
+/* livecard.js repeatNote() as a line: the areas, then each earlier launch linked to History. */
+function usedBefore(again) {
+  const s = el("span", "", `${again.areas.join(", ")} ${again.areas.length > 1 ? "repeat areas" : "repeats the area"} of ${again.n} earlier launch${again.n === 1 ? "" : "es"} from this site: `);
+  again.launches.forEach((d, i) => { const a = el("a", "", d.name); a.href = LP.historyHref(d); s.append(i ? "; " : "", a, ` (${fmt(d.time, { time: false, year: true })})`); });
+  if (again.more) s.append(`; and ${again.more} more`);
+  return s;
+}
+
 /* The card for a scheduled launch: what is scheduled, how the path was estimated, and each closure that coincides. */
 function launchCard(r, fit = true) {
   openCard = r; openArea = null;
@@ -573,12 +591,7 @@ function launchCard(r, fit = true) {
   fact("Vehicle", r.ll2_vehicle || r.vehicle);
   fact("Payload", r.payload);
   const again = LC.repeatNote(r), call = LC.payloadCall(r);
-  if (again) {
-    const s = el("span", "", `${again.areas.join(", ")} ${again.areas.length > 1 ? "repeat areas" : "repeats the area"} of ${again.n} earlier launch${again.n === 1 ? "" : "es"} from this site: `);
-    again.launches.forEach((d, i) => { const a = el("a", "", d.name); a.href = LP.historyHref(d); s.append(i ? "; " : "", a, ` (${fmt(d.time, { time: false, year: true })})`); });
-    if (again.more) s.append(`; and ${again.more} more`);
-    fact("Area used before", s);
-  }
+  if (again) fact("Area used before", usedBefore(again));
   if (call) fact("Payload call", call.text, "payload_series");
   fact("NET", netText(r.time, r.net_precision) + (r.ll2_status ? ` · ${r.ll2_status}` : ""));
   if (u.window_start && u.window_end) fact("Window", span(u.window_start, u.window_end));
