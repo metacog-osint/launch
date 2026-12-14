@@ -1,0 +1,1856 @@
+{
+ "schema": "launch-predictions/1",
+ "generated_at": "2026-12-14T16:08:27Z",
+ "n": 21,
+ "launches": [
+  {
+   "id": "ll2:a2975167-7c6f-4403-99e1-b40df17c8140",
+   "label": null,
+   "site": null,
+   "pad": null,
+   "kind": null,
+   "net": null,
+   "net_precision": null,
+   "read_at": "2026-11-18T23:26:18Z",
+   "readings": {
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "B6120/26 RPHI",
+      "B6122/26 RPHI"
+     ],
+     "windows": [
+      [
+       "2026-11-20T11:51:00Z",
+       "2026-11-20T12:17:00Z"
+      ],
+      [
+       "2026-11-20T11:52:00Z",
+       "2026-11-20T12:28:00Z"
+      ]
+     ],
+     "predicted_at": "2026-11-18T23:26:18Z",
+     "since": "2026-11-18T23:26:18Z",
+     "method": null,
+     "recovered": "launch ledger's tied closures"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-20T11:59:00Z"
+  },
+  {
+   "id": "ll2:c9605b67-8a53-4239-a8ae-577fe3b79799",
+   "label": null,
+   "site": null,
+   "pad": null,
+   "kind": null,
+   "net": null,
+   "net_precision": null,
+   "read_at": "2026-11-20T05:01:00Z",
+   "readings": {
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A6094/26 ZXXX",
+      "A6095/26 ZSHA"
+     ],
+     "windows": [
+      [
+       "2026-11-25T00:08:00Z",
+       "2026-11-25T00:48:00Z"
+      ],
+      [
+       "2026-11-25T00:08:00Z",
+       "2026-11-25T00:50:00Z"
+      ]
+     ],
+     "predicted_at": "2026-11-20T05:01:00Z",
+     "since": "2026-11-20T05:01:00Z",
+     "method": null,
+     "recovered": "launch ledger's tied closures"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-25T00:18:52Z"
+  },
+  {
+   "id": "ll2:b00f0e9a-48d6-4f26-9cb5-7d19169ff7c4",
+   "label": null,
+   "site": null,
+   "pad": null,
+   "kind": null,
+   "net": null,
+   "net_precision": null,
+   "read_at": "2026-11-20T13:15:26Z",
+   "readings": {
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A6099/26 ZPKM",
+      "A6100/26 ZGZU"
+     ],
+     "windows": [
+      [
+       "2026-11-26T09:30:00Z",
+       "2026-11-26T09:52:00Z"
+      ],
+      [
+       "2026-11-26T09:31:00Z",
+       "2026-11-26T09:57:00Z"
+      ]
+     ],
+     "predicted_at": "2026-11-20T13:15:26Z",
+     "since": "2026-11-20T13:15:26Z",
+     "method": null,
+     "recovered": "launch ledger's tied closures"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-26T09:38:00Z"
+  },
+  {
+   "id": "ll2:2093e4fc-ac8c-4296-a1b5-deececee6a72",
+   "label": null,
+   "site": null,
+   "pad": null,
+   "kind": null,
+   "net": null,
+   "net_precision": null,
+   "read_at": "2026-11-25T02:44:18Z",
+   "readings": {
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "B5735/26 NZZC"
+     ],
+     "windows": [
+      [
+       "2026-11-26T23:30:00Z",
+       "2026-11-27T01:35:00Z"
+      ]
+     ],
+     "predicted_at": "2026-11-25T02:44:18Z",
+     "since": "2026-11-25T02:44:18Z",
+     "method": null,
+     "recovered": "launch ledger's tied closures"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-27T00:15:00Z"
+  },
+  {
+   "id": "ll2:a6421db3-7c8a-4cf7-a659-cec195140f7f",
+   "label": null,
+   "site": null,
+   "pad": null,
+   "kind": null,
+   "net": null,
+   "net_precision": null,
+   "read_at": "2026-11-20T19:15:28Z",
+   "readings": {
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A6107/26 ZLHW"
+     ],
+     "windows": [
+      [
+       "2026-11-27T12:53:00Z",
+       "2026-11-27T13:15:00Z"
+      ]
+     ],
+     "predicted_at": "2026-11-20T19:15:28Z",
+     "since": "2026-11-20T19:15:28Z",
+     "method": null,
+     "recovered": "launch ledger's tied closures"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-27T13:05:00Z"
+  },
+  {
+   "id": "ll2:13270554-4bdb-42ae-916f-1bb54492204f",
+   "label": "Long March 6C | Unknown Payload",
+   "site": "Taiyuan",
+   "pad": [
+    111.5802,
+    38.8583
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-29T03:50:00Z",
+   "net_precision": "Hour",
+   "read_at": "2026-11-29T03:46:00Z",
+   "readings": {
+    "liftoff": {
+     "made": true,
+     "value": "2026-11-29T03:56:00Z",
+     "lo": "2026-11-29T03:54:00Z",
+     "hi": "2026-11-29T03:56:30Z",
+     "area": "A6105/26 ZPKM",
+     "launches": 25,
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A6105/26 ZPKM",
+      "A6106/26 ZPKM"
+     ],
+     "windows": [
+      [
+       "2026-11-29T03:46:00Z",
+       "2026-11-29T04:15:00Z"
+      ],
+      [
+       "2026-11-29T03:47:00Z",
+       "2026-11-29T04:19:00Z"
+      ]
+     ],
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    },
+    "path": {
+     "made": true,
+     "value": 191.7,
+     "at": [
+      108.132,
+      25.87
+     ],
+     "az": 193.6,
+     "nm": 799,
+     "basis": "bearing from the pad to its farthest closure area",
+     "far_nm": 695,
+     "through_areas": true,
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "LM-6C",
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": null,
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-11-29T03:46:00Z",
+     "since": "2026-11-29T03:46:00Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T03:46:00Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-29T03:53:00Z"
+  },
+  {
+   "id": "ll2:d74afbc7-0de5-491c-be05-4e9c31f736ac",
+   "label": "Falcon 9 Block 5 | Cygnus CRS-2 NG-25",
+   "site": "Cape Canaveral",
+   "pad": [
+    -80.57735736,
+    28.56194122
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-29T15:47:23Z",
+   "net_precision": "Second",
+   "read_at": "2026-11-29T14:46:05Z",
+   "readings": {
+    "liftoff": {
+     "made": true,
+     "value": "2026-11-29T16:19:00Z",
+     "lo": "2026-11-29T16:15:00Z",
+     "hi": "2026-11-29T16:50:18Z",
+     "area": "A3065/26",
+     "launches": 35,
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A1217/26",
+      "A1517/26 NTTT",
+      "A3065/26",
+      "A3116/26",
+      "B5727/26 NZZO",
+      "FDC 6/9861",
+      "FDC 6/9862",
+      "hydropac-3462-26",
+      "navarea-iv-1141-26"
+     ],
+     "windows": [
+      [
+       "2026-11-29T15:30:00Z",
+       "2026-11-29T16:43:00Z"
+      ],
+      [
+       "2026-11-29T15:40:00Z",
+       "2026-11-29T16:43:00Z"
+      ],
+      [
+       "2026-11-29T16:45:00Z",
+       "2026-11-29T17:40:00Z"
+      ],
+      [
+       "2026-11-29T16:46:00Z",
+       "2026-11-29T17:37:00Z"
+      ],
+      [
+       "2026-11-29T16:46:00Z",
+       "2026-12-05T15:16:00Z"
+      ]
+     ],
+     "named": true,
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    },
+    "path": {
+     "made": true,
+     "value": 48.2,
+     "at": [
+      -76.496,
+      31.838
+     ],
+     "az": 46.1,
+     "nm": 289,
+     "basis": "bearing from the pad to its farthest closure area",
+     "far_nm": 251,
+     "through_areas": true,
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Falcon 9",
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "Station cargo (US, Japan)",
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-11-29T14:46:05Z",
+     "since": "2026-11-29T14:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-29T14:46:05Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-29T15:47:23Z"
+  },
+  {
+   "id": "ll2:b0d27def-0a88-44c3-a947-1fd5b8503e2c",
+   "label": "Falcon 9 Block 5 | USSF-380",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-30T04:22:05Z",
+   "net_precision": "Second",
+   "read_at": "2026-11-30T03:46:01Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "navarea-xii-836-26"
+     ],
+     "windows": [
+      [
+       "2026-11-30T02:26:00Z",
+       "2026-11-30T07:09:00Z"
+      ]
+     ],
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    },
+    "path": {
+     "made": true,
+     "value": 156.8,
+     "at": [
+      -117.319,
+      28.333
+     ],
+     "az": 155.1,
+     "nm": 414,
+     "basis": "bearing from the pad to its farthest closure area (3 areas on one line)",
+     "far_nm": 360,
+     "through_areas": true,
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Falcon 9",
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "US Space Force",
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-11-30T03:46:01Z",
+     "since": "2026-11-30T03:46:01Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-11-30T03:46:01Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-11-30T04:22:05Z"
+  },
+  {
+   "id": "ll2:8b46d360-6b3b-423f-9036-d5568e485624",
+   "label": "Kinetica 1 | Unknown Payload",
+   "site": "Yangjiang (sea launch)",
+   "pad": [
+    112.683333,
+    21.133333
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-01T01:45:00Z",
+   "net_precision": "Hour",
+   "read_at": "2026-12-01T00:46:05Z",
+   "readings": {
+    "liftoff": {
+     "made": true,
+     "value": "2026-12-01T01:48:12Z",
+     "lo": "2026-12-01T01:47:00Z",
+     "hi": "2026-12-01T01:48:36Z",
+     "area": "A2813/26 VHHK",
+     "launches": 11,
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A2812/26 VHHK",
+      "A2813/26 VHHK",
+      "A3590/26 WSJC",
+      "A3591/26 WSJC",
+      "A6142/26 ZGZU",
+      "A6238/26 ZLHW",
+      "hydropac-3489-26"
+     ],
+     "windows": [
+      [
+       "2026-12-01T00:01:00Z",
+       "2026-12-01T06:00:00Z"
+      ],
+      [
+       "2026-12-01T01:38:00Z",
+       "2026-12-01T02:03:00Z"
+      ],
+      [
+       "2026-12-01T01:39:00Z",
+       "2026-12-01T02:05:00Z"
+      ],
+      [
+       "2026-12-01T01:40:00Z",
+       "2026-12-01T02:13:00Z"
+      ],
+      [
+       "2026-12-01T01:41:00Z",
+       "2026-12-01T02:28:00Z"
+      ],
+      [
+       "2026-12-01T02:15:00Z",
+       "2026-12-01T03:30:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    },
+    "path": {
+     "made": true,
+     "value": 194.0,
+     "at": [
+      108.15,
+      3.951
+     ],
+     "az": 195.0,
+     "nm": 1065,
+     "basis": "bearing from the pad to its farthest closure area (5 areas on one line); set aside: 1 joined by window alone, off the bearing the launch's other areas share",
+     "far_nm": 926,
+     "through_areas": true,
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Lijian-1",
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": null,
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-01T00:46:05Z",
+     "since": "2026-12-01T00:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-01T00:46:05Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-01T01:49:00Z"
+  },
+  {
+   "id": "ll2:e2523821-9760-4cb4-ad1f-7ce2e30419bd",
+   "label": "Kuaizhou 11 | Unknown Payload",
+   "site": "Jiuquan",
+   "pad": [
+    100.343333,
+    40.969117
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-02T11:55:00Z",
+   "net_precision": "Hour",
+   "read_at": "2026-12-02T11:46:04Z",
+   "readings": {
+    "liftoff": {
+     "made": true,
+     "value": "2026-12-02T11:57:48Z",
+     "lo": "2026-12-02T11:52:48Z",
+     "hi": "2026-12-02T12:01:42Z",
+     "area": "A6234/26 ZSHA",
+     "launches": 5,
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A6234/26 ZSHA",
+      "B5819/26 NZZO",
+      "P0591/26 NZZO",
+      "P0592/26 NZZO"
+     ],
+     "windows": [
+      [
+       "2026-12-02T11:48:00Z",
+       "2026-12-02T12:33:00Z"
+      ],
+      [
+       "2026-12-02T11:50:00Z",
+       "2026-12-02T12:55:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    },
+    "path": {
+     "made": true,
+     "value": 113.6,
+     "at": [
+      125.275,
+      35.335
+     ],
+     "az": 98.0,
+     "nm": 1220,
+     "basis": "bearing from the pad to its farthest closure area",
+     "far_nm": 1061,
+     "through_areas": true,
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Kuaizhou-11",
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": null,
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-02T11:46:04Z",
+     "since": "2026-12-02T11:46:04Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-02T11:46:04Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-02T11:56:00Z"
+  },
+  {
+   "id": "ll2:a7943bb6-c5b4-4c16-b2c1-b2fc1dbae9ef",
+   "label": null,
+   "site": null,
+   "pad": null,
+   "kind": null,
+   "net": null,
+   "net_precision": null,
+   "read_at": "2026-12-03T02:46:03Z",
+   "unlisted": true,
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-03T03:30:00Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    "notice_tie": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    "path": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    "vehicle": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    "payload_series": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": null,
+     "since": null,
+     "method": null,
+     "recovered": "stored copy of the run of 2026-12-03T02:46:03Z: not listed"
+    }
+   }
+  },
+  {
+   "id": "ll2:8bf5f61e-a7e1-41e6-aede-7b87e4beebab",
+   "label": "Falcon 9 Block 5 | CHORUS",
+   "site": "Cape Canaveral",
+   "pad": [
+    -80.57735736,
+    28.56194122
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-04T12:55:00Z",
+   "net_precision": "Minute",
+   "read_at": "2026-12-04T12:46:20Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "FDC 6/0513",
+      "FDC 6/0518",
+      "navarea-iv-1161-26"
+     ],
+     "windows": [
+      [
+       "2026-12-04T12:35:00Z",
+       "2026-12-04T14:17:00Z"
+      ],
+      [
+       "2026-12-04T12:45:00Z",
+       "2026-12-04T14:17:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    },
+    "path": {
+     "made": true,
+     "value": 41.2,
+     "at": [
+      -76.419,
+      32.803
+     ],
+     "az": 39.1,
+     "nm": 333,
+     "basis": "bearing from the pad to its farthest closure area",
+     "far_nm": 290,
+     "through_areas": true,
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Falcon 9",
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": null,
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-04T12:46:20Z",
+     "since": "2026-12-04T12:46:20Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-04T12:46:20Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-04T12:55:00Z"
+  },
+  {
+   "id": "ll2:5591cfa3-6336-41ab-a37a-7c57aa28ab5f",
+   "label": "Falcon 9 Block 5 | NROL-132",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-05T21:00:00Z",
+   "net_precision": "Minute",
+   "read_at": "2026-12-05T20:46:05Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A1574/26 NTTT",
+      "B5029/26",
+      "hydropac-3503-26",
+      "navarea-xii-847-26"
+     ],
+     "windows": [
+      [
+       "2026-12-02T20:30:00Z",
+       "2026-12-08T22:49:00Z"
+      ],
+      [
+       "2026-12-05T19:48:00Z",
+       "2026-12-05T23:31:00Z"
+      ],
+      [
+       "2026-12-05T21:35:00Z",
+       "2026-12-06T01:13:00Z"
+      ],
+      [
+       "2026-12-05T21:35:00Z",
+       "2026-12-09T00:31:00Z"
+      ]
+     ],
+     "named": true,
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    },
+    "path": {
+     "made": true,
+     "value": 156.8,
+     "at": [
+      -117.319,
+      28.333
+     ],
+     "az": 155.1,
+     "nm": 414,
+     "basis": "bearing from the pad to its farthest closure area (4 areas on one line)",
+     "far_nm": 360,
+     "through_areas": true,
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Falcon 9",
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "NRO / US national security",
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-05T20:46:05Z",
+     "since": "2026-12-05T20:46:05Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-05T20:46:05Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-05T21:00:00Z"
+  },
+  {
+   "id": "ll2:b0dc988c-ea4a-423f-81b6-6b0fbe7cc17c",
+   "label": "Falcon 9 Block 5 | OneWeb 21",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-07T15:50:00Z",
+   "net_precision": "Minute",
+   "read_at": "2026-12-07T15:46:08Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "navarea-xii-857-26"
+     ],
+     "windows": [
+      [
+       "2026-12-07T15:40:00Z",
+       "2026-12-07T16:43:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    },
+    "path": {
+     "made": true,
+     "value": 188.8,
+     "at": [
+      -120.363,
+      29.902
+     ],
+     "az": 188.8,
+     "nm": 384,
+     "basis": "bearing from the pad to its farthest closure area (2 areas on one line), then on the heading of sun-synchronous inclination, about 97.6° there (11° off the areas' line: a dog-leg); set aside: 1 joined by window alone, off the bearing the launch's other areas share",
+     "far_nm": 284,
+     "through_areas": true,
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Falcon 9",
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "OneWeb",
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-07T15:46:08Z",
+     "since": "2026-12-07T15:46:08Z",
+     "method": "launch-1.0",
+     "recovered": "stored copy of the run of 2026-12-07T15:46:08Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-07T15:50:00Z"
+  },
+  {
+   "id": "ll2:269aaac7-1875-4fd8-88df-dadfdea16c50",
+   "label": "Long March 4B | Unknown Payload",
+   "site": "Jiuquan",
+   "pad": [
+    100.298059,
+    40.960482
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-09T23:25:00Z",
+   "net_precision": "Hour",
+   "read_at": "2026-12-09T22:46:02Z",
+   "readings": {
+    "liftoff": {
+     "made": true,
+     "value": "2026-12-09T23:28:00Z",
+     "lo": "2026-12-09T23:27:00Z",
+     "hi": "2026-12-09T23:28:00Z",
+     "area": "A6358/26 ZLHW",
+     "launches": 19,
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A6358/26 ZLHW",
+      "A6359/26 ZLHW",
+      "P6153/26 RJJJ"
+     ],
+     "windows": [
+      [
+       "2026-12-09T23:19:00Z",
+       "2026-12-09T23:41:00Z"
+      ],
+      [
+       "2026-12-09T23:20:00Z",
+       "2026-12-09T23:45:00Z"
+      ],
+      [
+       "2026-12-09T23:21:00Z",
+       "2026-12-09T23:48:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    },
+    "path": {
+     "made": true,
+     "value": 126.1,
+     "at": [
+      126.25,
+      30.1
+     ],
+     "az": 126.1,
+     "nm": 1632,
+     "basis": "through its closure areas in order of distance (3 areas, 340-1,418 NM out; the bearing from the pad goes from 106° to 109.1°, so the path bends: a dog-leg), then on the last leg's heading",
+     "far_nm": 1418,
+     "through_areas": true,
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "LM-4B",
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": null,
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-09T22:46:02Z",
+     "since": "2026-12-09T22:46:02Z",
+     "method": "launch-1.3",
+     "recovered": "stored copy of the run of 2026-12-09T22:46:02Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-09T23:27:00Z"
+  },
+  {
+   "id": "ll2:4fa7ff46-0475-41a1-ab4b-3eeea7386f54",
+   "label": "Long March 4B | Unknown Payload",
+   "site": "Taiyuan",
+   "pad": [
+    111.589567,
+    38.863128
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-11T03:10:00Z",
+   "net_precision": "Hour",
+   "read_at": "2026-12-11T02:49:34Z",
+   "readings": {
+    "liftoff": {
+     "made": true,
+     "value": "2026-12-11T03:12:00Z",
+     "lo": "2026-12-11T03:11:00Z",
+     "hi": "2026-12-11T03:12:00Z",
+     "area": "A6387/26 ZXXX",
+     "launches": 19,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A4861/26 VVHM",
+      "A6387/26 ZXXX",
+      "A6388/26 ZHWH"
+     ],
+     "windows": [
+      [
+       "2026-12-11T03:03:00Z",
+       "2026-12-11T03:31:00Z"
+      ],
+      [
+       "2026-12-11T03:04:00Z",
+       "2026-12-11T03:36:00Z"
+      ],
+      [
+       "2026-12-11T03:05:00Z",
+       "2026-12-11T03:37:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    "inclination": {
+     "made": true,
+     "value": 98.1,
+     "lo": 97.3,
+     "hi": 99.0,
+     "areas": 3,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    "node_time": {
+     "made": true,
+     "value": 54.25,
+     "lo": 53.92,
+     "hi": 54.58,
+     "branch": "south",
+     "local": [
+      "10:23",
+      "10:26"
+     ],
+     "kind": "LTDN",
+     "key": {
+      "site": "Taiyuan",
+      "vehicle": "*",
+      "corridor": "SSO south",
+      "count": 5
+     },
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    "path": {
+     "made": true,
+     "value": 192.0,
+     "at": [
+      110.458,
+      14.833
+     ],
+     "az": 192.0,
+     "nm": 1662,
+     "basis": "through its closure areas in order of distance (3 areas, 335-1,444 NM out; the bearing from the pad goes from 187° to 182.7°, so the path bends: a dog-leg), then on the heading there of the inclination that area's bearing gives, about 98.2° (corrected on past launches from the site; no payload inclination is known); no earlier launch from this site had areas within 10 NM of each of these and one farther out, so nothing is added beyond them",
+     "far_nm": 1444,
+     "through_areas": true,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "LM-4B",
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": null,
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    },
+    "stage_roles": {
+     "made": true,
+     "value": [
+      {
+       "area": "A6388/26 ZHWH",
+       "nm": 535,
+       "role": "first stage"
+      },
+      {
+       "area": "A4861/26 VVHM",
+       "nm": 1444,
+       "role": "upper stage"
+      }
+     ],
+     "predicted_at": "2026-12-11T02:49:34Z",
+     "since": "2026-12-11T02:49:34Z",
+     "method": "launch-1.15",
+     "recovered": "stored copy of the run of 2026-12-11T02:49:34Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-11T03:11:00Z"
+  },
+  {
+   "id": "ll2:a2987e9d-6996-4d39-a386-4de61b3f122d",
+   "label": "Angara 1.2 | Kosmos (Unknown Payload)",
+   "site": "Plesetsk",
+   "pad": [
+    40.574897,
+    62.927319
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-11T06:00:00Z",
+   "net_precision": "Day",
+   "read_at": "2026-12-11T10:46:19Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "A5922/26 area 1",
+      "B2006/26 ENOB area 1",
+      "B2006/26 ENOB area 2",
+      "Q3691/26 ULLL area 1",
+      "Q3691/26 ULLL area 2"
+     ],
+     "windows": [
+      [
+       "2026-12-11T06:00:00Z",
+       "2026-12-11T21:00:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    },
+    "inclination": {
+     "made": true,
+     "value": 96.1,
+     "lo": 95.4,
+     "hi": 96.8,
+     "areas": 4,
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    },
+    "path": {
+     "made": true,
+     "value": 331.5,
+     "at": [
+      27.82,
+      74.206
+     ],
+     "az": 343.4,
+     "nm": 729,
+     "basis": "bearing from the pad to its farthest closure areas' centre (4 areas on one line); no earlier launch from this site had areas within 10 NM of each of these and one farther out, so nothing is added beyond them; the listing gives only the day, so these areas count because their windows open that UTC day and the place fits, not by a time of day",
+     "far_nm": 634,
+     "through_areas": true,
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Angara-1.2",
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "Kosmos (Russian military)",
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-11T10:46:19Z",
+     "since": "2026-12-11T10:46:19Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T10:46:19Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-11T10:50:00Z"
+  },
+  {
+   "id": "ll2:8fca9e92-5fe8-405e-8713-a4c9ccff9c95",
+   "label": "Falcon 9 Block 5 | NROL-53",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-11T14:00:00Z",
+   "net_precision": "Minute",
+   "read_at": "2026-12-11T13:56:03Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    "notice_tie": {
+     "made": false,
+     "time_only": 2,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    "path": {
+     "made": true,
+     "value": 159.3,
+     "at": [
+      -110.155,
+      11.532
+     ],
+     "az": 155.1,
+     "nm": 1500,
+     "basis": "the path of the Falcon 9 of 2026-12-05 (gcat:2026-277) from this site to 80°, set by its closure areas (no closure areas of its own)",
+     "far_nm": null,
+     "through_areas": false,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Falcon 9",
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "NRO / US national security",
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-11T13:56:03Z",
+     "since": "2026-12-11T13:56:03Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-11T13:56:03Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-11T14:00:00Z"
+  },
+  {
+   "id": "ll2:204d06d4-dc38-4551-9f8b-129db30504c5",
+   "label": "Falcon 9 Block 5 | USSF-321",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-14T02:10:58Z",
+   "net_precision": "Second",
+   "read_at": "2026-12-14T01:56:06Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    },
+    "notice_tie": {
+     "made": false,
+     "time_only": 7,
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    },
+    "inclination": {
+     "made": false,
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    },
+    "path": {
+     "made": true,
+     "value": 187.8,
+     "at": [
+      -124.627,
+      9.92
+     ],
+     "az": 189.4,
+     "nm": 1500,
+     "basis": "the path of the Falcon 9 of 2025-11-28 (gcat:2025-276) from this site to 97.44°, set by its closure areas (no closure areas of its own)",
+     "far_nm": null,
+     "through_areas": false,
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Falcon 9",
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "US Space Force",
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-14T01:56:06Z",
+     "since": "2026-12-14T01:56:06Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T01:56:06Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-14T02:10:58Z"
+  },
+  {
+   "id": "ll2:5ce59e3a-c343-430f-ae4e-e608ba536754",
+   "label": "Long March 12 | SatNet LEO Group TBD?",
+   "site": "Hainan commercial (Wenchang)",
+   "pad": [
+    110.936481,
+    19.59755
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-14T07:25:00Z",
+   "net_precision": "Hour",
+   "read_at": "2026-12-14T06:46:05Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "B6480/26 RPHI",
+      "C8534/26 UATT"
+     ],
+     "windows": [
+      [
+       "2026-12-14T07:00:00Z",
+       "2026-12-14T09:30:00Z"
+      ],
+      [
+       "2026-12-14T07:18:00Z",
+       "2026-12-14T07:48:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    },
+    "inclination": {
+     "made": true,
+     "value": 50.0,
+     "lo": 48.9,
+     "hi": 51.1,
+     "areas": 1,
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    },
+    "path": {
+     "made": true,
+     "value": 143.6,
+     "at": [
+      120.468,
+      7.504
+     ],
+     "az": 141.3,
+     "nm": 914,
+     "basis": "bearing from the pad to its farthest closure area; no earlier launch from this site had areas within 10 NM of each of these and one farther out, so nothing is added beyond them",
+     "far_nm": 794,
+     "through_areas": true,
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "LM-12",
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "Guowang (SatNet)",
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    },
+    "stage_roles": {
+     "made": false,
+     "predicted_at": "2026-12-14T06:46:05Z",
+     "since": "2026-12-14T06:46:05Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T06:46:05Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-14T07:25:00Z"
+  },
+  {
+   "id": "ll2:548df42c-ae26-4cc9-921a-f0042941911a",
+   "label": "Electron | BlackSky Gen-3 6",
+   "site": "Mahia",
+   "pad": [
+    177.865826,
+    -39.260881
+   ],
+   "kind": "Orbital",
+   "net": "2026-12-14T12:15:00Z",
+   "net_precision": "Minute",
+   "read_at": "2026-12-14T11:46:00Z",
+   "readings": {
+    "liftoff": {
+     "made": false,
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    },
+    "notice_tie": {
+     "made": true,
+     "value": "time and place",
+     "areas": [
+      "B6023/26 NZZC",
+      "B6024/26 NZZO",
+      "B6025/26 NZZO"
+     ],
+     "windows": [
+      [
+       "2026-12-14T11:45:00Z",
+       "2026-12-14T14:35:00Z"
+      ]
+     ],
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    },
+    "inclination": {
+     "made": true,
+     "value": 41.2,
+     "lo": 40.2,
+     "hi": 42.2,
+     "areas": 2,
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    },
+    "node_time": {
+     "made": false,
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    },
+    "path": {
+     "made": true,
+     "value": 88.2,
+     "at": [
+      -157.366,
+      -41.383
+     ],
+     "az": 104.4,
+     "nm": 1137,
+     "basis": "bearing from the pad to its farthest closure area (2 areas on one line); no earlier launch from this site had areas within 10 NM of each of these and one farther out, so nothing is added beyond them",
+     "far_nm": 989,
+     "through_areas": true,
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    },
+    "vehicle": {
+     "made": false,
+     "listed": "Electron",
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    },
+    "payload_series": {
+     "made": false,
+     "listed": "Earth observation (other)",
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    },
+    "stage_roles": {
+     "made": true,
+     "value": [
+      {
+       "area": "B6024/26 NZZO",
+       "nm": 384,
+       "role": "first stage"
+      },
+      {
+       "area": "B6025/26 NZZO",
+       "nm": 989,
+       "role": "upper stage"
+      }
+     ],
+     "predicted_at": "2026-12-14T11:46:00Z",
+     "since": "2026-12-14T11:46:00Z",
+     "method": "launch-1.16",
+     "recovered": "stored copy of the run of 2026-12-14T11:46:00Z"
+    }
+   },
+   "frozen": "2026-12-14T16:08:27Z",
+   "liftoff": "2026-12-14T12:34:00Z"
+  }
+ ]
+}

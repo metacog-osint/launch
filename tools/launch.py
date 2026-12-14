@@ -38,7 +38,8 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, changelog, compare, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
-                    ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, privacy, public, reports,
+                    ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, predictions, privacy, public,
+                    reports,
                     retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -957,6 +958,66 @@ def update_estsets(rows: list[dict], upcoming: list[dict], altitudes: dict, data
     return {"status": "ok", "fresh": len(fresh), **estset.summary(doc)}
 
 
+def update_predictions(snap: dict, data_dir: Path, getter=None) -> dict:
+    """The prediction record (launch/predictions.py) as earlier runs left it: the published copy and the cache's, a
+    union in which a frozen launch stands. The build adds this run's readings, since they come from the History list it
+    makes. Held, and then the build stops, when the published copy cannot be read (anything but not published) and
+    there is no cached copy: a record once frozen is never published smaller."""
+    path = data_dir / "predictions.json"
+    try:
+        prev = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    except ValueError:
+        prev = None
+    published, exc = None, None
+    try:
+        body, _ = fetch.fetch("launch-predictions", SITE_DATA + "predictions.json", data_dir / "raw", "json",
+                              getter=getter)
+        published = gnss.published_json(body)
+    except Exception as e:  # noqa: BLE001
+        exc = e
+    if prev is None and published is None and exc is not None and getattr(exc, "code", None) != 404:
+        return {"status": "held", "error": _err(exc)}
+    doc = predictions.update([published, prev], [], {}, snap["generated_at"])
+    path.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    return {"status": "ok", "launches": doc["n"], "published": published is not None, "cache": prev is not None}
+
+
+def build_predictions(root: Path, snap: dict, records: list[dict], ledger: dict) -> dict[str, str]:
+    """data/predictions.json and data/scores.json (launch/predictions.py): this run's readings for the scheduled
+    launches, frozen for those that have flown, and every frozen one scored. The record is also left in data/, for
+    the next run's cache. No request."""
+    if ((snap.get("lanes") or {}).get("predictions") or {}).get("status") == "held":
+        raise SystemExit("The prediction record's published copy could not be read and there is no cached copy: not "
+                         "publishing a smaller one.")
+    def read(p: Path):
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    now, rows = snap["generated_at"], ledger.get("launches") or []
+    flown = predictions.flown_times(records, rows)
+    kept = read(root / "data" / "predictions.json")
+    doc = predictions.update([kept, read(root / "history" / "predictions-recovered.json")],
+                             predictions.capture(records, snap), flown, now)
+    sets = estset.first_sets_by_launch(read(root / "data" / "node-sets.json"), records)
+    _write(root / "data" / "predictions.json", doc)
+    return {predictions.PATH: dump(doc, compact=True),
+            predictions.SCORES_PATH: dump(predictions.score(doc, records, rows, sets, snap.get("method_version"), now),
+                                          compact=True)}
+
+
+def recover_predictions(copies_dir: Path, since: str, root: Path = ROOT) -> dict:
+    """history/predictions-recovered.json: the readings of launches that flew before the record began, from stored
+    copies of earlier runs (one folder a run, with its launches.json and snapshot.json), against the built History
+    list and the launch ledger."""
+    def read(p: Path):
+        return json.loads(p.read_text(encoding="utf-8"))
+    ledger = read(root / "site" / "data" / "ledger.json")
+    flown = predictions.flown_times(read(root / "site" / "data" / "launches.json")["records"], ledger["launches"])
+    copies = [(d.name, read(d / "launches.json")["records"], read(d / "snapshot.json"))
+              for d in sorted(copies_dir.iterdir()) if (d / "launches.json").exists() and (d / "snapshot.json").exists()]
+    doc = predictions.recover(copies, ledger.get("closures") or [], flown, since, fetch.now_utc())
+    (root / "history" / "predictions-recovered.json").write_text(dump(doc), encoding="utf-8", newline="\n")
+    return doc
+
+
 def _lane_tfr(raw_dir: Path, prev: dict, getter):
     lst, r1 = fetch.fetch("faa-tfr-list", live.TFR_LIST, raw_dir, "json", getter=getter)
     shp, r2 = fetch.fetch("faa-tfr-shapes", live.TFR_SHAPES, raw_dir, "json", getter=getter)
@@ -1162,6 +1223,7 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
             snap["lanes"]["reports"] = update_reports(snap, data_dir, root, getter)
         except Exception as exc:  # noqa: BLE001  the log never fails the run
             snap["lanes"]["reports"] = {"status": "failed", "error": _err(exc)}
+    snap["lanes"]["predictions"] = update_predictions(snap, data_dir, getter)
     # GPS/GNSS NOTAMs from the nms lane's pulls, for Noisefloor: data/gnss/ -> site/data/gnss-notams/.
     if not only or "nms" in only:
         try:
@@ -1194,6 +1256,10 @@ DATASETS = [
      "flown since the stores began."},
     {"path": changelog.OLDER_PATH, "schema": changelog.SCHEMA, "about": "The change log of launches flown before "
      "Launch's stores began (19 Nov 2026), from backfills: Launch Library 2's dated updates and archived notices."},
+    {"path": predictions.PATH, "schema": predictions.SCHEMA,
+     "about": "What Launch said of each scheduled launch, kept as it stood before liftoff (doctrine/predictions.md)."},
+    {"path": predictions.SCORES_PATH, "schema": predictions.SCORES_SCHEMA,
+     "about": "Those numbers scored against what flew, by launch and by prediction (doctrine/predictions.md)."},
     {"path": "data/reports.json",
      "about": "Public reports that name a launch, graded by the kind of source (launch/reports.py)."},
     {"path": "data/nms-closures.json", "about": "Every FAA NMS closure notice Launch kept (launch/nms.py)."},
@@ -1336,6 +1402,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         es_doc = estset.ledger([es_doc], [], estset.first_sets_by_launch(store, index["records"]),
                                es_doc.get("generated_at") or snap.get("generated_at"))
         files["data/estsets.json"] = dump(es_doc, compact=True)
+    # What Launch said of each launch before it flew, frozen, and its scores (launch/predictions.py).
+    files.update(build_predictions(root, snap, index["records"], ledger))
     # The graded report log (launch/reports.py), kept for good; nothing on the page reads it.
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
@@ -1544,6 +1612,10 @@ def main(argv=None) -> int:
     c = sub.add_parser("collect")
     c.add_argument("--only", nargs="*", choices=sorted(LANES))
     sub.add_parser("build")
+    rp = sub.add_parser("recover", help="readings of launches flown before the prediction record began, from stored "
+                                        "copies of earlier runs -> history/predictions-recovered.json")
+    rp.add_argument("dir", help="one folder a run, each with its launches.json and snapshot.json")
+    rp.add_argument("--since", default="2026-11-19", help="first liftoff day (default 2026-11-19)")
     sub.add_parser("check")
     pl = sub.add_parser("payloads", help="reference rates for upcoming launches with an unknown payload, from the "
                                          "published data -> history/payloads_source/ (git-ignored, private)")
@@ -1727,6 +1799,10 @@ def main(argv=None) -> int:
         return 0 if any(s.get("status") == "ok" for s in snap["lanes"].values()) else 1
     if a.cmd == "build":
         print(f"Built site/ ({len(build_site())} files).")
+        return 0
+    if a.cmd == "recover":
+        doc = recover_predictions(Path(a.dir), a.since)
+        print(f"history/predictions-recovered.json: {doc['n']} launches")
         return 0
     if a.cmd == "check":
         errs = check_all()

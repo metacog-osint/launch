@@ -3,6 +3,9 @@
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
 
+What Launch says of a launch before it flies, the rule that scores it, and how a method change is accepted:
+[predictions.md](predictions.md).
+
 1. **History** comes from Launch's charted notices (a Google My Maps export of 13 Nov 2026). One name per event groups its
    closure polygons, flight-path lines and points. Each closure polygon is kept as charted and, when its text is
    a NOTAM, checked against what Launch's parser reads from that text (largest vertex distance; "agrees" within
