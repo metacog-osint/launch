@@ -97,7 +97,7 @@ class MethodView(unittest.TestCase):
         self.assertEqual((lift["predicted"], lift["range"], lift["error"]), ("<2026-12-11T03:12:00Z>",
                          "<2026-12-11T03:11:00Z> to <2026-12-11T03:12:00Z>", "-1 min"))
         self.assertEqual((inc["predicted"], inc["range"], inc["actual"], inc["error"]), ("98.1°", "97.3° to 99°", "97.49°", "-0.61°"))
-        self.assertEqual((node["predicted"], node["range"], node["actual"], node["error"]), ("LTDN 10:23-10:26", "", "LTDN 10:37", "+12.5 min"))
+        self.assertEqual((node["predicted"], node["range"], node["actual"], node["error"]), ("LTDN 10:16-10:19", "", "LTDN 10:30", "+12.5 min"))
         self.assertEqual((rows["path"]["predicted"], rows["path"]["error"]), ("heading 192°", "-0.7°"))
         self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("—", "LM-4B", "—"))
         self.assertEqual(self.o["verdicts"], ["not known yet", "not made", "odd"])

@@ -1,7 +1,7 @@
 {
  "schema": "launch-scores/1",
- "generated_at": "2026-12-14T16:18:49Z",
- "method": "launch-1.16",
+ "generated_at": "2026-12-14T16:26:35Z",
+ "method": "launch-1.17",
  "record_began": "2026-12-14T16:18:49Z",
  "predictions": [
   {
@@ -193,7 +193,7 @@
     "label": "Chang Zheng 4B · GF7-02",
     "time": "2026-12-11T03:11:00Z"
    },
-   "last_changed": "launch-1.11",
+   "last_changed": "launch-1.17",
    "doc": "doctrine/predictions.md#node-time",
    "by_site": [
     {
@@ -512,8 +512,8 @@
       53.92,
       54.58
      ],
-     "predicted_text": "LTDN 10:23-10:26",
-     "actual_text": "LTDN 10:37"
+     "predicted_text": "LTDN 10:16-10:19",
+     "actual_text": "LTDN 10:30"
     },
     {
      "key": "path",

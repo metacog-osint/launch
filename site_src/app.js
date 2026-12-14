@@ -292,7 +292,7 @@ function planeTable() {
   });
   put($("plane-table"), rows.length ? table(["Scheduled launch", { label: "Liftoff band (your time)", how: "liftoff" }, { label: "Inclination", how: "inclination" }, { label: "Node", how: "node_time" },
     "Offset measured on", "Active satellites in that plane now", "Back-test error (node)"], rows)
-    : muted("No place-matched window from a site with enough element-set samples."));
+    : muted("No place-matched window from a site with enough element-set samples for its vehicle family."));
 }
 // Estimated element sets (launch/estset.py, data/estsets.json): labelled Estimate and kept apart from the
 // observations. An open set is one not yet withdrawn whose epoch is less than 3 days past; scored ones follow.

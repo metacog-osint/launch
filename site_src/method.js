@@ -81,9 +81,11 @@ export const ENTRIES = [
       "geometric node: at liftoff the pad lies in the orbit's plane.",
     calibrated: "The gap between that geometric node and the node the payload reached, measured per site, vehicle " +
       "family and corridor from past launches' element sets (CelesTrak's, through Orbit) carried back to liftoff. An " +
-      "offset is used from 5 samples whose middle half spans 6 min or less, so most sites have none yet. Each row of " +
-      "the plane table on the Live tab names the launches its offset rests on and its back-test error.",
-    changed: "launch-1.11", doc: PRED + "node-time",
+      "offset is used from 5 samples whose middle half spans 6 min or less. With too few of one family, a site's " +
+      "families are pooled, but only those that agree to 6 min, and only for a family with a sample in the pool; any " +
+      "other launch gets no plane, rather than another vehicle's. Each row of " +
+      "the plane table on the Live tab says how many launches its offset rests on and its back-test error.",
+    changed: "launch-1.17", doc: PRED + "node-time",
     reading: "The error holds the whole chain: the liftoff time, the inclination and the offset.",
   },
   {
@@ -401,7 +403,10 @@ export function render(box, scores, opts = {}) {
     "given in its entry (", link("data/scores.json", "scores"), ").");
   li("A miss is reviewed for its cause: a matching rule that passed over a notice that fits, a filter that dropped " +
     "one, a calibration built on launches unlike this one, a source Launch does not read, or no notice at all. The ",
-    link("data/changelog.json", "change log"), " lists what Launch read and when.");
+    link("data/changelog.json", "change log"), " lists what Launch read and when. An example: the orbit plane was " +
+    "missed for the Long March 4B launch from Taiyuan on 11 Dec 2026 (UTC), because its offset came from Long March 2 " +
+    "and 6 launches there. Since launch-1.17 a vehicle family with no measurement of its own in the pool gets no plane (",
+    link(REPO + VALID + "node.md", "the miss and the test of the fix"), "). The miss stays in the score.");
   li("A change to how a figure is worked out ships only with a back-test on past launches, and gets a new method " +
     "version, named on each entry here. Numbers already recorded keep the version that made them, so old misses " +
     "stay on the record (", link(REPO + "doctrine/predictions.md#how-a-method-change-is-accepted", "the test a change must pass"), ", ",
