@@ -1,4 +1,4 @@
-/* Worked examples for the Sources tab ("How the numbers are worked out"): each picks a current row from the page's
+/* Worked examples for the Method tab (in each prediction's entry): each picks a current row from the page's
    own data (data/snapshot.json, data/launches.json) and fills its arithmetic in. Pure functions, no DOM:
    tests/test_examples.py runs them in Node.
 
