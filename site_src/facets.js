@@ -51,14 +51,14 @@ const NUMBER = "Notice: same NOTAM number and FIR";
 const WINDOW = "Notice: its window holds the launch";
 
 export const JOIN_NOTES = {
-  [CHART[0]]: "A charted NOTAM has the number and FIR of one NotamForChina lists for this launch, or of one Joey0609/notams' window places on it.",
-  [CHART[1]]: "Within 3 h of the launch, and within 200 NM of its pad or from the same country with no other vehicle named.",
-  [CHART[2]]: "Within 72 h and 200 NM, same vehicle or programme.",
+  [CHART[0]]: "A charted NOTAM (notice to air missions) has the number and FIR (flight information region: the airspace block's four-letter code) of one NotamForChina lists for this launch, or of one Joey0609/notams' window places on it.",
+  [CHART[1]]: "Within 3 hours of the launch, and within 200 nautical miles of its pad or from the same country with no other vehicle named.",
+  [CHART[2]]: "Within 72 hours and 200 nautical miles, same vehicle or programme.",
   [CHART[4]]: "No pad on the chart: same vehicle (else programme) and country, nearest in time.",
   [NFC.tag]: "NotamForChina's sheet names the GCAT launch.",
-  [NFC.vehicle]: "Same vehicle, within 3 h of NotamForChina's time.",
-  [NFC.slip]: "Same vehicle and site, within 72 h of NotamForChina's time (a launch that slipped).",
-  [NUMBER]: "A notice whose number and FIR match one already on the launch.",
+  [NFC.vehicle]: "Same vehicle, within 3 hours of NotamForChina's time.",
+  [NFC.slip]: "Same vehicle and site, within 72 hours of NotamForChina's time (a launch that slipped).",
+  [NUMBER]: "A notice whose number and FIR (flight information region) match one already on the launch.",
   [WINDOW]: "A notice whose window holds the launch time and whose area is near enough the pad.",
 };
 
