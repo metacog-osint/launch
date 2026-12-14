@@ -58,10 +58,13 @@ A hit rate means little from a few launches. `n` is beside every rate for that r
 
 - **Inputs:** the expected liftoff band, the pad, the inclination, and the offset between the plane through the pad
   and the plane reached (`launch/nodetime.py`).
-- **Calibration:** that offset measured on element sets of past launches, by site, vehicle family and corridor.
+- **Calibration:** that offset measured on element sets of past launches, by site, vehicle family and corridor. With too
+  few of one family, a site's families are pooled, but only those that agree, and only for a family with a sample in
+  the pool ([validation](../docs/validation/node.md)).
+- **Not made** for a vehicle family with no usable offset, rather than another family's.
 - **Hit:** the flown orbit's node, carried back to liftoff, inside the band or within 5 minutes of it (the margin
   used to count satellites in the plane). The error is from the band's middle, in minutes of node (4 to a degree),
-  and holds the whole chain: liftoff, inclination and offset.
+  and holds the whole chain: liftoff, inclination and offset. Local times of the node are mean solar time.
 
 <a id="path"></a>
 ## Flight path

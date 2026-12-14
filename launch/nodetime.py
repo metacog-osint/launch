@@ -11,7 +11,10 @@ sets of payloads already in orbit:
     sample      one flown launch: GCAT's liftoff time and pad, one payload's element set from Orbit (CelesTrak's GP data,
                 the 18th Space Defense Squadron's), its RAAN carried back to liftoff by the J2 node rate, and the
                 offset, in minutes of Earth rotation (4 min a degree), between that node and the geometric one.
-    calibrate   per key (site, vehicle, corridor): count, median offset and spread, from MIN_SAMPLES samples.
+    calibrate   per key (site, vehicle, corridor): count, median offset and spread, from MIN_SAMPLES samples. A site's
+                vehicles are pooled for a corridor, but a family whose offset stands more than APART_MIN from the
+                others' is left out of the pool, and the pool serves only the families it was measured on
+                (launch-1.17; docs/validation/node.md).
     backtest    each sample predicted from the others' median (leave one out): the error in minutes.
     plane       for a scheduled launch with a matched window: the liftoff band that `timing.py`'s figures give from the
                 window's opening, the node band it implies (as the local time of the descending or ascending node
@@ -43,6 +46,7 @@ NEIGHBOUR_INC = 1.0       # degrees of inclination from the plane's for a satell
 NEIGHBOUR_MIN = 5.0       # minutes of node (1.25 degrees) beyond the node band for the same
 TOP_SERIES = 12            # series listed by name; the rest are counted together
 FAR_SPREAD_MIN = 6.0      # a key whose offsets spread (interquartile) wider than this is not used
+APART_MIN = 6.0           # a family whose median offset is this far from the other families' is not pooled with them
 
 
 def _dt(s: str | None) -> datetime | None:
@@ -72,14 +76,11 @@ def gmst_deg(t: datetime) -> float:
     return (280.46061837 + 360.98564736629 * d + 0.000387933 * c * c - c ** 3 / 38710000.0) % 360.0
 
 
-def sun_ra_deg(t: datetime) -> float:
-    """The Sun's apparent right ascension, low precision (Astronomical Almanac; about 0.01 degree)."""
-    n = _jd(t) - 2451545.0
-    L = math.radians((280.460 + 0.9856474 * n) % 360)
-    g = math.radians((357.528 + 0.9856003 * n) % 360)
-    lam = L + math.radians(1.915) * math.sin(g) + math.radians(0.020) * math.sin(2 * g)
-    eps = math.radians(23.439 - 0.0000004 * n)
-    return math.degrees(math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam))) % 360.0
+def mean_sun_deg(t: datetime) -> float:
+    """The mean Sun's right ascension: the Sun's mean longitude (Astronomical Almanac, low precision). Mean solar time
+    is reckoned from it, and published node local times are mean solar times. The Sun's apparent right ascension,
+    used to launch-1.16, differs from it by the equation of time: up to about 16 minutes, 7 on 11 December."""
+    return (280.460 + 0.9856474 * (_jd(t) - 2451545.0)) % 360.0
 
 
 def node_rate_deg_day(n_rev_day: float, e: float, inc: float) -> float:
@@ -120,7 +121,7 @@ def sso(inc: float | None) -> bool:
 
 def local_time_h(raan: float, t: datetime, desc: bool = True) -> float:
     """Local mean solar time, hours, of the plane's descending node (or ascending, `desc` False) at `t`."""
-    ltan = (12.0 + (raan - sun_ra_deg(t)) / 15.0) % 24.0
+    ltan = (12.0 + (raan - mean_sun_deg(t)) / 15.0) % 24.0
     return (ltan + 12.0) % 24.0 if desc else ltan
 
 
@@ -202,15 +203,36 @@ def keys(s: dict) -> list[tuple]:
     return [(s["site"], s["vehicle"], s["corridor"]), (s["site"], "*", s["corridor"])]
 
 
+def pool(xs: list[dict]) -> tuple[list[dict], dict]:
+    """The samples of one site and corridor that belong together, and the families set apart ({family: median offset}):
+    while a family no larger than the rest together has its median more than APART_MIN from theirs, the farthest such
+    family is taken out."""
+    apart: dict[str, float] = {}
+    while True:
+        far = []
+        for f in {x["vehicle"] for x in xs}:
+            own = [x["offset_min"] for x in xs if x["vehicle"] == f]
+            rest = [x["offset_min"] for x in xs if x["vehicle"] != f]
+            if rest and len(own) <= len(rest) and abs(median(own) - median(rest)) > APART_MIN:
+                far.append((abs(median(own) - median(rest)), f, round(median(own), 2)))
+        if not far:
+            return xs, dict(sorted(apart.items()))
+        _, f, m = max(far)
+        apart[f] = m
+        xs = [x for x in xs if x["vehicle"] != f]
+
+
 def calibrate(samples: list[dict], min_n: int = MIN_SAMPLES) -> dict:
     """{"site|vehicle|corridor": {count, offset_min (median), q1_min, q3_min, mad_min, spans}} for keys with
-    `min_n` samples. "*" for the vehicle pools a site's corridor."""
+    `min_n` samples. "*" for the vehicle pools a site's corridor: the row names the `families` in the pool and those
+    set `apart` (each one's median offset)."""
     groups: dict[tuple, list[dict]] = {}
     for s in samples:
         for k in keys(s):
             groups.setdefault(k, []).append(s)
     out = {}
     for k, xs in groups.items():
+        xs, apart = pool(xs) if k[1] == "*" else (xs, {})
         if len(xs) < min_n:
             continue
         offs = [x["offset_min"] for x in xs]
@@ -220,15 +242,19 @@ def calibrate(samples: list[dict], min_n: int = MIN_SAMPLES) -> dict:
                             "offset_min": round(m, 2), "q1_min": round(q1, 2), "q3_min": round(q3, 2),
                             "mad_min": round(median(abs(o - m) for o in offs), 2),
                             "median_span_d": round(median(x["span_d"] for x in xs), 1),
-                            "usable": (q3 - q1) <= FAR_SPREAD_MIN}
+                            "usable": (q3 - q1) <= FAR_SPREAD_MIN,
+                            **({"families": sorted({x["vehicle"] for x in xs})} if k[1] == "*" else {}),
+                            **({"apart": apart} if apart else {})}
     return dict(sorted(out.items(), key=lambda kv: (-kv[1]["count"], kv[0])))
 
 
 def lookup(table: dict, site: str, vehicle: str | None, corr: str) -> dict | None:
-    """The most specific usable key for a launch."""
-    for k in ((site, family(vehicle), corr), (site, "*", corr)):
+    """The most specific usable key for a launch. The pooled key serves only a family it holds a sample of: of the six
+    samples predicted from a pool without their family, two were 7 and 11 minutes out (docs/validation/node.md)."""
+    fam = family(vehicle)
+    for k in ((site, fam, corr), (site, "*", corr)):
         row = table.get("|".join(k))
-        if row and row["usable"]:
+        if row and row["usable"] and (k[1] != "*" or fam in row["families"]):
             return row
     return None
 
