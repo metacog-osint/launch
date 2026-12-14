@@ -173,9 +173,22 @@ class TestUnconfirmedClaims(unittest.TestCase):
         self.assertTrue(any("only for a private individual's post" in b for b in bad), bad)
         self.refused(claim(kind="news", url="https://x.com/i/status/1"), "carries no url")     # the platform decides too
         # The earlier run's name lets no new post through.
-        late = reports.normalize(claim(url="https://x.com/i/status/1"), "social-2026-12-10")
-        self.assertEqual(reports.check_records([dict(late, posted_utc="2026-12-09T00:00:00Z")])[:1], [])
-        self.assertTrue(reports.check_records([dict(late, posted_utc="2026-12-11T00:00:00Z")]))
+        early = dict(reports.normalize(claim(id="relay:testrocket-1", lang="en"), "social-2026-12-10"),
+                     posted_utc="2026-12-09T00:00:00Z", check={"state": "unchecked"})
+        self.assertEqual(reports.check_records([early]), [])
+        self.assertTrue(reports.check_records([dict(early, posted_utc="2026-12-11T00:00:00Z")]))
+        for over in ({"url": "https://x.com/i/status/1"}, {"id": "x:9999999999999999999"}):
+            self.assertTrue(any("a link or an id" in p for p in reports.check_records([dict(early, **over)])), over)
+
+    def test_an_older_copy_of_the_log_never_brings_a_private_posts_link_back(self):
+        linked = dict(claim(id="weibo:9999999999999999", platform="weibo", publisher="Weibo"),
+                      url="https://m.weibo.cn/detail/9999999999999999", first_seen_utc=None)
+        kept = reports.normalize(claim(), self.RUN)
+        analyst = dict(linked, id="x:9999999999999999999", author_kind="analyst", platform="x", url="https://x.com/i/status/1")
+        thread = dict(linked, id="forum:1234567890", kind="forum", platform="forum", url="https://example.org/t/1")
+        doc = reports.log([{"generated_at": "2026-01-01T00:00:00Z", "reports": [linked, analyst, thread]}], [kept],
+                          "2026-01-03T00:00:00Z")
+        self.assertEqual({r["id"] for r in doc["reports"]}, {analyst["id"], thread["id"], kept["id"]})
 
     def test_every_filed_record_passes(self):
         got, problems = reports.from_files(ROOT / reports.RECORDS_DIR)

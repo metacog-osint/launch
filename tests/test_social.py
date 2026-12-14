@@ -55,12 +55,12 @@ def record(**over):
 class TestPostTimes(unittest.TestCase):
     def test_x_and_weibo_ids_carry_the_post_time(self):
         self.assertEqual(social.x_time(2129320147798397082), "2026-12-05T21:00:58Z")
-        self.assertEqual(social.weibo_time(5370569560427106), "2026-11-29T04:37:06Z")
+        self.assertEqual(social.weibo_time(5372991483412480), "2026-12-05T21:00:58Z")
         got = social.post_time("https://twitter.com/someone/status/2129320147798397082?s=20")
         self.assertEqual((got["platform"], got["id"], got["posted_utc"]),
                          ("x", "x:2129320147798397082", "2026-12-05T21:00:58Z"))
-        self.assertEqual(social.post_time("https://m.weibo.cn/detail/5370569560427106")["posted_utc"],
-                         "2026-11-29T04:37:06Z")
+        self.assertEqual(social.post_time("https://m.weibo.cn/detail/5372991483412480")["posted_utc"],
+                         "2026-12-05T21:00:58Z")
 
     def test_bluesky_record_key_carries_the_posters_clock(self):
         micros = 1796504458123456       # 2026-12-05T21:00:58Z
