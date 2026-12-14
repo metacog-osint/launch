@@ -4,8 +4,8 @@
 
 `repeat-areas.md`: how often a closure area used before names the payload series and the vehicle (launch-1.18).
 
-`claims.md`: how often forum threads named the payload and the vehicle before launch, and what that adds to the
-repeat-area call.
+`claims.md`: how often forum thread titles named the payload and the vehicle before launch, how many of those claims
+were guesses, and what they add to the repeat-area call.
 
 `node.md`: which vehicles share a node offset, and node local time as mean solar time (launch-1.17).
 

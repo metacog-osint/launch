@@ -1,4 +1,4 @@
-"""Back-test of the claims public forum threads made before launches flew (launch/claims.py).
+"""Back-test of the claims forum thread titles made before launches flew (launch/claims.py).
 
 Reads stored copies only, makes no request: the site's data/launches.json (what flew) and the two forums' title
 histories in history/. Prints the tables of docs/validation/claims.md as Markdown.
@@ -73,6 +73,8 @@ HAND: dict[tuple[str, str, str], tuple[bool | None, str]] = {
     ("nk", "21732", "ALOS-4"): (False, "the test payload VEP-4 flew"),
     ("nk", "17433", "Аист-2"): (True, "both Aist-2T flew"),
     ("nsf", "61428", "Jili"): (True, "Geely group 03 flew"),
+    ("nsf", "60441", "SpX-30"): (False, "CRS-31 flew; the title had the number wrong"),
+    ("nsf", "60441", "SpX-31"): (True, "CRS-31 flew"),
     ("nsf", "60712", "Radar-8"): (True, "IGS Radar-8 flew"),
     ("nsf", "61118", "preparations"): (None, "a Starship test; the title names no payload"),
     ("nsf", "61632", "E-Space"): (True, "an E-Space satellite flew"),
@@ -125,6 +127,29 @@ NOT_THIS = {("nk", "25380"): "Hanbit-Nano's thread, tied by its hour to a Falcon
 STRAY = (("nk", "21434", "Яогань-36"), ("nk", "22204", "КНДР"))
 
 
+# What each payload claim on a Chinese launch rested on when it was made, read by hand from the replies up to that time
+# with the outcome hidden; crew, cargo and lunar flights, always announced, are left out. "announced": the operator, the
+# maker, an agency or state media had named it. "reported": other watchers or unsigned posts named it. "worked out": a
+# member took it from the drop zones, the orbit or an earlier launch, or called it a guess. "not stated": no reply says.
+RESTED = {
+    "announced": {"nk": ("8787 11879 15044 15421 15841 16923 17931 18382 18389 18454 18578 18811 19337 19763 19938 20190 20264 "
+               "20291 20473 20975 21377 21696 21726 21947 22092 22097 22371 22434 22503 22828 22917 24160 24472 25250"),
+        "nsf": ("60890 60916 61428 61430 61758 61982 62654 63849 64668")},
+    "reported": {"nk": ("14988 16544 16559 16594 16739 16752 16763 16765 16780 16865 17914 18023 18121 18122 18293 18311 18351 "
+               "18444 18453 18504 18538 18552 18607 19067 19236 19339 19633 19668 19684 20547 20592 21059 21267 21297 "
+               "21626 21743 22315 22836 23065 23244 23634 23776 24910 25079 25762"),
+        "nsf": ("60543 60759 61838 63300 63914")},
+    "worked out": {"nk": ("18829 19417 19946 20741 20857 20884 21113 21256 21299 21500 21695 22069 23068 23218 23255 23306 23865 "
+               "24233 24444 25690 25761"),
+        "nsf": ("60614 62601 63264 63596 64067 64536")},
+    "not stated": {"nk": ("13954 18141 18378 18900 19185 19288 19410 19439 19630 20458 21081 21251 21475 22932 23216 23242 23922 "
+               "24243 24482 24523 24846 25228 25328 25622 25664"),
+        "nsf": ("35583 60811 61446 61615 61859 61905 61943 62728 63278 63358 63361 63654 63822 63957 63985 64130 64151 "
+               "64223 64705 64927 64980")},
+}
+RESTS = {(f, t): how for how, by in RESTED.items() for f, ids in by.items() for t in ids.split()}
+
+
 def pct(k: int, n: int) -> str:
     return f"{k}/{n} ({round(100 * k / n)}%)" if n else "0/0"
 
@@ -174,15 +199,32 @@ def named_series(name: str | None, rec: dict) -> bool:
     return bool(name) and (name == repeats.flew(rec) or name in (rec.get("programmes") or []) and name not in repeats.HEADINGS)
 
 
-def cases(threads: list[dict], past: list[dict]) -> list[dict]:
-    """One case per launch with a thread: {launch, base, threads: [[row, ...]]}."""
+def rests(case: dict) -> str | None:
+    """What the launch's payload claim rested on (RESTED), the firmest of its threads'."""
+    got = {RESTS.get((rows[0]["forum"], rows[0]["thread"])) for rows in case["threads"]}
+    return next((h for h in RESTED if h in got), None)
+
+
+def named_late(case: dict) -> bool:
+    """A title said the payload was not known, and a later one named it, all before lift-off."""
+    for rows in case["threads"]:
+        rows = sorted(rows, key=lambda r: -r["lead"])
+        k = next((i for i, r in enumerate(rows) if r["payload"]["firm"] != claims.NONE), None)
+        if k:
+            return True
+    return False
+
+
+def cases(threads: list[dict], past: list[dict], as_tied: bool = False) -> list[dict]:
+    """One case per launch with a thread: {launch, base, threads: [[row, ...]]}. `as_tied` keeps the threads and titles
+    found to be about another launch (NOT_THIS, STRAY)."""
     by: dict[str, dict] = {}
     for t in threads:
         rec = t["launch"]
-        if rec.get("kind") != "Orbital" or (t["forum"], t["thread"]) in NOT_THIS:
+        if rec.get("kind") != "Orbital" or not as_tied and (t["forum"], t["thread"]) in NOT_THIS:
             continue
         rows = [judge(r, rec) for r in claims.read(t)
-                if not any((f, n) == (t["forum"], t["thread"]) and piece in r["title"] for f, n, piece in STRAY)]
+                if as_tied or not any((f, n) == (t["forum"], t["thread"]) and piece in r["title"] for f, n, piece in STRAY)]
         c = by.setdefault(rec["id"], {"launch": rec, "threads": []})
         if rows:
             c["threads"].append(rows)
@@ -261,13 +303,13 @@ def when(d: float) -> str:
 HEAD = ["launches", "with a title on file", "title names none", "claims scored", "claim right", "base rate right", "gain, points (95% range)"]
 
 
-def load(a) -> tuple[list[dict], list[dict], dict]:
+def load(a, as_tied: bool = False) -> tuple[list[dict], list[dict], dict]:
     doc = json.loads(a.launches.read_text(encoding="utf-8"))
     recs = doc["records"]
     read = lambda p: json.loads(p.read_text(encoding="utf-8"))   # noqa: E731
     threads = claims.threads(read(a.nsf), read(a.nk), recs)
     past = [r for r in payloads._past(recs, None) if r.get("pad")]
-    return cases(threads, past), past, doc
+    return cases(threads, past, as_tied), past, doc
 
 
 def main(argv=None) -> int:
@@ -332,6 +374,23 @@ def main(argv=None) -> int:
         table(["lift-off", "site", "said", "firmness", "flew"],
               [(c["launch"]["time"][:10], c["launch"].get("site"), " or ".join(x["row"]["vehicle"]["names"]) if key == "vehicle" else x["row"]["payload"]["name"],
                 x["firm"], c["launch"].get("vehicle") if key == "vehicle" else (c["launch"].get("label") or "").split(" · ")[-1]) for c, x in miss])
+    cn = [c for c in have if cty(c) == "CN"]
+    print("### China: what the payload claim rested on\n")
+    for d in (0, 1):
+        body = []
+        for t, g in [*((h, lambda c, h=h: rests(c) == h) for h in RESTED),
+                     ("reported or worked out", lambda c: rests(c) in ("reported", "worked out")),
+                     ("named after a title that said unknown", lambda c: rests(c) and named_late(c))]:
+            xs = [c for c in cn if g(c)]
+            row = line(t, xs, "payload", d)
+            got = [x["ok"] for c in xs for x in [claim_at(c, "payload", d)] if x and not x["none"] and x["ok"] is not None]
+            lo, hi = repeats.payloads.clopper_pearson(sum(got), len(got)) if got else (0, 1)
+            body.append((t, *row[3:5], f"{100 * lo:.0f} to {100 * hi:.0f}%", *row[5:]))
+        table([f"{when(d)}: the claim was", "claims scored", "claim right", "95% range", "base rate right", "gain, points (95% range)"], body)
+    print("### The wrongly tied threads put back\n")
+    back = [c for c in load(a, as_tied=True)[0] if c["threads"]]
+    table(["launches", "left out: payload right", "vehicle right", "put back: payload right", "vehicle right"],
+          [(t, *(line(t, [c for c in h if g(c)], k)[4] for h in (have, back) for k in ("payload", "vehicle"))) for t, g in groups])
     two = [(claim_at(c, "payload", 0, claims.NSF), claim_at(c, "payload", 0, claims.NK), c) for c in have]
     two = [(x, y, c) for x, y, c in two if x and y]
     print(f"Launches with a title in both forums: {len(two)}; both name a payload in {sum(not x['none'] and not y['none'] for x, y, _ in two)}, "

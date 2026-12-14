@@ -1,4 +1,4 @@
-"""Does a public forum claim improve the payload-series call the repeat areas make? (launch/claims.py, launch/repeats.py)
+"""Does a forum thread title improve the payload-series call the repeat areas make? (launch/claims.py, launch/repeats.py)
 
 Reads stored copies only, makes no request. Prints the second half of docs/validation/claims.md as Markdown.
 
@@ -12,7 +12,8 @@ are left out of the claims' rate, since nobody needs telling. Rules compared:
 - claim first: the claim where one names a series, else the repeat-area call;
 - claim only where the repeat areas make no call.
 Right is strict here: the series named is the launch's own (repeats.flew()), as data/scores.json scores it. Brier: the
-squared error of the probability given to "the series named flies"; no call is scored at the base rate's own call.
+squared error of the probability given to "the series named flies"; no call is scored at the base rate's own call. The
+split by what a claim rested on (backtest_claims.RESTED) scores every series instead (`miss`).
 """
 from __future__ import annotations
 
@@ -58,19 +59,23 @@ def rows_of(recs, charted, past, by_case, days, exact=False) -> list[dict]:
             continue
         shares = B.base(r, past)["series"]
         t = B.top(shares)
-        row = {"rec": r, "base": (t, shares.get(t, 0.0), t == flew), "area": None, "claim": None}
+        row = {"rec": r, "base": (t, shares.get(t, 0.0), t == flew), "area": None, "claim": None, "shares": shares}
         if a:
             g = "area " + repeats.group(a["shared_by"])
             row["area"] = (a["said"], rate(g), a["right"])
             row["_a"] = g
         if c:
             row["claim"] = (c["said"], rate(c["firm"]), c["right"])
-            row["firm"], row["title"] = c["firm"], c["title"]
+            row["firm"], row["title"], row["rests"] = c["firm"], c["title"], B.rests(by_case[r["id"]])
+            row["late"] = B.named_late(by_case[r["id"]])
+            own = "claim " + (row["rests"] or "other")
+            row["own"] = (c["said"], rate(own), c["right"])
         out.append(row)
         if a:
             seen[g].append(a["right"])
         if c and flew != "Starlink":
             seen[c["firm"]].append(c["right"])
+            seen[own].append(c["right"])
     return out
 
 
@@ -84,6 +89,35 @@ def area_first(x):
 
 def area_only(x):
     return x["area"] or x["base"]
+
+
+def spread(call: tuple | None, shares: dict) -> dict:
+    """{series: probability}: the call's on the series it names, the rest over the others as the base rate has them."""
+    if not call:
+        return shares
+    others = {k: v for k, v in shares.items() if k != call[0]}
+    z = sum(others.values())
+    return {call[0]: call[1], **{k: (1 - call[1]) * v / z for k, v in others.items()}}
+
+
+def miss(call: tuple | None, x: dict) -> float:
+    """Brier over every series the launch could carry (0 best, 2 worst): unlike the one above, a wrong call made at low
+    odds is not let off."""
+    p, flew = spread(call, x["shares"]), repeats.flew(x["rec"])
+    return sum((v - (k == flew)) ** 2 for k, v in p.items()) + (0 if flew in p else 1)
+
+
+def split(label, xs) -> tuple:
+    """The base rate or repeat-area call against the claim, the claim at the rate so far of claims resting on the same."""
+    if not xs:
+        return (label, 0, "", "", "", "", "")
+    old = [x["area"] or x["base"] for x in xs]
+    hits = [x["own"][2] - o[2] for x, o in zip(xs, old)]
+    was, now = [miss(x["area"], x) for x in xs], [miss(x["own"], x) for x in xs]
+    keys = [B.cluster(x["rec"]) for x in xs]
+    rng = lambda v, s, d: f"{s * sum(v) / len(v):+.{d}f} ({' to '.join(f'{s * z:+.{d}f}' for z in B.boot(list(zip(keys, v))))})" if len(v) >= 10 else "too few"  # noqa: E731
+    return (label, len(xs), B.pct(sum(o[2] for o in old), len(xs)), B.pct(sum(x["own"][2] for x in xs), len(xs)), rng(hits, 100, 0),
+            f"{sum(was) / len(xs):.2f} / {sum(now) / len(xs):.2f}", rng([a - b for a, b in zip(was, now)], 1, 2))
 
 
 def compare(label, xs, new, old=area_only) -> tuple:
@@ -139,6 +173,24 @@ def main(argv=None) -> int:
         body.append(compare(f"{B.when(d)}: China", [x for x in xs if cn(x)], claim_first))
     body.append(compare("1 d: all but Starlink and unnamed Kosmos", [x for x in data[1] if x["claim"] and not x["area"] and not sl(x) and not gen(x)], claim_first))
     B.table([h.replace("repeat areas right", "base rate right") for h in HEAD], body)
+    print("### China, by what the claim rested on, one day ahead\n")
+    kinds = [*((h, lambda x, h=h: x["rests"] == h) for h in B.RESTED),
+             ("reported or worked out", lambda x: x["rests"] in ("reported", "worked out")),
+             ("named after a title that said unknown", lambda x: x["rests"] and x["late"]),
+             ("marked as a guess", lambda x: x["firm"] == claims.GUESSED),
+             ("a military launch, however claimed", lambda x: x["rec"].get("mtype") == "Military / intelligence"),
+             ("a military launch, reported or worked out", lambda x: x["rec"].get("mtype") == "Military / intelligence" and x["rests"] in ("reported", "worked out"))]
+    for t, g, base in (("no repeat-area call", lambda x: not x["area"], "base rate right"), ("a repeat-area call", lambda x: x["area"], "repeat areas right")):
+        xs = [x for x in data[1] if x["claim"] and cn(x) and g(x)]
+        B.table([f"{t}; the claim was", "n", base, "claim right", HEAD[4], "Brier over every series, without / with", HEAD[6]],
+                [split(k, [x for x in xs if w(x)]) for k, w in [("all", lambda x: True), *kinds]])
+    body = []
+    for k, w in kinds:
+        xs = [x for x in data[1] if x["claim"] and cn(x) and w(x)]
+        n = sum(x["claim"][2] for x in xs)
+        lo, hi = repeats.payloads.clopper_pearson(n, len(xs)) if xs else (0, 1)
+        body.append((k, B.pct(n, len(xs)), f"{100 * lo:.0f} to {100 * hi:.0f}%"))
+    B.table(["series claims, one day ahead, China", "right", "95% range"], body)
     print("### How many launches get a call, 2023 on\n")
     body = []
     for t, g in (("all but Starlink", lambda r: repeats.flew(r) != "Starlink"), ("China", lambda r: r.get("actor") == "CN")):

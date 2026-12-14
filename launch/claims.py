@@ -1,4 +1,4 @@
-"""What public forum threads said a launch would carry, and on which vehicle, before it flew.
+"""What forum thread titles said a launch would carry, and on which vehicle, before it flew.
 
 A claim is read from a launch thread's title as it stood on a given day (history/nsf_wayback.json from launch/forums.py,
 history/forums_nk.json from launch/forum_nk.py). A title names a payload, a vehicle, a site and a date, and its members
