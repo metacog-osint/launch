@@ -469,6 +469,7 @@ class Feed(unittest.TestCase):
         self.assertEqual((cl["event_start"], cl["event_end"]), ("2026-11-15T04:59:00Z", "2026-11-15T05:28:00Z"))
         self.assertIn("not that a launch is coming", cl["summary"])
         self.assertNotIn("vehicle_call", cl["measures"])
+        self.assertEqual(cl["countries"], ["CN"])
 
     def test_closure_item_carries_the_vehicle_call(self):
         from tic_doctrine import contract, registers
@@ -488,7 +489,6 @@ class Feed(unittest.TestCase):
                          [{"area": "A6149/26 ZBPE", "launches": 1, "newest": ["gcat:2026-1"]}])
         self.assertEqual((f["properties"]["kind"], f["properties"]["tier"]), ("observation", "routine"))
         self.assertEqual([m for _, sev, m in contract.check(f, registers.ids(ROOT / "doctrine")) if sev == "error"], [])
-        self.assertEqual(cl["countries"], ["CN"])
 
     def test_joined_record_keeps_the_closure_id(self):
         store, snap = self.snap()
