@@ -2,7 +2,7 @@
 
 Capture (`capture`): each build reads, for every scheduled launch, the numbers the run shows for it, one reading a key
 (KEYS): expected liftoff, notice tie, inclination, node, path, vehicle, payload series, stage roles. A reading is
-`made` or not; a run with no number for a key records "not made", never a guess.
+`made` or not; a run with no number for a key records that and why (nocall.py: `state`, `why`), never a guess.
 
 Freeze (`update`): the record (data/predictions.json) keeps each launch's last reading before liftoff. A run at or
 after the listed time records nothing, and once a launch is seen to have flown its readings are frozen: no later run
@@ -22,9 +22,9 @@ listed or the notice was withdrawn, keeps its last reading and freezes at the sa
 Score (`score`): data/scores.json, rebuilt each build from the frozen record with no request. What flew comes, in the
 order it arrives, from Launch Library 2 (time, vehicle, payload), GCAT through Orbit (inclination) and the first
 catalogued element set (data/node-sets.json: node, and the inclination until GCAT gives one). Verdicts: hit, miss,
-open (a call was made and what flew is not known yet) and not made. A frozen closure is scored by the launch that
-flew inside one of its windows from within LISTED_NM of its site, whatever its kind; that launch's own row then shows
-the closure's call. Two more verdicts are for closures alone and are in no count of calls: "no launch", where nothing
+open (a call was made and what flew is not known yet) and not made (its row says why in `state` and `why`). A frozen
+closure is scored by the launch that flew inside one of its windows from within LISTED_NM of its site, whatever
+its kind; that launch's own row then shows the closure's call. Two more verdicts are for closures alone and are in no count of calls: "no launch", where nothing
 Launch reads flew by NO_LAUNCH_DAYS days after the last window closed (one listed later is scored then), and
 "duplicate", where another closure read later is the launch's.
 
@@ -45,7 +45,7 @@ Hit rules, fixed 14 Dec 2026 before the first score was computed:
                   score, the square of p less 1 for a hit or less 0 for a miss.
     vehicle       the vehicle named flew. A call is made only for a closure with no listed launch (launch-1.19), with
                   its probability and Brier score as for the payload series. For a listed launch Launch shows the
-                  listing's, so it reads "not made"; the row keeps what was listed and what flew.
+                  listing's, so its verdict is "not made"; the row keeps what was listed and what flew.
     stage_roles   recorded, not scored: no source Launch reads says where a stage fell. Always open.
 
 Standard library only; no request.
@@ -56,7 +56,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
-from . import catalog, history, notam, repeats, timing
+from . import catalog, history, nocall, notam, repeats, timing
 from . import nodetime as nt
 
 SCHEMA = "launch-predictions/1"
@@ -126,13 +126,18 @@ def _liftoff(ms: list[dict], areas: list[dict], plane: dict | None) -> dict:
             at = [_iso(t + timedelta(minutes=x[k])) for k in ("median_min", "q1_min", "q3_min")]
             return {"made": True, "value": at[0], "lo": at[1], "hi": at[2], "area": m.get("area"),
                     "launches": x.get("launches")}
-    return {"made": False}
+    if not any(_tied(m) for m in ms):
+        return nocall.none(nocall.UNKNOWN, "no notice is tied to it")
+    return nocall.none(nocall.UNKNOWN, "the site's past launches give no usual time in its notices' windows")
 
 
 def _notice_tie(ms: list[dict]) -> dict:
     tied = [m for m in ms if _tied(m)]
     if not tied:
-        return {"made": False, **({"time_only": len({m.get("area") for m in ms})} if ms else {})}
+        if not ms:
+            return nocall.none(nocall.UNKNOWN, "no closure matches its listed time")
+        return {**nocall.none(nocall.UNKNOWN, "closures share its hours, but none fits it by place"),
+                "time_only": len({m.get("area") for m in ms})}
     by = [f"named ({m['named_by']})" for m in tied if m.get("named_by")]
     level = next((x for x in TIED if any(m.get("level") == x for m in tied)), None) or by[0]
     wins = sorted({tuple(m["window"]) for m in tied if m.get("window")})
@@ -142,8 +147,12 @@ def _notice_tie(ms: list[dict]) -> dict:
 
 def _path(r: dict) -> dict:
     p = r.get("path") or {}
-    if p.get("az") is None or not p.get("nm") or not r.get("pad") or r.get("orbit") == "Suborbital":
-        return {"made": False}
+    if r.get("orbit") == "Suborbital" or nocall.suborbital(r.get("kind")) and (p.get("az") is None or not p.get("nm")):
+        return nocall.none(nocall.NO_USE, nocall.NO_ORBIT)
+    if not r.get("pad"):
+        return nocall.none(nocall.UNKNOWN, nocall.NO_PAD)
+    if p.get("az") is None or not p.get("nm"):
+        return nocall.none(nocall.UNKNOWN, "neither its closure areas nor its orbit give a heading")
     return {"made": True, **end_heading(r["pad"], p), "az": p["az"], "nm": p["nm"], "basis": p.get("basis"),
             "far_nm": max((c["nm"] for c in (r.get("live") or {}).get("closures") or [] if c.get("role") == "path"),
                           default=None),
@@ -159,9 +168,49 @@ def end_heading(pad: list, p: dict) -> dict:
     return {"value": round((history.bearing(la, lo, pad[1], pad[0]) + 180) % 360, 1), "at": [round(lo, 3), round(la, 3)]}
 
 
-def _node(plane: dict | None) -> dict:
+def _under(pad: list, m: dict) -> bool:
+    """Whether the orbit the match row `m` gives stays short of the pad's latitude, so no node follows from it."""
+    if m.get("azimuth") is None or not 0 < m["inclination_est"] < 180:
+        return False
+    return nt.geom_node(
+        pad[1], pad[0], m["inclination_est"], datetime(2000, 1, 1, tzinfo=timezone.utc), nt.descending(m["azimuth"])) is None
+
+
+def _no_plane(r: dict, ms: list[dict], sites: dict | None) -> dict:
+    """Why a launch has no plane row: the first of nodetime.planes()' needs that it does not meet."""
+    pad = r.get("pad")
+    if nocall.suborbital(r.get("kind")):
+        return nocall.none(nocall.NO_USE, nocall.NO_ORBIT)
+    if not pad:
+        return nocall.none(nocall.UNKNOWN, nocall.NO_PAD)
+    place = [m for m in ms if m.get("level") == "time and place"]
+    far = [m for m in place if (m.get("distance_nm") or 0) > 30 and m.get("inclination_est") is not None]
+    if not place:
+        why = "no closure matches it in time and place"
+    elif not far:
+        why = "no closure matched to it lies far enough out to give an inclination"
+    elif _under(pad, max(far, key=lambda m: m["distance_nm"])):
+        why = "the inclination read from its areas does not reach the latitude of its pad"
+    elif sites and not any(notam.haversine_nm(pad[1], pad[0], s["pad"][1], s["pad"][0]) <= nt.TIMING_NM
+                           for s in sites.values()):
+        why = "past launches from its site give no usual liftoff time"
+    else:
+        why = "past launches from its site give no usable offset for this vehicle and heading"
+    return nocall.none(nocall.UNKNOWN, why)
+
+
+def _no_inclination(r: dict, live_rows: list[dict]) -> dict:
+    if nocall.suborbital(r.get("kind")):
+        return nocall.none(nocall.NO_USE, nocall.NO_ORBIT)
+    if not r.get("pad"):
+        return nocall.none(nocall.UNKNOWN, nocall.NO_PAD)
+    return nocall.none(nocall.UNKNOWN, "no past launches like it to correct the reading of its closure areas by"
+                       if any(c.get("role") == "path" for c in live_rows) else "no closure area lies on its path")
+
+
+def _node(plane: dict | None, r: dict, ms: list[dict], sites: dict | None) -> dict:
     if not plane or not plane.get("node_band"):
-        return {"made": False}
+        return _no_plane(r, ms, sites)
     lo, hi = plane["node_band"]
     mid = (lo + nt._wrap(hi - lo) / 2) % 360
     return {"made": True, "value": round(mid, 2), "lo": lo, "hi": hi, "branch": plane.get("branch"),
@@ -169,9 +218,10 @@ def _node(plane: dict | None) -> dict:
             "key": {k: (plane.get("calibration") or {}).get(k) for k in ("site", "vehicle", "corridor", "count")}}
 
 
-def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None) -> dict:
+def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None, sites: dict | None = None) -> dict:
     """One reading a key for the scheduled launch `r` (a History list record), from the run's match rows for it, the
-    run's areas (match rows name them by `area_i`) and its plane row."""
+    run's areas (match rows name them by `area_i`) and its plane row. `sites`: launch/timing.py's, for the reason a
+    launch has no plane."""
     live_rows = (r.get("live") or {}).get("closures") or []
     inc = (r.get("live") or {}).get("inclination")
     stage = [{"area": c.get("area"), "nm": c.get("nm"), "role": c["stage"]["role"]} for c in live_rows if c.get("stage")]
@@ -180,17 +230,21 @@ def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None) -> 
         "liftoff": _liftoff(ms, areas, plane),
         "notice_tie": _notice_tie(ms),
         "inclination": ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"], "areas": inc.get("areas")}
-                        if inc else {"made": False}),
-        "node_time": _node(plane),
+                        if inc else _no_inclination(r, live_rows)),
+        "node_time": _node(plane, r, ms, sites),
         "path": _path(r),
-        "vehicle": {"made": False, "listed": veh},
-        "payload_series": {**((r.get("call") or {}).get("payload_series") or {"made": False}), "listed": pay},
-        "stage_roles": {"made": True, "value": stage} if stage else {"made": False},
+        "vehicle": {**(nocall.none(nocall.SCHEDULE, nocall.LISTED) if veh else
+                       nocall.none(nocall.UNKNOWN, "the schedule names no vehicle")), "listed": veh},
+        "payload_series": {**((r.get("call") or {}).get("payload_series") or nocall.none(nocall.UNKNOWN)), "listed": pay},
+        "stage_roles": {"made": True, "value": stage} if stage else nocall.none(
+            nocall.UNKNOWN, "past launches of this vehicle do not settle which stage its areas are for"
+            if any(c.get("role") == "path" for c in live_rows) else "no closure area lies on its path"),
     }
 
 
-def capture(records: list[dict], snap: dict) -> list[dict]:
-    """This run's readings for every scheduled launch whose listed time has not passed at the run."""
+def capture(records: list[dict], snap: dict, sites: dict | None = None) -> list[dict]:
+    """This run's readings for every scheduled launch whose listed time has not passed at the run. `sites`:
+    launch/timing.py's."""
     at = snap["generated_at"]
     now = _dt(at)
     method = snap.get("method_version")
@@ -205,7 +259,7 @@ def capture(records: list[dict], snap: dict) -> list[dict]:
             continue
         if net and net <= now and r.get("net_precision") in FINE:
             continue
-        rd = readings(r, by.get(lid) or [], snap.get("areas") or [], planes.get(lid))
+        rd = readings(r, by.get(lid) or [], snap.get("areas") or [], planes.get(lid), sites)
         out.append({"id": "ll2:" + lid, "label": r.get("label"), "site": r.get("site"), "pad": r.get("pad"),
                     "kind": r.get("kind"), "net": r.get("time"), "net_precision": r.get("net_precision"),
                     "read_at": at, "readings": {k: {**v, "predicted_at": at, "since": at, "method": method}
@@ -231,7 +285,7 @@ def capture_closures(snap: dict, sites: dict) -> list[dict]:
         if not wins:
             continue
         wins = sorted(wins)
-        call = (u.get("call") or {}).get("vehicle") or {"made": False}
+        call = (u.get("call") or {}).get("vehicle") or nocall.none(nocall.UNKNOWN)
         out.append({"id": "closure:" + keys[0], "site": u.get("site"), "pad": (sites.get(u.get("site")) or {}).get("pad"),
                     "notices": sorted(keys), "windows": [list(w) for w in wins], "opens": wins[0][0], "read_at": at,
                     "readings": {"vehicle": {**call, "predicted_at": at, "since": at,
@@ -406,18 +460,23 @@ def _local(x: dict, act: dict, *nodes: float) -> str:
     return f"{x['kind']} " + "-".join(nt.hhmm(nt.local_time_h(n, t, x.get("branch") != "north")) for n in nodes)
 
 
-def score_row(key: str, x: dict, act: dict) -> dict:
-    """One reading against what flew: the row of data/scores.json."""
+def score_row(key: str, x: dict, act: dict, entry: dict | None = None) -> dict:
+    """One reading against what flew: the row of data/scores.json. One that gave no figure carries its plain `state` and
+    `why` (nocall.state_of; `entry`: the launch's in the record)."""
     row = {"key": key, "predicted": None, "predicted_at": x.get("predicted_at"), "method": x.get("method"),
            "actual": None, "actual_source": None, "error": None, "verdict": "not made"}
     if x.get("recovered"):
         row["recovered"] = x["recovered"]
+    if not x.get("made"):
+        row["state"], why = nocall.state_of(key, x, entry)
+        if why:
+            row["why"] = why
     seen = {"liftoff": "time", "notice_tie": "time", "node_time": "node", "path": "inclination"}.get(key, key)
     got = act.get(seen)
     if key in ("vehicle", "payload_series"):
         row.update({"listed": x.get("listed"), "actual": got and got[0], "actual_source": got and got[1]})
         if not x.get("made"):
-            return {**row, **({"why": x["why"]} if x.get("why") else {})}
+            return row
         row.update({"predicted": x["value"], "p": x["p"], "shared_by": x.get("shared_by"), "verdict": "open"})
         if got:
             ok = got[0] == x["value"]
@@ -538,7 +597,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         launches.append({"id": e["id"], "record": r.get("id") or e["id"], "label": r.get("label") or e.get("label"),
                          "time": f["time"], "site": r.get("site") or e.get("site"),
                          "listed_before": not e.get("unlisted"),
-                         "rows": [score_row(k, e["readings"][k], act) for k in KEYS if k in e["readings"]]})
+                         "rows": [score_row(k, e["readings"][k], act, e) for k in KEYS if k in e["readings"]]})
     have = {x["id"] for x in launches}
     for lid, f in flown.items():
         r = recs[lid]
@@ -547,7 +606,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         act = actuals(r, f, (first_sets or {}).get(lid))
         launches.append({"id": "ll2:" + lid, "record": r["id"], "label": r.get("label"), "time": f["time"],
                          "site": r.get("site"), "listed_before": False,
-                         "rows": [score_row(k, {"made": False}, act) for k in KEYS]})
+                         "rows": [score_row(k, {"made": False}, act, {"unlisted": True}) for k in KEYS]})
     launches.sort(key=lambda x: x["time"] or "", reverse=True)
     closures = score_closures(store, records, flown, now)
     # A launch that flew in a closure's window carries that closure's call as its vehicle row. The rest are counted
@@ -578,6 +637,8 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         preds.append({
             "key": k, "label": label, "unit": unit, "hit_rule": rule, "n": len(made), "hits": count("hit", made),
             "misses": count("miss", made), "open": count("open", made), "not_made": len(rows) - len(made),
+            "states": {s: n for s in nocall.WORDS if (n := sum(1 for _, w in rows if w["verdict"] == "not made"
+                                                               and w["state"] == s))},
             **({"no_launch": idle} if k == "vehicle" and idle else {}),
             "expected_rate": rate, "median_abs_err": med, "p90_abs_err": p90,
             **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3)} if chance else {}),

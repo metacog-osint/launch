@@ -130,7 +130,8 @@ class Call(unittest.TestCase):
         r = self.not_made([flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z", "Gaofen"),
                            flown(3, "2026-03-01T00:00:00Z")], "different series: Yaogan 2, Gaofen 1")
         self.assertEqual(r["live"]["repeats"][0]["n"], 3)    # the launches are still named
-        self.assertIn("makes no payload call", R.words(r))
+        self.assertIn("Payload series unclear: earlier launches on this area flew different series", R.words(r))
+        self.assertEqual(r["call"]["payload_series"]["state"], "unclear")
 
     def test_heading_is_no_series(self):
         self.not_made([flown(1, "2026-01-01T00:00:00Z", "Rideshare")], "no series with a name of its own (Rideshare)")
@@ -145,7 +146,7 @@ class Call(unittest.TestCase):
                        flown(2, "2026-02-01T00:00:00Z", None, mtype="Payload not known")], "no earlier launch of this vehicle")
 
     def test_no_earlier_launch_and_no_area(self):
-        self.assertEqual(R.words(self.not_made([], "no earlier launch used the area")), "")
+        self.assertEqual(R.words(self.not_made([], "no earlier launch used this area")), "")
         r = due(live={"closures": [{"i": 0, "area": "A1/26", "role": "off", "level": "time"}]})   # shares the hours only
         _, c = attach(r, [flown(1, "2026-01-01T00:00:00Z")])
         self.assertIn("no closure area away from its pad", c["why"])
@@ -187,10 +188,13 @@ class Suborbital(unittest.TestCase):
         r = due(kind="Suborbital rocket", vehicle="Electron", pad=[-75.488235, 37.833262], live=None)
         R.attach([r], {}, [], {"payload_series": CAL})
         self.assertEqual(r["call"]["payload_series"],
-                         {"made": False, "why": "it is not a launch to orbit, and calls are read from those alone"})
+                         {"made": False, "state": "does not apply", "why": "a suborbital flight has no orbit to read"})
         r = due(pad=None)
         R.attach([r], {}, [], {"payload_series": CAL})
-        self.assertEqual(r["call"]["payload_series"]["why"], "its pad is not known")
+        self.assertEqual(r["call"]["payload_series"], {"made": False, "state": "unknown", "why": "its pad is not known"})
+        r = due(kind="Not known")                  # not said to be suborbital
+        R.attach([r], {}, [], {"payload_series": CAL})
+        self.assertEqual(r["call"]["payload_series"]["state"], "unknown")
 
 
 VCAL = {"groups": {"1": {"k": 100, "n": 116, "rate": 0.86, "lo": 0.79, "hi": 0.92},
@@ -223,15 +227,16 @@ class Unlisted(unittest.TestCase):
 
     def test_disagree(self):
         u, c = self.row([flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z", vehicle="LM-4B")])
-        self.assertEqual(c, {"made": False, "why": "the earlier launches on the area flew different vehicles: LM-4B 1, LM-6A 1"})
+        self.assertEqual(c, {"made": False, "state": "unclear",
+                             "why": "earlier launches on this area flew different vehicles: LM-4B 1, LM-6A 1"})
         self.assertEqual(u["repeats"][0]["n"], 2)
 
     def test_none_used_it(self):
         u, c = self.row([flown(1, "2026-01-01T00:00:00Z", rings=(moved(BOX, 5.5),)),       # near is not the same
                          flown(2, "2026-12-18T02:30:00Z")])                                 # flew in this very window
-        self.assertEqual(c, {"made": False, "why": "no earlier launch used the area"})
+        self.assertEqual(c, {"made": False, "state": "unknown", "why": "no earlier launch used this area"})
         self.assertNotIn("repeats", u)
-        self.assertEqual(R.words_unlisted(u), "Launch makes no vehicle call: no earlier launch used the area.")
+        self.assertEqual(R.words_unlisted(u), "Vehicle unknown: no earlier launch used this area.")
 
     def test_two_notices_are_one_closure(self):
         other = moved(BOX, 200)

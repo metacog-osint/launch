@@ -4,23 +4,26 @@
 
    data/scores.json (launch/predictions.py, score()):
      { generated_at, method,
-       predictions: [{ key, label, unit, hit_rule, n, hits, misses, open, not_made, expected_rate, median_abs_err,
+       predictions: [{ key, label, unit, hit_rule, n, hits, misses, open, not_made, states, expected_rate, median_abs_err,
                        p90_abs_err, newest: { id, label, time }, last_changed, doc,
                        by_site: [{ site, n, hits, median_abs_err }] }],
        launches: [{ id, record, label, time, site, listed_before,
                     rows: [{ key, predicted, predicted_text, range, predicted_at, method, recovered, listed, actual,
-                             actual_text, actual_source, error, verdict, p, brier, why, closure }] }],
+                             actual_text, actual_source, error, verdict, p, brier, state, why, closure }] }],
        closures: [{ id, site, notices, windows, record, label, time, rows }] }
    closures: the closures with no listed launch whose window has opened; a launch that flew in one carries its row
    (`closure` names it). `no_launch` on the vehicle's prediction: the closures nothing flew in.
    A call with a probability carries `p`, the chance it gave, and once scored its `brier`; its prediction then has the
-   mean of each (`expected_rate`, `brier`). `why` says why no call was made.
-   n counts hits, misses and open rows (a number was given and what flew is not known yet), not "not made". Any field
+   mean of each (`expected_rate`, `brier`). A row with no figure has the verdict "not made" in the file; the
+   page shows its `state` as a plain word with `why` (nocall.js), and `states` counts them by word.
+   n counts hits, misses and open rows (a number was given and what flew is not known yet). Any field
    may be null. A missing file, a missing key or n = 0 reads "not scored yet". Every scored number shown comes from
    the file, none from this one.
 
    The pure parts (ENTRIES, scoreFor, scoreWords, cardRows, docUrl, target) run in Node for the tests; render()
    needs a document. */
+
+import { MEANS, noCall, stateCounts, word, WORDS } from "./nocall.js";
 
 export const REPO = "https://github.com/metacog-osint/launch/blob/main/";
 export const SHOW_ROWS = 10;   // a longer list scrolls at about this many rows, with Show all
@@ -111,8 +114,8 @@ export const ENTRIES = [
     key: "vehicle", title: "Vehicle",
     says: "The vehicle behind a closure near a launch site that no schedule lists a launch for, if a launch comes, with " +
       "the chance that the call is right. A call is made only where the closure's area repeats one that earlier " +
-      "launches used and all of them flew on the same vehicle. Otherwise none is made, and the reason is given. For a " +
-      "listed launch the vehicle shown is Launch Library 2's, not Launch's.",
+      "launches used and all of them flew on the same vehicle. Otherwise it reads Unknown (nothing to go on) or Unclear " +
+      "(the earlier launches differ), with the reason. For a listed launch the vehicle shown is the schedule's.",
     from: "The closure's areas more than 50 NM from the site's pad, against the areas of every earlier launch to orbit " +
       "from within 30 NM of it. Two areas are the same when every corner of each lies within 1 NM of a corner of the " +
       "other.",
@@ -126,7 +129,8 @@ export const ENTRIES = [
     key: "payload_series", title: "Payload series",
     says: "Which payload series (a satellite family, such as Yaogan or Gaofen) a scheduled launch carries, with the " +
       "chance that the call is right. A call is made only where the launch's closure area repeats one that earlier " +
-      "launches used and all of them flew the same series. Otherwise none is made, and the reason is given.",
+      "launches used and all of them flew the same series. Otherwise it reads Unknown (nothing to go on) or Unclear " +
+      "(the earlier launches differ), with the reason. A suborbital flight has no orbit to read, so it doesn't apply there.",
     from: "The closure areas tied to the launch more than 50 NM from its pad, against the areas of every earlier " +
       "launch from within 30 NM of that pad. Two areas are the same when every corner of each lies within 1 NM of a " +
       "corner of the other. Only earlier launches of the same vehicle with a known payload count, and a heading such " +
@@ -175,7 +179,7 @@ export function scoreFor(scores, key) {
     hit_rule: (p && p.hit_rule) || "", changed: p ? p.last_changed || null : entry.changed || null, expected: p ? num(p.expected_rate) : null,
     doc: docUrl((p && p.doc) || entry.doc), by_site: ((p && p.by_site) || []).filter(Boolean) };
   const n = p ? num(p.n) : null;
-  if (p) base.no_launch = num(p.no_launch) || 0;
+  if (p) { base.no_launch = num(p.no_launch) || 0; base.states = p.states || {}; }
   if (!p || n === null) return { ...base, state: "none" };
   if (n === 0) return { ...base, state: "zero", n: 0, not_made: num(p.not_made) || 0 };
   const hits = num(p.hits) || 0, misses = num(p.misses) || 0, decided = hits + misses;
@@ -203,18 +207,22 @@ function hitWords(s) {
 
 const idleWords = (s) => `nothing flew in the windows of ${s.no_launch} closure${s.no_launch === 1 ? "" : "s"}, counted apart`;
 
+/* The launches with no figure, by word: "16 launches: 5 unknown, 11 from the schedule". */
+const withoutWords = (s, other = "") => `${s.not_made} ${other}launch${s.not_made === 1 ? "" : "es"}` +
+  (stateCounts(s.states) ? `: ${stateCounts(s.states)}` : "");
+
 /* The score in words. fmt formats a UTC time in the viewer's zone (tic-time.js). */
 export function scoreWords(s, fmt = (t) => t) {
   if (s.state === "none") return "Not scored yet.";
-  if (s.state === "zero") return "Not scored yet: no number was given for a launch that has flown" +
-    (s.not_made ? ` (${s.not_made} launch${s.not_made === 1 ? "" : "es"} without one)` : "") +
+  if (s.state === "zero") return "Not scored yet: Launch gave no figure of its own for a launch that has flown" +
+    (s.not_made ? ` (${withoutWords(s)})` : "") +
     (s.no_launch ? `; ${idleWords(s)}.` : ".");
   const parts = [hitWords(s)];
   if (s.median !== null) parts.push(`median error ${withUnit(s.median, s.unit)}` +
     (s.p90 !== null && s.hits + s.misses >= MIN_PCT ? `, 90% within ${withUnit(s.p90, s.unit)}` : ""));
   if (s.brier !== null) parts.push(`Brier score ${s.brier} (0 is perfect, 1 the worst)`);
   if (s.open && s.hits + s.misses) parts.push(`${s.open} more where what flew is not known yet`);
-  if (s.not_made) parts.push(`no number given for ${s.not_made} other launch${s.not_made === 1 ? "" : "es"}`);
+  if (s.not_made) parts.push(`no figure for ${withoutWords(s, "other ")}`);
   if (s.no_launch) parts.push(idleWords(s));
   let t = parts.join("; ") + ".";
   if (s.newest) t += ` Newest launch: ${s.newest.label || s.newest.id}` + (s.newest.time ? `, ${fmt(s.newest.time)}` : "") + ".";
@@ -241,8 +249,8 @@ export function valueText(v, unit, fmt = (t) => t) {
   }
   return String(v);
 }
-/* A figure Launch gave no reading of its own for is "not made", never a hit or a miss. */
-const VERDICTS = { "hit": "hit", "miss": "miss", "open": "not known yet", "not made": "not made" };
+/* Where Launch gave no figure there is nothing to score: never a hit or a miss. */
+const VERDICTS = { "hit": "hit", "miss": "miss", "open": "not known yet", "not made": "not scored" };
 /* What a row's predicted and actual values are in: not the error's unit (a node is in degrees, its error in minutes). */
 const VALUE_UNIT = { inclination: "deg", node_time: "deg", path: "deg" };
 
@@ -261,9 +269,9 @@ export function cardRows(scores, launch, fmt = (t) => t, span = (a, b) => fmt(a)
       const g = Array.isArray(r.range) && r.range.length === 2 && !r.predicted_text ? r.range : null;
       const range = !g ? "" : ISO.test(String(g[0])) ? span(g[0], g[1]) : valueText(g[0], u, fmt) + " to " + valueText(g[1], u, fmt);
       return { key: r.key, label: (e && e.title) || p.label || r.key,
-        predicted: made ? r.predicted_text || say(r.predicted) : "—", range,
-        chance: made && num(r.p) !== null ? pct(r.p) : "", why: !made && r.why ? String(r.why) : "",
-        listed: !made && r.listed ? String(r.listed) : "",
+        predicted: made ? r.predicted_text || say(r.predicted) : noCall(r), range,
+        chance: made && num(r.p) !== null ? pct(r.p) : "",
+        listed: !made && r.listed && r.state !== "schedule" ? String(r.listed) : "",
         actual: r.actual_text || say(r.actual),
         error: err === null ? "—" : (err > 0 ? "+" : "") + withUnit(err, p.unit),
         verdict: VERDICTS[v] || String(v), verdictKey: VERDICTS[v] ? v.replace(" ", "-") : "other",
@@ -396,18 +404,19 @@ export function render(box, scores, opts = {}) {
         if (r.method) name.title = `Said ${r.at ? fmt(r.at) + " " : ""}by ${r.method}`;
         const said = mk("span", "", r.predicted);
         if (r.chance) said.append(" ", mk("span", "m-range", `(${r.chance})`));
-        if (r.why) said.append(" ", mk("span", "m-range", `(${r.why})`));
         if (r.range) said.append(" ", mk("span", "m-range", `(range ${r.range})`));
         if (r.listed) said.append(" ", mk("span", "m-range", `(listed: ${r.listed})`));
         return [name, said, r.actual + (r.source && r.actual !== "—" ? ` (${r.source})` : ""), r.error, mk("span", "m-v m-v-" + r.verdictKey, r.verdict)];
       });
       const notes = mk("p", "small muted");
       if (l.listed_before === false) notes.append("No source Launch reads listed this launch before it flew, so " +
-        (l.rows.some((r) => r && r.closure) ? "the only call is the one made from its closure areas. " : "no number was given. "));
+        (l.rows.some((r) => r && r.closure) ? "the only call is the one from its closure areas. " : "Launch gave no figures for it. "));
       if (all.some((r) => r.recovered)) notes.append("Read from stored copies of runs made before liftoff; the running record began later. ");
       notes.append("A hit can rest on a wide range: read the error with it. Error is what flew less what was said. ");
       if (l.record) notes.append(link("#history?" + new URLSearchParams({ sel: l.record }), "This launch in History"));
-      out.replaceChildren(longTable(["Prediction", "Said before launch", "What flew", { label: "Error", num: true }, "Verdict"], rows), notes);
+      const none = new Set(l.rows.filter((r) => r && r.verdict === "not made").map((r) => WORDS[r.state] ? r.state : "unknown"));
+      const key = mk("p", "small muted", MEANS.filter(([k]) => none.has(k)).map(([k, t]) => `${word(k)}: ${t}.`).join(" "));
+      out.replaceChildren(longTable(["Prediction", "Said before launch", "What flew", { label: "Error", num: true }, "Verdict"], rows), ...(none.size ? [key] : []), notes);
     };
     pick.addEventListener("change", show);
     sc.append(lab, out);

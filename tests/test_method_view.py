@@ -24,10 +24,13 @@ out.short = Object.fromEntries(M.KEYS.map((k) => [k, M.scoreShort(M.scoreFor(d.s
 out.empty = [null, {}, { predictions: null, launches: null }, { predictions: [null, { key: "liftoff" }] }]
   .map((s) => [M.scoreWords(M.scoreFor(s, "liftoff"), f), M.cardLaunches(s).length]);
 out.many = M.scoreWords(M.scoreFor({ predictions: [{ key: "path", unit: "NM", n: 12, hits: 9, misses: 3, open: 0, median_abs_err: 2.84, p90_abs_err: 138.66 }] }, "path"), f);
-const call = { predictions: [{ key: "payload_series", n: 1, hits: 1, misses: 0, open: 0, not_made: 3, expected_rate: 0.87, brier: 0.017, last_changed: "launch-1.18" }] };
+const call = { predictions: [{ key: "payload_series", n: 1, hits: 1, misses: 0, open: 0, not_made: 3, states: { "not yet": 2, unknown: 1 }, expected_rate: 0.87, brier: 0.017, last_changed: "launch-1.18" }] };
 out.call = M.scoreWords(M.scoreFor(call, "payload_series"), f);
 out.callRows = [{ key: "payload_series", predicted: "Yaogan", p: 0.87, actual: "Yaogan", brier: 0.017, verdict: "hit" },
-  { key: "payload_series", predicted: null, why: "no earlier launch used the area", listed: "Starlink", verdict: "not made" }]
+  { key: "payload_series", predicted: null, state: "unknown", why: "no earlier launch used this area", listed: "Starlink", verdict: "not made" },
+  { key: "vehicle", predicted: null, state: "schedule", why: "the schedule names the vehicle", listed: "LM-4B", verdict: "not made" },
+  { key: "inclination", predicted: null, state: "does not apply", why: "a suborbital flight has no orbit to read", verdict: "not made" },
+  { key: "node_time", predicted: null, state: "unknown", verdict: "not made" }]
   .map((r) => M.cardRows(null, { rows: [r] })[0]);
 const idle = (n, hits, k) => ({ predictions: [{ key: "vehicle", n, hits, misses: 0, open: 0, not_made: 2, no_launch: k }] });
 out.idle = [idle(0, 0, 1), idle(1, 1, 3)].map((s) => M.scoreWords(M.scoreFor(s, "vehicle"), f));
@@ -72,13 +75,13 @@ class MethodView(unittest.TestCase):
             self.assertEqual((words, launches), ("Not scored yet.", 0))
         self.assertEqual(self.o["scored"]["vehicle"]["state"], "zero")
         self.assertEqual(self.o["short"]["vehicle"], "not scored yet")
-        self.assertIn("16 launches without one", self.o["words"]["vehicle"])
+        self.assertIn("(16 launches)", self.o["words"]["vehicle"])         # a file with no words to count
 
     def test_score_words(self):
         w, short = self.o["words"], self.o["short"]
         self.assertTrue(w["liftoff"].startswith("4 of 6 hit (67%; about 50% should); median error 1.4 min, 90% within 31.6 min"))
         self.assertIn("<2026-12-11T03:11:00Z>", w["liftoff"])            # the time goes through the formatter
-        self.assertIn("no number given for 10 other launches", w["liftoff"])
+        self.assertIn("no figure for 10 other launches", w["liftoff"])
         self.assertTrue(w["node_time"].startswith("0 of 1 hit; median error 12.5 min;"))  # one launch gives no percentage
         self.assertTrue(w["inclination"].startswith("2 of 2 hit (about 85% should); median error 0.53°; "
                                                     "2 more where what flew is not known yet"))
@@ -88,17 +91,20 @@ class MethodView(unittest.TestCase):
 
     def test_a_call_with_a_probability(self):
         self.assertEqual(self.o["call"], "1 of 1 hit (about 87% should); Brier score 0.017 (0 is perfect, 1 the worst); "
-                                         "no number given for 3 other launches.")
-        made, none = self.o["callRows"]
-        self.assertEqual((made["predicted"], made["chance"], made["why"], made["verdict"]), ("Yaogan", "87%", "", "hit"))
-        self.assertEqual((none["predicted"], none["chance"], none["why"], none["listed"]),
-                         ("—", "", "no earlier launch used the area", "Starlink"))
+                                         "no figure for 3 other launches: 1 unknown, 2 not predicted yet.")
+        made, none, listed, no_use, bare = self.o["callRows"]
+        self.assertEqual((made["predicted"], made["chance"], made["verdict"]), ("Yaogan", "87%", "hit"))
+        self.assertEqual((none["predicted"], none["chance"], none["listed"], none["verdict"]),
+                         ("Unknown: no earlier launch used this area", "", "Starlink", "not scored"))
+        self.assertEqual((listed["predicted"], listed["listed"]), ("From the schedule: LM-4B", ""))
+        self.assertEqual(no_use["predicted"], "Doesn't apply: a suborbital flight has no orbit to read")
+        self.assertEqual(bare["predicted"], "Unknown")
 
     def test_closures_where_nothing_flew_are_counted_apart(self):
         self.assertEqual(self.o["idle"], [
-            "Not scored yet: no number was given for a launch that has flown (2 launches without one); nothing flew in the "
+            "Not scored yet: Launch gave no figure of its own for a launch that has flown (2 launches); nothing flew in the "
             "windows of 1 closure, counted apart.",
-            "1 of 1 hit; no number given for 2 other launches; nothing flew in the windows of 3 closures, counted apart."])
+            "1 of 1 hit; no figure for 2 other launches; nothing flew in the windows of 3 closures, counted apart."])
 
     def test_no_rate_from_the_private_ledger(self):
         e = {x["key"]: x for x in self.o["entries"]}["vehicle"]
@@ -118,15 +124,15 @@ class MethodView(unittest.TestCase):
         rows = {r["key"]: r for r in self.o["rows"]}
         self.assertEqual(list(rows), KEYS)
         self.assertEqual([r["verdict"] for r in rows.values()],
-                         ["hit", "hit", "hit", "miss", "hit", "not made", "not made", "not known yet"])
+                         ["hit", "hit", "hit", "miss", "hit", "not scored", "not scored", "not known yet"])
         lift, inc, node = rows["liftoff"], rows["inclination"], rows["node_time"]
         self.assertEqual((lift["predicted"], lift["range"], lift["error"]), ("<2026-12-11T03:12:00Z>",
                          "<2026-12-11T03:11:00Z> to <2026-12-11T03:12:00Z>", "-1 min"))
         self.assertEqual((inc["predicted"], inc["range"], inc["actual"], inc["error"]), ("98.1°", "97.3° to 99°", "97.49°", "-0.61°"))
         self.assertEqual((node["predicted"], node["range"], node["actual"], node["error"]), ("LTDN 10:16-10:19", "", "LTDN 10:30", "+12.5 min"))
         self.assertEqual((rows["path"]["predicted"], rows["path"]["error"]), ("heading 192°", "-0.7°"))
-        self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("—", "LM-4B", "—"))
-        self.assertEqual(self.o["verdicts"], ["not known yet", "not made", "odd"])
+        self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("Unknown", "LM-4B", "—"))   # this file has no `state`
+        self.assertEqual(self.o["verdicts"], ["not known yet", "not scored", "odd"])
 
     def test_addresses_and_values(self):
         self.assertEqual(self.o["targets"], ["inclination", None, None, None, None])

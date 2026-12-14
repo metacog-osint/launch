@@ -16,7 +16,8 @@ alone (`calibrate`, history/repeat_cal.json), by how many earlier launches share
   to orbit on the area, whatever flew. Its pad is not known, so the site's own (launch/timing.py) stands in. The
   probability is of the vehicle if a launch flies, not of a launch.
 Where they disagree no call is made: on past launches the commonest of several series flew again about one time in
-four (docs/validation/repeat-areas.md). An area no earlier launch used gets none either.
+four (docs/validation/repeat-areas.md). An area no earlier launch used gets none either. The words a reader is given
+instead are nocall.py's.
 
 What it cannot show: the same area can serve another payload on the same corridor, and that is how it misses. Launches
 of one series come in campaigns, so the counts are not independent draws and the ranges are too narrow. The count is
@@ -30,7 +31,7 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 
-from . import notam, payloads
+from . import nocall, notam, payloads
 from . import programs as P
 
 TOL_NM = 1.0
@@ -125,6 +126,8 @@ def earlier(pad, areas: list[list], before: str, flown: list[tuple[dict, list[li
 
 # ---------- the calls ----------
 
+NOT_USED = "no earlier launch used this area"
+
 def group(n: int) -> str:
     return "1" if n == 1 else "2+"
 
@@ -133,7 +136,7 @@ def _call(value: str, donors: list[dict], cal: dict | None) -> dict:
     g = group(len(donors))
     c = ((cal or {}).get("groups") or {}).get(g) or {}
     if (c.get("n") or 0) < MIN_CASES:
-        return {"made": False, "why": "too few past cases to give a probability"}
+        return nocall.none(nocall.UNKNOWN, "too few past cases to give a probability")
     return {"made": True, "value": value, "p": c["rate"], "lo": c["lo"], "hi": c["hi"], "right": c["k"], "cases": c["n"],
             "shared_by": len(donors), "confidence": CONFIDENCE[g], "inputs": [INPUT]}
 
@@ -145,25 +148,25 @@ def _mix(names: list[str]) -> str:
 def call_series(donors: list[dict], vehicle: str | None, cal: dict | None) -> dict:
     """The payload series of a launch of `vehicle` on an area `donors` used. `cal`: calibrate()'s "payload_series"."""
     if not donors:
-        return {"made": False, "why": "no earlier launch used the area"}
+        return nocall.none(nocall.UNKNOWN, NOT_USED)
     mine = [d for d in donors if d.get("vehicle") == vehicle and flew(d)]
     if not mine:
-        return {"made": False, "why": "no earlier launch of this vehicle with a known payload used the area"}
+        return nocall.none(nocall.UNKNOWN, "no earlier launch of this vehicle with a known payload used this area")
     names = [flew(d) for d in mine]
     if len(set(names)) > 1:
-        return {"made": False, "why": "the earlier launches on the area flew different series: " + _mix(names)}
+        return nocall.none(nocall.UNCLEAR, "earlier launches on this area flew different series: " + _mix(names))
     if not series_of(mine[0]):
-        return {"made": False, "why": f"the earlier launches on the area flew no series with a name of its own ({names[0]})"}
+        return nocall.none(nocall.UNKNOWN, f"earlier launches on this area flew no series with a name of its own ({names[0]})")
     return _call(names[0], mine, cal)
 
 
 def call_vehicle(donors: list[dict], cal: dict | None) -> dict:
     """The vehicle behind an area `donors` used. `cal`: calibrate()'s "vehicle"."""
     if not donors:
-        return {"made": False, "why": "no earlier launch used the area"}
+        return nocall.none(nocall.UNKNOWN, NOT_USED)
     names = [d.get("vehicle") or "?" for d in donors]
     if len(set(names)) > 1:
-        return {"made": False, "why": "the earlier launches on the area flew different vehicles: " + _mix(names)}
+        return nocall.none(nocall.UNCLEAR, "earlier launches on this area flew different vehicles: " + _mix(names))
     return _call(names[0], donors, cal)
 
 
@@ -251,8 +254,9 @@ def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | No
         if r.get("status") != "upcoming":
             continue
         if r.get("kind") != P.ORBITAL or not r.get("pad"):
-            why = "its pad is not known" if r.get("kind") == P.ORBITAL else "it is not a launch to orbit, and calls are read from those alone"
-            r["call"] = {"payload_series": {"made": False, "why": why}}
+            r["call"] = {"payload_series": (
+                nocall.none(nocall.NO_USE, nocall.NO_ORBIT) if nocall.suborbital(r.get("kind")) else
+                nocall.none(nocall.UNKNOWN, nocall.NO_PAD if not r.get("pad") else "the kind of launch is not known"))}
             continue
         flown = index(records, charted) if flown is None else flown
         tied = []
@@ -261,7 +265,7 @@ def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | No
             if a and a.get("ring") and _far(r["pad"], a["ring"]) and (c.get("role") == "path" or c.get("level") in TIED):
                 tied.append((c.get("area"), a["ring"]))
         if not tied:
-            r["call"] = {"payload_series": {"made": False, "why": NO_AREA}}
+            r["call"] = {"payload_series": nocall.none(nocall.UNKNOWN, NO_AREA)}
             continue
         hits = earlier(r["pad"], [ring for _, ring in tied], r.get("time") or "9999", flown)
         call = call_series([d for d, _ in hits], r.get("vehicle"), (cal or {}).get("payload_series"))
@@ -288,7 +292,8 @@ def attach_unlisted(rows: list[dict], records: list[dict], charted: dict, areas:
         keys = {n["key"] for n in u["notices"]}
         mine = [a for a in areas if (a.get("key") or a.get("id")) in keys and a.get("ring") and _far(pad, a["ring"])]
         if not mine:
-            u["call"] = {"vehicle": {"made": False, "why": f"no area of the closure lies more than {NEAR_PAD_NM:g} NM from the site's pad"}}
+            u["call"] = {"vehicle": nocall.none(
+                nocall.UNKNOWN, f"no area of the closure lies more than {NEAR_PAD_NM:g} NM from the site's pad")}
             continue
         flown = index(records, charted) if flown is None else flown
         hits = earlier(pad, [a["ring"] for a in mine], u["start"], flown)
@@ -326,8 +331,9 @@ def words(r: dict) -> str:
         out += (f" Launch's call from that alone: payload series {c['value']}, {round(100 * c['p'])}%, {c['confidence']} "
                 f"confidence. Such calls were right for {c['right']} of {c['cases']} past launches.")
     elif c.get("why"):
-        out += f" Launch makes no payload call: {c['why']}."
+        out += " " + nocall.say("Payload series", c)
     return out
+
 
 def words_unlisted(u: dict) -> str:
     """A closure row's repeated areas and its vehicle call as sentences, "" where the row carries no call."""
@@ -338,4 +344,4 @@ def words_unlisted(u: dict) -> str:
     if c.get("made"):
         return out + (f"Launch's call from that alone, if a launch flies: vehicle {c['value']}, {round(100 * c['p'])}%, "
                       f"{c['confidence']} confidence. Such calls were right for {c['right']} of {c['cases']} past launches.")
-    return out + f"Launch makes no vehicle call: {c['why']}."
+    return out + nocall.say("Vehicle", c)

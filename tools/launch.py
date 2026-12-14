@@ -997,7 +997,7 @@ def build_predictions(root: Path, snap: dict, records: list[dict], ledger: dict)
     flown = predictions.flown_times(records, rows)
     kept = read(root / "data" / "predictions.json")
     doc = predictions.update([kept, read(root / "history" / "predictions-recovered.json")],
-                             predictions.capture(records, snap), flown, now,
+                             predictions.capture(records, snap, sites), flown, now,
                              predictions.capture_closures(snap, sites))
     sets = estset.first_sets_by_launch(read(root / "data" / "node-sets.json"), records)
     _write(root / "data" / "predictions.json", doc)

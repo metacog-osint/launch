@@ -6,11 +6,14 @@
    laneNotes()   the lanes whose reading on the page is not this run's: a failed or waiting lane, or a last good
                  copy older than STALE_H hours; and the age of the whole reading.
    repeatNote()  the earlier launches that used a scheduled launch's closure areas (launch/repeats.py, live.repeats).
-   payloadCall() the payload series those launches point to, with the chance it is right, or why no call is made.
+   payloadCall() the payload series those launches point to, with the chance it is right, or a plain word and the reason
+                 (nocall.js).
    vehicleCall() the same for the vehicle behind a closure with no listed launch (the snapshot's `unlisted` rows).
    lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
    Times stay UTC strings here; the page formats them in the viewer's zone. */
+
+import { noCall } from "./nocall.js";
 
 export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.test(u.trim()) ? u.trim() : null);
 
@@ -125,13 +128,13 @@ export function repeatNote(r, max = 5) {
     launches: shown.map((d) => ({ id: d.id, time: d.time, name: `${d.vehicle || "?"} · ${d.payload || d.series || "payload not known"}` })) };
 }
 
-/* The payload call in words: { made, text }. Where none is made the reason is given only for a launch whose payload is
-   not known; null otherwise, and where the data carries no call. */
+/* The payload call in words: { made, text }. Where there is none, the word and the reason are given only for a launch
+   whose payload is not known; null otherwise, and where the data carries no call. */
 export const PAYLOAD_NOT_KNOWN = "Payload not known";   // launch/payloads.py UNKNOWN, the record's mtype
 export function payloadCall(r) {
   const c = ((r && r.call) || {}).payload_series;
   if (!c) return null;
-  if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: `None made: ${c.why}.` } : null;
+  if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: noCall(c) + "." } : null;
   return { made: true, text: chance(c) + `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} ` +
     `of this vehicle on the area with a known payload flew ${c.value}. Such calls were right for ${c.right} of ${c.cases} past launches.` };
 }
@@ -139,11 +142,11 @@ const pc = (x) => Math.round(100 * x);
 const chance = (c) => `${c.value}, ${pc(c.p)}% (range ${pc(c.lo)} to ${pc(c.hi)}%), ${c.confidence} confidence. `;
 
 /* The vehicle call of a closure with no listed launch: { made, text, short }, null where the data carries none. The
-   reason is always given where no call is made: nothing else on the page names a vehicle for the closure. */
+   word and the reason are always given where there is no call: nothing else on the page names a vehicle for it. */
 export function vehicleCall(u) {
   const c = ((u && u.call) || {}).vehicle;
   if (!c) return null;
-  if (!c.made) return { made: false, text: `None made: ${c.why || "no reason given"}.`, short: `None made: ${c.why || "no reason given"}` };
+  if (!c.made) return { made: false, text: noCall(c) + ".", short: noCall(c) };
   return { made: true, short: `${c.value}, ${pc(c.p)}%, ${c.confidence} confidence`,
     text: "If a launch flies: " + chance(c) + `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} ` +
       `on the area used that vehicle. Such calls were right for ${c.right} of ${c.cases} past launches.` };

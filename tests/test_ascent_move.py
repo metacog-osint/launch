@@ -474,9 +474,9 @@ class Feed(unittest.TestCase):
     def test_closure_item_carries_the_vehicle_call(self):
         from tic_doctrine import contract, registers
         _, snap = self.snap()
-        snap["unlisted"][0]["call"] = {"vehicle": {"made": False, "why": "no earlier launch used the area"}}
+        snap["unlisted"][0]["call"] = {"vehicle": {"made": False, "state": "unknown", "why": "no earlier launch used this area"}}
         f = self.items(snap)["launch:upcoming:closure:A6149/26-ZBPE"]
-        self.assertIn("Launch makes no vehicle call: no earlier launch used the area.", f["properties"]["summary"])
+        self.assertIn("Vehicle unknown: no earlier launch used this area.", f["properties"]["summary"])
         self.assertEqual(f["properties"]["measures"]["vehicle_call"]["made"], False)
         snap["unlisted"][0].update({
             "call": {"vehicle": {"made": True, "value": "LM-6A", "p": 0.86, "right": 100, "cases": 116, "confidence": "low"}},
