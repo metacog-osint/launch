@@ -6,7 +6,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
+sys.path.insert(1, str(ROOT / "tools"))
 
+import backtest_claim_calls as CC  # noqa: E402
+import backtest_claims as B  # noqa: E402
 from launch import claims as C  # noqa: E402
 
 T0 = "2025-06-10T04:00:00Z"
@@ -96,6 +99,36 @@ class Time(unittest.TestCase):
     def test_standing(self):
         rows = [{"lead": 9.0}, {"lead": 2.0}, {"lead": 0.1}]
         self.assertEqual([(C.standing(rows, d) or {}).get("lead") for d in (0, 1, 3, 10)], [0.1, 2.0, 9.0, None])
+
+
+class Rested(unittest.TestCase):
+    """tools/backtest_claims.py: what a payload claim rested on, and a payload named late."""
+    @staticmethod
+    def case(*threads):
+        return {"threads": [[{"forum": f, "thread": t, "lead": d, "payload": {"firm": firm}} for d, firm in rows] for f, t, rows in threads]}
+
+    def test_the_firmest_of_two_threads(self):
+        worked, told = B.RESTED["worked out"]["nk"].split()[0], B.RESTED["reported"]["nsf"].split()[0]
+        one = ("nk", worked, [(2.0, C.STATED)])
+        self.assertEqual(B.rests(self.case(one)), "worked out")
+        self.assertEqual(B.rests(self.case(one, ("nsf", told, [(1.0, C.STATED)]))), "reported")
+        self.assertIsNone(B.rests(self.case(("nk", "0", [(1.0, C.STATED)]))))
+
+    def test_each_thread_has_one_label(self):
+        n = sum(len(ids.split()) for by in B.RESTED.values() for ids in by.values())
+        self.assertEqual(n, len(B.RESTS))
+
+    def test_named_late(self):
+        self.assertTrue(B.named_late(self.case(("nk", "1", [(1.0, C.STATED), (5.0, C.NONE)]))))
+        self.assertFalse(B.named_late(self.case(("nk", "1", [(5.0, C.STATED), (1.0, C.NONE)]))))
+        self.assertFalse(B.named_late(self.case(("nk", "1", [(5.0, C.NONE)]))))
+
+    def test_a_wrong_call_at_low_odds_is_not_let_off(self):
+        x = {"rec": {"programmes": ["Yaogan"], "mtype": "Military / intelligence", "payload": "Yaogan 43-02", "payloads": {"names": ["Yaogan 43-02-01"]},
+                     "sources": ["gcat"], "gcat": "2024-001", "status": "launched"}, "shares": {"Shiyan": 0.5, "Yaogan": 0.5}}
+        self.assertAlmostEqual(CC.miss(None, x), 0.5)
+        self.assertAlmostEqual(CC.miss(("Yaogan", 0.9, True), x), 0.02)
+        self.assertAlmostEqual(CC.miss(("Gaofen", 0.2, False), x), 0.04 + 0.16 + 0.36)
 
 
 if __name__ == "__main__":

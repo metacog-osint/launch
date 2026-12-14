@@ -1187,8 +1187,21 @@ NSF_BOARDS = {   # launch boards, richest first (names as the forum's front page
     "86": "Firefly, Relativity, Astra", "58": "Other US Launchers", "10": "Other Launchers (Korean, Brazilian etc.)",
     "46": "NGIS - Antares (MLV)/Cygnus Section", "74": "Suborbital Missions", "81": "Virgin Spaceflight",
 }
+def _last_sunday(year: int, month: int) -> datetime:
+    d = datetime(year, month, 31)
+    return d - timedelta(days=(d.weekday() + 1) % 7)
+
+
+def nsf_clock(naive: datetime) -> float:
+    """Hours the NASASpaceflight pages run ahead of UTC at a shown time: 0 in British summer time, -1 the rest of the year.
+    The pages follow a British clock set back an hour, so a winter time reads an hour early."""
+    return 0.0 if _last_sunday(naive.year, 3) + timedelta(hours=1) <= naive < _last_sunday(naive.year, 10) + timedelta(hours=1) else -1.0
+
+
 NSF = register(Source(
-    "nsf", "forum.nasaspaceflight.com", Smf(), "NASASpaceflight forum", boards=NSF_BOARDS, utc_offset=0.0, prefix="nsfw",
+    "nsf", "forum.nasaspaceflight.com", Smf(), "NASASpaceflight forum", boards=NSF_BOARDS, utc_offset=nsf_clock, prefix="nsfw",
     recent_from=59500,
-    clock_note="The archived pages show UTC: a reply written minutes after a lift-off carries the lift-off's UTC "
-               "hour, in September 2014 and in June 2024 alike."))
+    clock_note="The archived pages show UTC from the last Sunday of March to the last Sunday of October, and an hour "
+               "less the rest of the year; the times here are corrected to UTC. Measured on 118 short replies that "
+               "report a lift-off: the 62 from the summer months stand about 2 minutes after it, the 56 from the winter "
+               "months 59 minutes before it as shown, whenever the page was archived."))

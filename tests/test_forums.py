@@ -179,6 +179,16 @@ def held_from(pages: list[tuple]) -> F.Held:
     return h
 
 
+class NsfClockTest(unittest.TestCase):
+    def test_a_winter_time_reads_an_hour_early(self):
+        utc = lambda *t: F.iso(F.NSF.utc(datetime(*t)))      # noqa: E731
+        self.assertEqual(utc(2025, 12, 9, 3, 13), "2025-12-09T04:13:00Z")     # the lift-off was at 03:41
+        self.assertEqual(utc(2025, 3, 15, 3, 46), "2025-03-15T04:46:00Z")     # American summer time, British winter time
+        self.assertEqual(utc(2024, 6, 5, 21, 51), "2024-06-05T21:51:00Z")
+        self.assertEqual(utc(2025, 3, 30, 1, 0), "2025-03-30T01:00:00Z")
+        self.assertEqual(utc(2025, 10, 26, 1, 0), "2025-10-26T02:00:00Z")
+
+
 class BuildTest(unittest.TestCase):
     def page(self):
         return smf_page("700", "55", T2, [
