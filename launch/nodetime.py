@@ -449,6 +449,8 @@ def plane(u: dict, m: dict, timing: dict | None, table: dict, sats: dict | None,
 BACKFILL_SKIP = {"starlink", "kuiper", "guowang", "qianfan", "oneweb"}   # raise their orbits after insertion
 SITE_NM = 30         # a pad this near a site's counts as that site's
 TIMING_NM = 100      # timing.LISTED_NM: a scheduled launch this near a site with timing figures takes them
+NOTICE_NM = 1500     # live.PLACE_NM: a notice this near a pad, for a launch's hours, may be the launch's
+NO_NOTICE = "no published NOTAMs or navigation warnings found for this launch yet"
 STORE_SCHEMA = "launch-node-sets/1"
 
 
@@ -588,12 +590,14 @@ def _basis(u: dict, ms: list[dict], timing_sites: dict) -> tuple[dict, dict, str
     """What a launch's plane is read from: (the window nearest the pad, the farthest area with an inclination, the site
     with timing figures), or why there is nothing to read."""
     if not ms:
-        return "no closure notice fits the launch by time and place"
+        return NO_NOTICE
     if u.get("lat") is None or u.get("lon") is None:
         return "the launch pad is not known"
     far = [m for m in ms if (m.get("distance_nm") or 0) > 30 and m.get("inclination_est") is not None]
     if not far:
-        return "no closure area away from the pad shows the orbit's inclination"
+        return ("the only notice published so far covers the pad, not the path beyond it"
+                if all((m.get("distance_nm") or 0) <= 30 for m in ms)
+                else "no closure area away from the pad shows the orbit's inclination")
     site = min(((n, _nm(u["lat"], u["lon"], f["pad"][1], f["pad"][0])) for n, f in (timing_sites or {}).items()),
                key=lambda x: x[1], default=None)
     if not site or site[1] > TIMING_NM:
@@ -603,16 +607,27 @@ def _basis(u: dict, ms: list[dict], timing_sites: dict) -> tuple[dict, dict, str
 
 def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table: dict, samples: list[dict],
            rows: list[dict]) -> dict[str, dict]:
-    """Why each scheduled launch without a row in `rows` (planes') has none: {launch id: {why, conflict}}. `conflict` is
-    true where past launches like it exist in number and disagree, false where the evidence is missing or too thin."""
+    """Why each scheduled launch without a row in `rows` (planes') has none: {launch id: {why, state}}. `state`:
+        waiting   no notice for it is out yet, or only one at the pad: usual this long before a launch, not a fault
+        unclear   there is evidence and it does not settle the plane: a notice for the launch's hours within NOTICE_NM of
+                  the pad that is not tied to the launch, or past launches like it that disagree
+        unknown   the evidence is missing or too thin for any other reason."""
     ups = {u.get("id"): u for u in upcoming or []}
     by, have, out = _placed(matches, ups), {r["launch"] for r in rows}, {}
     for lid, u in ups.items():
         if lid in have:
             continue
-        b, conflict = _basis(u, by.get(lid) or [], timing_sites), False
+        ms = by.get(lid) or []
+        b, state = _basis(u, ms, timing_sites), "unknown"
         if isinstance(b, str):
             why = b
+            loose = [m for m in matches or [] if m.get("launch") == lid and (m.get("distance_nm") or 0) <= NOTICE_NM]
+            if not ms and loose:
+                m = min(loose, key=lambda m: m.get("distance_nm") or 0)
+                why, state = (f"a notice for the same hours covers an area {m.get('distance_nm') or 0:,.0f} NM from the pad "
+                              f"({m.get('area')}), but it is not tied to this launch"), "unclear"
+            elif why == NO_NOTICE or all((m.get("distance_nm") or 0) <= 30 for m in ms):
+                state = "waiting"
         elif not _dt((b[0].get("window") or [None])[0]) or b[1].get("azimuth") is None:
             why = "the closure notice gives no opening time or bearing to read"
         else:
@@ -622,12 +637,13 @@ def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table:
             n = sum(1 for s in samples or [] if (s["site"], s["vehicle"], s["corridor"]) == (site, fam, corr))
             need = BEYOND_MIN if corr.endswith(BEYOND) else MIN_SAMPLES
             own, shared = table.get(f"{site}|{fam}|{corr}"), table.get(f"{site}|*|{corr}")
-            conflict = bool(own or (shared and not shared["usable"] and fam in shared["families"]))
-            if conflict:
-                why = f"the {(own or shared)['count']} past launches like this one reached planes too far apart to give one"
+            if own or (shared and not shared["usable"] and fam in shared["families"]):
+                state = "unclear"
+                why = (f"the {(own or shared)['count']} past launches like this one reached planes too far apart to "
+                       f"give one")
             else:
                 why = f"too few past launches like this one with a known orbit ({n}; {need} needed)"
-        out[lid] = {"why": why, "conflict": conflict}
+        out[lid] = {"why": why, "state": state}
     return out
 
 

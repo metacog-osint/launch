@@ -331,12 +331,14 @@ class Plane(unittest.TestCase):
         tim = {"Taiyuan": {"pad": PAD, "launches": 19, "median_min": 9.0, "q1_min": 8.0, "q3_min": 9.0}}
         m = {"level": "time and place", "window": [iso(T0), iso(T0)], "azimuth": 190, "distance_nm": 300,
              "inclination_est": 97.5}
-        ids = ["no notice", "no pad", "near only", "far site", "few", "spread", "beyond", "row"]
+        ids = ["no notice", "no pad", "near only", "far site", "few", "spread", "beyond", "loose", "afar", "row"]
         ups = [{"id": i, "lat": PAD[1], "lon": PAD[0], "vehicle": "LM-2D"} for i in ids]
         ups[1]["lat"], ups[3]["lat"], ups[4]["vehicle"], ups[5]["vehicle"] = None, 0.0, "LM-4B", "LM-6A"
         ms = [{**m, "launch": i} for i in ids[1:]]
         ms[1]["distance_nm"], ms[5]["inclination_est"] = 10, 142.0
         day = lambda i: T0 - timedelta(days=i)
+        ms[6].update(level="time", distance_nm=195, area="G0417/26 SOOO")     # the same hours, not tied
+        ms[7].update(level="time", distance_nm=4107)                           # the same hours, an ocean away
         samples = [nt.sample(rec(f"a{i}", day(i)), made_set(day(i), 6.0)) for i in range(5)]
         samples += [nt.sample(rec("b", day(9), "LM-4B"), made_set(day(9), 17.0))]
         samples += [nt.sample(rec(f"c{i}", day(i), "LM-6A"), made_set(day(i), o)) for i, o in enumerate([0, 10, -10, 20, -20])]
@@ -346,11 +348,14 @@ class Plane(unittest.TestCase):
         self.assertEqual([r["launch"] for r in rows], ["row"])
         out = nt.unread(ms, ups, tim, table, samples, rows)
         self.assertEqual(list(out), ids[:-1])
-        for i, words in (("no notice", "no closure notice"), ("no pad", "pad is not known"),
-                         ("near only", "no closure area away"), ("far site", "from this site"),
+        for i, words in (("no notice", "no published NOTAMs"), ("loose", "195 NM from the pad (G0417/26 SOOO)"),
+                         ("afar", "no published NOTAMs"), ("no pad", "pad is not known"),
+                         ("near only", "covers the pad"), ("far site", "from this site"),
                          ("few", "(1; 5 needed)"), ("spread", "the 5 past launches"), ("beyond", "(0; 4 needed)")):
             self.assertIn(words, out[i]["why"], i)
-        self.assertEqual([i for i in out if out[i]["conflict"]], ["spread"])
+        states = {k: [i for i in out if out[i]["state"] == k] for k in ("waiting", "unclear", "unknown")}
+        self.assertEqual(states, {"waiting": ["no notice", "near only", "afar"], "unclear": ["spread", "loose"],
+                                  "unknown": ["no pad", "far site", "few", "beyond"]})
 
     def test_no_row_without_calibration(self):
         tim = {"Taiyuan": {"pad": PAD, "launches": 19, "median_min": 9.0, "q1_min": 8.0, "q3_min": 9.0}}
