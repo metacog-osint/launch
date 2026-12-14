@@ -384,7 +384,7 @@ function liveTables() {
   const kept = every.filter((r) => { const i = Number(r.key.slice(r.key.lastIndexOf(":") + 1)); return LY.areaKept(r.a, tiedTo.get(i) || [], lay, now, un) && (!only || only.areas.has(i)); });
   const shown = listAll ? every : kept;
   $("off-count").textContent = `(${off})`;
-  put($("area-table"), shown.length ? table(["Source", "Notice", "Where", { label: "Windows", how: "liftoff" }], shown, (r) => pickLive(r.key))
+  put($("area-table"), shown.length ? table(["Source", "Notice", "Where", { label: "Windows", how: shown.some((r) => r.a.expect) && "liftoff" }], shown, (r) => pickLive(r.key))
     : muted(every.length ? "No live area matches the filters over the map." : "No live areas."));
   if (kept.length < every.length) {
     const b = el("button", "linkish small", listAll ? `List only the ${kept.length} that match the filters over the map` : `List all ${every.length}`); b.type = "button";
@@ -570,7 +570,7 @@ function launchCard(r, fit = true) {
   const fact = (k, v, how) => { if (v === null || v === undefined || v === "") return; const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; const t = el("dt", "", k); if (how) t.append(" ", MV.howLink(how)); dl.append(t, d); };
   const head = el("h3", "", r.label); head.append(" ", mark(r.actor));
   card.appendChild(head);
-  fact("Vehicle", r.ll2_vehicle || r.vehicle, "vehicle");
+  fact("Vehicle", r.ll2_vehicle || r.vehicle);
   fact("Payload", r.payload);
   fact("NET", netText(r.time, r.net_precision) + (r.ll2_status ? ` · ${r.ll2_status}` : ""));
   if (u.window_start && u.window_end) fact("Window", span(u.window_start, u.window_end));
@@ -1045,18 +1045,18 @@ function howExample(key) {
   }
   return null;
 }
-let methodLoad = null;
+let methodLoad = null, methodScores = null;
+// Drawn again when the viewer changes the time zone or clock, with the same entries open and the same launch picked.
+function drawMethod() {
+  const box = $("method-box"), was = [...box.querySelectorAll("details[open]")].map((d) => d.id), pick = ($("m-launch") || {}).value;
+  MV.render(box, methodScores, { fmt, example: howExample, method: snap.method_version, launch: pick });
+  was.forEach((id) => { if ($(id)) $(id).open = true; });
+}
 async function methodTab(key) {
   const box = $("method-box");
-  if (!box) return;
-  if (!methodLoad) {
-    methodLoad = getJSON("data/scores.json").catch(() => null).then((scores) => {
-      MV.render(box, scores, { fmt, example: howExample, method: snap && snap.method });
-    });
-  }
+  if (!methodLoad) methodLoad = getJSON("data/scores.json").catch(() => null).then((scores) => { methodScores = scores; drawMethod(); });
   await methodLoad;
   if (key) MV.open(box, key);
-  else window.scrollTo(0, 0);
 }
 
 /* ---------- tabs ---------- */
@@ -1145,6 +1145,6 @@ async function main() {
   });
   map.resize();
   await shown;
-  if (T && T.onChange) T.onChange(() => { tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (openCard) launchCard(openCard, false); });
+  if (T && T.onChange) T.onChange(() => { tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (methodLoad) methodLoad.then(drawMethod); if (openCard) launchCard(openCard, false); });
 }
 main().catch((err) => { document.querySelector("main").prepend(el("p", "notice", "Launch could not load its data: " + err.message)); });
