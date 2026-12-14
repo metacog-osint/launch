@@ -29,9 +29,18 @@ class Geometry(unittest.TestCase):
         # GMST at 2000-01-01 12:00 UT1 is 280.46061837 degrees.
         self.assertAlmostEqual(nt.gmst_deg(datetime(2000, 1, 1, 12, tzinfo=timezone.utc)), 280.4606, places=3)
 
-    def test_sun_at_equinox(self):
-        ra = nt.sun_ra_deg(datetime(2026, 3, 20, 14, 46, tzinfo=timezone.utc))   # March equinox 2026
-        self.assertLess(abs(nt._wrap(ra)), 0.1)
+    def test_mean_sun_is_mean_solar_time(self):
+        # Mean solar time at Greenwich is UT: the sidereal angle less the mean Sun's right ascension, plus 12 h, all
+        # year round. The apparent Sun would be up to 16 min off.
+        for day in range(0, 365, 15):
+            t = datetime(2026, 1, 1, 6, tzinfo=timezone.utc) + timedelta(days=day)
+            lmt = (12 + (nt.gmst_deg(t) - nt.mean_sun_deg(t)) / 15) % 24
+            self.assertAlmostEqual(lmt, 6.0, delta=0.005, msg=str(t))
+
+    def test_published_local_time(self):
+        # Taiyuan, 11 Dec 2026 (GCAT 2026-280): the first set's node at liftoff. Mean solar time 10:30; the apparent
+        # Sun gave 10:37.
+        self.assertEqual(nt.hhmm(nt.local_time_h(57.368, datetime(2026, 12, 11, 3, 11, tzinfo=timezone.utc))), "10:30")
 
     def test_sun_synchronous_rate(self):
         # About 500 km at 97.4 degrees turns with the Sun: 360/365.2422 = 0.9856 degrees a day eastward.
@@ -81,6 +90,22 @@ class Samples(unittest.TestCase):
         bt = nt.backtest(samples)
         self.assertEqual(bt["by_site"]["Taiyuan|SSO south"]["count"], 6)
         self.assertLess(bt["by_site"]["Taiyuan|SSO south"]["median_abs_min"], 1.0)
+
+    def test_family_apart_from_the_pool(self):
+        # The pool of 14 Dec 2026: LM-4's one sample stands 10.8 min from the other families' median.
+        offs = [("LM-2C", 6.22), ("LM-6C", 4.53), ("LM-2D", 7.22), ("LM-2D", 7.85), ("LM-6C", 5.57), ("LM-4B", 17.04)]
+        samples = [nt.sample(rec(f"2026-{i:03d}", T0 - timedelta(days=10 * i), v),
+                             made_set(T0 - timedelta(days=10 * i), o)) for i, (v, o) in enumerate(offs)]
+        table = nt.calibrate(samples)
+        row = table["Taiyuan|*|SSO south"]
+        self.assertEqual((row["count"], row["families"]), (5, ["LM-2C", "LM-2D", "LM-6C"]))
+        self.assertAlmostEqual(row["offset_min"], 6.22, delta=0.05)
+        self.assertAlmostEqual(row["apart"]["LM-4"], 17.04, delta=0.05)
+        self.assertIsNone(nt.lookup(table, "Taiyuan", "Long March 4B", "SSO south"))
+        self.assertIs(nt.lookup(table, "Taiyuan", "Long March 2D", "SSO south"), row)
+        self.assertIsNone(nt.lookup(table, "Taiyuan", "Long March 6A", "SSO south"))   # no sample of its own here
+        own = nt.calibrate(samples + [dict(samples[-1], launch=f"x{i}") for i in range(4)])
+        self.assertEqual(nt.lookup(own, "Taiyuan", "LM-4C", "SSO south")["vehicle"], "LM-4")   # five: its own key
 
     def test_wide_spread_not_usable(self):
         offs = [0, 10, -10, 20, -20]
@@ -137,8 +162,8 @@ class Stores(unittest.TestCase):
 class Plane(unittest.TestCase):
     def test_plane_row(self):
         offs = [5.6, 6.2, 7.2, 5.4, 6.6]
-        samples = [nt.sample(rec(f"2026-{i:03d}", T0 - timedelta(days=10 * i)), made_set(T0 - timedelta(days=10 * i), o))
-                   for i, o in enumerate(offs)]
+        samples = [nt.sample(rec(f"2026-{i:03d}", T0 - timedelta(days=10 * i), "LM-6C" if i % 2 else "LM-2D"),
+                             made_set(T0 - timedelta(days=10 * i), o)) for i, o in enumerate(offs)]
         table = nt.calibrate(samples)
         tim = {"Taiyuan": {"pad": PAD, "launches": 19, "median_min": 9.0, "q1_min": 8.0, "q3_min": 9.0}}
         open_t = datetime(2026, 12, 11, 3, 3, tzinfo=timezone.utc)
@@ -157,8 +182,8 @@ class Plane(unittest.TestCase):
                     "azimuth": 189, "distance_nm": 330, "inclination_est": 97.5, "area": "far", "area_i": 1},
                    {"launch": "u2", "level": "time", "window": [iso(open_t), iso(open_t)], "azimuth": 190,
                     "distance_nm": 20, "inclination_est": 97.5}]
-        ups = [{"id": "u1", "name": "Long March 4B | Unknown Payload", "net": iso(open_t), "lat": PAD[1], "lon": PAD[0],
-                "vehicle": "Long March 4B"}, {"id": "u2", "lat": PAD[1], "lon": PAD[0]}]
+        ups = [{"id": "u1", "name": "Long March 2D | Unknown Payload", "net": iso(open_t), "lat": PAD[1], "lon": PAD[0],
+                "vehicle": "Long March 2D"}, {"id": "u2", "lat": PAD[1], "lon": PAD[0]}]
         rows = nt.planes(matches, ups, tim, table, sats, nt.backtest(samples)["by_site"], samples)
         self.assertEqual(len(rows), 1)
         r = rows[0]
@@ -169,8 +194,9 @@ class Plane(unittest.TestCase):
         self.assertEqual(r["neighbours"]["count"], 1)
         self.assertEqual(r["neighbours"]["by_series"], {"YAOGAN": 1})
         self.assertEqual(r["calibration"]["vehicle"], "*")
-        self.assertEqual(r["calibration"]["family"], "LM-4")
-        self.assertEqual(r["calibration"]["family_samples"], 0)
+        self.assertEqual((r["calibration"]["family"], r["calibration"]["family_samples"]), ("LM-2D", 3))
+        self.assertEqual(r["node_local"], ["10:19", "10:21"])
+        self.assertEqual(nt.planes(matches, [dict(ups[0], vehicle="Long March 4B")], tim, table, sats), [])
         self.assertIn("backtest", r)
 
     def test_no_row_without_calibration(self):

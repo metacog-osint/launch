@@ -70,6 +70,8 @@ class Scores(unittest.TestCase):
         self.assertEqual((w["inclination"]["actual"], w["inclination"]["actual_source"]), (97.494, "first element set"))
         self.assertAlmostEqual(w["node_time"]["actual"], 57.368, places=2)
         self.assertAlmostEqual(w["node_time"]["error"], 12.5, delta=0.2)   # the whole chain; the offset alone is +10.8
+        self.assertEqual((w["node_time"]["predicted_text"], w["node_time"]["actual_text"]),   # mean solar time
+                         ("LTDN 10:16-10:19", "LTDN 10:30"))
         self.assertEqual((w["payload_series"]["actual"], w["vehicle"]["listed"]), ("Gaofen", "LM-4B"))
         p = {q["key"]: q for q in sc["predictions"]}
         self.assertEqual(list(p), list(pr.KEYS))

@@ -63,7 +63,7 @@ KEYS = {
                    "and place, by group or by name.", None, "launch-1.10"),
     "inclination": ("Inclination", "deg", "Flown inclination inside the range given.", 0.85, "launch-1.12"),
     "node_time": ("Orbit plane (node)", "min", f"Flown orbit's node at liftoff inside the band given, or within "
-                  f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.11"),
+                  f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.17"),
     "path": ("Flight path", "deg", f"Path's heading at its end within {PATH_DEG:g} degrees of the heading the flown "
              "inclination gives there.", None, "launch-1.14"),
     "vehicle": ("Vehicle", None, "The vehicle named flew. Launch shows the listing's and makes no call of its own.",
@@ -330,6 +330,12 @@ def _flown_heading(inc: float, lat: float, predicted: float, branch: str | None)
     return min(opts, key=lambda a: abs(nt._wrap(a - predicted)))
 
 
+def _local(x: dict, act: dict, *nodes: float) -> str:
+    """Node angles as local mean solar time at the launch's liftoff: "LTDN 10:30"."""
+    t = _dt(act["time"][0])
+    return f"{x['kind']} " + "-".join(nt.hhmm(nt.local_time_h(n, t, x.get("branch") != "north")) for n in nodes)
+
+
 def score_row(key: str, x: dict, act: dict) -> dict:
     """One reading against what flew: the row of data/scores.json."""
     row = {"key": key, "predicted": None, "predicted_at": x.get("predicted_at"), "method": x.get("method"),
@@ -352,7 +358,9 @@ def score_row(key: str, x: dict, act: dict) -> dict:
         row["predicted"] = "; ".join(f"{a['area']}: {a['role']}" for a in x["value"])
         return row
     if key == "node_time":
-        row["predicted_text"] = f"{x['kind']} {'-'.join(x['local'])}" if x.get("local") else f"node {x['value']:g} deg"
+        row["predicted_text"] = f"node {x['value']:g} deg"
+        if x.get("local") and act.get("time"):   # both texts in mean solar time, whatever the run showed
+            row["predicted_text"] = _local(x, act, x["lo"], x["hi"])
     if key == "path":
         row["through_areas"] = x.get("through_areas")
     if not got:
@@ -372,8 +380,7 @@ def score_row(key: str, x: dict, act: dict) -> dict:
         row.update({"actual": got[0], "actual_source": got[1], "error": round(err, 1),
                     "verdict": _verdict(abs(err) <= half + NODE_TOL_MIN)})
         if x.get("local"):
-            h = nt.local_time_h(got[0], _dt(act["time"][0]), x.get("branch") != "north")
-            row["actual_text"] = f"{x['kind']} {nt.hhmm(h)}"
+            row["actual_text"] = _local(x, act, got[0])
     elif key == "path":
         head = _flown_heading(got[0], x["at"][1], x["value"], act.get("branch"))
         err = nt._wrap(x["value"] - head)
