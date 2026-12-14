@@ -136,11 +136,23 @@ export function payloadCall(r) {
   const c = ((r && r.call) || {}).payload_series;
   if (!c) return null;
   if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: noCall(c) + "." } : null;
-  return { made: true, text: chance(c) + `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} ` +
-    `of this vehicle on the area with a known payload flew ${c.value}. Such calls were right for ${c.right} of ${c.cases} past launches.` };
+  return { made: true, text: `${odds(c)}. ${earlier(c)} of this vehicle on this closure area ` +
+    `with a known payload carried ${c.value}. ${basis(c)}` };
 }
 const pc = (x) => Math.round(100 * x);
-const chance = (c) => `${c.value}, ${pc(c.p)}% (range ${pc(c.lo)} to ${pc(c.hi)}%), ${c.confidence} confidence. `;
+const odds = (c) => `${c.value} is ${term(c.p).toLowerCase()} (${pc(c.p)}% chance)`;
+const earlier = (c) => c.shared_by === 1 ? "The one earlier launch" : c.shared_by === 2 ? "Both earlier launches" : `All ${c.shared_by} earlier launches`;
+
+/* The ICD 203 term for a chance, as the kit's likelihood.term_for (a test holds the two together). */
+export const term = (p) => p < 0.05 ? "Almost no chance" : p < 0.2 ? "Very unlikely" : p < 0.45 ? "Unlikely" : p <= 0.55 ? "Roughly even chance"
+  : p <= 0.8 ? "Likely" : p <= 0.95 ? "Very likely" : "Almost certain";
+
+/* Where a call's percentage comes from, and how far to trust it: confidence has a sentence of its own and its reason
+   (launch/repeats.py WHY_CONFIDENCE). */
+const WHY_CONFIDENCE = { low: "it rests on a single earlier launch", moderate: "two or more earlier launches agree" };
+const basis = (c) => `The ${pc(c.p)}% is how often this rule was right when tested on past launches: ${c.right} of ${c.cases} ` +
+  `(allowing for that number of cases, the true rate could be ${pc(c.lo)} to ${pc(c.hi)}%). Confidence: ${c.confidence}` +
+  (WHY_CONFIDENCE[c.confidence] ? `, because ${WHY_CONFIDENCE[c.confidence]}.` : ".");
 
 /* The vehicle call of a closure with no listed launch: { made, text, short }, null where the data carries none. The
    word and the reason are always given where there is no call: nothing else on the page names a vehicle for it. */
@@ -148,9 +160,9 @@ export function vehicleCall(u) {
   const c = ((u && u.call) || {}).vehicle;
   if (!c) return null;
   if (!c.made) return { made: false, text: noCall(c) + ".", short: noCall(c) };
-  return { made: true, short: `${c.value}, ${pc(c.p)}%, ${c.confidence} confidence`,
-    text: "If a launch flies: " + chance(c) + `${c.shared_by === 1 ? "The one earlier launch" : `All ${c.shared_by} earlier launches`} ` +
-      `on the area used that vehicle. Such calls were right for ${c.right} of ${c.cases} past launches.` };
+  return { made: true, short: `${odds(c)} if a launch flies`,
+    text: `If a launch flies, ${odds(c)}. ${earlier(c)} on this closure area used ` +
+      `${c.value}. ${basis(c)}` };
 }
 
 /* The plane of the scheduled launch `r` in words, from the snapshot's `planes` and `planes_unread`; null where it has

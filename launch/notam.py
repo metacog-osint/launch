@@ -384,9 +384,10 @@ def schedule_windows(schedule: str | None, start: str | None, end: str | None) -
     """A D) schedule within B) to C) -> dated windows [(start, end)] in UTC, or None when it does not read (the caller
     then keeps B) to C)). Read: "15 2325-2359, 16 0000-0040, 19 1045-1145", "13 2253 - 2359 14 0000 - 0114",
     "16-20 0500-1900", "16 20 0800-1700, 18-19 0800-1400", "DLY 1500-0300", "0700-1500", "2300/1500",
-    "0020-0100 0530-0610", "BTN 0435-0530 ON 19,22,24 NOV 2026". A day number is that day of the month inside B) to
-    C); a period past midnight ends the next day; windows are clipped to B) to C) and touching ones (a minute apart)
-    joined. "EXC ..." is not read (the windows then cover the excepted days too). Sunrise, sunset, H24 and weekday
+    "0020-0100 0530-0610", "BTN 0435-0530 ON 19,22,24 NOV 2026", "1300-1518 ON 17, 0220-0438 ON 18" (each ON
+    group dates the periods since the one before it; where ON comes first, the periods after it). A day number is that
+    day of the month inside B) to C); a period past midnight ends the next day; windows are clipped to B) to C) and
+    touching ones (a minute apart) joined. "EXC ..." is not read (the windows then cover the excepted days too). Sunrise, sunset, H24 and weekday
     schedules do not read."""
     if not schedule or not start or not end:
         return None
@@ -398,24 +399,25 @@ def schedule_windows(schedule: str | None, start: str | None, end: str | None) -
     if c <= b or (c - b).days > 62:
         return None
     text = schedule.upper().split(" EXC")[0]
-    entries: list[tuple[list[int] | None, int, int]] = []
+    entries: list[tuple[list[int] | None, int, int, int]] = []   # days, from, to, ON groups read before it
     days: list[int] = []
     after_period = False
-    on_days: list[int] | None = None
+    on_days: list[list[int]] = []
+    on_first = False
     for m in SCHED_TOKEN.finditer(text):
         if m.group(1):
             a, z = int(m.group(1)), int(m.group(2))
             if a % 100 > 59 or z % 100 > 59 or a > 2400 or z > 2400:
                 return None
-            entries.append((list(days) or None, (a // 100) * 60 + a % 100, (z // 100) * 60 + z % 100))
+            entries.append((list(days) or None, (a // 100) * 60 + a % 100, (z // 100) * 60 + z % 100, len(on_days)))
             after_period = True
         elif m.group(3):
             lo, hi = int(m.group(3)), int(m.group(4))
             if not (1 <= lo <= 31 and 1 <= hi <= 31):
                 return None
             rng = list(range(lo, hi + 1)) if lo <= hi else list(range(lo, 32)) + list(range(1, hi + 1))
-            if on_days is not None:
-                on_days += rng
+            if on_days:
+                on_days[-1] += rng
             else:
                 days = rng if after_period else days + rng
                 after_period = False
@@ -426,21 +428,24 @@ def schedule_windows(schedule: str | None, start: str | None, end: str | None) -
             d = int(v)
             if not 1 <= d <= 31:
                 return None
-            if on_days is not None:
-                on_days.append(d)
+            if on_days:
+                on_days[-1].append(d)
             else:
                 days = [d] if after_period else days + [d]
                 after_period = False
         else:
             w = m.group(6)
             if w == "ON":
-                on_days = []
+                on_first = on_first or not entries
+                on_days.append([])
             elif w in SCHED_UNREAD or w not in SCHED_SKIP:
                 return None
     if not entries:
         return None
-    if on_days:
-        entries = [(on_days if d is None else d, a, z) for d, a, z in entries]
+
+    def group(n: int) -> list[int] | None:
+        return (on_days[max(n - 1, 0) if on_first else min(n, len(on_days) - 1)] or None) if on_days else None
+
     dates = []
     t = datetime(b.year, b.month, b.day, tzinfo=timezone.utc)
     while t <= c:
@@ -450,7 +455,8 @@ def schedule_windows(schedule: str | None, start: str | None, end: str | None) -
     for t in dates:
         by_day.setdefault(t.day, t)
     wins = []
-    for ds, a, z in entries:
+    for ds, a, z, n in entries:
+        ds = ds or group(n)
         for t in ([by_day[d] for d in ds if d in by_day] if ds else dates):
             s0 = t + timedelta(minutes=a)
             e0 = t + timedelta(minutes=z if z > a else z + 1440)

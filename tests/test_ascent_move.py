@@ -483,7 +483,7 @@ class Feed(unittest.TestCase):
             "repeats": [{"area": "A6149/26 ZBPE", "n": 1, "launches": [
                 {"id": "gcat:2026-1", "time": "2026-01-01T00:00:00Z", "vehicle": "LM-6A", "series": "Yaogan", "payload": "Yaogan 50-01"}]}]})
         f = self.items(snap)["launch:upcoming:closure:A6149/26-ZBPE"]
-        self.assertIn("if a launch flies: vehicle LM-6A, 86%, low confidence", f["properties"]["summary"])
+        self.assertIn("if a launch flies, vehicle LM-6A is very likely (86% chance)", f["properties"]["summary"])
         self.assertIn("not that a launch is coming", f["properties"]["summary"])
         self.assertEqual(f["properties"]["measures"]["repeat_areas"],
                          [{"area": "A6149/26 ZBPE", "launches": 1, "newest": ["gcat:2026-1"]}])

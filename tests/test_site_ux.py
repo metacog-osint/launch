@@ -4,9 +4,13 @@ import json
 import pathlib
 import shutil
 import subprocess
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
+from tic_doctrine.likelihood import term_for  # noqa: E402
+
 LC = (ROOT / "site_src" / "livecard.js").as_uri()
 NODE = shutil.which("node")
 
@@ -63,6 +67,7 @@ console.log(JSON.stringify({
       { launch: "b", node_band: [1, 2], node_kind: "LTDN", node_local: ["10:30", "10:33"], calibration: { vehicle: "*", count: 5 } }],
       planes_unread: { c: { state: "waiting", why: "no published NOTAMs or navigation warnings found for this launch yet" },
         d: { state: "unclear", why: "it is not tied" } } })),
+  terms: Array.from({ length: 101 }, (_, i) => L.term(i / 100)),
   fresh: L.laneNotes(lanes({ tfr: { status: "ok", fetched_at: "2026-12-08T19:46:07Z" } }), now),
   failed: L.laneNotes(lanes({ tfr: { status: "failed", from_previous: true, fetched_at: "2026-12-07T19:46:07Z" },
     nms: { status: "waiting" }, orbit: { status: "ok", fetched_at: "2026-12-07T01:00:00Z" }, cordon: { status: "failed", fetched_at: null } }), now),
@@ -137,10 +142,12 @@ class LiveCard(unittest.TestCase):
 
     def test_vehicle_call(self):
         one, two, none, empty, mixed, bare = self.r["vehicle"]
-        self.assertEqual(one["text"], "If a launch flies: LM-6A, 86% (range 79 to 92%), low confidence. The one earlier launch on "
-                         "the area used that vehicle. Such calls were right for 100 of 116 past launches.")
-        self.assertEqual((two["short"], two["made"]), ("LM-6A, 97%, moderate confidence", True))
-        self.assertIn("All 3 earlier launches on the area", two["text"])
+        self.assertEqual(one["text"], "If a launch flies, LM-6A is very likely (86% chance). The one earlier launch on this closure "
+                         "area used LM-6A. The 86% is how often this rule was right when tested on past launches: 100 of 116 "
+                         "(allowing for that number of cases, the true rate could be 79 to 92%). Confidence: low, because it rests on a single "
+                         "earlier launch.")
+        self.assertEqual((two["short"], two["made"]), ("LM-6A is almost certain (97% chance) if a launch flies", True))
+        self.assertIn("All 3 earlier launches on this closure area", two["text"])
         self.assertEqual(none, {"made": False, "text": "Unknown: no earlier launch used this area.",
                                 "short": "Unknown: no earlier launch used this area"})
         self.assertEqual(mixed["short"], "Unclear: earlier launches on this area flew different vehicles: LM-4B 1, LM-6A 1")
@@ -151,8 +158,12 @@ class LiveCard(unittest.TestCase):
     def test_payload_call(self):
         many, one, why, known, none = self.r["calls"]
         self.assertTrue(many["made"])
-        self.assertEqual(many["text"], "Yaogan, 87% (range 76 to 94%), moderate confidence. All 3 earlier launches of this "
-                         "vehicle on the area with a known payload flew Yaogan. Such calls were right for 53 of 61 past launches.")
+        self.assertEqual(many["text"], "Yaogan is very likely (87% chance). All 3 earlier launches of this vehicle on this closure "
+                         "area with a known payload carried Yaogan. The 87% is how often this rule was right when tested on past "
+                         "launches: 53 of 61 (allowing for that number of cases, the true rate could be 76 to 94%). Confidence: moderate, "
+                         "because two or more earlier launches agree.")
+        ps = [i / 100 for i in range(101)]
+        self.assertEqual(self.r["terms"], [term_for(p)["term"] for p in ps])    # the page and the kit say one term
         self.assertIn("The one earlier launch of this vehicle", one["text"])
         self.assertEqual(why, {"made": False, "text": "Unknown: no earlier launch used this area."})
         self.assertIsNone(known)                             # the payload is listed, so no reason is owed

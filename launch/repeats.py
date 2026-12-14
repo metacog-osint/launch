@@ -29,11 +29,16 @@ Standard library only; no request.
 from __future__ import annotations
 
 import math
+import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
-from . import nocall, notam, payloads
-from . import programs as P
-from .nodetime import NOTICE_NM
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "doctrine" / "kit" / "python"))
+from tic_doctrine.likelihood import term_for  # noqa: E402
+
+from . import nocall, notam, payloads  # noqa: E402
+from . import programs as P  # noqa: E402
+from .nodetime import NOTICE_NM  # noqa: E402
 
 TOL_NM = 1.0
 NEAR_PAD_NM = payloads.NEAR_PAD_NM
@@ -42,6 +47,7 @@ TIED = ("time and place", "grouped")
 MIN_CASES = 20       # a class with fewer past cases than this gives no probability, so no call
 INPUT = "repeat areas"   # named in each call's `inputs`, so a score can be read by what the call rested on
 CONFIDENCE = {"1": "low", "2+": "moderate"}   # one earlier launch is one example, whatever the rate
+WHY_CONFIDENCE = {"low": "it rests on a single earlier launch", "moderate": "two or more earlier launches agree"}
 # Programmes (programs.PROGRAMMES) that gather unrelated payloads under a state, a customer or a kind of mission.
 HEADINGS = frozenset({
     "Reentry or landing", "Rideshare", "Test flight", "Missile test", "ASAT test (possible)", "Hypersonic test (HASTE)",
@@ -324,6 +330,15 @@ def _said(reps: list[dict], whose: str) -> str:
             + (f"; and {n - 3} more" if n > 3 else "") + ".")
 
 
+def _odds(c: dict) -> tuple[str, str]:
+    """A call's likelihood in words with its number, and the sentences that say where the number comes from and how
+    far to trust it (confidence in a sentence of its own). site_src/livecard.js says the same."""
+    pct = f"{round(100 * c['p'])}%"
+    return (f"{c['value']} is {term_for(c['p'])['term'].lower()} ({pct} chance)",
+            f" The {pct} is how often this rule was right when tested on past launches: {c['right']} of {c['cases']}. "
+            f"Confidence: {c['confidence']}, because {WHY_CONFIDENCE[c['confidence']]}.")
+
+
 def words(r: dict) -> str:
     """The launch's repeated areas and its call as sentences, "" where no area repeats."""
     reps = (r.get("live") or {}).get("repeats") or []
@@ -332,8 +347,8 @@ def words(r: dict) -> str:
     out = _said(reps, "Its closure area")
     c = (r.get("call") or {}).get("payload_series") or {}
     if c.get("made"):
-        out += (f" Launch's call from that alone: payload series {c['value']}, {round(100 * c['p'])}%, {c['confidence']} "
-                f"confidence. Such calls were right for {c['right']} of {c['cases']} past launches.")
+        call, basis = _odds(c)
+        out += f" From that alone, payload series {call}.{basis}"
     elif c.get("why"):
         out += " " + nocall.say("Payload series", c)
     return out
@@ -346,6 +361,6 @@ def words_unlisted(u: dict) -> str:
         return ""
     out = _said(u["repeats"], "Closure area") + " " if u.get("repeats") else ""
     if c.get("made"):
-        return out + (f"Launch's call from that alone, if a launch flies: vehicle {c['value']}, {round(100 * c['p'])}%, "
-                      f"{c['confidence']} confidence. Such calls were right for {c['right']} of {c['cases']} past launches.")
+        call, basis = _odds(c)
+        return out + f"From that alone, if a launch flies, vehicle {call}.{basis}"
     return out + nocall.say("Vehicle", c)
