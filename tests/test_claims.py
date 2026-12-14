@@ -1,0 +1,102 @@
+"""launch/claims.py: what forum thread titles claimed before lift-off. Offline, made-up threads."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
+
+from launch import claims as C  # noqa: E402
+
+T0 = "2025-06-10T04:00:00Z"
+
+
+def both(title, forum=C.NSF):
+    pay, veh = C.split(title, forum)
+    return C.payload_claim(pay), C.vehicle_claim(veh)
+
+
+def tl(*titles, forum=C.NSF):
+    return [(x["title"], x["proof"]) for x in C.timeline([{"title": t, "at": at, "captured": cap} for t, at, cap in titles], T0, forum)]
+
+
+class Reading(unittest.TestCase):
+    def test_payload_and_vehicle_apart(self):
+        p, v = both("Yaogan 43 - CZ-4B - Xichang - September 2, 2024 (~01:30 UTC)")
+        self.assertEqual((p["series"], p["firm"], v["names"], v["firm"]), (["Yaogan"], C.STATED, ["LM-4B"], C.STATED))
+
+    def test_a_question_mark_is_a_guess_and_an_unknown_is_no_claim(self):
+        p, v = both("? - CZ-4C? - Jiuquan - October 14, 2024 (~23:30 UTC)")
+        self.assertEqual((p["firm"], v["firm"], v["names"]), (C.NONE, C.GUESSED, ["LM-4C"]))
+        p, v = both("Неизв. КА -- Неизв. РН -- Тайюань -- 05.05.2022 после 02:30 UTC", C.NK)
+        self.assertEqual((p["firm"], v["firm"]), (C.NONE, C.NONE))
+
+    def test_two_vehicles_are_one_guess_with_two_answers(self):
+        v = both("? - Gushenxing-1/Lijian-1 - Jiuquan - March 1, 2025 (~10:20 UTC)")[1]
+        self.assertEqual((v["names"], v["firm"]), (["Ceres-1", "Lijian-1"], C.GUESSED))
+        self.assertTrue(C.vehicle_right(v["names"], "Lijian-1"))
+        self.assertFalse(C.vehicle_right(v["names"], "Kuaizhou-1A"))
+
+    def test_an_unknown_serial_is_no_doubt(self):
+        self.assertEqual(C.vehicle_claim("CZ-6A Y?")["firm"], C.STATED)
+
+    def test_vehicle_first_titles(self):
+        p, v = both("SpaceX F9 : Starlink group TBD : Florida : NET April 2025")
+        self.assertEqual((p["series"], v["names"]), (["Starlink"], ["Falcon 9"]))
+
+    def test_russian_names(self):
+        p, v = both("Яогань-36 (Yaogan-36) – CZ-2D – Сичан (XSLC) – 24.11.2022", C.NK)
+        self.assertEqual((p["series"], v["names"]), (["Yaogan"], ["LM-2D"]))
+        self.assertEqual(both("Прогресс МС-10 – Союз-ФГ – Байконур 31/6 – 31.10.2018", C.NK)[1]["names"], ["Soyuz-FG"])
+
+    def test_site_written_before_the_vehicle(self):
+        self.assertEqual(both("Неизвестный КА -- Цзюцюань -- CZ-4B(?) -- 27.12.2020 около 15:45 UTC", C.NK)[1]["names"], ["LM-4B"])
+
+    def test_low_orbit_is_no_constellation(self):
+        self.assertEqual(both("Qianfan Digui 08A-R - CZ-8 - Hainan - May 17, 2026 (~14:42 UTC)")[0]["series"], ["Qianfan"])
+
+
+class Right(unittest.TestCase):
+    REC = {"flight": "Yaogan 43 02", "payload": "Yaogan 43-02", "programmes": ["Yaogan"], "mtype": "Military / intelligence", "sources": ["gcat"], "gcat": "2024-001", "status": "launched",
+           "payloads": {"names": ["Yaogan 43-02-01"]}}
+
+    def claim(self, name, *series):
+        return {"firm": C.STATED, "name": name, "series": list(series), "programmes": list(series)}
+
+    def test_series(self):
+        self.assertTrue(C.payload_right(self.claim("Yaogan 43", "Yaogan"), self.REC))
+        self.assertFalse(C.payload_right(self.claim("Gaofen-3 02", "Gaofen"), self.REC))
+
+    def test_a_name_that_settles_nothing_is_left_open(self):
+        self.assertIsNone(C.payload_right(self.claim("Somebody & others"), self.REC))
+
+
+class Time(unittest.TestCase):
+    OLD, NEW = "? - CZ-2C - Jiuquan - June 12, 2025 (~04:00 UTC)", "Shiyan 30 - CZ-2C - Jiuquan - June 10, 2025 (04:00 UTC)"
+
+    def test_a_later_title_is_never_read_as_a_claim(self):
+        self.assertEqual(tl((self.OLD, "2025-06-01T00:00:00Z", None), (self.NEW, "2025-06-10T06:00:00Z", None)), [(self.OLD, "other day")])
+
+    def test_the_only_title_giving_the_exact_lift_off_proves_nothing(self):
+        # Every reply's subject can be rewritten at once.
+        self.assertEqual(tl((self.NEW, "2025-06-01T00:00:00Z", None)), [])
+
+    def test_a_copy_made_before_lift_off_proves_it(self):
+        self.assertEqual(tl((self.NEW, "2025-06-01T00:00:00Z", "2025-06-09T00:00:00Z")), [(self.NEW, "captured")])
+
+    def test_a_replaced_title_and_the_one_that_replaced_it(self):
+        self.assertEqual(tl((self.OLD, "2025-06-01T00:00:00Z", None), (self.NEW, "2025-06-09T00:00:00Z", None)),
+                         [(self.OLD, "followed"), (self.NEW, "dated")])
+
+    def test_a_title_that_tells_the_outcome_is_no_claim(self):
+        self.assertEqual(tl((self.OLD, "2025-06-01T00:00:00Z", None), ("FAILURE: " + self.NEW, "2025-06-09T23:00:00Z", None)),
+                         [(self.OLD, "followed")])
+
+    def test_standing(self):
+        rows = [{"lead": 9.0}, {"lead": 2.0}, {"lead": 0.1}]
+        self.assertEqual([(C.standing(rows, d) or {}).get("lead") for d in (0, 1, 3, 10)], [0.1, 2.0, 9.0, None])
+
+
+if __name__ == "__main__":
+    unittest.main()
