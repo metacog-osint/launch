@@ -10,12 +10,13 @@ full is in [method.md](method.md).
 - `data/predictions.json` is the record. Every build writes down what it says of each scheduled launch. When the
   launch flies, its entry is frozen as it stood at the last run before liftoff, and no later run changes it. Each
   reading carries the time of that run (`predicted_at`), the first run that said the same (`since`) and the method
-  version. Where Launch gave no number, the record says not made. Nothing is filled in after liftoff.
+  version. Where Launch gave no figure, the record says so with [a plain word and the reason](#no-figure). Nothing is
+  filled in after liftoff.
 - `data/scores.json` is rebuilt from the record in every build. What flew comes from Launch Library 2 (liftoff time),
   GCAT (inclination) and the first catalogued element set (the orbit's plane, and the inclination until GCAT has one).
   No extra request is made for it.
-- Verdicts: **hit**, **miss**, **open** (a number was given and what flew is not known yet) and **not made**. Counts
-  (`n`) hold the first three.
+- Verdicts: **hit**, **miss**, **open** (a number was given and what flew is not known yet) and **not scored**, where
+  Launch gave no figure (`not made` in the file). Counts (`n`) hold the first three.
 - Launches flown before the record began (14 Dec 2026) were read from stored copies of earlier runs, each written before the
   liftoff it is used for, and are marked `recovered`. From 29 Nov 2026 the copies are whole. For 20 to 27 Nov only the
   notices tied to a launch were kept, so those launches have that one row, and a launch of those days with no tied
@@ -30,6 +31,24 @@ full is in [method.md](method.md).
 
 A hit rate means little from a few launches. `n` is beside every rate for that reason.
 
+<a id="no-figure"></a>
+## Where Launch gives no figure
+
+The page gives one of five words, with the reason where it is known (`launch/nocall.py`). None is a hit or a miss. In
+the files the reading has `made` false, with `state` and `why`; a prediction's `states` counts them.
+
+| Word | When | `state` |
+| --- | --- | --- |
+| Unknown | Nothing to go on: no closure tied to the launch, no earlier launch on the area, too few past launches. | `unknown` |
+| Unclear | The evidence conflicts: earlier launches on the area flew different vehicles or payload series. | `unclear` |
+| From the schedule | The listing names the vehicle, so Launch makes no call of its own. | `schedule` |
+| Doesn't apply | A suborbital flight, which has no orbit to read. | `does not apply` |
+| Not predicted yet | The launch flew before Launch made that kind of call. | `not yet` |
+
+Readings stored before 14 Dec 2026 are kept as they were written. Where one has no reason, its row in the scores has
+only what the record shows: the listed vehicle, the kind of flight, the method version, or that no source listed the
+launch. With none of those it reads Unknown and no more.
+
 <a id="liftoff"></a>
 ## Expected liftoff
 
@@ -39,7 +58,7 @@ A hit rate means little from a few launches. `n` is beside every rate for that r
 - **Hit:** liftoff inside the band from the lower to the upper quartile, its ends taken outward to the whole minute.
 - **Reading it:** the band holds the middle half of past launches, so about half should hit. A rate far from 50%
   either way says the band is wrong. The error is liftoff less the median, in minutes.
-- **Not made** where no notice is tied to the launch or the site has too few launches with a window.
+- **Unknown** where no notice is tied to the launch or the site's past launches give no usual time in such a window.
 
 <a id="notice-tie"></a>
 ## Notice tied to the launch
@@ -49,7 +68,7 @@ A hit rate means little from a few launches. `n` is beside every rate for that r
   is shown as a coincidence and is not a call.
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
-  with no tie is not made, and those are the launches to look into: a notice Launch missed, or none published.
+  with no tie reads Unknown, and those are the launches to look into: a notice Launch missed, or none published.
 
 <a id="inclination"></a>
 ## Inclination
@@ -67,7 +86,7 @@ A hit rate means little from a few launches. `n` is beside every rate for that r
 - **Calibration:** that offset measured on element sets of past launches, by site, vehicle family and corridor. With too
   few of one family, a site's families are pooled, but only those that agree, and only for a family with a sample in
   the pool ([validation](../docs/validation/node.md)).
-- **Not made** for a vehicle family with no usable offset, rather than another family's.
+- **Unknown** for a vehicle family with no usable offset, rather than another family's.
 - **Hit:** the flown orbit's node, carried back to liftoff, inside the band or within 5 minutes of it (the margin
   used to count satellites in the plane). The error is from the band's middle, in minutes of node (4 to a degree),
   and holds the whole chain: liftoff, inclination and offset. Local times of the node are mean solar time.
@@ -86,7 +105,7 @@ A hit rate means little from a few launches. `n` is beside every rate for that r
 
 From launch-1.19 (14 Dec 2026), for a closure near a launch site in whose windows no schedule lists a launch from that
 site. For a listed launch Launch shows the vehicle the schedule lists and makes no call of its own, so that row reads
-not made; it keeps what was listed and what flew.
+From the schedule; it keeps what was listed and what flew.
 
 - **Inputs:** the closure's areas more than 50 NM from the site's pad, and the areas of every earlier launch to orbit
   from within 30 NM of it (`launch/repeats.py`; the same test of two areas as the [payload series](#payload-series)).
@@ -102,15 +121,15 @@ not made; it keeps what was listed and what flew.
   list and its last call stands.
 - **Hit:** the vehicle that flew inside a window, from within 100 NM of the site, is the one named. The launch's own row
   then shows the call. The Brier score is as for the payload series.
-- **Not made**, with the reason in the row (`why`): no earlier launch used the area, those that did flew on different
-  vehicles, or no area of the closure lies away from the pad.
+- **Unknown** where no earlier launch used the area or no area of the closure lies away from the pad. **Unclear** where
+  the earlier launches flew on different vehicles.
 - **No launch:** where nothing flew, the closure is counted apart (`no_launch`), not as a miss. The probability comes
   from launches that flew: it is of the vehicle if a launch flies, and says nothing of whether one will.
 
 <a id="payload-series"></a>
 ## Payload series
 
-From launch-1.18 (14 Dec 2026). Before it Launch made no call, and those rows read not made.
+From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
 
 - **Inputs:** the closure areas tied to the launch more than 50 NM from its pad, and the areas of every earlier launch
   from within 30 NM of that pad (`launch/repeats.py`). An area repeats an earlier one when every corner of each lies
@@ -127,9 +146,9 @@ From launch-1.18 (14 Dec 2026). Before it Launch made no call, and those rows re
 - **Brier score:** the square of `p` less 1 for a hit, or less 0 for a miss: 0 is perfect, 1 the worst. At 87% a hit
   scores 0.017 and a miss 0.757. The mean over all scored calls is given beside the hit rate, and the share that
   should hit is the mean of the probabilities given.
-- **Not made**, with the reason in the row (`why`): no closure area away from the pad is tied to the launch, no earlier
-  launch used the area, or those that did flew different series or none with a name of its own. From launch-1.19 the
-  reason is given for a suborbital flight too: calls are read from launches to orbit alone.
+- **Unknown** where no closure area away from the pad is tied to the launch, no earlier launch used the area, or those
+  that did flew no series with a name of its own. **Unclear** where they flew different series. **Doesn't apply** to a
+  suborbital flight: calls are read from launches to orbit alone.
 - **What it does not show:** the same area can serve another payload on the same corridor. A call does not say that the
   notice is for this launch.
 

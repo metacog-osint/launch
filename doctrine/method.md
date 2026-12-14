@@ -189,14 +189,14 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    payload known, flew one payload series with a name of its own, the launch carries that series as Launch's call
    (`call.payload_series`) with the rate at which such calls were right on past launches: 72% after one earlier launch,
    87% after two or more (148 calls, each read from the launches before it alone; `docs/validation/repeat-areas.md`).
-   Otherwise no call is made and `why` gives the reason. Shown on the launch's card and in its feed item, where
-   `measures` carries `repeat_areas` and `payload_call`; frozen before liftoff and scored after it
+   Otherwise it reads Unknown or Unclear (`state`), with the reason (`why`). Shown on the launch's card and
+   in its feed item, where `measures` carries `repeat_areas` and `payload_call`; frozen before liftoff and scored after it
    ([predictions.md](predictions.md#payload-series)).
    From **launch-1.19** (14 Dec 2026) a closure with no listing is read the same way, with the site's pad for the
    launch's, and the call is the vehicle (`unlisted[].call.vehicle`, with the earlier launches in `repeats`): made where
    every earlier launch to orbit on the area flew on one vehicle, right for 86% of past launches after one earlier
-   launch and 97% after two or more (253 calls). It is of the vehicle if a launch flies. Otherwise `why` gives the
-   reason. Shown in the closures table, on the area's card and in the closure's feed item (`measures.vehicle_call`);
+   launch and 97% after two or more (253 calls). It is of the vehicle if a launch flies. Otherwise `state` and
+   `why` as above. Shown in the closures table, on the area's card and in the closure's feed item (`measures.vehicle_call`);
    frozen when the first window opens and scored by the launch that flies in one
    ([predictions.md](predictions.md#vehicle)).
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through

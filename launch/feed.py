@@ -10,7 +10,8 @@ for these TFRs before it left them to Launch, 14 Nov 2026). Items:
     launch and `launch:upcoming:closure:<notice key>` for a closure with no listing (marked by `measures.evidence`).
     The record keeps its id when a later source joins it, so the item does too. A scheduled time is the provider's
     or press's; a closure record's time is the closure window's opening, not a launch time. A closure's item says which
-    earlier launches used its areas and the vehicle they point to, or why no call is made (repeats.py, launch-1.19).
+    earlier launches used its areas and the vehicle they point to, or a plain word and the reason
+    (repeats.py, nocall.py).
   - each launch flown in the last FLOWN_DAYS days (launch-1.4), from Launch's own History record (data/launches.json:
     GCAT's launch list joined with Launch Library 2 and the closure areas kept with the launch), at the pad. Id
     `launch:flown:ll2:<LL2 id>` when Launch Library 2 holds the launch, else `launch:flown:gcat:<GCAT tag>`, so the

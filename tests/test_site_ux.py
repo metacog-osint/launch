@@ -30,7 +30,8 @@ const past = (n) => ({ id: "gcat:" + n, time: `2026-0${n}-01T00:00:00Z`, vehicle
 const made = { made: true, value: "Yaogan", p: 0.87, lo: 0.76, hi: 0.94, right: 53, cases: 61, shared_by: 3, confidence: "moderate" };
 const fleet = { made: true, value: "LM-6A", p: 0.97, lo: 0.93, hi: 0.99, right: 133, cases: 137, shared_by: 3, confidence: "moderate" };
 const called = (c, mtype) => L.payloadCall({ mtype, call: { payload_series: c } });
-const why = { made: false, why: "no earlier launch used the area" };
+const why = { made: false, state: "unknown", why: "no earlier launch used this area" };
+const mixed = { made: false, state: "unclear", why: "earlier launches on this area flew different vehicles: LM-4B 1, LM-6A 1" };
 const now = "2026-12-08T22:00:00Z";
 const lanes = (o) => ({ generated_at: "2026-12-08T19:46:07Z", lanes: { compare: { status: "ended" }, ...o } });
 console.log(JSON.stringify({
@@ -52,7 +53,7 @@ console.log(JSON.stringify({
     L.repeatNote({ live: { repeats: [{ area: "A1", n: 3, launches: [past(3), past(1)] }, { area: "A2", n: 2, launches: [past(2), past(1)] }] } }, 2),
     L.repeatNote({ live: {} }), L.repeatNote({}), L.repeatNote({ repeats: [{ area: "A9", n: 1, launches: [past(1)] }] }),
   ],
-  vehicle: [{ ...fleet, p: 0.86, lo: 0.79, hi: 0.92, right: 100, cases: 116, shared_by: 1, confidence: "low" }, fleet, why, null]
+  vehicle: [{ ...fleet, p: 0.86, lo: 0.79, hi: 0.92, right: 100, cases: 116, shared_by: 1, confidence: "low" }, fleet, why, null, mixed, { made: false }]
     .map((v) => L.vehicleCall(v && { call: { vehicle: v } })),
   calls: [called(made, "Payload not known"), called({ ...made, shared_by: 1, p: 0.72, lo: 0.62, hi: 0.81, confidence: "low" }, "Navigation"),
     called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({})],
@@ -122,13 +123,15 @@ class LiveCard(unittest.TestCase):
         self.assertIsNone(empty)
 
     def test_vehicle_call(self):
-        one, two, none, empty = self.r["vehicle"]
+        one, two, none, empty, mixed, bare = self.r["vehicle"]
         self.assertEqual(one["text"], "If a launch flies: LM-6A, 86% (range 79 to 92%), low confidence. The one earlier launch on "
                          "the area used that vehicle. Such calls were right for 100 of 116 past launches.")
         self.assertEqual((two["short"], two["made"]), ("LM-6A, 97%, moderate confidence", True))
         self.assertIn("All 3 earlier launches on the area", two["text"])
-        self.assertEqual(none, {"made": False, "text": "None made: no earlier launch used the area.",
-                                "short": "None made: no earlier launch used the area"})
+        self.assertEqual(none, {"made": False, "text": "Unknown: no earlier launch used this area.",
+                                "short": "Unknown: no earlier launch used this area"})
+        self.assertEqual(mixed["short"], "Unclear: earlier launches on this area flew different vehicles: LM-4B 1, LM-6A 1")
+        self.assertEqual(bare["text"], "Unknown.")            # no reason in the data, so none is given
         self.assertIsNone(empty)
         self.assertEqual(self.r["repeats"][3]["areas"], ["A9"])    # a closure's row holds its repeats itself
 
@@ -138,7 +141,7 @@ class LiveCard(unittest.TestCase):
         self.assertEqual(many["text"], "Yaogan, 87% (range 76 to 94%), moderate confidence. All 3 earlier launches of this "
                          "vehicle on the area with a known payload flew Yaogan. Such calls were right for 53 of 61 past launches.")
         self.assertIn("The one earlier launch of this vehicle", one["text"])
-        self.assertEqual(why, {"made": False, "text": "None made: no earlier launch used the area."})
+        self.assertEqual(why, {"made": False, "text": "Unknown: no earlier launch used this area."})
         self.assertIsNone(known)                             # the payload is listed, so no reason is owed
         self.assertIsNone(none)
 
