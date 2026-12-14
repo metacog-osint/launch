@@ -628,7 +628,7 @@ def unread(matches: list[dict], upcoming: list[dict], timing_sites: dict, table:
                 named = min((x for x in loose if x.get("named")), key=lambda x: x.get("distance_nm") or 0, default=None)
                 if named:
                     why = (f"the notice that names this launch's {'mission' if named.get('named_by') == 'mission' else 'vehicle'} "
-                           f"({named.get('area')}) does not fit the site's past closures, so no orbit is read from it")
+                           f"({named.get('area')}) lies off the directions launches from the site take, so no orbit is read from it")
                 else:
                     why = (f"a notice for the same hours covers an area {m.get('distance_nm') or 0:,.0f} NM from the pad "
                            f"({m.get('area')}), but it is not tied to this launch")
