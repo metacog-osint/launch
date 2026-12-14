@@ -114,7 +114,8 @@ class Call(unittest.TestCase):
         self.assertEqual(c, {"made": True, "value": "Yaogan", "p": 0.87, "lo": 0.76, "hi": 0.94, "right": 53, "cases": 61,
                              "shared_by": 2, "confidence": "moderate", "inputs": ["repeat areas"], "areas": ["A1/26"]})
         self.assertEqual([(x["area"], x["n"], x["launches"][0]["id"]) for x in r["live"]["repeats"]], [("A1/26", 2, "gcat:2")])
-        self.assertIn("payload series Yaogan, 87%, moderate confidence", R.words(r))
+        self.assertIn("payload series Yaogan is very likely (87% chance). The 87% is how often this rule was right when tested on "
+                      "past launches: 53 of 61. Confidence: moderate, because two or more earlier launches agree.", R.words(r))
         _, c = attach(due(), two[:1])
         self.assertEqual((c["p"], c["confidence"], c["shared_by"]), (0.72, "low", 1))
 
@@ -221,7 +222,8 @@ class Unlisted(unittest.TestCase):
         self.assertEqual([(x["area"], x["n"], x["launches"][0]["id"]) for x in u["repeats"]], [("A1/26 ULLL", 2, "gcat:2")])
         w = R.words_unlisted(u)
         self.assertIn("Closure area A1/26 ULLL repeats the area of 2 earlier launches from this site: LM-6A on 2026-06-01", w)
-        self.assertIn("if a launch flies: vehicle LM-6A, 97%, moderate confidence. Such calls were right for 133 of 137", w)
+        self.assertIn("if a launch flies, vehicle LM-6A is almost certain (97% chance). The 97% is how often this rule was right "
+                      "when tested on past launches: 133 of 137. Confidence: moderate, because", w)
         _, c = self.row([one])
         self.assertEqual((c["p"], c["confidence"], c["shared_by"]), (0.86, "low", 1))
 

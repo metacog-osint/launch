@@ -406,7 +406,7 @@ export function render(box, scores, opts = {}) {
         const name = mk("span"); name.append(KEYS.includes(r.key) ? entryLink(box, r.key, r.label) : r.label);
         if (r.method) name.title = `Said ${r.at ? fmt(r.at) + " " : ""}by ${r.method}`;
         const said = mk("span", "", r.predicted);
-        if (r.chance) said.append(" ", mk("span", "m-range", `(${r.chance})`));
+        if (r.chance) said.append(" ", mk("span", "m-range", `(${r.chance} chance)`));
         if (r.range) said.append(" ", mk("span", "m-range", `(range ${r.range})`));
         if (r.listed) said.append(" ", mk("span", "m-range", `(listed: ${r.listed})`));
         return [name, said, r.actual + (r.source && r.actual !== "—" ? ` (${r.source})` : ""), r.error, mk("span", "m-v m-v-" + r.verdictKey, r.verdict)];
