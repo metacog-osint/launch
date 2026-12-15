@@ -471,6 +471,32 @@ class Feed(unittest.TestCase):
         self.assertNotIn("vehicle_call", cl["measures"])
         self.assertEqual(cl["countries"], ["CN"])
 
+    def test_closure_with_site_unclear(self):
+        """Notices issued together whose areas fit no one site (unlisted.py): no site named, the geometry only."""
+        from tic_doctrine import contract, registers
+        from launch import unlisted
+        store = schedule.empty()
+        geo = [{"from": "Jiuquan", "key": "A6508/26 ZLHW", "bearing": 137, "nm": 85},
+               {"from": "Jiuquan", "key": "A6511/26 ZWUQ", "bearing": 262, "nm": 542}]
+        rows = [{"site": None, "start": "2026-12-17T13:00:00Z", "end": "2026-12-17T15:18:00Z", "expect": None,
+                 "notices": [{"key": "A6508/26 ZLHW", "source": "faa-nms"}, {"key": "A6511/26 ZWUQ", "source": "faa-nms"}],
+                 "maybe_listed": [], "geometry": geo}]
+        unlisted.apply(store, rows, {}, "2026-12-15T03:00:00Z")
+        now = datetime(2026, 12, 15, 3, 5, tzinfo=timezone.utc)
+        snap = {"generated_at": "2026-12-15T03:05:00Z", "lanes": {},
+                "schedule": {"read_at": "2026-12-15T03:00:00Z", "records": schedule.active(store, now)},
+                "unlisted": [{**rows[0], "call": {"vehicle": {"made": False, "state": "unclear",
+                                                             "why": "the closure's site is unclear"}}}]}
+        self.assertEqual(snap["schedule"]["records"][0]["closure"]["geometry"], geo)
+        cl = self.items(snap)["launch:upcoming:closure:A6508/26-ZLHW"]
+        errs = [m for _, sev, m in contract.check(cl, registers.ids(ROOT / "doctrine")) if sev == "error"]
+        self.assertEqual(errs, [])
+        p = cl["properties"]
+        self.assertEqual(p["title"], "Closure with no listed launch, site unclear: window opens 2026-12-17 13:00 UTC")
+        self.assertIn("A6511/26 ZWUQ lies 542 NM from Jiuquan on a bearing of 262 degrees", p["summary"])
+        self.assertIn("Vehicle unclear: the closure's site is unclear.", p["summary"])
+        self.assertNotIn("about", p["summary"].split("Closures are also")[0])   # no expected time from a site
+
     def test_closure_item_carries_the_vehicle_call(self):
         from tic_doctrine import contract, registers
         _, snap = self.snap()

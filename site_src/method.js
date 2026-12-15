@@ -119,7 +119,8 @@ export const ENTRIES = [
     says: "The vehicle behind a closure near a launch site that no schedule lists a launch for, if a launch comes, with " +
       "the chance that the call is right. A call is made only where the closure's area repeats one that earlier " +
       "launches used and all of them flew on the same vehicle. Otherwise it reads Unknown (nothing to go on) or Unclear " +
-      "(the earlier launches differ), with the reason. For a listed launch the vehicle shown is the schedule's.",
+      "(the earlier launches differ, or the closure's areas do not all fit a launch from one site), with the reason. " +
+      "For a listed launch the vehicle shown is the schedule's.",
     from: "The closure's areas more than 50 NM from the site's pad, against the areas of every earlier launch to orbit " +
       "from within 30 NM of it. Two areas are the same when every corner of each lies within 1 NM of a corner of the " +
       "other.",

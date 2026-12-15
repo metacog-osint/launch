@@ -1,4 +1,4 @@
-# Launch method (`launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -81,6 +81,13 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    `upcoming:closure:<notice key>` (kept while any of its notices stays in a row), NET the window's opening with
    precision "closure window". When a source lists an exactly dated launch within 100 NM of the site inside the
    window, the two records are joined and the one seen first keeps its id. A closure record is never a listing.
+   **launch-1.22** (15 Dec 2026): notices from one state issued within 30 minutes of each other, every window of each
+   overlapping a window of the other, are one row, an area no site lies near included. A row names its site only
+   where every area fits a launch from it: the areas more than 50 NM from its pad lie within 90 degrees of bearing of
+   one another (one launch's areas: 43 degrees at most, 7.5 for 95 in 100, over 239 of NotamForChina's launches;
+   docs/validation/together.md). Where none fits, the site reads Unclear, with each area's bearing and distance from
+   the site its areas are near (`unlisted[].site_call`, `geometry`), and there is no expected liftoff, on the row or
+   on its areas, and no vehicle call.
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on
@@ -211,7 +218,8 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    launch and 97% after two or more (253 calls). It is of the vehicle if a launch flies. Otherwise `state` and
    `why` as above. Shown in the closures table, on the area's card and in the closure's feed item (`measures.vehicle_call`);
    frozen when the first window opens and scored by the launch that flies in one
-   ([predictions.md](predictions.md#vehicle)).
+   ([predictions.md](predictions.md#vehicle)). From **launch-1.22** a closure whose site is unclear makes no call
+   (Unclear), and the far areas of notices issued with a closure's own count among its areas.
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.

@@ -553,7 +553,7 @@ def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = Non
                         + (f" area {i + 1}" if len(n["rings"]) > 1 else ""),
                         "label": (n.get("text") or "").split("\n")[0][:120], "ring": ring, "kept": n["kept"],
                         "windows": [{"start": a, "end": b} for a, b in wins], "ring_basis": n.get("ring_basis"),
-                        "span": {"start": n["start"], "end": n["end"]},
+                        "span": {"start": n["start"], "end": n["end"]}, "issued": n.get("issued"),
                         "expect": timing.expect(ring, wins[0][0], wins[0][1], sites or {}), "text": n.get("text") or ""}
                        | ({"off_live": off} if off else {})
                        | ({"state": n["issuing_state"]} if n.get("issuing_state") else {}))

@@ -131,7 +131,8 @@ From the schedule; it keeps what was listed and what flew.
 - **Hit:** the vehicle that flew inside a window, from within 100 NM of the site, is the one named. The launch's own row
   then shows the call. The Brier score is as for the payload series.
 - **Unknown** where no earlier launch used the area or no area of the closure lies away from the pad. **Unclear** where
-  the earlier launches flew on different vehicles.
+  the earlier launches flew on different vehicles, and, from launch-1.22 (15 Dec 2026), where the closure's areas do not
+  all fit a launch from one site, so it names none ([method](method.md), closure with no listing).
 - **No launch:** where nothing flew, the closure is counted apart (`no_launch`), not as a miss. The probability comes
   from launches that flew: it is of the vehicle if a launch flies, and says nothing of whether one will.
 

@@ -208,5 +208,82 @@ class FlownLaunch(unittest.TestCase):
         self.assertEqual(cli.recent_flown(None, NOW), [])
 
 
+class IssuedTogether(unittest.TestCase):
+    """A6508/26, A6509/26 (ZLHW) and A6511/26 (ZWUQ), issued 09:05 to 09:10Z 14 Dec 2026 with the same two windows:
+    from Jiuquan they lie at 137 deg 85 NM, 104 deg 246 NM and 262 deg 542 NM, so no one launch from it fits them."""
+    NOW = datetime(2026, 12, 15, 3, 0, tzinfo=timezone.utc)
+    SITES = {"Jiuquan": {"pad": [100.291, 40.958], "launches": 40, "median_min": 9.0, "q1_min": 8.0, "q3_min": 10.0,
+                         "max_window_min": 279.0}}
+    WINDOWS = [{"start": "2026-12-17T13:00:00Z", "end": "2026-12-17T15:18:00Z"},
+               {"start": "2026-12-18T02:20:00Z", "end": "2026-12-18T04:38:00Z"}]
+    RINGS = {
+        "A6508/26 ZLHW": [[101.935, 40.29417], [101.16722, 40.30667], [101.15889, 39.52278], [101.935, 39.52083],
+                          [101.935, 40.29417]],
+        "A6509/26 ZLHW": [[105.71667, 40.23972], [105.27417, 40.26278], [105.1975, 39.46417], [105.63667, 39.45],
+                          [105.71667, 40.23972]],
+        "A6511/26 ZWUQ": [[88.80583, 39.49194], [88.43972, 39.36972], [88.70556, 38.67917], [89.07833, 38.78694],
+                          [88.80583, 39.49194]],
+    }
+    ISSUED = {"A6508/26 ZLHW": "2026-12-14T09:05:00.000Z", "A6509/26 ZLHW": "2026-12-14T09:05:00.000Z",
+              "A6511/26 ZWUQ": "2026-12-14T09:10:00.000Z"}
+
+    def areas(self, **over):
+        return [{"source": "faa-nms", "id": k, "ring": r, "windows": [dict(w) for w in self.WINDOWS],
+                 "issued": self.ISSUED[k], "state": "CN", **(over.get(k) or {})} for k, r in self.RINGS.items()]
+
+    def run_it(self, areas):
+        return unlisted.closures(areas, [], self.SITES, self.NOW)
+
+    def test_one_row_site_unclear_no_liftoff(self):
+        rows = self.run_it(self.areas())
+        self.assertEqual(len(rows), 1)
+        u = rows[0]
+        self.assertEqual([n["key"] for n in u["notices"]], ["A6508/26 ZLHW", "A6509/26 ZLHW", "A6511/26 ZWUQ"])
+        self.assertEqual(u["id"], "unlisted:A6508/26 ZLHW")
+        self.assertIsNone(u["site"])
+        self.assertIsNone(u["expect"])
+        self.assertEqual((u["start"], u["end"], u["more_windows"]),
+                         ("2026-12-17T13:00:00Z", "2026-12-17T15:18:00Z", 1))
+        self.assertEqual((u["site_call"]["made"], u["site_call"]["state"]), (False, "unclear"))
+        self.assertEqual([(g["key"], g["bearing"], g["nm"]) for g in u["geometry"]],
+                         [("A6508/26 ZLHW", 137, 85), ("A6509/26 ZLHW", 104, 245), ("A6511/26 ZWUQ", 262, 542)])
+
+    def test_without_the_far_notice_the_site_stands(self):
+        rows = self.run_it(self.areas()[:2])
+        self.assertEqual((rows[0]["site"], rows[0]["expect"]["at"]), ("Jiuquan", "2026-12-17T13:09:00Z"))
+        self.assertNotIn("geometry", rows[0])
+
+    def test_issued_apart_or_by_another_state_or_other_windows_is_not_together(self):
+        for over in ({"issued": "2026-12-14T11:10:00.000Z"}, {"state": "MN"},
+                     {"windows": [{"start": "2026-12-17T16:00:00Z", "end": "2026-12-17T17:00:00Z"}]}):
+            rows = self.run_it(self.areas(**{"A6511/26 ZWUQ": over}))
+            self.assertEqual([n["key"] for n in rows[0]["notices"]], ["A6508/26 ZLHW", "A6509/26 ZLHW"], over)
+            self.assertEqual(rows[0]["site"], "Jiuquan")
+
+    def test_far_area_on_the_heading_joins_and_keeps_the_site(self):
+        a = self.areas()
+        a[2]["ring"] = [[x + 13.0, y] for x, y in self.RINGS["A6508/26 ZLHW"]]   # 600 NM on, east of A6509
+        rows = self.run_it(a)
+        self.assertEqual(len(rows[0]["notices"]), 3)
+        self.assertEqual(rows[0]["site"], "Jiuquan")
+
+    def test_settle_drops_the_areas_expected_time(self):
+        a = self.areas()
+        for x in a:
+            x["expect"] = {"site": "Jiuquan", "at": "2026-12-17T13:09:00Z"}
+        a[2]["expect"] = None
+        self.assertEqual(unlisted.settle(a, self.run_it(self.areas())), 2)
+        self.assertEqual([x["expect"] for x in a], [None, None, None])
+
+    def test_record_and_span(self):
+        rows = self.run_it(self.areas())
+        rec = unlisted.record_rows(rows, self.SITES, {"records": []})[0]
+        self.assertEqual((rec["name"], rec["location"], rec["lat"]), ("Closure with no listed launch, site unclear", None, None))
+        self.assertEqual(len(rec["geometry"]), 3)
+        self.assertEqual(unlisted.span([350, 10]), 20)
+        self.assertEqual(unlisted.span([198, 198]), 0)
+        self.assertEqual(unlisted.span([104, 137, 262]), 158)
+
+
 if __name__ == "__main__":
     unittest.main()
