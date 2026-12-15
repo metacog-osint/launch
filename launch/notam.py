@@ -378,13 +378,16 @@ SCHED_TOKEN = re.compile(r"\b(\d{4})\s*[-/]\s*(\d{4})\b|\b(\d{1,2})\s*-\s*(\d{1,
 SCHED_SKIP = {"DLY", "DAILY", "BTN", "BETWEEN", "AND", "FROM", "TO", "UTC", "Z", "JAN", "FEB", "MAR", "APR", "MAY",
               "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}
 SCHED_UNREAD = {"SR", "SS", "H24", "HJ", "HN", "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "EVERY", "WEEKDAYS"}
+# "2612041615 TO 2612041720 2612051555 TO 2612051700": dated periods, year-month-day-hour-minute.
+SCHED_DATED = re.compile(r"(\d{10})\s*TO\s*(\d{10})")
 
 
 def schedule_windows(schedule: str | None, start: str | None, end: str | None) -> list[tuple[str, str]] | None:
     """A D) schedule within B) to C) -> dated windows [(start, end)] in UTC, or None when it does not read (the caller
     then keeps B) to C)). Read: "15 2325-2359, 16 0000-0040, 19 1045-1145", "13 2253 - 2359 14 0000 - 0114",
     "16-20 0500-1900", "16 20 0800-1700, 18-19 0800-1400", "DLY 1500-0300", "0700-1500", "2300/1500",
-    "0020-0100 0530-0610", "BTN 0435-0530 ON 19,22,24 NOV 2026", "1300-1518 ON 17, 0220-0438 ON 18" (each ON
+    "0020-0100 0530-0610", "BTN 0435-0530 ON 19,22,24 NOV 2026", "2612041615 TO 2612041720 2612051555 TO
+    2612051700" (dated periods), "1300-1518 ON 17, 0220-0438 ON 18" (each ON
     group dates the periods since the one before it; where ON comes first, the periods after it). A day number is that
     day of the month inside B) to C); a period past midnight ends the next day; windows are clipped to B) to C) and
     touching ones (a minute apart) joined. "EXC ..." is not read (the windows then cover the excepted days too). Sunrise, sunset, H24 and weekday
@@ -399,6 +402,22 @@ def schedule_windows(schedule: str | None, start: str | None, end: str | None) -
     if c <= b or (c - b).days > 62:
         return None
     text = schedule.upper().split(" EXC")[0]
+    f = "%Y-%m-%dT%H:%M:%SZ"
+    dated = SCHED_DATED.findall(text)
+    if dated:
+        if SCHED_DATED.sub(" ", text).strip(" ,;"):
+            return None   # dated periods mixed with something else
+        wins = []
+        for a, z in dated:
+            try:
+                s0 = datetime.strptime(a, "%y%m%d%H%M").replace(tzinfo=timezone.utc)
+                e0 = datetime.strptime(z, "%y%m%d%H%M").replace(tzinfo=timezone.utc)
+            except ValueError:
+                return None
+            s0, e0 = max(s0, b), min(e0, c)
+            if e0 > s0:
+                wins.append((s0, e0))
+        return _joined(wins, f)
     entries: list[tuple[list[int] | None, int, int, int]] = []   # days, from, to, ON groups read before it
     days: list[int] = []
     after_period = False
@@ -463,6 +482,11 @@ def schedule_windows(schedule: str | None, start: str | None, end: str | None) -
             s0, e0 = max(s0, b), min(e0, c)
             if e0 > s0:
                 wins.append((s0, e0))
+    return _joined(wins, f)
+
+
+def _joined(wins: list, f: str) -> list[tuple[str, str]] | None:
+    """Windows sorted, touching ones (a minute apart) joined, as UTC strings; None when there are none."""
     if not wins:
         return None
     wins.sort()
@@ -472,8 +496,31 @@ def schedule_windows(schedule: str | None, start: str | None, end: str | None) -
             out[-1][1] = max(out[-1][1], e0)
         else:
             out.append([s0, e0])
-    f = "%Y-%m-%dT%H:%M:%SZ"
     return [(x.strftime(f), y.strftime(f)) for x, y in out]
+
+
+def schedule_faults(schedule: str | None, start: str | None, end: str | None,
+                    windows: list | None = None) -> list[dict]:
+    """What of a notice's times was not read in full, as [{"part", "why"}] (empty when all of it was). `windows` are
+    schedule_windows' answer (read again when not given). A notice's B) is the start of its first period and C) the
+    end of its last, so a read whose first window opens after B) or whose last closes before C) has lost a period:
+    on 14 Dec 2026 "1300-1518 ON 17, 0220-0438 ON 18" was read as its second period alone (ideas#1117), and every
+    other readable schedule then live began at B) and ended at C) (213 of 213, ideas#1130). A D) that does not read
+    is a fault too, though the whole of B) to C) is then shown."""
+    if not schedule or not start or not end:
+        return []
+    if windows is None:
+        windows = schedule_windows(schedule, start, end)
+    if not windows:
+        return [{"part": "D)", "why": "the schedule does not read, so the whole of B) to C) is shown"}]
+    out = []
+    if windows[0][0] != start:
+        out.append({"part": "B)", "why": f"the first period read opens at {windows[0][0]}, after B) {start}: "
+                                         "a period may be lost"})
+    if windows[-1][1] != end:
+        out.append({"part": "C)", "why": f"the last period read closes at {windows[-1][1]}, before C) {end}: "
+                                         "a period may be lost"})
+    return out
 
 
 def _items(body: str) -> dict:

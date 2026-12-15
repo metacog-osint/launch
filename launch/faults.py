@@ -1,0 +1,53 @@
+"""Faults Launch finds in its own reading, for the suite watchdog: data/faults.json, schema `launch-faults/1`.
+
+    {"schema": "launch-faults/1", "program": "launch", "generated_at": UTC, "about": str,
+     "faults": [{"id", "kind", "program", "opened", "deadline", "subject", "detail", "link"}]}
+
+- `id` is stable from run to run for one fault, so a reader can tell a fault it has seen from a new one.
+- `kind`: `partial-read`, a live notice's times read only in part (notam.schedule_faults: the periods read do not
+  reach its B) or C), so a period may be lost); `schedule-unread`, a live notice whose D) schedule does not read (its
+  whole B) to C) is shown). More kinds may be added; a reader passes over a kind it does not know as a plain fault.
+- `opened`: when the fault came to be, here the notice's issue time (its text is fixed, so the fault is as old as it).
+- `deadline`: when the fault starts to matter, here the notice's B), the first moment its area may be closed. A
+  deadline in the past means it matters now.
+- `subject`: what it is about (a notice number and FIR); `detail`: what is wrong, in words; `link`: where to look.
+
+A fault here never stops a run or a deploy: it is data for the watchdog (COP's watch.yml), which files it on the queue.
+Only notices still in force are listed, and not those whose text says they are not for a launch (`off_live`).
+"""
+from __future__ import annotations
+
+import re
+
+SCHEMA = "launch-faults/1"
+PATH = "data/faults.json"
+SITE = "https://launch.theintelligence.company"
+AREA_PART = re.compile(r" area \d+$")
+
+
+def _kind(faults: list[dict]) -> str:
+    return "schedule-unread" if any(f.get("part") == "D)" for f in faults) else "partial-read"
+
+
+def collect(areas: list[dict], generated: str) -> dict:
+    """The faults in this run's live areas (nms.areas: `read_faults`), one per notice (a notice of several rings is
+    one), soonest deadline first."""
+    seen: dict[str, dict] = {}
+    for a in areas or []:
+        rf = a.get("read_faults")
+        span = a.get("span") or {}
+        if not rf or a.get("off_live") or (span.get("end") or "") <= generated:
+            continue
+        subject = AREA_PART.sub("", a.get("key") or a.get("id") or "")
+        if not subject or subject in seen:
+            continue
+        kind = _kind(rf)
+        seen[subject] = {"id": f"read:{subject}", "kind": kind, "program": "launch",
+                         "opened": a.get("issued") or span.get("start"), "deadline": span.get("start"),
+                         "subject": subject,
+                         "detail": f"{subject}'s times were not read in full: " + "; ".join(f["why"] for f in rf) + ".",
+                         "link": f"{SITE}/#live"}
+    faults = sorted(seen.values(), key=lambda f: (f["deadline"] or "", f["id"]))
+    return {"schema": SCHEMA, "program": "launch", "generated_at": generated,
+            "about": "Faults Launch finds in its own reading of live notices, for the suite watchdog. Not a "
+                     "statement about any launch.", "faults": faults}
