@@ -58,6 +58,11 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    19,22,24 NOV"), else B) to C). A notice of several days with short daily windows now matches a launch in one of
    them, and a launch between them matches none; a notice naming the mission still counts over its whole B) to C)
    span. Back-test: `docs/validation/backtest.md`.
+   **Times read in full** (15 Dec 2026): a notice's B) is the start of its first period and C) the end of its last,
+   so a read whose windows do not reach both has lost a period (`notam.schedule_faults`; on 14 Dec the first of two
+   ON groups was lost, ideas#1117). Such a notice, or one whose D) does not read, says so on its card and is listed
+   in `data/faults.json` (`launch/faults.py`, schema `launch-faults/1`) for the suite watchdog. Dated periods
+   ("2612082200 TO 2612082330") are read. On 15 Dec all 524 notices then in the NMS ledger read in full.
    **Named** (22 Nov 2026), beside the level: the notice's text has the launch's mission designator (a word of letters
    and digits in LL2's mission name, hyphens ignored, such as NROL-136), which also lets a window of up to 7 days
    match; or the vehicle's name (ARIANE 6 for an Ariane 64) where the place fits too. A match named by its mission is

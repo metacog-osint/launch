@@ -536,6 +536,8 @@ function areaCard(key, x, full) {
   const fact = (k, v, how) => { const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; const t = el("dt", "", k); if (how) t.append(" ", MV.howLink(how)); dl.append(t, d); };
   if (c.windows.length) fact(c.windows.length + c.more === 1 ? "Window" : "Windows", c.windows.map((w) => span(w.start, w.end)).join("; ") + (c.more ? ` and ${c.more} more` : ""));
   else fact("Window", "none read from the notice: see its text");
+  // notam.schedule_faults: the notice's times were not read in full (a period may be missing above).
+  if ((a.read_faults || []).length) fact("Times read", "Not in full: " + a.read_faults.map((f) => f.why).join("; ") + ". See the notice's text.");
   c.facts.forEach(([k, v]) => fact(k, v));
   const row = (snap.unlisted || []).find((u) => (u.notices || []).some((n) => n.key === (a.key || a.id)));
   if (row) {

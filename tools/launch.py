@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, changelog, compare, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
+from launch import (atom, catalog, changelog, compare, faults, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports,
@@ -1399,7 +1399,9 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
                                                           for e in hist.get("events") or []]), compact=True),
              "data/patterns.json": dump(pat, compact=True),
              "data/world.geojson": dump(world_shapes(countries), compact=True),
-             "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True)}
+             "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True),
+             # Live notices read only in part, for the suite watchdog (launch/faults.py); never stops the build.
+             faults.PATH: dump(faults.collect(snap.get("areas") or [], snap.get("generated_at") or ""))}
     # Every NMS closure notice ever kept (launch/nms.py ledger()), kept for good.
     nl_path = root / "data" / "nms-closures.json"
     if nl_path.exists():
