@@ -1399,9 +1399,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
                                                           for e in hist.get("events") or []]), compact=True),
              "data/patterns.json": dump(pat, compact=True),
              "data/world.geojson": dump(world_shapes(countries), compact=True),
-             "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True),
-             # Live notices read only in part, for the suite watchdog (launch/faults.py); never stops the build.
-             faults.PATH: dump(faults.collect(snap.get("areas") or [], snap.get("generated_at") or ""))}
+             "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True)}
     # Every NMS closure notice ever kept (launch/nms.py ledger()), kept for good.
     nl_path = root / "data" / "nms-closures.json"
     if nl_path.exists():
@@ -1426,6 +1424,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         files["data/estsets.json"] = dump(es_doc, compact=True)
     # What Launch said of each launch before it flew, frozen, and its scores (launch/predictions.py).
     files.update(build_predictions(root, snap, index["records"], ledger))
+    # Live notices read only in part and causes seen on two scored misses, for the suite watchdog
+    # (launch/faults.py, launch/misscause.py); never stops the build.
+    files[faults.PATH] = dump(faults.collect(snap.get("areas") or [], snap.get("generated_at") or "",
+                                             json.loads(files[predictions.SCORES_PATH]).get("repeats")))
     # The graded report log (launch/reports.py), kept for good; nothing on the page reads it.
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():

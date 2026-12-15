@@ -44,6 +44,12 @@ out.targets = ["#method?inclination", "#method", "#live?x=1", "#method?nothing",
 out.docs = ["doctrine/predictions.md#liftoff", "https://example.org/x", null].map(M.docUrl);
 out.values = [[["2026-12-11T03:11:00Z", "2026-12-11T03:20:00Z"], ""], [{ lo: 97.5, hi: 98.3 }, "deg"], [null, "NM"], ["10:30", ""]]
   .map(([v, u]) => M.valueText(v, u, f));
+const cs = { causes: [{ id: "spread", label: "Outside the band, within its spread" }],
+  predictions: [{ key: "liftoff", n: 2, hits: 0, misses: 2, causes: { spread: 1, "listed-time": 1 } }] };
+out.causeRows = M.cardRows(cs, { rows: [{ key: "liftoff", predicted: "x", verdict: "miss", cause: { id: "spread" } },
+  { key: "path", predicted: 1, verdict: "hit", cause: { id: "spread" } }, { key: "node_time", predicted: 1, verdict: "miss" }] })
+  .map((r) => r.cause);
+out.causeWords = [M.causeWords(cs, M.scoreFor(cs, "liftoff")), M.causeWords(null, M.scoreFor(null, "liftoff"))];
 console.log(JSON.stringify(out));
 """
 
@@ -133,6 +139,11 @@ class MethodView(unittest.TestCase):
         self.assertEqual((rows["path"]["predicted"], rows["path"]["error"]), ("heading 192°", "-0.7°"))
         self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("Unknown", "LM-4B", "—"))   # this file has no `state`
         self.assertEqual(self.o["verdicts"], ["not known yet", "not scored", "odd"])
+
+    def test_causes(self):
+        """A miss shows its cause by name from the file's list (its id where the list lacks it); a hit shows none."""
+        self.assertEqual(self.o["causeRows"], ["Outside the band, within its spread", "", ""])
+        self.assertEqual(self.o["causeWords"], ["Outside the band, within its spread 1; listed-time 1", ""])
 
     def test_addresses_and_values(self):
         self.assertEqual(self.o["targets"], ["inclination", None, None, None, None])

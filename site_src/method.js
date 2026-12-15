@@ -5,17 +5,22 @@
    data/scores.json (launch/predictions.py, score()):
      { generated_at, method,
        predictions: [{ key, label, unit, hit_rule, n, hits, misses, open, not_made, states, expected_rate, median_abs_err,
-                       p90_abs_err, newest: { id, label, time }, last_changed, doc,
+                       p90_abs_err, newest: { id, label, time }, last_changed, doc, causes: { <cause>: n },
                        by_site: [{ site, n, hits, median_abs_err }] }],
+       causes: [{ id, label, rule, fault, keys }],
+       repeats: [{ id, key, cause, label, rule, n, since, fixtures: [{ id, record, label, time, error }] }],
        launches: [{ id, record, label, time, site, listed_before,
                     rows: [{ key, predicted, predicted_text, range, predicted_at, method, recovered, listed, actual,
-                             actual_text, actual_source, error, verdict, p, brier, state, why, closure }] }],
+                             actual_text, actual_source, error, verdict, p, brier, state, why, closure,
+                             cause: { id, inputs, current } }] }],
        closures: [{ id, site, notices, windows, record, label, time, rows }] }
    closures: the closures with no listed launch whose window has opened; a launch that flew in one carries its row
    (`closure` names it). `no_launch` on the vehicle's prediction: the closures nothing flew in.
    A call with a probability carries `p`, the chance it gave, and once scored its `brier`; its prediction then has the
    mean of each (`expected_rate`, `brier`). A row with no figure has the verdict "not made" in the file; the
    page shows its `state` as a plain word with `why` (nocall.js), and `states` counts them by word.
+   A miss carries its `cause` (launch/misscause.py), named from `causes`; `repeats` are the causes seen on two current
+   misses of one prediction, each published as a fault.
    n counts hits, misses and open rows (a number was given and what flew is not known yet). Any field
    may be null. A missing file, a missing key or n = 0 reads "not scored yet". Every scored number shown comes from
    the file, none from this one.
@@ -182,7 +187,8 @@ export function scoreFor(scores, key) {
   const p = ((scores && scores.predictions) || []).find((x) => x && x.key === key);
   const base = { key, label: (p && p.label) || entry.title || key, unit: (p && p.unit) || "",
     hit_rule: (p && p.hit_rule) || "", changed: p ? p.last_changed || null : entry.changed || null, expected: p ? num(p.expected_rate) : null,
-    doc: docUrl((p && p.doc) || entry.doc), by_site: ((p && p.by_site) || []).filter(Boolean) };
+    doc: docUrl((p && p.doc) || entry.doc), by_site: ((p && p.by_site) || []).filter(Boolean),
+    causes: (p && p.causes && typeof p.causes === "object") ? p.causes : {} };
   const n = p ? num(p.n) : null;
   if (p) { base.no_launch = num(p.no_launch) || 0; base.states = p.states || {}; }
   if (!p || n === null) return { ...base, state: "none" };
@@ -191,6 +197,17 @@ export function scoreFor(scores, key) {
   return { ...base, state: "scored", n, hits, misses, open: num(p.open) || 0, not_made: num(p.not_made) || 0,
     rate: decided ? hits / decided : null, median: num(p.median_abs_err), p90: num(p.p90_abs_err),
     brier: num(p.brier), newest: p.newest && (p.newest.label || p.newest.id) ? p.newest : null };
+}
+
+/* A cause's name from the file's list, else its id. */
+export function causeLabel(scores, id) {
+  const c = ((scores && scores.causes) || []).find((x) => x && x.id === id);
+  return (c && c.label) || String(id || "");
+}
+
+/* "Listed time passed over 1; Outside the band, within its spread 1", or "" with no miss given a cause. */
+export function causeWords(scores, s) {
+  return Object.entries(s.causes || {}).filter(([, n]) => num(n)).map(([id, n]) => `${causeLabel(scores, id)} ${n}`).join("; ");
 }
 
 const withUnit = (x, unit) => {
@@ -280,7 +297,8 @@ export function cardRows(scores, launch, fmt = (t) => t, span = (a, b) => fmt(a)
         actual: r.actual_text || say(r.actual),
         error: err === null ? "—" : (err > 0 ? "+" : "") + withUnit(err, p.unit),
         verdict: VERDICTS[v] || String(v), verdictKey: VERDICTS[v] ? v.replace(" ", "-") : "other",
-        source: r.actual_source || "", method: r.method || "", at: r.predicted_at || "", recovered: r.recovered || "" };
+        source: r.actual_source || "", method: r.method || "", at: r.predicted_at || "", recovered: r.recovered || "",
+        cause: v === "miss" && r.cause && r.cause.id ? causeLabel(scores, r.cause.id) : "" };
     });
 }
 
@@ -370,6 +388,8 @@ export function render(box, scores, opts = {}) {
     fact("Made from", e.from);
     fact("Calibrated", e.calibrated);
     fact("Score", scoreWords(s, fmt) + (s.hit_rule && s.state !== "none" ? ` What counts as a hit: ${s.hit_rule}` : ""));
+    const cw = causeWords(scores, s);
+    if (cw) fact("Misses by cause", cw);
     if (e.reading) fact("Reading the score", e.reading);
     const ch = mk("span"); if (s.changed) ch.append(mk("code", "", s.changed)); else ch.append("none: Launch makes no call of its own");
     fact("Last changed in", ch);
@@ -411,7 +431,9 @@ export function render(box, scores, opts = {}) {
         if (r.chance) said.append(" ", mk("span", "m-range", `(${r.chance} chance)`));
         if (r.range) said.append(" ", mk("span", "m-range", `(range ${r.range})`));
         if (r.listed) said.append(" ", mk("span", "m-range", `(listed: ${r.listed})`));
-        return [name, said, r.actual + (r.source && r.actual !== "—" ? ` (${r.source})` : ""), r.error, mk("span", "m-v m-v-" + r.verdictKey, r.verdict)];
+        const v = mk("span"); v.append(mk("span", "m-v m-v-" + r.verdictKey, r.verdict));
+        if (r.cause) v.append(" ", mk("span", "m-range", `(${r.cause})`));
+        return [name, said, r.actual + (r.source && r.actual !== "—" ? ` (${r.source})` : ""), r.error, v];
       });
       const notes = mk("p", "small muted");
       if (l.listed_before === false) notes.append("No source Launch reads listed this launch before it flew, so " +
@@ -444,6 +466,14 @@ export function render(box, scores, opts = {}) {
     "missed for the Long March 4B launch from Taiyuan on 11 Dec 2026 (UTC), because its offset came from Long March 2 " +
     "and 6 launches there. Since launch-1.17 a vehicle family with no measurement of its own in the pool gets no plane (",
     link(REPO + VALID + "node.md", "the miss and the test of the fix"), "). The miss stays in the score.");
+  const reps = ((scores && scores.repeats) || []).filter((r) => r && r.id);
+  li("Each miss also carries a cause from a short fixed list, each with its rule, worked out from the frozen reading " +
+    "and what flew: the window moved after the reading, a listed time passed over, the inclination off its range, and " +
+    "so on (", link(REPO + PRED + "causes", "the list"), "). A cause seen on two misses of a prediction as it stands " +
+    "is published as a fault, with the launches, to be looked into on its own. Misses within the band's spread or at a " +
+    "call's own odds open none. " + (reps.length ? "Seen twice now: " + reps.map((r) =>
+      `${(ENTRIES.find((e) => e.key === r.key) || {}).title || r.key}, ${causeLabel(scores, r.cause).toLowerCase()} (${r.n})`).join("; ") + "."
+      : "None is seen twice now."));
   li("A change to how a figure is worked out ships only with a back-test on past launches, and gets a new method " +
     "version, named on each entry here. Numbers already recorded keep the version that made them, so old misses " +
     "stay on the record (", link(REPO + "doctrine/predictions.md#how-a-method-change-is-accepted", "the test a change must pass"), ", ",
