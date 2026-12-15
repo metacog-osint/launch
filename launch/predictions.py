@@ -28,6 +28,10 @@ its kind; that launch's own row then shows the closure's call. Two more verdicts
 Launch reads flew by NO_LAUNCH_DAYS days after the last window closed (one listed later is scored then), and
 "duplicate", where another closure read later is the launch's.
 
+Causes (misscause.py, from 15 Dec 2026): each miss carries the cause whose rule holds first, with the inputs that decided
+it, worked out at each build from the frozen reading and what flew; a cause seen on two current misses of one key is
+listed in `repeats`. Neither changes a reading or a hit rule.
+
 Hit rules, fixed 14 Dec 2026 before the first score was computed:
 
     liftoff       the liftoff lies in the band given (window opening plus the middle half of past launches' times in
@@ -56,7 +60,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
-from . import catalog, history, nocall, notam, repeats, timing
+from . import catalog, history, misscause, nocall, notam, repeats, timing
 from . import nodetime as nt
 
 SCHEMA = "launch-predictions/1"
@@ -91,6 +95,7 @@ KEYS = {
     "stage_roles": ("Stage roles of the areas", None, "Not scored: no source Launch reads says where a stage fell.",
                     None, "launch-1.12"),
 }
+CHANGED = {k: v[4] for k, v in KEYS.items()}
 
 
 def _dt(s) -> datetime | None:
@@ -555,9 +560,11 @@ def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now
         hit, unsure = flew_in(e, records, flown)
         r = (hit or {}).get("rec") or {}
         row = score_row("vehicle", e["readings"]["vehicle"], {"vehicle": actuals(r, None, None).get("vehicle")})
+        misscause.attach([row], e, r, CHANGED)
         if hit and hit["record"] in taken:
             row.update({"verdict": "duplicate", "scored_as": taken[hit["record"]]})
             row.pop("brier", None)
+            row.pop("cause", None)
         elif hit:
             taken[hit["record"]] = e["id"]
         elif not unsure and _dt(e["windows"][-1][1]) + timedelta(days=NO_LAUNCH_DAYS) <= _dt(now):
@@ -593,7 +600,8 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         launches.append({"id": e["id"], "record": r.get("id") or e["id"], "label": r.get("label") or e.get("label"),
                          "time": f["time"], "site": r.get("site") or e.get("site"),
                          "listed_before": not e.get("unlisted"),
-                         "rows": [score_row(k, e["readings"][k], act, e) for k in KEYS if k in e["readings"]]})
+                         "rows": misscause.attach([score_row(k, e["readings"][k], act, e) for k in KEYS
+                                                   if k in e["readings"]], e, r, CHANGED)})
     have = {x["id"] for x in launches}
     for lid, f in flown.items():
         r = recs[lid]
@@ -637,13 +645,15 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
                                                                and w["state"] == s))},
             **({"no_launch": idle} if k == "vehicle" and idle else {}),
             "expected_rate": rate, "median_abs_err": med, "p90_abs_err": p90,
+            **({"causes": c} if (c := misscause.counts([w for _, w in made])) else {}),
             **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3)} if chance else {}),
             "newest": ({j: made[0][0][j] for j in ("id", "label", "time")} if made else None),
             "last_changed": changed, "doc": f"doctrine/predictions.md#{k.replace('_', '-')}",
             "by_site": [{"site": s, "n": len(xs), "hits": count("hit", xs), "median_abs_err": _stats(errs(xs))[0]}
                         for s, xs in sorted(sites.items(), key=lambda kv: (-len(kv[1]), kv[0]))]})
     return {"schema": SCORES_SCHEMA, "generated_at": now, "method": method, "record_began": store.get("began"),
-            "predictions": preds, "launches": launches, "closures": closures}
+            "predictions": preds, "causes": misscause.table(), "repeats": misscause.repeats([*launches, *apart]),
+            "launches": launches, "closures": closures}
 
 
 # ---------- recovery ----------

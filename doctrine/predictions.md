@@ -169,9 +169,44 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
 - **Not scored:** no source Launch reads says where a stage fell, so the row stays open. The check against stage labels
   in charted notices is in [inclination.md](../docs/validation/inclination.md).
 
+<a id="causes"></a>
+## The cause of a miss
+
+From 15 Dec 2026 every miss in `data/scores.json` carries a `cause` (`launch/misscause.py`). Each build
+works it out again from the frozen reading and what flew. It changes no reading and no hit rule. The rules are tried in
+a fixed order for each prediction, and the first that holds is the cause. The row keeps the values the rule compared
+(`inputs`).
+
+| Cause | Rule | For |
+| --- | --- | --- |
+| `site-moved` | The flown pad lies more than 100 NM from the pad the reading had. | liftoff, notice tie, inclination, plane, path |
+| `window-moved` | Liftoff lies outside every window of the notices tied to the launch when it was read: the launch or its closure moved after the reading. | liftoff, notice tie, plane |
+| `listed-time` | The listing gave the time to the minute or second, the launch flew within a minute of it, and the band from the window did not hold it. | liftoff |
+| `spread` | Liftoff outside the band by no more than the band is wide. | liftoff |
+| `liftoff-off` | The same launch's expected liftoff was a miss, and the plane follows the liftoff time. | plane |
+| `inclination-off` | The same launch's inclination was a miss. | plane, path |
+| `orbit-assumed` | No inclination was read, and the path's last leg follows one taken from the kind of orbit, which was not the one flown. | path |
+| `against-odds` | A call given 90% or more named a vehicle or series that did not fly. | vehicle, payload series |
+| `chance` | A call given under 90% named a vehicle or series that did not fly. | vehicle, payload series |
+| `unexplained` | None of the rules above holds: the inputs were in hand and the figure was off. | all but the calls |
+
+A row's `current` is true when the reading was made by the prediction's method as it stands: its version at or after
+the prediction's `last_changed`. A prediction's `causes` counts its misses by cause, and the file's `causes` lists the
+rules.
+
+**A cause seen twice** on current misses of one prediction is listed in `repeats`, with id `miss:<prediction>:<cause>`
+and the launches as fixtures. Launch publishes each one as a fault (kind `repeat-miss`), to be looked into as its own
+piece of work. Two causes open no fault: `spread` and `chance` are the misses that the hit rule's own share and the
+call's own probability allow for, and the hit rate and Brier score already weigh them. A miss made before its method
+changed keeps its cause but counts toward no repeat, because the change was made for it. A repeat closes when the
+method changes or the misses are no longer current.
+
+**What it does not show:** a cause is the first rule that holds, not the whole story. `unexplained` means no rule
+here found the cause; it does not mean there is none.
+
 ## How a method change is accepted
 
-1. It starts from a scored miss, or from a gain measured on stored launches.
+1. It starts from a scored miss (a [repeat](#causes) above all), or from a gain measured on stored launches.
 2. It is tried on stored copies only, each launch predicted from the others, before and after, on the same inputs.
 3. It is kept when the error falls or the stated range holds its share better, and no site gets clearly worse.
 4. The method version goes up. Frozen readings keep the version that made them, so old misses stay on the record.
