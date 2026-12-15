@@ -197,7 +197,9 @@ rules.
 
 **A cause seen twice** on current misses of one prediction is listed in `repeats`, with id `miss:<prediction>:<cause>`
 and the launches as fixtures. Launch publishes each one in `data/faults.json` (kind `repeat-miss`, `launch/faults.py`)
-for the suite watchdog, to be looked into as its own piece of work. Two causes open no fault: `spread` and `chance` are the misses that the hit rule's own share and the
+for the suite watchdog, to be looked into as its own piece of work. Its deadline is the listed time of the next
+launch whose figure the cause could touch (for the vehicle, the next closure's opening), or the time of the run where
+there is none. Two causes open no fault: `spread` and `chance` are the misses that the hit rule's own share and the
 call's own probability allow for, and the hit rate and Brier score already weigh them. A miss made before its method
 changed keeps its cause but counts toward no repeat, because the change was made for it. A repeat closes when the
 method changes or the misses are no longer current.

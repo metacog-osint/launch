@@ -242,10 +242,23 @@ def counts(rows: list[dict]) -> dict[str, int]:
     return {c: n[c] for c in CAUSES if c in n}
 
 
-def repeats(scored: list[dict]) -> list[dict]:
+def next_affected(store: dict, key: str, now: str) -> dict | None:
+    """The next launch not yet flown (or, for the vehicle, closure not yet open) whose reading of `key` gives a
+    figure: the first the cause could touch. {id, label, time} or None."""
+    ahead = [(e.get("net") or "", e["id"], e.get("label")) for e in store.get("launches") or []
+             if not e.get("frozen") and ((e.get("readings") or {}).get(key) or {}).get("made")]
+    ahead += [(e.get("opens") or "", e["id"], f"Closure near {e['site']}" if e.get("site") else "Closure")
+              for e in store.get("closures") or []
+              if not e.get("frozen") and ((e.get("readings") or {}).get(key) or {}).get("made")]
+    ahead = sorted(x for x in ahead if x[0] >= now)
+    return {"id": ahead[0][1], "label": ahead[0][2], "time": ahead[0][0]} if ahead else None
+
+
+def repeats(scored: list[dict], store: dict | None = None, now: str = "") -> list[dict]:
     """The causes seen on two or more current misses of one key, where the cause opens a fault: data/scores.json
     `repeats`. `scored`: the launches and the closures counted apart, each with its rows. Fixtures oldest first; `since`
-    is the liftoff of the second, when the cause was first seen twice."""
+    is the liftoff of the second, when the cause was first seen twice; `next` the next launch the cause could touch
+    (`next_affected`, from the prediction record `store`)."""
     groups: dict[tuple, list] = {}
     for x in scored:
         for w in x.get("rows") or []:
@@ -260,7 +273,8 @@ def repeats(scored: list[dict]) -> list[dict]:
             continue
         fx.sort(key=lambda z: (z["time"] or "", z["id"]))
         out.append({"id": f"miss:{k}:{c}", "key": k, "cause": c, "label": CAUSES[c][0], "rule": CAUSES[c][1],
-                    "n": len(fx), "since": fx[1]["time"], "fixtures": fx})
+                    "n": len(fx), "since": fx[1]["time"], "next": next_affected(store or {}, k, now),
+                    "fixtures": fx})
     return sorted(out, key=lambda r: r["id"])
 
 

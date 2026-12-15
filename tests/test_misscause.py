@@ -154,10 +154,25 @@ class Repeats(unittest.TestCase):
         doc = faults.collect([], "2026-12-21T00:00:00Z", reps)
         [f] = doc["faults"]
         self.assertEqual((f["id"], f["kind"], f["opened"], f["deadline"], f["subject"], f["link"].split("/")[-1]),
-                         ("miss:liftoff:listed-time", "repeat-miss", "2026-12-20T00:00:00Z", None,
+                         ("miss:liftoff:listed-time", "repeat-miss", "2026-12-20T00:00:00Z", "2026-12-21T00:00:00Z",
                           "liftoff: listed-time", "#method?liftoff"))
-        self.assertEqual([x["id"] for x in f["fixtures"]], ["a", "b"])
-        self.assertIn("Listed time passed over".lower(), f["detail"])
+        self.assertEqual(set(f), {"id", "kind", "program", "opened", "deadline", "subject", "detail", "link"})
+        self.assertIn("listed time passed over", f["detail"])
+        self.assertIn("a (2026-12-19), b (2026-12-20)", f["detail"])
+        store = {"launches": [
+            {"id": "ll2:x", "label": "X", "net": "2026-12-23T00:00:00Z", "readings": {"liftoff": {"made": True}}},
+            {"id": "ll2:y", "label": "Y", "net": "2026-12-22T00:00:00Z", "readings": {"liftoff": {"made": False}}},
+            {"id": "ll2:z", "label": "Z", "net": "2026-12-19T00:00:00Z", "frozen": "t", "readings": {"liftoff": {"made": True}}}],
+            "closures": [{"id": "closure:k", "site": "Jiuquan", "opens": "2026-12-22T02:00:00Z",
+                          "readings": {"vehicle": {"made": True}}}]}
+        reps = mc.repeats([miss("b", "2026-12-20T00:00:00Z"), miss("a", "2026-12-19T00:00:00Z")], store, "2026-12-21T00:00:00Z")
+        part = {"id": "A1/26 ZLHW", "span": {"start": "2026-12-22T00:00:00Z", "end": "2026-12-24T00:00:00Z"},
+                "read_faults": [{"part": "B)", "why": "lost"}]}
+        doc = faults.collect([part], "2026-12-21T00:00:00Z", reps)
+        self.assertEqual([(f["id"], f["deadline"]) for f in doc["faults"]],
+                         [("read:A1/26 ZLHW", "2026-12-22T00:00:00Z"), ("miss:liftoff:listed-time", "2026-12-23T00:00:00Z")])
+        self.assertTrue(doc["faults"][1]["detail"].endswith("Next it could touch: X."))
+        self.assertEqual(mc.next_affected(store, "vehicle", "2026-12-21T00:00:00Z")["label"], "Closure near Jiuquan")
         self.assertEqual(faults.collect([], "x")["faults"], [])
         json.dumps(doc)
 

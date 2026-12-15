@@ -661,7 +661,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             "by_site": [{"site": s, "n": len(xs), "hits": count("hit", xs), "median_abs_err": _stats(errs(xs))[0]}
                         for s, xs in sorted(sites.items(), key=lambda kv: (-len(kv[1]), kv[0]))]})
     return {"schema": SCORES_SCHEMA, "generated_at": now, "method": method, "record_began": store.get("began"),
-            "predictions": preds, "causes": misscause.table(), "repeats": misscause.repeats([*launches, *apart]),
+            "predictions": preds, "causes": misscause.table(), "repeats": misscause.repeats([*launches, *apart], store, now),
             "launches": launches, "closures": closures}
 
 
