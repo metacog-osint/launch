@@ -180,6 +180,7 @@ a fixed order for each prediction, and the first that holds is the cause. The ro
 | Cause | Rule | For |
 | --- | --- | --- |
 | `site-moved` | The flown pad lies more than 100 NM from the pad the reading had. | liftoff, notice tie, inclination, plane, path |
+| `notice-read-in-part` | A notice tied to the launch when it was read had its times read only in part, so a period of its schedule may have been lost (`notam.schedule_faults`; recorded on the reading from 15 Dec 2026 as `read_in_part`). | liftoff, notice tie, plane |
 | `window-moved` | Liftoff lies outside every window of the notices tied to the launch when it was read: the launch or its closure moved after the reading. | liftoff, notice tie, plane |
 | `listed-time` | The listing gave the time to the minute or second, the launch flew within a minute of it, and the band from the window did not hold it. | liftoff |
 | `spread` | Liftoff outside the band by no more than the band is wide. | liftoff |
@@ -195,8 +196,8 @@ the prediction's `last_changed`. A prediction's `causes` counts its misses by ca
 rules.
 
 **A cause seen twice** on current misses of one prediction is listed in `repeats`, with id `miss:<prediction>:<cause>`
-and the launches as fixtures. Launch publishes each one as a fault (kind `repeat-miss`), to be looked into as its own
-piece of work. Two causes open no fault: `spread` and `chance` are the misses that the hit rule's own share and the
+and the launches as fixtures. Launch publishes each one in `data/faults.json` (kind `repeat-miss`, `launch/faults.py`)
+for the suite watchdog, to be looked into as its own piece of work. Two causes open no fault: `spread` and `chance` are the misses that the hit rule's own share and the
 call's own probability allow for, and the hit rate and Brier score already weigh them. A miss made before its method
 changed keeps its cause but counts toward no repeat, because the change was made for it. A repeat closes when the
 method changes or the misses are no longer current.

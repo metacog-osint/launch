@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from launch import misscause as mc, predictions as pr  # noqa: E402
-from test_predictions import FLOWN, scored  # noqa: E402
+from launch import faults, misscause as mc, predictions as pr  # noqa: E402
+from test_predictions import FLOWN, scored, snap, upcoming  # noqa: E402
 
 T = "2026-11-29T15:47:23Z"
 TIE = {"made": True, "value": "time and place", "windows": [["2026-11-29T15:30:00Z", "2026-11-29T16:43:00Z"]]}
@@ -49,6 +49,13 @@ class Liftoff(unittest.TestCase):
         c = causes(entry(net_precision="Hour"), {"time": ("2026-11-30T15:20:00Z", "s")})
         self.assertEqual((c["liftoff"]["id"], c["notice_tie"]["id"]), ("window-moved", "window-moved"))
         self.assertEqual(c["liftoff"]["inputs"]["windows"], TIE["windows"])
+
+    def test_notice_read_in_part_comes_before_the_window(self):
+        """A period lost from a notice's schedule is what puts a launch outside its windows (ideas#1117)."""
+        e = entry(net_precision="Hour", readings={"notice_tie": {**TIE, "read_in_part": ["A6508/26 ZLHW"]}})
+        c = causes(e, {"time": ("2026-11-30T15:20:00Z", "s")})
+        self.assertEqual((c["liftoff"]["id"], c["notice_tie"]["id"], c["notice_tie"]["inputs"]),
+                         ("notice-read-in-part", "notice-read-in-part", {"notices": ["A6508/26 ZLHW"]}))
 
     def test_site_moved_first(self):
         c = causes(entry(), {"time": (T, "s")}, rec={"site": "Vandenberg", "pad": [-120.611, 34.632]})["liftoff"]
@@ -101,6 +108,18 @@ class Orbit(unittest.TestCase):
         self.assertEqual({x["cause"]["id"] for x in w.values() if x.get("cause")}, {"site-moved"})
 
 
+class Capture(unittest.TestCase):
+    def test_read_in_part_is_recorded(self):
+        area = {"id": "A6387/26 ZXXX", "read_faults": [{"part": "B)", "why": "lost"}]}
+        run = snap(areas=[area])
+        run["matches"][0]["area_i"] = 0
+        [e] = pr.capture([upcoming()], run)
+        self.assertEqual(e["readings"]["notice_tie"]["read_in_part"], ["A6387/26 ZXXX"])
+        run["areas"] = [{"id": "A6387/26 ZXXX"}]
+        [e] = pr.capture([upcoming()], run)
+        self.assertNotIn("read_in_part", e["readings"]["notice_tie"])   # a full read adds nothing to the reading
+
+
 class Calls(unittest.TestCase):
     def test_odds(self):
         for p, want in ((0.97, "against-odds"), (0.9, "against-odds"), (0.86, "chance")):
@@ -129,6 +148,18 @@ class Repeats(unittest.TestCase):
         self.assertEqual(mc.repeats([miss("a", "1", key="vehicle", cause="chance"),
                                      miss("b", "2", key="vehicle", cause="chance")]), [])
         self.assertEqual(mc.repeats([miss("a", "1", cur=False), miss("b", "2")]), [])
+
+    def test_published_as_faults(self):
+        reps = mc.repeats([miss("b", "2026-12-20T00:00:00Z"), miss("a", "2026-12-19T00:00:00Z")])
+        doc = faults.collect([], "2026-12-21T00:00:00Z", reps)
+        [f] = doc["faults"]
+        self.assertEqual((f["id"], f["kind"], f["opened"], f["deadline"], f["subject"], f["link"].split("/")[-1]),
+                         ("miss:liftoff:listed-time", "repeat-miss", "2026-12-20T00:00:00Z", None,
+                          "liftoff: listed-time", "#method?liftoff"))
+        self.assertEqual([x["id"] for x in f["fixtures"]], ["a", "b"])
+        self.assertIn("Listed time passed over".lower(), f["detail"])
+        self.assertEqual(faults.collect([], "x")["faults"], [])
+        json.dumps(doc)
 
     def test_current(self):
         self.assertEqual([mc.current(m, "launch-1.20") for m in ("launch-1.15", "launch-1.20", "launch-1.23", None)],

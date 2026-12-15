@@ -29,6 +29,9 @@ SURE_P = 0.9   # a call this sure leaves a miss under one chance in ten
 CAUSES = {
     "site-moved": ("Flew from another site", f"The flown pad lies more than {LISTED_NM:g} NM from the pad the reading had.",
                    True),
+    "notice-read-in-part": ("Notice read in part", "A notice tied to the launch at the reading had its times read "
+                            "only in part (a period of its schedule may have been lost), and the miss is in a figure "
+                            "read from its windows.", True),
     "window-moved": ("Window moved after the reading", "Liftoff lies outside every window of the notices tied to the "
                      "launch at the reading: the launch or its closure moved after it.", True),
     "listed-time": ("Listed time passed over", f"The listing gave the time to the {' or '.join(x.lower() for x in LISTED_FINE)}"
@@ -51,10 +54,11 @@ CAUSES = {
 }
 
 RULES = {
-    "liftoff": ("site-moved", "window-moved", "listed-time", "spread", "unexplained"),
-    "notice_tie": ("site-moved", "window-moved", "unexplained"),
+    "liftoff": ("site-moved", "notice-read-in-part", "window-moved", "listed-time", "spread", "unexplained"),
+    "notice_tie": ("site-moved", "notice-read-in-part", "window-moved", "unexplained"),
     "inclination": ("site-moved", "unexplained"),
-    "node_time": ("site-moved", "window-moved", "liftoff-off", "inclination-off", "unexplained"),
+    "node_time": ("site-moved", "notice-read-in-part", "window-moved", "liftoff-off", "inclination-off",
+                  "unexplained"),
     "path": ("site-moved", "inclination-off", "orbit-assumed", "unexplained"),
     "vehicle": ("against-odds", "chance"),
     "payload_series": ("against-odds", "chance"),
@@ -112,6 +116,11 @@ def _site_moved(key, w, f):
         return None
     nm = notam.haversine_nm(a[1], a[0], b[1], b[0])
     return nm > LISTED_NM and {"read_site": f.e.get("site"), "flown_site": f.r.get("site"), "nm": round(nm)}
+
+
+def _read_in_part(key, w, f):
+    part = f.tie.get("read_in_part") if f.tie.get("made") else None
+    return bool(part) and {"notices": part}
 
 
 def _window_moved(key, w, f):
@@ -195,7 +204,7 @@ def _unexplained(key, w, f):
     return x
 
 
-TESTS = {"site-moved": _site_moved, "window-moved": _window_moved, "listed-time": _listed_time, "spread": _spread,
+TESTS = {"site-moved": _site_moved, "notice-read-in-part": _read_in_part, "window-moved": _window_moved, "listed-time": _listed_time, "spread": _spread,
          "liftoff-off": _sibling_miss("liftoff"), "inclination-off": _sibling_miss("inclination"),
          "orbit-assumed": _orbit_assumed, "against-odds": _odds(True), "chance": _odds(False),
          "unexplained": _unexplained}

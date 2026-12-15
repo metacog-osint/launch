@@ -6,14 +6,19 @@
 - `id` is stable from run to run for one fault, so a reader can tell a fault it has seen from a new one.
 - `kind`: `partial-read`, a live notice's times read only in part (notam.schedule_faults: the periods read do not
   reach its B) or C), so a period may be lost); `schedule-unread`, a live notice whose D) schedule does not read (its
-  whole B) to C) is shown). More kinds may be added; a reader passes over a kind it does not know as a plain fault.
-- `opened`: when the fault came to be, here the notice's issue time (its text is fixed, so the fault is as old as it).
-- `deadline`: when the fault starts to matter, here the notice's B), the first moment its area may be closed. A
-  deadline in the past means it matters now.
+  whole B) to C) is shown); `repeat-miss`, one cause on two or more scored misses of one prediction by the method as
+  it stands (data/scores.json `repeats`, misscause.py), id `miss:<prediction>:<cause>`, with the launches in
+  `fixtures` ({id, record, label, time, error}, oldest first). More kinds may be added; a reader passes over a kind it
+  does not know as a plain fault.
+- `opened`: when the fault came to be: a notice's issue time (its text is fixed, so the fault is as old as it); for a
+  repeat miss, the liftoff of the second miss, when the cause was first seen twice.
+- `deadline`: when the fault starts to matter: a notice's B), the first moment its area may be closed. A deadline in
+  the past means it matters now. A repeat miss has none (null): it is about the method, not a coming closure.
 - `subject`: what it is about (a notice number and FIR); `detail`: what is wrong, in words; `link`: where to look.
 
 A fault here never stops a run or a deploy: it is data for the watchdog (COP's watch.yml), which files it on the queue.
-Only notices still in force are listed, and not those whose text says they are not for a launch (`off_live`).
+Only notices still in force are listed, and not those whose text says they are not for a launch (`off_live`). A
+repeat miss is listed while its misses are current; it goes when the method changes.
 """
 from __future__ import annotations
 
@@ -29,9 +34,22 @@ def _kind(faults: list[dict]) -> str:
     return "schedule-unread" if any(f.get("part") == "D)" for f in faults) else "partial-read"
 
 
-def collect(areas: list[dict], generated: str) -> dict:
+def repeat_misses(repeats: list[dict] | None) -> list[dict]:
+    """data/scores.json `repeats` (misscause.repeats) as `repeat-miss` faults."""
+    out = []
+    for r in repeats or []:
+        names = ", ".join(f"{x.get('label') or x['id']} ({(x.get('time') or '')[:10]})" for x in r["fixtures"])
+        out.append({"id": r["id"], "kind": "repeat-miss", "program": "launch", "opened": r.get("since"),
+                    "deadline": None, "subject": f"{r['key']}: {r['cause']}",
+                    "detail": f"{r['n']} scored misses of the {r['key'].replace('_', ' ')} prediction, by the method "
+                              f"as it stands, have one cause, {r['label'].lower()}: {r['rule']} Launches: {names}.",
+                    "link": f"{SITE}/#method?{r['key']}", "fixtures": r["fixtures"]})
+    return out
+
+
+def collect(areas: list[dict], generated: str, repeats: list[dict] | None = None) -> dict:
     """The faults in this run's live areas (nms.areas: `read_faults`), one per notice (a notice of several rings is
-    one), soonest deadline first."""
+    one), soonest deadline first, then the causes seen on two scored misses (`repeats`, data/scores.json)."""
     seen: dict[str, dict] = {}
     for a in areas or []:
         rf = a.get("read_faults")
@@ -47,7 +65,7 @@ def collect(areas: list[dict], generated: str) -> dict:
                          "subject": subject,
                          "detail": f"{subject}'s times were not read in full: " + "; ".join(f["why"] for f in rf) + ".",
                          "link": f"{SITE}/#live"}
-    faults = sorted(seen.values(), key=lambda f: (f["deadline"] or "", f["id"]))
+    faults = sorted(seen.values(), key=lambda f: (f["deadline"] or "", f["id"])) + repeat_misses(repeats)
     return {"schema": SCHEMA, "program": "launch", "generated_at": generated,
-            "about": "Faults Launch finds in its own reading of live notices, for the suite watchdog. Not a "
-                     "statement about any launch.", "faults": faults}
+            "about": "Faults Launch finds in its own reading of live notices and in its scored misses, for the "
+                     "suite watchdog. Not a statement about any launch.", "faults": faults}

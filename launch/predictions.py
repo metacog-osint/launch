@@ -143,7 +143,9 @@ def _liftoff(ms: list[dict], areas: list[dict], plane: dict | None) -> dict:
     return nocall.none(nocall.UNKNOWN, "the site's past launches give no usual time in its notices' windows")
 
 
-def _notice_tie(ms: list[dict]) -> dict:
+def _notice_tie(ms: list[dict], areas: list[dict] | None = None) -> dict:
+    """`read_in_part`: the tied notices whose times this run read only in part (the area's `read_faults`,
+    notam.schedule_faults), from 15 Dec 2026; a miss of the launch then names that cause (misscause.py)."""
     tied = [m for m in ms if _tied(m)]
     if not tied:
         if not ms:
@@ -153,8 +155,15 @@ def _notice_tie(ms: list[dict]) -> dict:
     by = [f"named ({m['named_by']})" for m in tied if m.get("named_by")]
     level = next((x for x in TIED if any(m.get("level") == x for m in tied)), None) or by[0]
     wins = sorted({tuple(m["window"]) for m in tied if m.get("window")})
+    part = sorted({m["area"] for m in tied if m.get("area") and _read_faults(areas, m)})
     return {"made": True, "value": level, "areas": sorted({m["area"] for m in tied if m.get("area")}),
-            "windows": [list(w) for w in wins], **({"named": True} if by else {})}
+            "windows": [list(w) for w in wins], **({"named": True} if by else {}),
+            **({"read_in_part": part} if part else {})}
+
+
+def _read_faults(areas: list[dict] | None, m: dict) -> bool:
+    i = m.get("area_i")
+    return isinstance(i, int) and 0 <= i < len(areas or []) and bool(areas[i].get("read_faults"))
 
 
 def _path(r: dict) -> dict:
@@ -228,7 +237,7 @@ def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None, unr
     veh, pay = r.get("vehicle"), (r.get("programmes") or [None])[0]
     return {
         "liftoff": _awaits(_liftoff(ms, areas, plane), out_yet),
-        "notice_tie": _awaits(_notice_tie(ms), out_yet),
+        "notice_tie": _awaits(_notice_tie(ms, areas), out_yet),
         "inclination": ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"], "areas": inc.get("areas")}
                         if inc else _awaits(_no_inclination(r, live_rows), out_yet)),
         "node_time": _node(plane, r, unread),
