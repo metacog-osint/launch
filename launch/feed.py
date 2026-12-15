@@ -34,7 +34,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import repeats  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.21"
+METHOD = "launch-1.22"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -254,10 +254,21 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
         maybe = cl.get("maybe_listed") or []
         row = next((rows[k] for k in notices if k in (rows or {})), None)
         call = repeats.words_unlisted(row) if row else ""
-        title = f"Closure with no listed launch near {r.get('location')}: window opens {when} UTC"
-        summary = (f"Closure notice {', '.join(notices)} has a window {when}-{end[11:16]} UTC near "
-                   f"{r.get('location')}, a site with launch history, and no schedule Launch reads lists a launch "
-                   "from that site in it."
+        geom = cl.get("geometry") or []
+        if r.get("location"):
+            title = f"Closure with no listed launch near {r.get('location')}: window opens {when} UTC"
+            where = (f"Closure notice {', '.join(notices)} has a window {when}-{end[11:16]} UTC near "
+                     f"{r.get('location')}, a site with launch history, and no schedule Launch reads lists a launch "
+                     "from that site in it.")
+        else:   # unlisted.py: its areas fit no one launch site, so it names none and gives no expected time
+            title = f"Closure with no listed launch, site unclear: window opens {when} UTC"
+            where = (f"Closure notices {', '.join(notices)} have a window {when}-{end[11:16]} UTC and were issued "
+                     "together. Their areas do not all fit a launch from one site"
+                     + (": " + "; ".join(f"{g['key']} lies {g['nm']} NM from {g['from']} on a bearing of "
+                                         f"{g['bearing']} degrees" for g in geom) if geom else "")
+                     + ". No schedule Launch reads lists a launch from "
+                     + (" or ".join(dict.fromkeys(g["from"] for g in geom)) or "a site near them") + " in it.")
+        summary = (where
                    + (f" The site's own history puts a launch in such a window at about "
                       f"{cl['expect_at'][11:16]} UTC." if cl.get("expect_at") else "")
                    + (f" {len(maybe)} listed launch" + ("es are" if len(maybe) != 1 else " is")

@@ -1201,6 +1201,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     snap["unlisted"] = unlisted.closures(areas, (snap.get("schedule") or {}).get("records") or [], tim,
                                          datetime.now(timezone.utc), schedule_ok=sched_ok, matches=snap["matches"],
                                          flown=recent_flown(ll2_led, datetime.now(timezone.utc)))
+    # An area in a row that names another site, or none, carries no expected time from the site nearest it.
+    unlisted.settle(snap["areas"], snap["unlisted"])
     if store is not None and sched_ok and tim:
         update_closure_records(snap, store, tim, data_dir, datetime.now(timezone.utc))
     snap["lanes"]["ledger"] = update_ledger(snap, areas, data_dir, root, getter, ll2_led)

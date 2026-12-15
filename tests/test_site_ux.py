@@ -59,6 +59,9 @@ console.log(JSON.stringify({
   ],
   vehicle: [{ ...fleet, p: 0.86, lo: 0.79, hi: 0.92, right: 100, cases: 116, shared_by: 1, confidence: "low" }, fleet, why, null, mixed, { made: false }]
     .map((v) => L.vehicleCall(v && { call: { vehicle: v } })),
+  sites: [L.siteNote({ site: "Jiuquan", expect: { nm: 85 } }),
+    L.siteNote({ site: null, site_call: { made: false, state: "unclear", why: "its areas do not all fit a launch from one site" },
+      geometry: [{ from: "Jiuquan", key: "A6508/26 ZLHW", bearing: 137, nm: 85 }, { from: "Jiuquan", key: "A6511/26 ZWUQ", bearing: 262, nm: 542 }] })],
   calls: [called(made, "Payload not known"), called({ ...made, shared_by: 1, p: 0.72, lo: 0.62, hi: 0.81, confidence: "low" }, "Navigation"),
     called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({})],
   planes: [{ ll2: "a" }, { ll2: "b" }, { ll2: "c", kind: "Orbital" }, { ll2: "d" }, { ll2: "e" }, { ll2: "c", kind: "Suborbital rocket" }]
@@ -154,6 +157,14 @@ class LiveCard(unittest.TestCase):
         self.assertEqual(bare["text"], "Unknown.")            # no reason in the data, so none is given
         self.assertIsNone(empty)
         self.assertEqual(self.r["repeats"][3]["areas"], ["A9"])    # a closure's row holds its repeats itself
+
+    def test_site_note(self):
+        named, unclear = self.r["sites"]
+        self.assertEqual(named, {"short": "Jiuquan", "nm": 85, "text": "Jiuquan"})
+        self.assertEqual(unclear["short"], "Unclear")
+        self.assertIsNone(unclear["nm"])
+        self.assertEqual(unclear["text"], "Unclear: its areas do not all fit a launch from one site. "
+                         "A6508/26 ZLHW 137°, 85 NM from Jiuquan; A6511/26 ZWUQ 262°, 542 NM from Jiuquan.")
 
     def test_payload_call(self):
         many, one, why, known, none = self.r["calls"]

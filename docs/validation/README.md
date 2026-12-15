@@ -12,6 +12,9 @@ orbit's reach, and the node carried back with second-order terms (launch-1.20).
 
 `named.md`: notices tied to a launch by the vehicle's name alone (launch-1.21), from `tools/backtest_named.py`.
 
+`together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
+(launch-1.22), from `tools/backtest_together.py`.
+
 `frame.md`: headings from an inclination over a turning Earth (launch-1.8), and straight lines drawn to the
 farthest area point (launch-1.9).
 

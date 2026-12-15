@@ -10,6 +10,17 @@ too: when every window of it overlaps (RESERVE_OVERLAP) a window of a notice alr
 same site, such as a later day of a NAVAREA warning that lists the launch's reserve days. A listing dated only to a day or a month cannot be placed in a window, so it is named beside
 the closure (`maybe_listed`) and the closure stays. Areas at one site opening within GROUP_H are one row.
 
+Notices issued together (`together()`: one issuing state, issued within ISSUED_MIN of each other, every window of each
+overlapping a window of the other) are one row too, an area no site lies near included: a state often files the areas
+of one activity as separate notices in the same few minutes, some far from any site. A row names its site only where
+every area fits a launch from it (`fits()`): the areas farther than NEAR_PAD_NM from its pad lie within SPAN_DEG of
+bearing of one another. One launch's areas run downrange along its heading (NotamForChina's 239 launches from
+Jiuquan, Xichang, Taiyuan and Wenchang with two or more such areas, 2012-2026: 43 degrees at most, 7.5 for 95 in 100;
+measured 15 Dec 2026, tools/backtest_together.py). Where several named sites fit, the one nearest an area is named.
+Where none fits, the row's `site` is None, `site_call` says why in nocall's words ("unclear"), `geometry` gives each
+area's bearing and distance from each site its areas are near, and there is no `expect`: a site's timing says nothing
+about a closure that is not shown to be that site's.
+
 This says a closure exists and the schedule shows no launch for it. It does not say a launch is coming: closures are
 also issued for tests and other activity, and some are cancelled. With no schedule read there is no row at all,
 because an empty schedule would make every closure look unlisted.
@@ -25,7 +36,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from . import notam, schedule, timing
+from . import nocall, notam, payloads, schedule, timing
 
 MAX_WINDOW_H = timing.MAX_WINDOW_H
 LISTED_NM = timing.LISTED_NM   # a listed launch this near the site counts as that site's
@@ -36,6 +47,9 @@ HORIZON_DAYS = 14    # schedule.HORIZON_DAYS: past it, the schedule cannot show 
 EXACT = ("second", "minute", "hour")
 SOURCE = "closure"   # the schedule store's source name for these rows
 EVIDENCE = "closure with no listing"
+ISSUED_MIN = 30      # notices from one state issued this close together, windows overlapping, are one row
+SPAN_DEG = 90        # one launch's areas past NEAR_PAD_NM lie within this much bearing of one another (43 at most, seen)
+NEAR_PAD_NM = payloads.NEAR_PAD_NM   # nearer the pad than this: a pad closure, at any bearing
 PRECISION = "closure window"   # net is the window's opening, not a launch time
 
 
@@ -114,6 +128,69 @@ def _reserve_day(short: list[tuple[datetime, datetime]], reserve: list[tuple[dat
     return bool(short and reserve) and all(covered(s, e) for s, e in short)
 
 
+def _overlap(xs: list[tuple[datetime, datetime]], ys: list[tuple[datetime, datetime]]) -> bool:
+    return all(any(s < ye and ys_ < e for ys_, ye in ys) for s, e in xs)
+
+
+def together(a: dict, b: dict) -> bool:
+    """Two candidate areas (closures()'s entries: `issued`, `state`, `short` windows) issued together: one issuing state,
+    issued within ISSUED_MIN of each other, and every window of each overlapping a window of the other."""
+    ia, ib = _dt(a.get("issued")), _dt(b.get("issued"))
+    if not (ia and ib and a.get("state") and a.get("state") == b.get("state")):
+        return False
+    if abs(ia - ib) > timedelta(minutes=ISSUED_MIN):
+        return False
+    return bool(a["short"] and b["short"]) and _overlap(a["short"], b["short"]) and _overlap(b["short"], a["short"])
+
+
+def span(bearings: list[float]) -> float:
+    """The smallest arc of bearing, in degrees, that holds every one of `bearings`."""
+    b = sorted(x % 360 for x in bearings)
+    if len(b) < 2:
+        return 0.0
+    gaps = [y - x for x, y in zip(b, b[1:])] + [b[0] + 360 - b[-1]]
+    return 360 - max(gaps)
+
+
+def geometry(site: str, rings: list[tuple[str, list]], sites: dict) -> list[dict]:
+    """Each area's bearing (degrees true, from the pad to the area's centre) and distance (NM) from `site`'s pad."""
+    pad = sites[site]["pad"]
+    out = []
+    for key, ring in rings:
+        la, lo = notam.centroid(ring)
+        out.append({"from": site, "key": key, "bearing": round(notam._bearing(pad[1], pad[0], la, lo)) % 360,
+                    "nm": round(notam.haversine_nm(pad[1], pad[0], la, lo))})
+    return out
+
+
+def fits(site: str, rings: list[tuple[str, list]], sites: dict) -> bool:
+    """Every area fits one launch from `site`: those farther than NEAR_PAD_NM from its pad lie within SPAN_DEG of
+    bearing of one another."""
+    geo = geometry(site, rings, sites)
+    return span([g["bearing"] for g in geo if g["nm"] > NEAR_PAD_NM]) <= SPAN_DEG
+
+
+def _site_of(members: list[dict], sites: dict) -> tuple[str | None, list[dict]]:
+    """(the site a row's areas all fit, else None; with None, each area's bearing and distance from each site named)."""
+    rings = [(m["key"], m["ring"]) for m in members]
+    named = sorted({m["expect"]["site"] for m in members if m.get("expect")} & set(sites))
+    near = {s: min(g["nm"] for g in geometry(s, rings, sites)) for s in named}
+    ok = sorted((near[s], s) for s in named if fits(s, rings, sites))
+    if ok:
+        return ok[0][1], []
+    return None, [g for s in named for g in geometry(s, rings, sites)]
+
+
+def unclear_why(geo: list[dict]) -> str:
+    """The reason a row names no site, in geometry alone."""
+    parts = []
+    for s in dict.fromkeys(g["from"] for g in geo):
+        bs = [g["bearing"] for g in geo if g["from"] == s and g["nm"] > NEAR_PAD_NM]
+        parts.append(f"from {s} they lie on bearings {round(span(bs))} degrees apart")
+    return ("its areas do not all fit a launch from one site: " + "; ".join(parts)
+            + f" (one launch's areas lie within {SPAN_DEG} degrees)")
+
+
 def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
              schedule_ok: bool = True, matches: list[dict] | None = None,
              flown: list[dict] | None = None) -> list[dict]:
@@ -126,7 +203,7 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
     until = now + timedelta(days=HORIZON_DAYS)
     placed = {m.get("area") for m in matches or [] if m.get("level") != "time" or m.get("named")}
     reserve = _reserve_windows(areas, placed, sites)
-    found = []
+    found, loose = [], []
     for a in areas:
         if (a.get("detail") or {}).get("activity"):  # amateur rocketry, named in the TFR's text
             continue
@@ -139,7 +216,12 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
         if not short:
             continue
         x = timing.expect(a.get("ring") or [], _iso(short[0][0]), _iso(short[0][1]), sites)
-        if not x:
+        base = {"key": a.get("key") or a.get("id"), "source": a.get("source"), "start": short[0][0],
+                "end": short[0][1], "more": len(short) - 1, "short": short, "ring": a.get("ring") or [],
+                "issued": a.get("issued"), "state": a.get("state")}
+        if not x:   # near no site: in a row only with a notice issued together with it
+            if len(base["ring"]) >= 3:
+                loose.append({**base, "expect": None, "maybe": []})
             continue
         if _reserve_day(short, reserve.get(x["site"]) or []):
             continue
@@ -153,22 +235,61 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
         if any(_exact(r) and _in_window(r, s, e) for r in flew for s, e in _windows(a)):
             continue
         maybe = sorted({r.get("name") or "" for r in near if not _exact(r) and _may_be(r, short[0][0])} - {""})
-        found.append({"key": a.get("key") or a.get("id"), "source": a.get("source"), "start": short[0][0],
-                      "end": short[0][1], "more": len(short) - 1, "expect": x, "maybe": maybe})
-    rows: list[dict] = []
+        found.append({**base, "expect": x, "maybe": maybe})
+    # Groups: areas at one site opening within GROUP_H, as before; then groups joined by notices issued together.
+    groups: list[list[dict]] = []
     for f in sorted(found, key=lambda f: (f["expect"]["site"], f["start"], f["key"] or "")):
-        row = rows[-1] if rows and rows[-1]["site"] == f["expect"]["site"] else None
-        if row is None or f["start"] - _dt(row["start"]) > timedelta(hours=GROUP_H):
-            row = {"id": f"unlisted:{f['key']}", "evidence": "closure with no listing", "site": f["expect"]["site"],
-                   "start": _iso(f["start"]), "end": _iso(f["end"]), "more_windows": 0, "notices": [],
-                   "expect": f["expect"], "maybe_listed": []}
-            rows.append(row)
-        row["end"] = max(row["end"], _iso(f["end"]))
-        row["more_windows"] = max(row["more_windows"], f["more"])
-        if f["key"] not in [n["key"] for n in row["notices"]]:
-            row["notices"].append({"key": f["key"], "source": f["source"]})
-        row["maybe_listed"] = sorted(set(row["maybe_listed"]) | set(f["maybe"]))
-    return sorted(rows, key=lambda r: (r["start"], r["site"]))
+        g = groups[-1] if groups and groups[-1][0]["expect"]["site"] == f["expect"]["site"] else None
+        if g is None or f["start"] - g[0]["start"] > timedelta(hours=GROUP_H):
+            groups.append([f])
+        else:
+            g.append(f)
+    for f in sorted(loose, key=lambda f: (f["start"], f["key"] or "")):
+        groups.append([f])
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(groups)):
+            for j in range(i + 1, len(groups)):
+                if any(together(a, b) for a in groups[i] for b in groups[j]):
+                    groups[i].extend(groups.pop(j))
+                    merged = True
+                    break
+            if merged:
+                break
+    rows: list[dict] = []
+    for g in groups:
+        if not any(m.get("expect") for m in g):   # no area near a site: not a closure near a launch site
+            continue
+        g = sorted(g, key=lambda m: (m["start"], m["key"] or ""))
+        site, geo = _site_of(g, sites)
+        first = next((m for m in g if (m.get("expect") or {}).get("site") == site), g[0]) if site else g[0]
+        row = {"id": f"unlisted:{first['key']}", "evidence": "closure with no listing", "site": site,
+               "start": _iso(min(m["start"] for m in g)), "end": _iso(max(m["end"] for m in g)),
+               "more_windows": max(m["more"] for m in g), "notices": [],
+               "expect": first["expect"] if site else None,
+               "maybe_listed": sorted({x for m in g for x in m["maybe"]})}
+        if not site:
+            row["site_call"] = nocall.none(nocall.UNCLEAR, unclear_why(geo))
+            row["geometry"] = geo
+        for m in ([first] if site else []) + g:
+            if m["key"] not in [n["key"] for n in row["notices"]]:
+                row["notices"].append({"key": m["key"], "source": m["source"]})
+        rows.append(row)
+    return sorted(rows, key=lambda r: (r["start"], r["site"] or ""))
+
+
+def settle(areas: list[dict], rows: list[dict]) -> int:
+    """Drop an area's `expect` where its row names another site or none: the nearest site's timing then says nothing
+    of when its closure opens for a launch. Returns how many were dropped."""
+    site = {n["key"]: r.get("site") for r in rows for n in r.get("notices") or [] if n.get("key")}
+    n = 0
+    for a in areas:
+        k = a.get("key") or a.get("id")
+        if k in site and a.get("expect") and a["expect"].get("site") != site[k]:
+            a["expect"] = None
+            n += 1
+    return n
 
 
 # ---------- schedule records (Ascent move step 1b) ----------
@@ -193,11 +314,14 @@ def record_rows(rows: list[dict], sites: dict, store: dict) -> list[dict]:
         if ref is None:
             continue
         used.add(ref)
-        pad = (sites.get(u["site"]) or {}).get("pad") or [None, None]
-        out.append({"id": ref, "name": f"Closure with no listed launch near {u['site']}", "net": u["start"],
+        site = u.get("site")
+        pad = (sites.get(site) or {}).get("pad") or [None, None]
+        name = f"Closure with no listed launch near {site}" if site else "Closure with no listed launch, site unclear"
+        out.append({"id": ref, "name": name, "net": u["start"],
                     "net_precision": PRECISION, "window_start": u["start"], "window_end": u["end"],
-                    "location": u["site"], "lat": pad[1], "lon": pad[0], "notices": keys,
-                    "maybe_listed": u.get("maybe_listed") or [], "expect_at": (u.get("expect") or {}).get("at")})
+                    "location": site, "lat": pad[1], "lon": pad[0], "notices": keys,
+                    "maybe_listed": u.get("maybe_listed") or [], "expect_at": (u.get("expect") or {}).get("at"),
+                    "geometry": u.get("geometry") or []})
     return out
 
 
@@ -234,6 +358,10 @@ def apply(store: dict, rows: list[dict], sites: dict, read_at: str) -> dict:
             bs["notices"] = sorted(set(bs.get("notices") or []) | set(row["notices"]))
             bs["maybe_listed"] = row["maybe_listed"]
             bs["expect_at"] = row["expect_at"]
+            if row["geometry"]:
+                bs["geometry"] = row["geometry"]
+            else:
+                bs.pop("geometry", None)
     joined = []
     for rec in list(store["records"]):
         if set(rec.get("sources") or []) != {SOURCE} or rec not in store["records"]:

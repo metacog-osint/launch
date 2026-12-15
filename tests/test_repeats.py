@@ -227,6 +227,15 @@ class Unlisted(unittest.TestCase):
         _, c = self.row([one])
         self.assertEqual((c["p"], c["confidence"], c["shared_by"]), (0.86, "low", 1))
 
+    def test_site_unclear_makes_no_call(self):
+        u = {"id": "unlisted:A1/26 ULLL", "site": None, "start": "2026-12-18T02:20:00Z",
+             "notices": [{"key": "A1/26 ULLL", "source": "faa-nms"}]}
+        R.attach_unlisted([u], [flown(1, "2026-01-01T00:00:00Z")], {}, [{"id": "A1/26 ULLL", "ring": BOX}], SITES,
+                          {"vehicle": VCAL})
+        self.assertEqual(u["call"]["vehicle"], {"made": False, "state": "unclear", "why": "the closure's site is unclear"})
+        self.assertNotIn("repeats", u)
+        self.assertEqual(R.words_unlisted(u), "Vehicle unclear: the closure's site is unclear.")
+
     def test_disagree(self):
         u, c = self.row([flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z", vehicle="LM-4B")])
         self.assertEqual(c, {"made": False, "state": "unclear",

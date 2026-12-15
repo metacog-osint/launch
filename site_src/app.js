@@ -407,7 +407,7 @@ const listedNote = (u) => (u.maybe_listed.length ? "None in this window. Dated o
 function unlistedTable() {
   const us = snap.unlisted || [];
   put($("unlisted-table"), us.length ? table(["Nearest site", { label: "Distance (NM)", num: true }, "Window", "Notices", "Schedule", { label: "Vehicle call", how: "vehicle" }],
-    us.map((u) => ({ u, cells: [u.site, u.expect.nm, fmt(u.start) + " to " + fmt(u.end, { date: false }) + (u.more_windows ? ` and ${u.more_windows} more` : ""),
+    us.map((u) => ({ u, cells: [LC.siteNote(u).text, LC.siteNote(u).nm ?? "—", fmt(u.start) + " to " + fmt(u.end, { date: false }) + (u.more_windows ? ` and ${u.more_windows} more` : ""),
       u.notices.map((n) => n.key).join(", "),
       listedNote(u),
       (LC.vehicleCall(u) || { short: "—" }).short] })),
@@ -539,7 +539,8 @@ function areaCard(key, x, full) {
   c.facts.forEach(([k, v]) => fact(k, v));
   const row = (snap.unlisted || []).find((u) => (u.notices || []).some((n) => n.key === (a.key || a.id)));
   if (row) {
-    fact("Launch listed", `${listedNote(row)} (${row.site})`);
+    fact("Launch listed", row.site ? `${listedNote(row)} (${row.site})` : listedNote(row));
+    if (!row.site) fact("Site", LC.siteNote(row).text);
     const again = LC.repeatNote(row), call = LC.vehicleCall(row);
     if (again) fact("Area used before", usedBefore(again));
     if (call) fact("Vehicle call", call.text, "vehicle");

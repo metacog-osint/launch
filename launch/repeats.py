@@ -298,6 +298,9 @@ def attach_unlisted(rows: list[dict], records: list[dict], charted: dict, areas:
     site's pad. Returns how many rows have a repeated area."""
     flown, done = None, 0
     for u in rows:
+        if not u.get("site"):   # its areas fit no one launch site (unlisted.py): no vehicle call
+            u["call"] = {"vehicle": nocall.none(nocall.UNCLEAR, "the closure's site is unclear")}
+            continue
         pad = (sites.get(u["site"]) or {}).get("pad")
         keys = {n["key"] for n in u["notices"]}
         mine = [a for a in areas if (a.get("key") or a.get("id")) in keys and a.get("ring") and _far(pad, a["ring"])]

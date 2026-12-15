@@ -85,7 +85,7 @@ KEYS = {
              "inclination gives there.", None, "launch-1.14"),
     "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made only for a closure with no listed launch, "
                 "from closure areas earlier launches used; for a listed launch Launch shows the listing's.", None,
-                "launch-1.19"),
+                "launch-1.22"),
     "payload_series": ("Payload series", None, "The payload series named flew. The call is made only from closure areas "
                        "earlier launches used.", None, "launch-1.18"),
     "stage_roles": ("Stage roles of the areas", None, "Not scored: no source Launch reads says where a stage fell.",
@@ -563,7 +563,8 @@ def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now
         elif not unsure and _dt(e["windows"][-1][1]) + timedelta(days=NO_LAUNCH_DAYS) <= _dt(now):
             row["verdict"] = "no launch"
         out.append({"id": e["id"], "site": e.get("site"), "notices": e["notices"], "windows": e["windows"],
-                    "record": hit and hit["record"], "label": (hit or {}).get("label") or f"Closure near {e.get('site')}",
+                    "record": hit and hit["record"], "label": (hit or {}).get("label") or (f"Closure near {e['site']}" if e.get("site")
+                                                           else "Closure, site unclear"),
                     "time": hit["time"] if hit else e["opens"], "rows": [row]})
     return sorted(out, key=lambda c: (c["time"], c["id"]), reverse=True)
 

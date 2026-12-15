@@ -9,12 +9,14 @@
    payloadCall() the payload series those launches point to, with the chance it is right, or a plain word and the reason
                  (nocall.js).
    vehicleCall() the same for the vehicle behind a closure with no listed launch (the snapshot's `unlisted` rows).
+   siteNote()    that closure's site: the site and its distance, or, where its areas fit no one site, "Unclear" and
+                 each area's bearing and distance (launch/unlisted.py `geometry`).
    planeNote()   the orbit plane a scheduled launch's window points at (launch/nodetime.py), or why there is none.
    lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
    Times stay UTC strings here; the page formats them in the viewer's zone. */
 
-import { noCall } from "./nocall.js";
+import { noCall, word } from "./nocall.js";
 
 export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.test(u.trim()) ? u.trim() : null);
 
@@ -163,6 +165,15 @@ export function vehicleCall(u) {
   return { made: true, short: `${odds(c)} if a launch flies`,
     text: `If a launch flies, ${odds(c)}. ${earlier(c)} on this closure area used ` +
       `${c.value}. ${basis(c)}` };
+}
+
+/* The site of a closure with no listed launch: { short, nm, text }. Where its areas fit no one launch site the row names
+   none (`site` null): the word, the reason and each area's bearing and distance, nothing more. */
+export function siteNote(u) {
+  if (u && u.site) return { short: u.site, nm: (u.expect || {}).nm ?? null, text: u.site };
+  const c = (u && u.site_call) || { state: "unclear" };
+  const geo = ((u && u.geometry) || []).map((g) => `${g.key} ${g.bearing}°, ${g.nm} NM from ${g.from}`);
+  return { short: word(c.state), nm: null, text: noCall(c) + "." + (geo.length ? " " + geo.join("; ") + "." : "") };
 }
 
 /* The plane of the scheduled launch `r` in words, from the snapshot's `planes` and `planes_unread`; null where it has
