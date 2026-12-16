@@ -126,6 +126,27 @@ class CarriesTest(unittest.TestCase):
                          ["2025-01-02", "2025-02-14", "2026-05-05"])
 
 
+class PlannerTest(unittest.TestCase):
+    def test_a_page_number_with_a_leading_zero_is_read_once(self):
+        page = smf_page("7", "55", "Falcon 9", [])
+        rows = [f"org,example,forum)/index.php?topic=7.{t} 2024010100000{i} 200 9" for i, t in enumerate(("0", "00", "01"))]
+        src = F.Source("x", "forum.example.org", F.Smf(), "Example", boards={"55": "Falcon"})
+
+        def web(url):
+            if url.startswith(F.CDX):
+                return b"1\n" if "showNumPages" in url else ("\n".join(rows) + "\n").encode()
+            asked.append(url)
+            return page
+        asked = []
+        with tempfile.TemporaryDirectory() as tmp:
+            r = F.fetch(src, Path(tmp), extra=["7"], opener=web, pause=0, log=lambda m: None, sleep=lambda s: None,
+                        stages=("threads",))
+            self.assertIsNone(r["stopped"])
+            self.assertEqual(r["threads_completed"], 1)
+            self.assertEqual(len(asked), len(set(asked)))          # no capture asked for twice
+            self.assertIn("01", {u.rsplit(".", 1)[1] for u in asked})
+
+
 class SmfAddressTest(unittest.TestCase):
     def test_kinds(self):
         k = F.Smf().kind
@@ -135,6 +156,9 @@ class SmfAddressTest(unittest.TestCase):
         self.assertEqual(k(base + "?topic=1"), ("thread", "1", "0"))
         self.assertEqual(k(base + "?phpsessid=abc&topic=55.40"), ("thread", "55", "40"))
         self.assertEqual(k(base + "?board=45.20"), ("board", "45", "20"))
+        self.assertEqual(k(base + "?topic=35611.01"), ("thread", "35611", "1"))   # pages written with a leading zero
+        self.assertEqual(k(base + "?topic=52552.00"), ("thread", "52552", "0"))
+        self.assertEqual(k(base + "?board=45.020"), ("board", "45", "20"))
         self.assertEqual(k(base), ("index",))
         for other in ("?action=printpage;topic=1.0", "?topic=5.0;wap2", "?topic=5.0;prev_next=next",
                       "?board=4.0;sort=subject", "?topic='%20+%20cur_topic_id%20+%20'.0", "?action=profile;u=5"):

@@ -475,6 +475,11 @@ class Smf(Engine):
     _BOARD = re.compile(r"^board=(\d+)(?:\.(\d+))?$")
     _SKIP = re.compile(r"^(?:action=|wap|wap2|imode|prev_next=|theme=|thememode=|sort=|desc$|asc$|nowap|start=)")
 
+    @staticmethod
+    def _page(token: str | None) -> str:
+        """A page token as the planner keys it: ".00", ".060" and ".01" are pages 0, 60 and 1."""
+        return str(int(token)) if token and token.isdigit() else token or "0"
+
     def kind(self, urlkey: str) -> tuple | None:
         path = urlkey.partition(")")[2]
         if path in ("/", "/index.php"):
@@ -491,11 +496,11 @@ class Smf(Engine):
                 return None
             m = self._TOPIC.match(part)
             if m and not hit:
-                hit = ("thread", m.group(1), m.group(2) or "0")
+                hit = ("thread", m.group(1), self._page(m.group(2)))
                 continue
             m = self._BOARD.match(part)
             if m and not hit:
-                hit = ("board", m.group(1), m.group(2) or "0")
+                hit = ("board", m.group(1), self._page(m.group(2)))
                 continue
             return None   # any other parameter: not a plain page
         if hit and whole and hit[0] == "thread":
