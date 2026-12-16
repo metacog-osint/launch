@@ -1,6 +1,7 @@
 """Posts and pages about a launch, turned into report records (launch/reports.py, schema `reports/2`).
 
-Run by hand for one launch or a span of days; nothing here is on a schedule and `collect` calls none of it. Each
+Run by hand for one launch or a span of days, except the FAA operations plans, which `collect` also reads on each
+run (`faa_tie()`, `faa_advance()`: a plan line tied to a scheduled launch by site and window). Each
 reader returns records for `python tools/launch.py reports add`, and each record is a link, a time, a grade and
 the facts taken from the source in Launch's words. No post text is kept.
 
@@ -183,10 +184,12 @@ def _when(w: dict | None) -> str:
     return f"{a.day} {a.strftime('%b')} {a.strftime('%H%M')}Z-{b.strftime('%H%M')}Z"
 
 
-def faa_records(plans: list[dict], ties: dict[str, str]) -> list[dict]:
+def faa_records(plans: list[dict], ties: dict[str, str], last: dict | None = None,
+                tie: str = "named") -> list[dict]:
     """Report records from operations plans (each {"advn", "sent_utc", "url", "launches": faa_launches()}), oldest
-    first: for every tied launch, one record each time its primary or backup windows differ from the plan before."""
-    out, last = [], {}
+    first: for every tied launch, one record each time its primary or backup windows differ from the plan before.
+    `last` ({ll2 id: (primary, backups)}) carries that state between calls and is updated in place."""
+    out, last = [], {} if last is None else last
     for p in sorted(plans, key=lambda p: (p["sent_utc"], p["advn"])):
         for l in p.get("launches") or []:
             ll2 = _tied(l["name"], ties)
@@ -214,8 +217,83 @@ def faa_records(plans: list[dict], ties: dict[str, str]) -> list[dict]:
                                   f"{_when(l['backups'][0]) if l['backups'] else 'none'}")[:200],
                         "title_kind": "ours", "claim": claim, "extract": extract, "posted_utc": p["sent_utc"],
                         "posted_precision": "minute", "time_basis": "source", "lang": "en",
-                        "launch_hint": {"ll2": [ll2], "tie": "named"}, "via": "feed"})
+                        "launch_hint": {"ll2": [ll2], "tie": tie}, "via": "feed"})
     return out
+
+
+# The scheduled lane (collect): a plan line is tied to a scheduled launch by its site and its windows, never by name.
+# (site words on the plan line, site words in the Launch Library 2 location)
+FAA_SITES = ((("VANDENBERG",), ("vandenberg",)),
+             (("CAPE CANAVERAL", "KENNEDY", "CCSFS", "KSC"), ("cape canaveral", "kennedy")),
+             (("WALLOPS",), ("wallops",)),
+             (("STARBASE", "BOCA CHICA"), ("starbase", "boca chica")),
+             (("MOJAVE",), ("mojave",)))
+FAA_SLACK = timedelta(minutes=5)   # a scheduled time this far outside a plan window still counts as inside it
+FAA_TIE_DAYS = 21                  # a name not listed for this long loses its tie: names can come round again
+FAA_KEEP_DAYS = 30                 # records stay in the lane this long; the report log keeps them for good
+FAA_SEEN = 400                     # plan ids remembered
+
+
+def _faa_site(text: str) -> tuple | None:
+    up = text.upper()
+    return next((s for s in FAA_SITES if any(w in up for w in s[0])), None)
+
+
+def faa_tie(launches: list[dict], schedule: list[dict]) -> dict[str, str]:
+    """{plan launch name: Launch Library 2 id} for the launches of one plan. A name is tied when exactly one
+    scheduled launch at its site, timed to the hour or better, has its time inside the primary or a backup window,
+    and no other line of the plan fits that launch. Reentry lines are never tied."""
+    fits = {}
+    for l in launches:
+        head, _, place = l["name"].partition(",")
+        site = _faa_site(place)
+        if not site or "REENTRY" in head.upper():
+            continue
+        windows = [w for w in [l.get("primary"), *(l.get("backups") or [])] if w]
+        hit = []
+        for r in schedule:
+            net = _utc_s(r.get("net"))
+            where = str(r.get("location") or "").lower()
+            if not net or str(r.get("net_precision")).lower() not in ("second", "minute", "hour") or \
+                    not any(w in where for w in site[1]):
+                continue
+            if any(_utc_s(w["open_utc"]) - FAA_SLACK <= net <= _utc_s(w["close_utc"]) + FAA_SLACK for w in windows):
+                hit.append(r["id"])
+        if len(hit) == 1:
+            fits[l["name"]] = hit[0]
+    taken = list(fits.values())
+    return {name: i for name, i in fits.items() if taken.count(i) == 1}
+
+
+def faa_advance(state: dict | None, plans: list[dict], schedule: list[dict], read_at: str) -> dict:
+    """The lane's kept state after reading `plans` (ones not seen before): {"seen": [plan ids], "ties": {name:
+    {"ll2", "at"}}, "last": {ll2: [primary, backups]}, "records": [report records, first_seen_utc this read]}.
+    A tie made once holds while the name stays listed, so a slip the schedule does not show yet is still recorded."""
+    state = state or {}
+    now = _utc_s(read_at)
+    seen = list(state.get("seen") or [])
+    ties = dict(state.get("ties") or {})
+    last = {k: (v[0], v[1]) for k, v in (state.get("last") or {}).items()}
+    records = list(state.get("records") or [])
+    for p in sorted(plans, key=lambda p: (p["sent_utc"], p["advn"])):
+        sent = _utc_s(p["sent_utc"])
+        ties = {n: t for n, t in ties.items() if (sent - _utc_s(t["at"])).days < FAA_TIE_DAYS}
+        fresh = faa_tie(p["launches"], schedule)
+        held = {t["ll2"] for t in ties.values()}
+        for l in p["launches"]:
+            name = l["name"]
+            if name in ties:
+                ties[name] = {**ties[name], "at": p["sent_utc"]}
+            elif name in fresh and fresh[name] not in held:
+                ties[name] = {"ll2": fresh[name], "at": p["sent_utc"]}
+        for l in p["launches"]:
+            if l["name"] in ties:
+                for r in faa_records([{**p, "launches": [l]}], {l["name"]: ties[l["name"]]["ll2"]}, last, "inferred"):
+                    records.append({**r, "first_seen_utc": read_at})
+        seen.append(f"{p['sent_utc'][:10]}/{p['advn']}")
+    records = [r for r in records if (now - _utc_s(r["posted_utc"])).days < FAA_KEEP_DAYS]
+    return {"seen": seen[-FAA_SEEN:], "ties": ties, "last": {k: list(v) for k, v in last.items()},
+            "records": records}
 
 
 def spacex_upcoming(body: bytes | str) -> list[dict]:

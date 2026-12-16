@@ -47,10 +47,10 @@ DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
 # Not imported: the exercise layer holds scenario text, not public notices.
 EXCLUDED_LAYERS = {"Previous Exercise NOTAMs"}
 LANE_FIELDS = {"tfr": ["tfr", "tfr_unshaped"], "orbit": ["orbit"], "cordon": ["cordon"], "nms": ["nms"], "schedule": ["schedule"],
-               "news": ["news"], "rll": ["rll"]}
+               "news": ["news"], "rll": ["rll"], "faa_plan": ["faa_plan"]}
 # The published ledger, read back on each run so a lost Actions cache loses no launch (merge is a union).
 LIVE_LEDGER = "https://launch.theintelligence.company/data/ledger.json"
-EMPTY = {"tfr": [], "tfr_unshaped": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}}
+EMPTY = {"tfr": [], "tfr_unshaped": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}, "faa_plan": {}}
 # The Ascent move's stores (19 Nov 2026), kept for good on this repository's public release `ledger`: the workflow
 # uploads them after each collect, and collect reads them back from there (a local copy, when there is one, too).
 STORE = {"upcoming": "upcoming-store.json", "ll2": ll2ledger.ASSET, "compare": "ascent-compare.json"}
@@ -764,6 +764,7 @@ def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -
     if lane.get("status") == "ok" and not lane.get("from_previous"):
         news_doc = snap.get("news") or {}
         fresh += reports.from_news(news_doc, news_doc.get("read_at") or lane.get("fetched_at") or snap["generated_at"])
+    fresh += [reports.normalize(r, "faa-plan") for r in (snap.get("faa_plan") or {}).get("records") or []]
     nsf_path = root / "history" / "nsf_links.json"
     if nsf_path.exists():
         fresh += reports.from_nsf(json.loads(nsf_path.read_text(encoding="utf-8")))
@@ -803,8 +804,8 @@ def reports_add(src: Path, name: str, note: str | None = None, root: Path = ROOT
 
 def run_social(source: str, ties: list[str], first: str | None = None, last: str | None = None,
                urls: list[str] | None = None, getter=None, pause: float = 1.0, raw_dir: Path | None = None) -> dict:
-    """One hand-run reader of launch/social.py -> {"source_note", "reports"} for `reports add`. Never called by
-    collect. `faa` reads one advisory list a day from `first` to `last` and each operations plan on it, a request
+    """One hand-run reader of launch/social.py -> {"source_note", "reports"} for `reports add`. By hand;
+    collect has its own FAA lane (_lane_faa_plan). `faa` reads one advisory list a day from `first` to `last` and each operations plan on it, a request
     a second; `spacex` and `rocketlab` make one request; `when` makes none."""
     import time
     if source == "when":
@@ -1128,8 +1129,35 @@ def _lane_rll(raw_dir: Path, prev: dict, getter, snap=None):
     return {"rll": {"read_at": rec["fetched_at"], "credit": rll.CREDIT, "rows": rows}}, [rec]
 
 
+def _lane_faa_plan(raw_dir: Path, prev: dict, getter, snap=None, pause: float = 1.0):
+    """FAA Command Center operations plans (launch/social.py): the advisory list for yesterday and today (UTC) and
+    each operations plan not read before, a request a second. Plan lines are tied to this run's scheduled launches
+    by site and window."""
+    import time
+    now = datetime.now(timezone.utc)
+    state = prev.get("faa_plan") or {}
+    seen = set(state.get("seen") or [])
+    recs, plans = [], []
+    for day in (now - timedelta(days=1), now):
+        body, rec = fetch.fetch("faa-atcscc-list", social.FAA_LIST.format(day=day.strftime("%Y-%m-%d")), raw_dir,
+                                "html", getter=getter)
+        recs.append(rec)
+        for plan in social.faa_plan_list(body):
+            if f"{plan['sent_utc'][:10]}/{plan['advn']}" in seen:
+                continue
+            if getter is None:
+                time.sleep(pause)
+            page, rec = fetch.fetch("faa-atcscc-plan", plan["url"], raw_dir, "html", getter=getter)
+            recs.append(rec)
+            plans.append({**plan, "launches": social.faa_launches(page)})
+    sch = (snap or {}).get("schedule") or {}
+    rows = sch.get("rows") or sch.get("records") or []
+    out = social.faa_advance(state, plans, rows, now.strftime(social.FMT))
+    return {"faa_plan": {**out, "read_at": now.strftime(social.FMT), "new_plans": len(plans)}}, recs
+
+
 LANES = {"tfr": _lane_tfr, "orbit": _lane_orbit, "cordon": _lane_cordon, "nms": _lane_nms,
-         "schedule": _lane_schedule, "news": _lane_news, "rll": _lane_rll}
+         "schedule": _lane_schedule, "news": _lane_news, "rll": _lane_rll, "faa_plan": _lane_faa_plan}
 
 
 def collect(root: Path = ROOT, getter=None, only=None) -> dict:
@@ -1147,7 +1175,7 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
             snap["lanes"][lane] = {**prev_lane, "from_previous": True} if prev_lane else {"status": "not run"}
             continue
         try:
-            result, recs = fn(raw_dir, prev, getter, snap) if lane == "news" else fn(raw_dir, prev, getter)
+            result, recs = fn(raw_dir, prev, getter, snap) if lane in ("news", "faa_plan") else fn(raw_dir, prev, getter)
             snap.update(result)
             snap["lanes"][lane] = {"status": "ok", "fetched_at": now, "from_previous": False,
                                    "fetches": [{k: r[k] for k in ("url", "sha256", "bytes")} for r in recs]}
@@ -1226,7 +1254,7 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
         snap["lanes"]["filing"] = update_filing(snap, data_dir, root, ll2_led)
     except Exception as exc:  # noqa: BLE001  the table never fails the run
         snap["lanes"]["filing"] = {"status": "failed", "error": _err(exc)}
-    if not only or "news" in only:   # the graded report log, after the news lane (launch/reports.py)
+    if not only or {"news", "faa_plan"} & set(only):   # the graded report log, after the news lane (launch/reports.py)
         try:
             snap["lanes"]["reports"] = update_reports(snap, data_dir, root, getter)
         except Exception as exc:  # noqa: BLE001  the log never fails the run
