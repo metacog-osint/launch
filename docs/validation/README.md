@@ -15,6 +15,9 @@ orbit's reach, and the node carried back with second-order terms (launch-1.20).
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 
+`long-windows.md`: how often a launch flew in a closure window of 6 to 24 hours near a launch site, against windows
+of 6 hours or less, from `tools/backtest_long.py`.
+
 `frame.md`: headings from an inclination over a turning Earth (launch-1.8), and straight lines drawn to the
 farthest area point (launch-1.9).
 
