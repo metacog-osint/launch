@@ -262,6 +262,10 @@ no notice published, none read to a source gap. NGA areas and FAA TFRs are not c
 warnings in force now. `over` lists the countries under the record's expected path. FIR boundaries are not drawn,
 since ICAO's are not free to reuse; a pad with no tied notices in History names no carrier.
 
+`python tools/launch.py digest` counts the causes on the scored rows (misses and reviews) by cause, site, country
+of the launch site and reading, with the repeats and the pre-launch watch flags (`launch/digest.py`). It adds nothing
+to the record.
+
 **What it does not show:** a fit by the flown orbit is found after the fact; it says a notice was there to tie, not
 that the live rules could have told it apart before liftoff. `no-notice-found` cannot tell a source Launch does not read
 from a launch with no notice at all; its `carriers` say where to look, not what was published.
