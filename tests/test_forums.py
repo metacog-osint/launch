@@ -275,6 +275,28 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((r["id"], r["time_basis"], r["posted_utc"], r["captured_utc"]),
                          ("exw:701@20240502000000", "capture", None, "2024-05-02T00:00:00Z"))
 
+    def test_a_time_added_to_the_same_date_is_not_a_slip(self):
+        day, timed = "F9 : Starlink 10-1 : SLC-40 : 18 May 2024", T2
+        later = timed.replace("05:28", "06:28")
+        self.assertNotEqual(later, timed)
+        page = smf_page("702", "55", later, [
+            ("1", 0, "05/10/2024 10:00 am", later, "a"), ("2", 1, "05/11/2024 08:00 am", "Re: " + day, "b"),
+            ("3", 2, "05/12/2024 08:00 am", "Re: " + timed, "c"), ("4", 3, "05/13/2024 08:00 am", "Re: " + later, "d")])
+        _, rows = F.build(SRC, held_from([("20240520000000", "702", page)]), LAUNCHES, at="2024-06-01T00:00:00Z")
+        by = {r["id"]: (r["claim"], r.get("extract", {}).get("net_utc"), r.get("extract", {}).get("prev_net_utc"))
+              for r in rows}
+        self.assertEqual(by["exw:702@2"], ("announcement", "2024-05-18T00:00:00Z", None))
+        self.assertEqual(by["exw:702@3"], ("other", "2024-05-18T05:28:00Z", None))
+        self.assertEqual(by["exw:702@4"], ("slip", "2024-05-18T06:28:00Z", "2024-05-18T05:28:00Z"))
+
+    def test_since_leaves_out_threads_of_earlier_launches(self):
+        h = held_from([("20240520000000", "700", self.page())])
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z", since="2024-05-19")
+        self.assertEqual((doc["threads"], rows, doc["counts"]["before_since"]), ([], [], 1))
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z", since="2024-05-18")
+        self.assertEqual((len(doc["threads"]), doc["counts"]["before_since"]), (1, 0))
+        self.assertTrue(rows)
+
 
 if __name__ == "__main__":
     unittest.main()
