@@ -17,6 +17,7 @@ from . import notam
 NEAR_NM = 450        # the nearest notice must lie within this of the pad (the first stage's fall area or nearer;
                      # Taiyuan's southward first-stage areas lie about 330 NM off)
 MAX_WINDOW_H = 6     # a longer window says little about when in it the launch came
+LONG_WINDOW_H = 24   # unlisted.py: a window up to a day long, shown only where the area fits the site in place
 MIN_LAUNCHES = 5     # a site's figures are given from this many launches
 LISTED_NM = 100      # a listed launch this near a site counts as that site's (one range's pads lie well inside it)
 
@@ -89,6 +90,8 @@ def expect(ring: list, start: str, end: str, sites: dict) -> dict | None:
     la, lo = notam.centroid(ring)
     best = None
     for name, f in sites.items():
+        if f.get("median_min") is None:   # a site with no timing figures (unlisted.places()): no time to give
+            continue
         d = notam.haversine_nm(la, lo, f["pad"][1], f["pad"][0])
         if d <= NEAR_NM and (best is None or d < best[0]):
             best = (d, name, f)

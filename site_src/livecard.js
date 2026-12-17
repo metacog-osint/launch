@@ -170,7 +170,7 @@ export function vehicleCall(u) {
 /* The site of a closure with no listed launch: { short, nm, text }. Where its areas fit no one launch site the row names
    none (`site` null): the word, the reason and each area's bearing and distance, nothing more. */
 export function siteNote(u) {
-  if (u && u.site) return { short: u.site, nm: (u.expect || {}).nm ?? null, text: u.site };
+  if (u && u.site) return { short: u.site, nm: (u.expect || {}).nm ?? u.nm ?? null, text: u.site };
   const c = (u && u.site_call) || { state: "unclear" };
   const geo = ((u && u.geometry) || []).map((g) => `${g.key} ${g.bearing}°, ${g.nm} NM from ${g.from}`);
   return { short: word(c.state), nm: null, text: noCall(c) + "." + (geo.length ? " " + geo.join("; ") + "." : "") };

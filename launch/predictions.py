@@ -285,17 +285,20 @@ def capture_closures(snap: dict, sites: dict) -> list[dict]:
     for u in snap.get("unlisted") or []:
         keys = [n["key"] for n in u.get("notices") or [] if n.get("key")]
         wins = set()
+        # A row kept on long windows (unlisted.py `long`) counts windows up to LONG_WINDOW_H, as the row does.
+        most = timedelta(hours=timing.LONG_WINDOW_H if u.get("long") else timing.MAX_WINDOW_H)
         for a in snap.get("areas") or []:
             if (a.get("key") or a.get("id")) in keys:
                 for w in a.get("windows") or []:
                     s, e = _dt(w.get("start")), _dt(w.get("end"))
-                    if s and e and now < s < e and e - s <= timedelta(hours=timing.MAX_WINDOW_H):
+                    if s and e and now < s < e and e - s <= most:
                         wins.add((_iso(s), _iso(e)))
         if not wins:
             continue
         wins = sorted(wins)
         call = (u.get("call") or {}).get("vehicle") or nocall.none(nocall.UNKNOWN)
-        out.append({"id": "closure:" + keys[0], "site": u.get("site"), "pad": (sites.get(u.get("site")) or {}).get("pad"),
+        out.append({"id": "closure:" + keys[0], "site": u.get("site"),
+                    "pad": u.get("pad") or (sites.get(u.get("site")) or {}).get("pad"),
                     "notices": sorted(keys), "windows": [list(w) for w in wins], "opens": wins[0][0], "read_at": at,
                     "readings": {"vehicle": {**call, "predicted_at": at, "since": at,
                                              "method": snap.get("method_version")}}})

@@ -128,7 +128,8 @@ export const ENTRIES = [
       "For a listed launch the vehicle shown is the schedule's.",
     from: "The closure's areas more than 50 NM from the site's pad, against the areas of every earlier launch to orbit " +
       "from within 30 NM of it. Two areas are the same when every corner of each lies within 1 NM of a corner of the " +
-      "other.",
+      "other. A closure whose windows all run over 6 h, up to a day, is read only where its area fits the site's past " +
+      "launches in place; such closures also count at sites with no timing figures, such as Plesetsk.",
     calibrated: "Each past launch read only from the launches before it (253 calls, to 14 Dec 2026): right 86% of the " +
       "time after one earlier launch (100 of 116) and 97% after two or more (133 of 137). Those are the chances a " +
       "call carries. On the same launches, naming the vehicle the site had flown most was right 33% of the time.",

@@ -34,7 +34,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import repeats  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.22"
+METHOD = "launch-1.23"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -259,7 +259,9 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
             title = f"Closure with no listed launch near {r.get('location')}: window opens {when} UTC"
             where = (f"Closure notice {', '.join(notices)} has a window {when}-{end[11:16]} UTC near "
                      f"{r.get('location')}, a site with launch history, and no schedule Launch reads lists a launch "
-                     "from that site in it.")
+                     "from that site in it."
+                     + (f" The window runs over 6 hours, so it is shown only because the area fits the site's history "
+                        f"in place ({cl['long']})." if cl.get("long") else ""))
         else:   # unlisted.py: its areas fit no one launch site, so it names none and gives no expected time
             title = f"Closure with no listed launch, site unclear: window opens {when} UTC"
             where = (f"Closure notices {', '.join(notices)} have a window {when}-{end[11:16]} UTC and were issued "

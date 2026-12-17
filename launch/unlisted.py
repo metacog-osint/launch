@@ -21,6 +21,15 @@ Where none fits, the row's `site` is None, `site_call` says why in nocall's word
 area's bearing and distance from each site its areas are near, and there is no `expect`: a site's timing says nothing
 about a closure that is not shown to be that site's.
 
+Long windows (launch-1.20): an area with no window of MAX_WINDOW_H or less ahead, but windows up to LONG_WINDOW_H, is
+kept only where it fits a site's history in place (`long_fit`: the place rule live.match uses on long windows, live.
+place_test with the pad's history and within live.PLACE_NM), at the nearest site within NEAR_NM. The sites for this are
+`places()`: those with timing figures, and every other site with PLACE_MIN orbital launches since PLACE_SINCE in GCAT
+(Plesetsk, whose closures run 9 to 16 h a day over several days, has no timing figures). Such an entry carries `long`
+(the place basis) and no `expect`: its site's timing says nothing of a window this long. Back-test (NMS ledger, 19 Oct
+to 15 Dec 2026, tools/backtest_long.py, docs/validation/long-windows.md): long notices that fit the site in place
+flew 3 of 16 times, short ones near a site 28 of 89.
+
 This says a closure exists and the schedule shows no launch for it. It does not say a launch is coming: closures are
 also issued for tests and other activity, and some are cancelled. With no schedule read there is no row at all,
 because an empty schedule would make every closure look unlisted.
@@ -39,6 +48,9 @@ from datetime import datetime, timedelta, timezone
 from . import nocall, notam, payloads, schedule, timing
 
 MAX_WINDOW_H = timing.MAX_WINDOW_H
+LONG_WINDOW_H = timing.LONG_WINDOW_H   # a longer window is kept only where the area fits the site in place
+PLACE_SINCE = "2016"   # places(): sites with PLACE_MIN orbital launches since this year (GCAT)
+PLACE_MIN = 10
 LISTED_NM = timing.LISTED_NM   # a listed launch this near the site counts as that site's
 BEFORE_H = 1         # as the live match: a launch up to an hour before the window opens still counts
 GROUP_H = 2
@@ -102,6 +114,56 @@ def _listing(rec: dict) -> bool:
     if rec.get("by_source"):
         return any(s != SOURCE for s in schedule.listed_by(rec))
     return "listed" in (rec.get("evidence") or ["listed"])
+
+
+def places(ledger_rows: list[dict], tim: dict) -> dict:
+    """The sites a closure is read against: `tim` (launch/timing.py's, with timing figures), and every other site with
+    PLACE_MIN or more orbital launches since PLACE_SINCE in GCAT (history/ledger.json rows), at the median of its
+    launches' site positions, unless it lies within LISTED_NM of a site in `tim` (one range's pads). `tim` wins."""
+    from statistics import median
+    pos: dict[str, list] = {}
+    for r in ledger_rows or []:
+        s = r.get("site") or {}
+        if (r.get("kind") == "orbital" and s.get("name") and s.get("lat") is not None and s.get("lon") is not None
+                and (r.get("time") or "") >= PLACE_SINCE):
+            pos.setdefault(s["name"], []).append((s["lon"], s["lat"]))
+    out = {}
+    for name, ps in sorted(pos.items()):
+        if len(ps) < PLACE_MIN or name in (tim or {}):
+            continue
+        pad = [round(median(p[0] for p in ps), 3), round(median(p[1] for p in ps), 3)]
+        if any(notam.haversine_nm(pad[1], pad[0], f["pad"][1], f["pad"][0]) <= LISTED_NM for f in (tim or {}).values()):
+            continue
+        out[name] = {"pad": pad, "launches": len(ps), "from": "gcat"}
+    return {**out, **(tim or {})}
+
+
+def place_fit(corridors: list[dict], flown: list[dict]):
+    """long_fit for closures(): (ring, pad) -> the place basis when the area fits a launch from the pad by the place
+    rule live.match uses on long windows (live.place_test with the pad's history, within live.PLACE_NM), else None."""
+    from . import history, live
+
+    def fit(ring: list, pad: list) -> str | None:
+        if len(ring or []) < 3:
+            return None
+        la, lo = notam.centroid(ring)
+        dist = notam.haversine_nm(pad[1], pad[0], la, lo)
+        ok, why = live.place_test(live.corridor_of(corridors, pad[1], pad[0]),
+                                  live.flown_inclinations(flown, pad[1], pad[0]), pad[1],
+                                  history.bearing(pad[1], pad[0], la, lo), dist)
+        return why if ok and live.NO_HISTORY not in why and dist <= live.PLACE_NM else None
+    return fit
+
+
+def _nearest(ring: list, sites: dict) -> tuple[float, str] | None:
+    """(distance NM, name) of the site whose pad lies nearest the area's centre, within timing.NEAR_NM, or None."""
+    la, lo = notam.centroid(ring)
+    best = None
+    for name, f in sites.items():
+        d = notam.haversine_nm(la, lo, f["pad"][1], f["pad"][0])
+        if d <= timing.NEAR_NM and (best is None or d < best[0]):
+            best = (d, name)
+    return best
 
 
 def _reserve_windows(areas: list[dict], placed: set, sites: dict) -> dict[str, list[tuple[datetime, datetime]]]:
@@ -173,7 +235,7 @@ def fits(site: str, rings: list[tuple[str, list]], sites: dict) -> bool:
 def _site_of(members: list[dict], sites: dict) -> tuple[str | None, list[dict]]:
     """(the site a row's areas all fit, else None; with None, each area's bearing and distance from each site named)."""
     rings = [(m["key"], m["ring"]) for m in members]
-    named = sorted({m["expect"]["site"] for m in members if m.get("expect")} & set(sites))
+    named = sorted({m["site"] for m in members if m.get("site")} & set(sites))
     near = {s: min(g["nm"] for g in geometry(s, rings, sites)) for s in named}
     ok = sorted((near[s], s) for s in named if fits(s, rings, sites))
     if ok:
@@ -193,10 +255,12 @@ def unclear_why(geo: list[dict]) -> str:
 
 def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
              schedule_ok: bool = True, matches: list[dict] | None = None,
-             flown: list[dict] | None = None) -> list[dict]:
+             flown: list[dict] | None = None, long_fit=None) -> list[dict]:
     """`matches` are live.match's rows: an area that already coincides in time and place with a listed launch from
     any site (a downrange area, say, nearer another site), or whose text names a listed launch, is that launch's to
-    explain, so it is left out. An area marked `off_live` (its text says it is not a launch) is left out too."""
+    explain, so it is left out. An area marked `off_live` (its text says it is not a launch) is left out too.
+    `long_fit` (place_fit()): with it, an area whose windows ahead are all over MAX_WINDOW_H, up to LONG_WINDOW_H, is
+    kept where it fits the nearest site in place; without it, such an area is left out as before."""
     if not schedule_ok or not sites:
         return []
     records = [r for r in records if _listing(r)]
@@ -213,19 +277,29 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
             continue
         ahead = [(s, e) for s, e in _windows(a) if e > now and s <= until]
         short = [(s, e) for s, e in ahead if e - s <= timedelta(hours=MAX_WINDOW_H)]
-        if not short:
-            continue
-        x = timing.expect(a.get("ring") or [], _iso(short[0][0]), _iso(short[0][1]), sites)
+        long_basis, near_nm = None, None
+        if short:
+            x = timing.expect(a.get("ring") or [], _iso(short[0][0]), _iso(short[0][1]), sites)
+            site = x["site"] if x else None
+        else:
+            # Long windows only: kept where the area fits the nearest site in place (the windows the row counts are
+            # then those up to LONG_WINDOW_H; `short` keeps its name for together()).
+            short = [(s, e) for s, e in ahead if e - s <= timedelta(hours=LONG_WINDOW_H)]
+            near = _nearest(a.get("ring") or [], sites) if short and long_fit and len(a.get("ring") or []) >= 3 else None
+            long_basis = long_fit(a["ring"], sites[near[1]]["pad"]) if near else None
+            if not long_basis:
+                continue
+            x, site, near_nm = None, near[1], round(near[0])
         base = {"key": a.get("key") or a.get("id"), "source": a.get("source"), "start": short[0][0],
                 "end": short[0][1], "more": len(short) - 1, "short": short, "ring": a.get("ring") or [],
                 "issued": a.get("issued"), "state": a.get("state")}
-        if not x:   # near no site: in a row only with a notice issued together with it
+        if not site:   # near no site: in a row only with a notice issued together with it
             if len(base["ring"]) >= 3:
-                loose.append({**base, "expect": None, "maybe": []})
+                loose.append({**base, "site": None, "expect": None, "maybe": []})
             continue
-        if _reserve_day(short, reserve.get(x["site"]) or []):
+        if _reserve_day(short, reserve.get(site) or []):
             continue
-        pad = sites[x["site"]]["pad"]
+        pad = sites[site]["pad"]
         near = [r for r in records if r.get("lat") is not None and r.get("lon") is not None
                 and notam.haversine_nm(r["lat"], r["lon"], pad[1], pad[0]) <= LISTED_NM]
         if any(_exact(r) and _in_window(r, s, e) for r in near for s, e in ahead):
@@ -235,11 +309,12 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
         if any(_exact(r) and _in_window(r, s, e) for r in flew for s, e in _windows(a)):
             continue
         maybe = sorted({r.get("name") or "" for r in near if not _exact(r) and _may_be(r, short[0][0])} - {""})
-        found.append({**base, "expect": x, "maybe": maybe})
+        found.append({**base, "site": site, "expect": x, "maybe": maybe, "long": long_basis,
+                      "nm": x["nm"] if x else near_nm})
     # Groups: areas at one site opening within GROUP_H, as before; then groups joined by notices issued together.
     groups: list[list[dict]] = []
-    for f in sorted(found, key=lambda f: (f["expect"]["site"], f["start"], f["key"] or "")):
-        g = groups[-1] if groups and groups[-1][0]["expect"]["site"] == f["expect"]["site"] else None
+    for f in sorted(found, key=lambda f: (f["site"], f["start"], f["key"] or "")):
+        g = groups[-1] if groups and groups[-1][0]["site"] == f["site"] else None
         if g is None or f["start"] - g[0]["start"] > timedelta(hours=GROUP_H):
             groups.append([f])
         else:
@@ -259,17 +334,22 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
                 break
     rows: list[dict] = []
     for g in groups:
-        if not any(m.get("expect") for m in g):   # no area near a site: not a closure near a launch site
+        if not any(m.get("site") for m in g):   # no area near a site: not a closure near a launch site
             continue
         g = sorted(g, key=lambda m: (m["start"], m["key"] or ""))
         site, geo = _site_of(g, sites)
-        first = next((m for m in g if (m.get("expect") or {}).get("site") == site), g[0]) if site else g[0]
+        first = next((m for m in g if m.get("site") == site), g[0]) if site else g[0]
         row = {"id": f"unlisted:{first['key']}", "evidence": "closure with no listing", "site": site,
                "start": _iso(min(m["start"] for m in g)), "end": _iso(max(m["end"] for m in g)),
                "more_windows": max(m["more"] for m in g), "notices": [],
                "expect": first["expect"] if site else None,
                "maybe_listed": sorted({x for m in g for x in m["maybe"]})}
-        if not site:
+        if site:
+            row["pad"] = sites[site]["pad"]
+            row["nm"] = first.get("nm")
+            if first.get("long"):   # a window over MAX_WINDOW_H, kept because the area fits the site in place
+                row["long"] = first["long"]
+        else:
             row["site_call"] = nocall.none(nocall.UNCLEAR, unclear_why(geo))
             row["geometry"] = geo
         for m in ([first] if site else []) + g:
@@ -315,13 +395,13 @@ def record_rows(rows: list[dict], sites: dict, store: dict) -> list[dict]:
             continue
         used.add(ref)
         site = u.get("site")
-        pad = (sites.get(site) or {}).get("pad") or [None, None]
+        pad = u.get("pad") or (sites.get(site) or {}).get("pad") or [None, None]
         name = f"Closure with no listed launch near {site}" if site else "Closure with no listed launch, site unclear"
         out.append({"id": ref, "name": name, "net": u["start"],
                     "net_precision": PRECISION, "window_start": u["start"], "window_end": u["end"],
                     "location": site, "lat": pad[1], "lon": pad[0], "notices": keys,
                     "maybe_listed": u.get("maybe_listed") or [], "expect_at": (u.get("expect") or {}).get("at"),
-                    "geometry": u.get("geometry") or []})
+                    "geometry": u.get("geometry") or [], **({"long": u["long"]} if u.get("long") else {})})
     return out
 
 
@@ -358,6 +438,10 @@ def apply(store: dict, rows: list[dict], sites: dict, read_at: str) -> dict:
             bs["notices"] = sorted(set(bs.get("notices") or []) | set(row["notices"]))
             bs["maybe_listed"] = row["maybe_listed"]
             bs["expect_at"] = row["expect_at"]
+            if row.get("long"):
+                bs["long"] = row["long"]
+            else:
+                bs.pop("long", None)
             if row["geometry"]:
                 bs["geometry"] = row["geometry"]
             else:
