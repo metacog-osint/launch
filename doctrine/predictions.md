@@ -222,7 +222,8 @@ reading: the frozen reading and its verdict, "not made", stay as they were.
 It looks for a notice whose window held the liftoff (an hour early counting) and whose area fits the flight as flown:
 within 30 NM of the pad, within 10 degrees of the launch azimuth of the flown inclination (and 1,500 NM), or under
 that orbit's ground track. Before an inclination is known, the place test the live match uses, with every orbit flown
-from the site twice or more (the live match asks five). A liftoff known only roughly is marked `time_coarse`. In order:
+from the site twice or more (the live match asks five). A liftoff known only roughly is marked `time_coarse`. A notice whose window runs over seven days is no fit: one
+standing for weeks lies on some orbit's line by chance. In order:
 
 | Cause | Rule |
 |---|---|
@@ -239,7 +240,7 @@ from the site twice or more (the live match asks five). A liftoff known only rou
 The review's `inputs` name up to five notices that fit, with the window, bearing, distance, why the place fits and the
 rule that kept each from the tie, and say how many notices near the pad were in force at liftoff. A dropped notice can
 be found only while it is in the lane's private list, about a day after it ends; a later review that finds less keeps
-the earlier one. A prediction's `untied` counts its "not made" rows by cause. A cause seen on two current reviews is a
+the earlier one, unless the method has changed since it was made. A prediction's `untied` counts its "not made" rows by cause. A cause seen on two current reviews is a
 [repeat](#causes) like a miss cause; `no-notice-found` and `never-listed` open none, since neither names a rule of
 Launch's to change.
 
