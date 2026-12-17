@@ -195,3 +195,42 @@ class Doc(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Heard(unittest.TestCase):
+    STORE = {"records": [{"id": "upcoming:ll2:x", "refs": {"ll2": "x"}, "by_source": {
+        "ll2": {"first_seen": "2026-12-02T20:46:15Z"}, "rll": {"first_seen": "2026-12-03T01:00:00Z"},
+        "closure": {"first_seen": "2026-12-01T00:00:00Z"}}}]}
+    REPORTS = {"reports": [
+        {"publisher": "B", "grade": "C", "published_utc": "2026-12-03T09:45:56Z", "launch_hint": {"ll2": ["x"]}},
+        {"publisher": "A", "grade": "B", "published_utc": "2026-12-02T17:55:17Z", "launch_hint": {"ll2": ["x"]}},
+        {"publisher": "Z", "published_utc": "2026-12-01T00:00:00Z", "launch_hint": {"ll2": ["y"]}},
+        {"publisher": "R", "first_seen_utc": None, "published_utc": None, "launch_hint": {"ll2": ["x"]}}]}
+
+    def test_first_listing_and_report(self):
+        h = un.heard(self.STORE, self.REPORTS, "x", T)
+        self.assertEqual(h["first_listed"], {"source": "ll2", "at": "2026-12-02T20:46:15Z", "lead_h": 6.7})
+        self.assertEqual([x["source"] for x in h["listings"]], ["ll2", "rll"])
+        self.assertEqual(h["closure_row"]["lead_h"], 51.5)
+        self.assertEqual((h["first_report"]["publisher"], h["first_report"]["lead_h"]), ("A", 9.6))
+        self.assertEqual(h["reports_before"], 1)
+        self.assertIsNone(un.heard(None, None, "x", T))
+        self.assertIsNone(un.heard(self.STORE, self.REPORTS, None, T))
+
+    def test_listed_before_liftoff_is_not_read(self):
+        h = un.heard(self.STORE, self.REPORTS, "x", T)
+        r = un.review(launch(net=None, net_precision=None, heard=h), [area()], [], [], [], T)
+        self.assertEqual(r["cause"], "listed-not-read")
+        self.assertEqual(r["inputs"]["heard"], h)
+
+    def test_listed_only_after_liftoff_is_never_listed(self):
+        late = {"records": [{"refs": {"ll2": "x"}, "by_source": {"ll2": {"first_seen": "2026-12-03T05:00:00Z"}}}]}
+        h = un.heard(late, None, "x", T)
+        self.assertEqual(h["first_listed"]["lead_h"], -1.5)
+        r = un.review(launch(net=None, net_precision=None, heard=h), [area()], [], [], [], T)
+        self.assertEqual(r["cause"], "never-listed")
+        self.assertEqual(un.review(launch(net=None, net_precision=None), [], [], [], [], T)["cause"], "never-listed")
+
+    def test_a_listed_launch_carries_no_heard(self):
+        r = un.review(launch(heard={"first_listed": {"lead_h": 3}}), [area()], [], [], [], T)
+        self.assertNotIn("heard", r["inputs"])

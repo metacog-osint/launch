@@ -30,8 +30,12 @@ A window over LONGEST_H hours is no fit: a notice standing for weeks lies on som
 made by an earlier VERSION of these rules is made again at the next build, whenever the launch flew; one made by the
 same version is replaced only by one that finds as much (`keep`).
 
-A launch never listed before it flew takes cause "never-listed" whatever is found: with no listing there was nothing to
-tie a notice to. Its review still names any notice that fits.
+A launch with no reading in the record takes cause "never-listed" whatever is found: with no listing there was nothing
+to tie a notice to. Its review still names any notice that fits, and says when the sources Launch reads first carried
+the launch (`heard`): each schedule's first listing (the upcoming store, launch/schedule.py) and the first public report
+naming it (the report log, launch/reports.py), each with its lead before liftoff. When a schedule listed it before
+liftoff, the cause is "listed-not-read" instead: the listing was there, but no run froze a reading between the listing
+and liftoff.
 
 Standard library only; no request.
 """
@@ -42,7 +46,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import history, live, nms, notam
 
-VERSION = 3          # of the review's rules: raise it when they change, and every review is made again
+VERSION = 4          # of the review's rules: raise it when they change, and every review is made again
 REVIEW_AFTER_H = 1   # the flown time and the last notices have come in
 REVIEW_DAYS = 3      # reviewed at each build until then; after it the review stands
 AZ_TOL = 10.0        # degrees between an area's bearing and the flown orbit's launch azimuth
@@ -72,6 +76,9 @@ CAUSES = {
                        "left out by the NMS lane's filter (nms.keep), for the reason named.", True),
     "no-notice-found": ("No notice found", "No notice in what Launch reads fits the flight in place and time: either "
                         "one was published where Launch does not read, or none was.", False),
+    "listed-not-read": ("Listed, no reading frozen", "A schedule Launch reads listed the launch before it flew, "
+                        "but no run froze a reading of it between that listing and liftoff, so no notice could be "
+                        "tied.", True),
     "never-listed": ("Never listed beforehand", "No schedule Launch reads listed the launch before it flew, so no "
                      "notice could be tied to it.", False),
 }
@@ -234,6 +241,46 @@ def carriers(records: list[dict], pad: list, t: datetime, inc: float | None, are
                          for c, k in top]}
 
 
+def _lead(at, t: datetime) -> float | None:
+    a = _dt(at)
+    return round((t - a).total_seconds() / 3600, 1) if a else None
+
+
+def heard(store: dict | None, reports_doc: dict | None, ll2_id: str | None, liftoff: str | None) -> dict | None:
+    """When the sources Launch reads first carried a launch, each with `lead_h`, hours before liftoff (negative:
+    after): `listings`, each schedule's first listing (the upcoming store's `by_source` `first_seen`), earliest first;
+    `first_listed`, the earliest of them; `closure_row`, when Launch's own closure-with-no-listing row was joined to it
+    (never a listing); `first_report` and `reports_before`, the earliest public report naming the launch (the report
+    log's `launch_hint.ll2`) and how many came before liftoff. None with no launch id, no time or nothing found."""
+    t = _dt(liftoff)
+    if not ll2_id or not t:
+        return None
+    out: dict = {}
+    rec = next((r for r in (store or {}).get("records") or [] if (r.get("refs") or {}).get("ll2") == ll2_id), None)
+    lst = []
+    for src, b in ((rec or {}).get("by_source") or {}).items():
+        if not b.get("first_seen"):
+            continue
+        row = {"source": src, "at": _iso(_dt(b["first_seen"])), "lead_h": _lead(b["first_seen"], t)}
+        if src == "closure":
+            out["closure_row"] = {k: v for k, v in row.items() if k != "source"}
+        else:
+            lst.append(row)
+    lst.sort(key=lambda r: r["at"])
+    if lst:
+        out["listings"], out["first_listed"] = lst, lst[0]
+    reps = sorted(((_dt(r.get("published_utc")) or _dt(r.get("first_seen_utc")), r)
+                   for r in (reports_doc or {}).get("reports") or []
+                   if ll2_id in ((r.get("launch_hint") or {}).get("ll2") or [])), key=lambda x: x[0] or t)
+    reps = [(a, r) for a, r in reps if a]
+    if reps:
+        a, r = reps[0]
+        out["first_report"] = {k: v for k, v in {"publisher": r.get("publisher"), "grade": r.get("grade"),
+                                                 "at": _iso(a), "lead_h": _lead(_iso(a), t)}.items() if v is not None}
+        out["reports_before"] = sum(1 for a, _ in reps if a < t)
+    return out or None
+
+
 def _brief(c: dict) -> dict:
     return {k: v for k, v in {"notice": c["id"], "source": c.get("source"), "window": c.get("window"),
                               "azimuth": round(c["azimuth"], 1), "distance_nm": round(c["distance_nm"]),
@@ -293,8 +340,9 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
     out_drop.sort(key=lambda c: c["distance_nm"])
     checked = {"notices_in_time_within_nm": near, "within_nm": live.PLACE_NM, "dropped_read": dropped is not None,
                "flown_inclination": inc, **({"time_coarse": True} if launch.get("coarse") else {})}
+    hd = launch.get("heard") if net is None else None
     if net is None:
-        cause = "never-listed"
+        cause = "listed-not-read" if ((hd or {}).get("first_listed") or {}).get("lead_h", 0) > 0 else "never-listed"
     elif kept:
         cause = kept[0]["rule"]
     elif out_drop:
@@ -302,7 +350,8 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
     else:
         cause = "no-notice-found"
     inputs = {**checked, **({"kept": [_brief(c) for c in kept[:MAX_LIST]]} if kept else {}),
-              **({"dropped": [_brief(c) for c in out_drop[:MAX_LIST]]} if out_drop else {})}
+              **({"dropped": [_brief(c) for c in out_drop[:MAX_LIST]]} if out_drop else {}),
+              **({"heard": hd} if hd else {})}
     if not kept and not out_drop and records is not None:
         inputs["carriers"] = carriers(records, pad, t, inc, areas)
         over = sorted({o["cc"] for path in launch.get("over") or [] for o in path if o.get("cc")})

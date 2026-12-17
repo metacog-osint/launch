@@ -235,6 +235,7 @@ standing for weeks lies on some orbit's line by chance. In order:
 | `tie-other` | A notice that fits was kept, and none of the rules above explains it. |
 | `filter-dropped` | A notice that fits was read but left out by the NMS lane's filter, for the reason named. |
 | `no-notice-found` | Nothing Launch reads fits. One may have been published where Launch does not read, or none was. |
+| `listed-not-read` | A schedule Launch reads listed the launch before it flew, but no run froze a reading between that listing and liftoff. |
 | `never-listed` | No schedule Launch reads listed the launch beforehand, so nothing could be tied. |
 
 The review's `inputs` name up to five notices that fit, with the window, bearing, distance, why the place fits and the
@@ -245,7 +246,14 @@ made again at the next build. A prediction's `untied` counts its "not made" rows
 [repeat](#causes) like a miss cause; `no-notice-found` and `never-listed` open none, since neither names a rule of
 Launch's to change.
 
-When nothing fits (`no-notice-found`, or `never-listed` with no notice found), `inputs.carriers` names where a notice
+A launch with no reading in the record (from `launch-1.29`) also says when the sources Launch reads first carried it
+(`inputs.heard`): each schedule's first listing (`listings`, the earliest as `first_listed`), Launch's own row for a
+closure with no listing when one was joined to it (`closure_row`, never counted as a listing), and the first public
+report naming it (`first_report`, with `reports_before`, how many came before liftoff). Each has `lead_h`, hours
+before liftoff, negative after. A listing before liftoff makes the cause `listed-not-read`: the gap is in Launch's own
+runs (a run late or missed between the listing and liftoff), so two current reviews with it are a repeat.
+
+When nothing fits (`no-notice-found`, or a launch with no reading and no notice found), `inputs.carriers` names where a notice
 would have been published: the FIRs and NGA warning areas (NAVAREA, HYDROPAC and the like) that carried the notices
 tied to earlier launches from the same pad, most launches first. Earlier launches on the flown inclination (within
 5 deg) are used when there are three or more, else every launch from the pad (`same_orbit` false). For each FIR,

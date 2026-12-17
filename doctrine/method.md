@@ -1,4 +1,4 @@
-# Launch method (`launch-1.28`, 17 Dec 2026; `launch-1.27`, 17 Dec 2026; `launch-1.26`, 17 Dec 2026; `launch-1.25`, 17 Dec 2026; `launch-1.24`, 17 Dec 2026; `launch-1.23`, 17 Dec 2026; `launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.29`, 17 Dec 2026; `launch-1.28`, 17 Dec 2026; `launch-1.27`, 17 Dec 2026; `launch-1.26`, 17 Dec 2026; `launch-1.25`, 17 Dec 2026; `launch-1.24`, 17 Dec 2026; `launch-1.23`, 17 Dec 2026; `launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -299,6 +299,10 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    tied notice's span (`net-outside`, an hour early counting) or off their days altogether (`day-disagrees`; a listing
    dated only to a day is checked by its day). It says the listing and its notices changed or disagree, not which is
    right. Rules: `launch/changelog.py` `watch()`.
+   **First heard** (**launch-1.29**, 17 Dec 2026; no change to matching): the review of a launch with no reading in
+   the prediction record says when each schedule first listed it and when the first public report named it, with the
+   lead before liftoff; one listed before liftoff takes cause `listed-not-read`, a gap in Launch's own runs. Rules:
+   [predictions](predictions.md#untied), `launch/untied.py` `heard()`.
 6. **Not for navigation.**
 
 ## Known watchers (**launch-1.16**, 11 Dec 2026)
