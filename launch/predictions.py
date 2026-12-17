@@ -32,6 +32,10 @@ Causes (misscause.py, from 15 Dec 2026): each miss carries the cause whose rule 
 it, worked out at each build from the frozen reading and what flew; a cause seen on two current misses of one key is
 listed in `repeats`. Neither changes a reading or a hit rule.
 
+Reviews (untied.py, launch-1.24): a launch that flew with no notice tied to it, or that no schedule listed
+beforehand, is reviewed after liftoff for what was missed; the review is kept in the record (`reviews`) and its cause
+is put on the launch's notice-tie row in scores.json. It is not a reading and changes none.
+
 Hit rules, fixed 14 Dec 2026 before the first score was computed:
 
     liftoff       the liftoff lies in the band given (window opening plus the middle half of past launches' times in
@@ -60,7 +64,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
-from . import catalog, history, misscause, nocall, notam, repeats, timing
+from . import catalog, history, misscause, nocall, notam, repeats, timing, untied
 from . import nodetime as nt
 
 SCHEMA = "launch-predictions/1"
@@ -416,7 +420,42 @@ def update(copies: list[dict | None], fresh: list[dict], flown: dict[str, dict],
             "note": "What Launch said of each listed launch, kept as it stood at the last run before liftoff and not "
                     "changed after. Readings from a later look at a stored copy are marked recovered. `closures`: "
                     "what it said of each closure with no listed launch, kept as it stood before its window opened.",
-            "launches": rows, "closures": _closures(copies, fresh_closures or [], now)}
+            "launches": rows, "closures": _closures(copies, fresh_closures or [], now),
+            "reviews": sorted(untied.merge(*copies).values(), key=lambda r: (r["liftoff"], r["id"]))}
+
+
+def review_untied(doc: dict, records: list[dict], ledger_rows: list[dict] | None, first_sets: dict | None,
+                  areas: list[dict], nms_doc: dict | None, dropped: list[dict] | None, corridors: list[dict],
+                  flown_sites: list[dict], now: str) -> dict:
+    """`doc` (the record) with its `reviews` brought up to date (untied.py): each flown launch whose notice-tie
+    reading gave nothing, and each orbital launch since the record began that no schedule listed beforehand, reviewed
+    while untied.due. `areas`: the run's areas; `nms_doc`: data/nms-closures.json; `dropped`: data/nms-dropped.json's
+    notices, None when not there."""
+    flown = flown_times(records, ledger_rows)
+    recs = {r["ll2"]: r for r in records or [] if r.get("ll2") and r.get("status") == "launched"}
+    old = {r["id"]: r for r in doc.get("reviews") or []}
+    todo = []
+    for e in doc.get("launches") or []:
+        tie = (e.get("readings") or {}).get("notice_tie") or {}
+        if e.get("frozen") and not tie.get("made"):
+            todo.append((e["id"], e.get("net"), e.get("net_precision"), e.get("pad")))
+    have = {e["id"] for e in doc.get("launches") or []}
+    for lid, f in flown.items():
+        r = recs.get(lid) or {}
+        if "ll2:" + lid not in have and f["time"] >= (doc.get("began") or now) and r.get("kind") == catalog.P.ORBITAL:
+            todo.append(("ll2:" + lid, None, None, r.get("pad")))
+    for rid, net, prec, pad in todo:
+        lid = rid[4:]
+        f, r = flown.get(lid), recs.get(lid) or {}
+        if not f or not untied.due(f["time"], now, old.get(rid)):
+            continue
+        t = _dt(f["time"])
+        inc = (actuals(r, f, (first_sets or {}).get(lid)).get("inclination") or (None,))[0]
+        ars = [*areas, *untied.ledger_areas(nms_doc, t - timedelta(days=8), t + timedelta(days=1))]
+        new = untied.review({"id": rid, "label": r.get("label"), "time": f["time"], "pad": r.get("pad") or pad,
+                             "inc": inc, "net": net, "net_precision": prec, "coarse": f.get("coarse")}, ars, dropped, corridors, flown_sites, now)
+        old[rid] = untied.keep(old.get(rid), new)
+    return {**doc, "reviews": sorted((v for v in old.values() if v), key=lambda r: (r["liftoff"], r["id"]))}
 
 
 # ---------- score ----------
@@ -623,6 +662,12 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         launches.append({"id": "ll2:" + lid, "record": r["id"], "label": r.get("label"), "time": f["time"],
                          "site": r.get("site"), "listed_before": False,
                          "rows": [score_row(k, {"made": False}, act, {"unlisted": True}) for k in KEYS]})
+    revs = {r["id"]: r for r in store.get("reviews") or []}
+    for x in launches:
+        rv, w = revs.get(x["id"]), next((w for w in x["rows"] if w["key"] == "notice_tie"), None)
+        if rv and w and w["verdict"] == "not made":
+            w["cause"] = {"id": rv["cause"], "inputs": rv["inputs"], "review": rv["reviewed_at"],
+                          "current": misscause.current(w.get("method"), CHANGED["notice_tie"])}
     launches.sort(key=lambda x: x["time"] or "", reverse=True)
     closures = score_closures(store, records, flown, now)
     # A launch that flew in a closure's window carries that closure's call as its vehicle row. The rest are counted
@@ -658,6 +703,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             **({"no_launch": idle} if k == "vehicle" and idle else {}),
             "expected_rate": rate, "median_abs_err": med, "p90_abs_err": p90,
             **({"causes": c} if (c := misscause.counts([w for _, w in made])) else {}),
+            **({"untied": u} if (u := misscause.counts([w for _, w in rows if w["verdict"] == "not made"])) else {}),
             **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3)} if chance else {}),
             "newest": ({j: made[0][0][j] for j in ("id", "label", "time")} if made else None),
             "last_changed": changed, "doc": f"doctrine/predictions.md#{k.replace('_', '-')}",

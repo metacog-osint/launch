@@ -1,0 +1,148 @@
+"""launch/untied.py: the review of a launch that flew with no notice tied, and its cause on the scores. Offline."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from launch import live, misscause as mc, notam, predictions as pr, untied as un  # noqa: E402
+
+PAD = [40.45, 62.9273]   # Plesetsk, [lon, lat]
+INC = 82.29
+T = "2026-12-03T03:30:00Z"
+NET = "2026-12-03T03:30:00Z"
+AZ = live.launch_azimuths(PAD[1], INC)[0]   # the northbound launch azimuth
+
+
+def ring(az=AZ, nm=200, r=20):
+    la, lo = notam.destination(PAD[1], PAD[0], az, nm)
+    return notam.circle_ring(la, lo, r)
+
+
+def area(aid="Q2994/26 ULLL", start="2026-12-03T02:00:00Z", end="2026-12-03T05:00:00Z", **kw):
+    return {"id": aid, "source": "faa-nms", "ring": ring(**{k: kw.pop(k) for k in ("az", "nm") if k in kw}),
+            "windows": [{"start": start, "end": end}], **kw}
+
+
+def launch(**kw):
+    return {"id": "ll2:x", "label": "Soyuz-2-1B", "time": T, "pad": PAD, "inc": INC, "net": NET,
+            "net_precision": "Hour", **kw}
+
+
+def review(areas=(), dropped=None, corridors=(), **kw):
+    return un.review(launch(**kw), list(areas), dropped, list(corridors), [], "2026-12-03T06:00:00Z")
+
+
+class Causes(unittest.TestCase):
+    def test_long_window(self):
+        r = review([area(start="2026-12-02T21:00:00Z", end="2026-12-07T20:59:00Z")])
+        self.assertEqual(r["cause"], "tie-window-long")
+        self.assertEqual(r["inputs"]["kept"][0]["window_h"], 120.0)
+
+    def test_read_after_liftoff(self):
+        r = review([area(first_seen="2026-12-03T04:00:00Z")])
+        self.assertEqual((r["cause"], r["inputs"]["kept"][0]["first_read"]), ("tie-read-late", "2026-12-03T04:00:00Z"))
+
+    def test_off_live(self):
+        self.assertEqual(review([area(off_live="missile firing")])["cause"], "tie-off-live")
+
+    def test_listing_moved(self):
+        r = review([area(start="2026-12-03T02:00:00Z", end="2026-12-03T05:00:00Z")], net="2026-12-04T03:30:00Z")
+        self.assertEqual(r["cause"], "tie-listing-moved")
+
+    def test_place_rule(self):
+        # A pad whose charted bands rest on many events and lie elsewhere: the live place rule refuses the area.
+        cor = {"pad": PAD, "bands": [{"from": 200, "to": 220, "downrange_nm": [100, 300]}], "events": 50}
+        r = review([area()], corridors=[cor])
+        self.assertEqual(r["cause"], "tie-place-rule")
+        self.assertIn("azimuth bands", r["inputs"]["kept"][0]["place_rule"])
+
+    def test_off_the_flown_orbit_is_no_fit(self):
+        r = review([area(az=(AZ + 90) % 360, nm=600)])
+        self.assertEqual((r["cause"], r["inputs"]["notices_in_time_within_nm"]), ("no-notice-found", 1))
+
+    def test_outside_the_window_is_no_fit(self):
+        self.assertEqual(review([area(start="2026-12-03T10:00:00Z", end="2026-12-03T12:00:00Z")])["cause"],
+                         "no-notice-found")
+
+    def test_dropped_by_the_filter(self):
+        text = ("AIRSPACE CLSD WI AREA: 654800N0431000E-654500N0423000E-655500N0421300E-662300N0425500E-"
+                "654800N0431000E")
+        d = {"number": "Q1/26", "fir": "ULLL", "start": "2026-12-02T21:00:00Z", "end": "2026-12-03T06:00:00Z",
+             "reason": "top under FL100", "text": text}
+        r = review([], dropped=[d])
+        self.assertEqual((r["cause"], r["inputs"]["dropped"][0]["reason"], r["inputs"]["dropped_read"]),
+                         ("filter-dropped", "top under FL100", True))
+
+    def test_never_listed(self):
+        r = review([area()], net=None)
+        self.assertEqual((r["cause"], r["inputs"]["kept"][0]["rule"]), ("never-listed", "never-listed"))
+
+    def test_no_flown_inclination_needs_two_launches_at_it(self):
+        at = lambda i: {"lat": PAD[1], "lon": PAD[0], "inc": i}
+        one = un.review(launch(inc=None), [area()], None, [], [at(60), at(60), at(INC)], T)
+        two = un.review(launch(inc=None), [area()], None, [], [at(60), at(60), at(INC), at(INC)], T)
+        self.assertEqual((one["cause"], two["cause"]), ("no-notice-found", "tie-other"))
+
+
+class Keeping(unittest.TestCase):
+    def test_due(self):
+        self.assertFalse(un.due(T, "2026-12-03T04:00:00Z", None))
+        self.assertTrue(un.due(T, "2026-12-03T05:00:00Z", None))
+        self.assertFalse(un.due(T, "2026-12-07T05:00:00Z", {"cause": "no-notice-found"}))
+        self.assertTrue(un.due(T, "2026-12-07T05:00:00Z", None))
+
+    def test_a_later_review_that_finds_less_keeps_the_earlier(self):
+        old = {"cause": "filter-dropped", "reviewed_at": "a"}
+        new = {"cause": "no-notice-found", "reviewed_at": "b"}
+        self.assertEqual(un.keep(old, new), {**old, "checked_again": "b"})
+        self.assertEqual(un.keep(new, old), old)
+
+    def test_ledger_areas_carry_first_seen(self):
+        n = {"number": "Q2994/26", "fir": "ULLL", "start": "2026-12-02T21:00:00Z", "end": "2026-12-07T20:59:00Z",
+             "rings": [ring()], "kept": "recurring-area", "first_seen": "2026-12-02T11:46:04Z", "text": "AIRSPACE CLSD"}
+        a = un.ledger_areas({"notices": [n]}, pr._dt("2026-12-01T00:00:00Z"), pr._dt("2026-12-04T00:00:00Z"))
+        self.assertEqual((len(a), a[0]["id"], a[0]["first_seen"]), (1, "Q2994/26 ULLL", "2026-12-02T11:46:04Z"))
+        self.assertEqual(un.ledger_areas({"notices": [n]}, pr._dt("2026-12-09T00:00:00Z"),
+                                         pr._dt("2026-12-10T00:00:00Z")), [])
+
+
+class OnTheScores(unittest.TestCase):
+    def test_record_carries_reviews_and_scores_name_the_cause(self):
+        e = {"id": "ll2:x", "label": "Soyuz", "site": "Plesetsk", "pad": PAD, "net": NET, "net_precision": "Hour",
+             "read_at": "2026-12-03T02:00:00Z", "frozen": "2026-12-03T04:00:00Z", "liftoff": T,
+             "readings": {"notice_tie": {"made": False, "predicted_at": "2026-12-03T02:00:00Z", "method": "launch-1.24",
+                                         "state": "unknown"}}}
+        rv = {"id": "ll2:x", "label": "Soyuz", "liftoff": T, "reviewed_at": "2026-12-03T05:00:00Z",
+              "cause": "tie-window-long", "inputs": {"kept": []}}
+        doc = pr.update([{"launches": [e], "reviews": [rv], "began": "2026-11-20T00:00:00Z"}], [], {}, "2026-12-04T00:00:00Z")
+        self.assertEqual(doc["reviews"], [rv])
+        rec = {"id": "gcat:x", "ll2": "x", "status": "launched", "time": T, "pad": PAD, "site": "Plesetsk",
+               "kind": "Orbital", "sources": ["gcat"]}
+        sc = pr.score(doc, [rec], [], None, "launch-1.24", "2026-12-04T00:00:00Z")
+        w = next(w for w in sc["launches"][0]["rows"] if w["key"] == "notice_tie")
+        self.assertEqual((w["verdict"], w["cause"]["id"], w["cause"]["current"]), ("not made", "tie-window-long", True))
+        tie = next(p for p in sc["predictions"] if p["key"] == "notice_tie")
+        self.assertEqual(tie["untied"], {"tie-window-long": 1})
+        self.assertIn("never-listed", {c["id"] for c in sc["causes"]})
+
+    def test_two_current_reviews_with_one_rule_are_a_repeat(self):
+        rows = lambda i: {"id": f"ll2:{i}", "label": str(i), "time": f"2026-12-0{i}T00:00:00Z", "rows": [
+            {"key": "notice_tie", "cause": {"id": "tie-place-rule", "current": True}}]}
+        rep = mc.repeats([rows(1), rows(2)])
+        self.assertEqual([r["id"] for r in rep], ["miss:notice_tie:tie-place-rule"])
+        none = [{**rows(i), "rows": [{"key": "notice_tie", "cause": {"id": "no-notice-found", "current": True}}]}
+                for i in (1, 2)]
+        self.assertEqual(mc.repeats(none), [])
+
+
+
+class Doc(unittest.TestCase):
+    def test_every_cause_is_described(self):
+        text = (ROOT / "doctrine" / "predictions.md").read_text(encoding="utf-8")
+        for c in un.CAUSES:
+            self.assertIn(f"`{c}`", text)
+
+if __name__ == "__main__":
+    unittest.main()

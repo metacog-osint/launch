@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from launch import faults, misscause as mc, predictions as pr  # noqa: E402
+from launch import faults, misscause as mc, predictions as pr, untied as un  # noqa: E402
 from test_predictions import FLOWN, scored, snap, upcoming  # noqa: E402
 
 T = "2026-11-29T15:47:23Z"
@@ -99,7 +99,7 @@ class Orbit(unittest.TestCase):
         self.assertEqual([k for k, x in w.items() if "cause" in x], ["node_time"])
         p = {q["key"]: q for q in sc["predictions"]}
         self.assertEqual((p["node_time"]["causes"], "causes" in p["liftoff"]), ({"unexplained": 1}, False))
-        self.assertEqual((sc["repeats"], [c["id"] for c in sc["causes"]]), ([], list(mc.CAUSES)))
+        self.assertEqual((sc["repeats"], [c["id"] for c in sc["causes"]]), ([], [*mc.CAUSES, *un.CAUSES]))
         json.dumps(sc)
 
     def test_site_moved_from_the_record(self):
