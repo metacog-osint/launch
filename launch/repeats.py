@@ -345,10 +345,13 @@ def _odds(c: dict) -> tuple[str, str]:
 def words(r: dict) -> str:
     """The launch's repeated areas and its call as sentences, "" where no area repeats."""
     reps = (r.get("live") or {}).get("repeats") or []
+    c = (r.get("call") or {}).get("payload_series") or {}
+    if c.get("made") and INPUT not in (c.get("inputs") or []):   # from public claims (launch/claimcall.py)
+        from . import claimcall
+        return ((_said(reps, "Its closure area") + " ") if reps else "") + claimcall.words(c)
     if not reps:
         return ""
     out = _said(reps, "Its closure area")
-    c = (r.get("call") or {}).get("payload_series") or {}
     if c.get("made"):
         call, basis = _odds(c)
         out += f" From that alone, payload series {call}.{basis}"

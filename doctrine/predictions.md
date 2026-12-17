@@ -154,6 +154,16 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   alone: 72% after one earlier launch (63 of 87), 87% after two or more (53 of 61). Kept in `history/repeat_cal.json`;
   the back-test and its limits are in [repeat-areas.md](../docs/validation/repeat-areas.md). Confidence is given apart:
   low on one earlier launch, moderate on two or more.
+- **From public claims** (`launch/claimcall.py`, launch-1.32, 17 Dec 2026): only where the closure areas give no
+  call. A reviewed file, `history/claims_live.json`, holds what people publicly said a scheduled launch would carry:
+  the series, what the claim rested on, how firm it was, when it was posted, the kind of source and the link; no handle
+  of a private person and no post text. A claim posted before lift-off names the series at the rate of claims resting
+  on the same thing in forum thread titles ([claims.md](../docs/validation/claims.md)): **90%** for one reported by
+  others (45 of 50, range 78 to 97%), **72%** for one worked out or guessed (18 of 25, range 51 to 88%). An announced
+  payload is the schedule's, and a claim that does not say what it rests on has no rate: neither makes a call. Claims
+  naming different series make none (Unclear). Confidence is low, because the rates come from forum titles and other
+  kinds of source have no record yet. The call names `public claims` in `inputs` and lists the claims, so its scores
+  can be read apart. A claim never ties a notice to a launch.
 - **Hit:** the launch's own series is the one named. GCAT's payload settles it. Before GCAT lists the launch, Launch
   Library 2's payload does if it names a series, and the row stays open if it does not.
 - **Brier score:** the square of `p` less 1 for a hit, or less 0 for a miss: 0 is perfect, 1 the worst. At 87% a hit

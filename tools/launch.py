@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, changelog, compare, digest, faults, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
+from launch import (atom, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports,
@@ -1417,6 +1417,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     rep_cal = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else None
     charted = {e["id"]: e for e in catalog.chart_events(hist)}
     repeats.attach(index["records"], charted, snap.get("areas") or [], rep_cal)
+    # Where the repeat areas give no payload call, public claims posted before lift-off may (launch/claimcall.py).
+    claimcall.attach(index["records"], claimcall.load(root / "history" / "claims_live.json"))
     # The same for a closure with no listed launch, whose call is the vehicle: into the snapshot's `unlisted` rows.
     tim_path = root / "history" / "timing.json"
     if snap.get("unlisted"):

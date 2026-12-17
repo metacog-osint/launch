@@ -94,8 +94,9 @@ KEYS = {
     "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made only for a closure with no listed launch, "
                 "from closure areas earlier launches used; for a listed launch Launch shows the listing's.", None,
                 "launch-1.22"),
-    "payload_series": ("Payload series", None, "The payload series named flew. The call is made only from closure areas "
-                       "earlier launches used.", None, "launch-1.18"),
+    "payload_series": ("Payload series", None, "The payload series named flew. The call is made from closure areas "
+                       "earlier launches used, or, where they give none, from public claims posted before lift-off.",
+                       None, "launch-1.32"),
     "stage_roles": ("Stage roles of the areas", None, "Not scored: no source Launch reads says where a stage fell.",
                     None, "launch-1.12"),
 }
