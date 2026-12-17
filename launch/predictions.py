@@ -752,13 +752,35 @@ def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now
         out.append({"id": e["id"], "site": e.get("site"), "notices": e["notices"], "windows": e["windows"],
                     "record": hit and hit["record"], "label": (hit or {}).get("label") or (f"Closure near {e['site']}" if e.get("site")
                                                            else "Closure, site unclear"),
-                    "time": hit["time"] if hit else e["opens"], "rows": [row], **({"estimate": est} if est else {})})
+                    "time": hit["time"] if hit else e["opens"], "rows": [row], **({"estimate": est} if est else {}),
+                    **_who((hit or {}).get("rec") or {})})
     return sorted(out, key=lambda c: (c["time"], c["id"]), reverse=True)
 
 
 def _stats(errs: list[float]) -> tuple[float | None, float | None]:
     e = sorted(abs(x) for x in errs)
     return (round(median(e), 2), round(e[min(len(e) - 1, int(0.9 * len(e)))], 2)) if e else (None, None)
+
+
+def _who(r: dict) -> dict:
+    """The launching state's code (GCAT's, the record's `actor`) and the vehicle that flew, where the record has them."""
+    return {k: v for k, v in (("country", r.get("actor")), ("vehicle", r.get("vehicle")))
+            if v and v != catalog.P.NOT_KNOWN}
+
+
+def _split(made: list[tuple[dict, dict]], field: str) -> list[dict]:
+    """One key's scored calls grouped by the launch's `field` (site, country or vehicle), largest group first: count,
+    hits, median error and, where the calls carry a probability, the mean Brier score."""
+    groups: dict[str, list] = {}
+    for x, w in made:
+        groups.setdefault(x.get(field) or NOT_KNOWN, []).append(w)
+    out = []
+    for g, ws in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0] == NOT_KNOWN, kv[0])):
+        b = [w["brier"] for w in ws if w.get("brier") is not None]
+        out.append({field: g, "n": len(ws), "hits": sum(1 for w in ws if w["verdict"] == "hit"),
+                    "median_abs_err": _stats([w["error"] for w in ws if w["error"] is not None])[0],
+                    **({"brier": round(sum(b) / len(b), 3)} if b else {})})
+    return out
 
 
 def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, first_sets: dict | None,
@@ -778,7 +800,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         r = recs.get(lid) or {}
         act = actuals(r, f, (first_sets or {}).get(lid))
         launches.append({"id": e["id"], "record": r.get("id") or e["id"], "label": r.get("label") or e.get("label"),
-                         "time": f["time"], "site": r.get("site") or e.get("site"),
+                         "time": f["time"], "site": r.get("site") or e.get("site"), **_who(r),
                          "listed_before": not e.get("unlisted"),
                          **({"flown": fo} if (fo := flown_orbit(act)) else {}),
                          "rows": misscause.attach([score_row(k, e["readings"][k], act, e) for k in KEYS
@@ -790,7 +812,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             continue
         act = actuals(r, f, (first_sets or {}).get(lid))
         launches.append({"id": "ll2:" + lid, "record": r["id"], "label": r.get("label"), "time": f["time"],
-                         "site": r.get("site"), "listed_before": False,
+                         "site": r.get("site"), **_who(r), "listed_before": False,
                          "rows": [score_row(k, {"made": False}, act, {"unlisted": True}) for k in KEYS]})
     revs = {r["id"]: r for r in store.get("reviews") or []}
     for x in launches:
@@ -819,9 +841,6 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         count = lambda v, xs: sum(1 for _, w in xs if w["verdict"] == v)
         errs = lambda xs: [w["error"] for _, w in xs if w["error"] is not None]
         med, p90 = _stats(errs(made))
-        sites: dict[str, list] = {}
-        for x, w in made:
-            sites.setdefault(x["site"] or NOT_KNOWN, []).append((x, w))
         chance = [w for _, w in made if w.get("brier") is not None]   # a key whose calls carry a probability
         if chance:
             rate = round(sum(w["p"] for w in chance) / len(chance), 2)
@@ -837,8 +856,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3)} if chance else {}),
             "newest": ({j: made[0][0][j] for j in ("id", "label", "time")} if made else None),
             "last_changed": changed, "doc": f"doctrine/predictions.md#{k.replace('_', '-')}",
-            "by_site": [{"site": s, "n": len(xs), "hits": count("hit", xs), "median_abs_err": _stats(errs(xs))[0]}
-                        for s, xs in sorted(sites.items(), key=lambda kv: (-len(kv[1]), kv[0]))]})
+            **{f"by_{f}": _split(made, f) for f in ("site", "country", "vehicle")}})
     return {"schema": SCORES_SCHEMA, "generated_at": now, "method": method, "record_began": store.get("began"),
             "predictions": preds, "causes": misscause.table(), "repeats": misscause.repeats([*launches, *apart], store, now),
             "closure_estimates": estimate_totals(closures), "launches": launches, "closures": closures}

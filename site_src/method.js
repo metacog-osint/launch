@@ -6,10 +6,11 @@
      { generated_at, method,
        predictions: [{ key, label, unit, hit_rule, n, hits, misses, open, not_made, states, expected_rate, median_abs_err,
                        p90_abs_err, newest: { id, label, time }, last_changed, doc, causes: { <cause>: n },
-                       by_site: [{ site, n, hits, median_abs_err }] }],
+                       by_site: [{ site, n, hits, median_abs_err, brier }], by_country: [{ country, ... }],
+                       by_vehicle: [{ vehicle, ... }] }],
        causes: [{ id, label, rule, fault, keys }],
        repeats: [{ id, key, cause, label, rule, n, since, fixtures: [{ id, record, label, time, error }] }],
-       launches: [{ id, record, label, time, site, listed_before,
+       launches: [{ id, record, label, time, site, country, vehicle, listed_before,
                     rows: [{ key, predicted, predicted_text, range, predicted_at, method, recovered, listed, actual,
                              actual_text, actual_source, error, verdict, p, brier, state, why, closure,
                              cause: { id, inputs, current } }] }],
@@ -201,6 +202,18 @@ export function target(hash) {
 
 const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 
+/* One prediction's scored calls split by launch site, launching country and vehicle (scores.json by_site, by_country,
+   by_vehicle), for the tables under its entry. A split with no group is left out; the Brier column shows only where
+   some group's calls carry a probability. */
+export function splits(s) {
+  const one = (title, head, xs, field, name = (v) => v) => ({ title, head,
+    rows: (xs || []).filter(Boolean).map((r) => ({ name: r[field] ? name(r[field]) : "?", n: r.n, hits: r.hits,
+      median_abs_err: r.median_abs_err, brier: num(r.brier) })),
+    brier: (xs || []).some((r) => r && num(r.brier) !== null) });
+  return [one("By launch site", "Site", s.by_site, "site"), one("By launching country", "Country", s.by_country, "country", countryName),
+    one("By vehicle", "Vehicle", s.by_vehicle, "vehicle")].filter((x) => x.rows.length);
+}
+
 /* One prediction's score, read defensively. state: "none" (no file or no row), "zero" (n = 0), "scored". */
 export function scoreFor(scores, key) {
   const entry = ENTRIES.find((e) => e.key === key) || {};
@@ -208,6 +221,7 @@ export function scoreFor(scores, key) {
   const base = { key, label: (p && p.label) || entry.title || key, unit: (p && p.unit) || "",
     hit_rule: (p && p.hit_rule) || "", changed: p ? p.last_changed || null : entry.changed || null, expected: p ? num(p.expected_rate) : null,
     doc: docUrl((p && p.doc) || entry.doc), by_site: ((p && p.by_site) || []).filter(Boolean),
+    by_country: ((p && p.by_country) || []).filter(Boolean), by_vehicle: ((p && p.by_vehicle) || []).filter(Boolean),
     causes: (p && p.causes && typeof p.causes === "object") ? p.causes : {} };
   const n = p ? num(p.n) : null;
   if (p) { base.no_launch = num(p.no_launch) || 0; base.states = p.states || {}; }
@@ -228,6 +242,42 @@ export function causeLabel(scores, id) {
 /* "Listed time passed over 1; Outside the band, within its spread 1", or "" with no miss given a cause. */
 export function causeWords(scores, s) {
   return Object.entries(s.causes || {}).filter(([, n]) => num(n)).map(([id, n]) => `${causeLabel(scores, id)} ${n}`).join("; ");
+}
+
+/* The after-action reviews in one place (launch/digest.py does the same for the private copy): each scored row with a
+   cause, newest first, and the counts by cause, by launch site, by launching country and by vehicle. Country and
+   vehicle are the launch's own in scores.json (the country is GCAT's state code); a launch without one reads "not
+   known". Nothing here makes a cause; it only counts what scores.json says. */
+export const NOT_KNOWN = "not known";
+let REGION = null;
+try { REGION = new Intl.DisplayNames(["en"], { type: "region" }); } catch { REGION = null; }
+/* A state code as a country name ("CN" -> "China"); "not known" and codes Intl does not know stay as they are. */
+export function countryName(cc) {
+  if (!cc || cc === NOT_KNOWN) return NOT_KNOWN;
+  try { return (REGION && REGION.of(cc)) || cc; } catch { return cc; }
+}
+export function reviewCounts(scores) {
+  const fault = new Map(((scores && scores.causes) || []).filter(Boolean).map((c) => [c.id, c.fault]));
+  const rows = [];
+  ((scores && scores.launches) || []).filter(Boolean).forEach((l) => (l.rows || []).forEach((r) => {
+    const c = (r && r.cause) || {};
+    if (!c.id) return;
+    rows.push({ id: l.id, record: l.record || "", launch: l.label || l.id, time: l.time || "", site: l.site || NOT_KNOWN,
+      country: l.country || NOT_KNOWN, vehicle: l.vehicle || NOT_KNOWN, key: r.key, verdict: r.verdict || "", cause: c.id, label: causeLabel(scores, c.id),
+      current: !!c.current, fault: fault.get(c.id) === true });
+  }));
+  rows.sort((a, b) => b.time.localeCompare(a.time) || a.key.localeCompare(b.key));
+  const tally = (xs, f) => {
+    const m = new Map();
+    xs.forEach((x) => { const k = f(x); m.set(k, (m.get(k) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || (a[0] === NOT_KNOWN) - (b[0] === NOT_KNOWN) || String(a[0]).localeCompare(String(b[0])));
+  };
+  const by = (field) => tally(rows, (r) => r[field]).map(([k, n]) =>
+    ({ name: k, n, causes: tally(rows.filter((r) => r[field] === k), (r) => r.cause).map(([id, m]) => ({ id, label: causeLabel(scores, id), n: m })) }));
+  const byCause = tally(rows, (r) => r.cause).map(([id, n]) => ({ id, label: causeLabel(scores, id), n,
+    current: rows.filter((r) => r.cause === id && r.current).length, fault: fault.get(id) === true }));
+  return { launches: ((scores && scores.launches) || []).filter(Boolean).length, rows, byCause,
+    bySite: by("site"), byCountry: by("country"), byVehicle: by("vehicle"), repeats: ((scores && scores.repeats) || []).filter((r) => r && r.id) };
 }
 
 const withUnit = (x, unit) => {
@@ -466,14 +516,19 @@ export function render(box, scores, opts = {}) {
     d.appendChild(dl);
     const ex = opts.example ? opts.example(e.key) : null;
     if (ex) { const w = mk("div", "m-example"); w.append(mk("p", "small m-k", "Worked on today's data"), ex); d.appendChild(w); }
-    if (s.by_site.length) {
+    splits(s).forEach(({ title, head, rows, brier }) => {
       const bs = mk("div", "m-sites small");
-      bs.appendChild(mk("p", "m-k", "By launch site"));
-      bs.appendChild(longTable(["Site", { label: "Scored", num: true }, { label: "Hits", num: true }, { label: "Median error", num: true }],
-        s.by_site.map((r) => [r.site || "?", String(num(r.n) ?? "—"), String(num(r.hits) ?? "—"),
-          num(r.median_abs_err) === null ? "—" : withUnit(r.median_abs_err, s.unit)])));
+      bs.appendChild(mk("p", "m-k", title));
+      const cols = [head, { label: "Scored", num: true }, { label: "Hits", num: true }, { label: "Median error", num: true }];
+      if (brier) cols.push({ label: "Brier", num: true });
+      bs.appendChild(longTable(cols, rows.map((r) => {
+        const out = [r.name, String(num(r.n) ?? "—"), String(num(r.hits) ?? "—"),
+          num(r.median_abs_err) === null ? "—" : withUnit(r.median_abs_err, s.unit)];
+        if (brier) out.push(num(r.brier) === null ? "—" : String(r.brier));
+        return out;
+      })));
       d.appendChild(bs);
-    }
+    });
     intro.appendChild(d);
   });
   box.appendChild(intro);
@@ -518,6 +573,8 @@ export function render(box, scores, opts = {}) {
     show();
   }
   box.appendChild(sc);
+
+  box.appendChild(reviewSection(box, scores, fmt));
 
   const learn = mk("section", "card m-learn");
   learn.appendChild(mk("h2", "", "How Launch learns"));
@@ -604,6 +661,43 @@ export function ll2Section(l) {
   sec.appendChild(mk("p", "small muted", "A call differs when it names something other than the listing, or the listing named none. " +
     "Lead is the first time Launch Library 2 carried what flew less the first run in which Launch made the call. " +
     "The flight path is not compared: Launch Library 2 gives an orbit name, not a path."));
+  return sec;
+}
+
+/* "Every miss, reviewed": the counts reviewCounts() gives, as tables. */
+function reviewSection(box, scores, fmt) {
+  const sec = mk("section", "card m-reviews"); sec.id = "m-reviews";
+  sec.appendChild(mk("h2", "", "Every miss, reviewed"));
+  const d = reviewCounts(scores);
+  const p = mk("p", "small");
+  p.append("After a launch flies, each prediction that missed, and each launch with no closure notice tied to it beforehand, " +
+    "is reviewed for its cause, from the fixed list (", link(REPO + PRED + "causes", "causes"), ", ",
+    link(REPO + PRED + "untied", "launches with no notice tied"), "). ");
+  if (!d.rows.length) { p.append("No review has named a cause yet."); sec.appendChild(p); return sec; }
+  p.append(`${d.launches} launches are scored; ${d.rows.length} of their readings carry a cause. ` +
+    "A cause counts as current when the reading was made by the rules in force now. A cause marked as a fault points at " +
+    "a rule of Launch's to change; the others (a notice that does not exist, a miss within a band's own spread) do not.");
+  sec.appendChild(p);
+  const cs = (xs) => xs.map((c) => `${c.label} ${c.n}`).join("; ");
+  sec.append(mk("h3", "", "By cause"), longTable(["Cause", { label: "Readings", num: true }, { label: "Current", num: true }, "A fault"],
+    d.byCause.map((c) => [c.label, String(c.n), String(c.current), c.fault ? "yes" : "no"])));
+  sec.append(mk("h3", "", "By launch site"), longTable(["Site", { label: "Readings", num: true }, "Causes"],
+    d.bySite.map((s) => [s.name, String(s.n), cs(s.causes)])));
+  sec.append(mk("h3", "", "By launching country"), longTable(["Country", { label: "Readings", num: true }, "Causes"],
+    d.byCountry.map((s) => [countryName(s.name), String(s.n), cs(s.causes)])));
+  sec.append(mk("h3", "", "By vehicle"), longTable(["Vehicle", { label: "Readings", num: true }, "Causes"],
+    d.byVehicle.map((s) => [s.name, String(s.n), cs(s.causes)])));
+  sec.appendChild(mk("p", "small", d.repeats.length
+    ? "Seen twice under the current rules, so published as a fault: " + d.repeats.map((r) =>
+      `${(ENTRIES.find((e) => e.key === r.key) || {}).title || r.key}, ${causeLabel(scores, r.cause).toLowerCase()} (${r.n})`).join("; ") + "."
+    : "No cause is seen twice under the current rules."));
+  sec.appendChild(mk("h3", "", "Each reading with a cause"));
+  sec.appendChild(longTable(["Flew", "Launch", "Site", "Prediction", "Verdict", "Cause", "Current"],
+    d.rows.map((r) => {
+      const name = mk("span"); name.append(r.record ? link("#history?" + new URLSearchParams({ sel: r.record }), r.launch) : r.launch);
+      const what = mk("span"); what.append(KEYS.includes(r.key) ? entryLink(box, r.key, (ENTRIES.find((e) => e.key === r.key) || {}).title || r.key) : r.key);
+      return [r.time ? fmt(r.time) : "—", name, r.site, what, VERDICTS[r.verdict] || r.verdict, r.label, r.current ? "yes" : "no"];
+    })));
   return sec;
 }
 
