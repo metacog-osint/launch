@@ -699,6 +699,7 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None, roo
     # Cancelled, replaced and early-gone notices, marked on the records; nothing is removed (ideas#1023).
     cpath = root / nms.CANCELS_FILE if root else None
     cancels = (json.loads(cpath.read_text(encoding="utf-8")).get("cancels") if cpath and cpath.exists() else None)
+    cancels = (cancels or []) + ((snap.get("nms") or {}).get("cancels") or [])   # the live lane's, from 17 Dec 2026
     read_ok = lane.get("status") == "ok" and not lane.get("from_previous")
     marks = nms.mark_left(led, fresh if read_ok else None, seen_at, (snap.get("nms") or {}).get("pulled_to"), cancels)
     path.write_text(dump(led, compact=True), encoding="utf-8", newline="\n")

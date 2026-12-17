@@ -526,10 +526,36 @@ def from_set(feats: list[dict], index: dict, past, now: datetime) -> dict:
         if n.get("off_live"):
             off[n["off_live"]] = off.get(n["off_live"], 0) + 1
     routes = routes_from_set(feats, now)
+    cancels = cancels_from_set(feats)
     return {"env": index.get("env"), "mode": "cordon", "via": CORDON_NOTAMS, "bulk_at": index.get("bulk_at"),
             "pulled_to": index.get("pulled_to"), "cordon_status": index.get("lane_status"), "requests": 0,
-            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off, "routes": len(routes)},
-            "source_note": SOURCE_NOTE, "notices": notices, "routes": routes}
+            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off, "routes": len(routes),
+                       "cancels": len(cancels)},
+            "source_note": SOURCE_NOTE, "notices": notices, "routes": routes, "cancels": cancels}
+
+
+def cancels_from_set(feats: list[dict]) -> list[dict]:
+    """The cancellations (NOTAMC) in Cordon's launch-areas subset, as CANCELS_FILE's rows (number, refers_to, fir,
+    issued) with `basis` CANCELS_LIVE. Cordon holds a cancellation there for 7 days once it removes a notice the
+    subset passed (from 17 Dec 2026). The notice it cancels is read from its text, else from Cordon's `cancels`
+    mark; the FIR is NMS's affectedFir. A row without number, notice or FIR is left out; once per number and FIR."""
+    out: dict[str, dict] = {}
+    for f in feats:
+        meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
+        if meta.get("type") != "C":
+            continue
+        ref = None
+        raw = icao_text(f)
+        try:
+            ref = notam.parse(raw).get("refers_to") if raw else None
+        except notam.ParseError:
+            pass
+        ref = ref or (str((f.get("properties") or {}).get("cancels") or "").split("|")[0] or None)
+        row = {"number": meta.get("number"), "refers_to": ref, "fir": meta.get("affectedFir"),
+               "issued": _z(meta.get("issued")) or None, "basis": CANCELS_LIVE}
+        if row["number"] and row["refers_to"] and row["fir"]:
+            out[_nf(row["number"], row["fir"])] = row
+    return sorted(out.values(), key=lambda r: (r["issued"] or "", r["number"]))
 
 
 def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = None) -> list[dict]:
@@ -603,6 +629,8 @@ def ledger(docs: list, fresh: list[dict], at: str) -> dict:
 # ---------- cancelled, replaced and early-gone notices: the ledger's marks and the change log's events (ideas#1023) ----
 
 CANCELS_FILE = "history/nms_cancels.json"   # cancellations from Cordon's NMS archive, 19 Nov to 10 Dec 2026
+CANCELS_ARCHIVE = "Cordon's NMS archive"     # basis of CANCELS_FILE's rows (read after the fact)
+CANCELS_LIVE = "Cordon's launch-areas subset"   # basis of the live lane's rows (cancels_from_set)
 EVENTS_FILE = "nms-notices.json"            # data/changelog-events/: notice-cancelled and notice-expired events
 LEFT_MAX_SHARE = 0.5   # a read that would mark more than this share of the notices in force as gone marks none
 
@@ -621,8 +649,9 @@ def mark_left(led: dict, fresh: list[dict] | None, at: str, ref: str | None = No
               cancels: list[dict] | None = None) -> dict:
     """Marks on the ledger's records (every version of a number and FIR alike); nothing is removed.
       cancelled_by, cancel_issued   a cancellation (NOTAMC) that names the notice and its FIR (both present), issued
-                                    at or after the notice: from `cancels` (CANCELS_FILE's rows). Launch's live
-                                    lane sees no cancellations: Cordon's launch-areas subset leaves them out.
+                                    at or after the notice: from `cancels` (CANCELS_FILE's rows, and the live
+                                    lane's from Cordon's launch-areas subset); the earliest wins. `cancel_basis`:
+                                    the row's `basis` (CANCELS_ARCHIVE when it has none).
       replaced_by                   a later ledger record of the same FIR replaces it (its `refers_to`).
       first_missing                 the first read (`at`) whose active set lacked the notice while its stated end was
                                     still to come (later than `ref`, the time the set was taken, Cordon's
@@ -644,7 +673,8 @@ def mark_left(led: dict, fresh: list[dict] | None, at: str, ref: str | None = No
             continue
         for r in groups[k]:
             if not r.get("cancel_issued") or _z(c.get("issued")) < r["cancel_issued"]:
-                r.update({"cancelled_by": c.get("number"), "cancel_issued": _z(c.get("issued"))})
+                r.update({"cancelled_by": c.get("number"), "cancel_issued": _z(c.get("issued")),
+                          "cancel_basis": c.get("basis") or CANCELS_ARCHIVE})
     for r in recs:
         k = _nf(r.get("refers_to"), r.get("fir"))
         if r.get("refers_to") and r.get("fir") and k in groups and k != _nf(r.get("number"), r.get("fir")):
@@ -701,9 +731,10 @@ def left_events(led: dict | None, launch_ledger: dict | None) -> dict:
             continue
         base = {"number": k, "source": "faa-nms", "fir": r.get("fir")}
         if r.get("cancelled_by"):
+            basis = r.get("cancel_basis") or CANCELS_ARCHIVE
             ev = {**base, "kind": "notice-cancelled", "at": r["cancel_issued"], "at_basis": "issued",
-                  "by": f"{r['cancelled_by']} {r.get('fir') or ''}".strip(), "retro": True,
-                  "basis": "Cordon's NMS archive"}
+                  "by": f"{r['cancelled_by']} {r.get('fir') or ''}".strip(), "basis": basis} \
+                | ({"retro": True} if basis == CANCELS_ARCHIVE else {})
         elif r.get("first_missing") and not r.get("replaced_by"):
             ev = {**base, "kind": "notice-expired", "at": r["first_missing"], "at_basis": "first missing",
                   "end": _z(r.get("end")), "last_seen": _z(r.get("last_seen"))}
