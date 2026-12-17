@@ -240,7 +240,8 @@ standing for weeks lies on some orbit's line by chance. In order:
 The review's `inputs` name up to five notices that fit, with the window, bearing, distance, why the place fits and the
 rule that kept each from the tie, and say how many notices near the pad were in force at liftoff. A dropped notice can
 be found only while it is in the lane's private list, about a day after it ends; a later review that finds less keeps
-the earlier one, unless the method has changed since it was made. A prediction's `untied` counts its "not made" rows by cause. A cause seen on two current reviews is a
+the earlier one, unless the review's rules (`untied.VERSION`) have changed since it was made; then every review is
+made again at the next build. A prediction's `untied` counts its "not made" rows by cause. A cause seen on two current reviews is a
 [repeat](#causes) like a miss cause; `no-notice-found` and `never-listed` open none, since neither names a rule of
 Launch's to change.
 
