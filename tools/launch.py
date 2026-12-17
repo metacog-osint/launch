@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, changelog, compare, faults, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
+from launch import (atom, catalog, changelog, compare, digest, faults, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports,
@@ -1653,6 +1653,10 @@ def main(argv=None) -> int:
     rp.add_argument("dir", help="one folder a run, each with its launches.json and snapshot.json")
     rp.add_argument("--since", default="2026-11-19", help="first liftoff day (default 2026-11-19)")
     sub.add_parser("check")
+    dg = sub.add_parser("digest", help="running counts of the reviews' causes by cause, site and country "
+                                       "(launch/digest.py), from the published scores and change log, as Markdown")
+    dg.add_argument("--data", help="read scores.json and changelog*.json from this folder, not the published site")
+    dg.add_argument("--out", help="write here, not to standard output")
     pl = sub.add_parser("payloads", help="reference rates for upcoming launches with an unknown payload, from the "
                                          "published data -> history/payloads_source/ (git-ignored, private)")
     pl.add_argument("--data", help="read launches.json and snapshot.json from this folder instead of the site")
@@ -1709,6 +1713,20 @@ def main(argv=None) -> int:
     so.add_argument("--tie", action="append", default=[], help="NAME=LL2ID: the launch a name in the source is")
     so.add_argument("--out", help="write the records here (for `reports add`); default prints them")
     a = ap.parse_args(argv)
+    if a.cmd == "digest":
+        def get(name):
+            if a.data:
+                p = Path(a.data) / name
+                return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+            body, _ = fetch.fetch("launch-digest", SITE_DATA + name, None, "json")
+            return json.loads(body)
+        text = digest.markdown(digest.digest(get("scores.json"), [get("changelog.json"), get("changelog-older.json")]))
+        if a.out:
+            Path(a.out).write_text(text, encoding="utf-8", newline="\n")
+        else:
+            sys.stdout.reconfigure(encoding="utf-8")
+            print(text, end="")
+        return 0
     if a.cmd == "retro":
         print("Change-log backfill:", build_retro(Path(a.ll2_dir), Path(a.launches)))
         return 0
