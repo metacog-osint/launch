@@ -233,6 +233,7 @@ standing for weeks lies on some orbit's line by chance. In order:
 | `tie-window-long` | A notice that fits was kept, but its window runs over 24 h, the longest the tie rule takes. |
 | `tie-place-rule` | A notice that fits was kept, but the place rule (the pad's charted bands, the orbits flown from it five times or more) did not take its area. |
 | `tie-other` | A notice that fits was kept, and none of the rules above explains it. |
+| `tie-rules-changed` | As `tie-other`, for a launch that flew before the record began: today's rules take the notice, the ones in force then did not. |
 | `filter-dropped` | A notice that fits was read but left out by the NMS lane's filter, for the reason named. |
 | `no-notice-found` | Nothing Launch reads fits. One may have been published where Launch does not read, or none was. |
 | `listed-not-read` | A schedule Launch reads listed the launch before it flew, but no run froze a reading between that listing and liftoff. |
@@ -244,7 +245,15 @@ be found only while it is in the lane's private list, about a day after it ends;
 the earlier one, unless the review's rules (`untied.VERSION`) have changed since it was made; then every review is
 made again at the next build. A prediction's `untied` counts its "not made" rows by cause. A cause seen on two current reviews is a
 [repeat](#causes) like a miss cause; `no-notice-found` and `never-listed` open none, since neither names a rule of
-Launch's to change.
+Launch's to change, and `tie-rules-changed` none, since today's rules already take the notice. Every review
+says `before_record` when the launch flew before the record began.
+
+Launches flown between the schedule store's start (19 Nov 2026) and the record's (14 Dec 2026) with no notice tied in
+the launch ledger and no stored copy of a run that read them were added to `history/predictions-recovered.json` by
+`python tools/launch.py backfill-reviews STORE` (from `launch-1.31`): the notice tie alone, not made, with the listing
+the store held at liftoff, rebuilt from its change history. They are reviewed like the rest, with today's rules and
+the notices Launch kept (the NMS ledger from 19 Nov); NGA warnings of that time are not kept, so a notice only NGA
+carried is not found.
 
 A launch with no reading in the record (from `launch-1.29`) also says when the sources Launch reads first carried it
 (`inputs.heard`): each schedule's first listing (`listings`, the earliest as `first_listed`), Launch's own row for a
