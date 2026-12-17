@@ -75,6 +75,14 @@ class Causes(unittest.TestCase):
         self.assertEqual((r["cause"], r["inputs"]["dropped"][0]["reason"], r["inputs"]["dropped_read"]),
                          ("filter-dropped", "top under FL100", True))
 
+    def test_a_standing_notice_is_no_fit(self):
+        r = review([area(start="2026-11-20T06:12:00Z", end="2026-12-18T22:00:00Z")])
+        self.assertEqual(r["cause"], "no-notice-found")
+        d = {"number": "M1/26", "fir": None, "start": "2026-11-20T06:12:00Z", "end": "2026-12-18T22:00:00Z",
+             "reason": "top under FL100",
+             "text": "AIRSPACE CLSD WI AREA: 654800N0431000E-654500N0423000E-655500N0421300E-662300N0425500E-654800N0431000E"}
+        self.assertEqual(review([], dropped=[d])["cause"], "no-notice-found")
+
     def test_never_listed(self):
         r = review([area()], net=None)
         self.assertEqual((r["cause"], r["inputs"]["kept"][0]["rule"]), ("never-listed", "never-listed"))
@@ -98,6 +106,7 @@ class Keeping(unittest.TestCase):
         new = {"cause": "no-notice-found", "reviewed_at": "b"}
         self.assertEqual(un.keep(old, new), {**old, "checked_again": "b"})
         self.assertEqual(un.keep(new, old), old)
+        self.assertEqual(un.keep(old, {**new, "method": "launch-1.25"}), {**new, "method": "launch-1.25"})
 
     def test_ledger_areas_carry_first_seen(self):
         n = {"number": "Q2994/26", "fir": "ULLL", "start": "2026-12-02T21:00:00Z", "end": "2026-12-07T20:59:00Z",

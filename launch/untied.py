@@ -19,6 +19,10 @@ beside the frozen reading and names what was missed, if anything. It looks, in o
   (c) none of these: no notice found in what Launch reads. The review cannot tell a notice published where Launch does
       not read (a source gap) from none published at all; its inputs say how many notices were read near the liftoff.
 
+A window over LONGEST_H hours is no fit: a notice standing for weeks lies on some orbit's line by chance. A review
+made by another method version is replaced by the next one; one made by the same version is replaced only by one
+that finds as much (`keep`).
+
 A launch never listed before it flew takes cause "never-listed" whatever is found: with no listing there was nothing to
 tie a notice to. Its review still names any notice that fits.
 
@@ -35,6 +39,7 @@ REVIEW_DAYS = 3      # reviewed at each build until then; after it the review st
 AZ_TOL = 10.0        # degrees between an area's bearing and the flown orbit's launch azimuth
 MAX_LIST = 5         # notices named in a review's inputs
 LOOSE_N = 2          # with no flown inclination, an orbit flown this often from the site places an area
+LONGEST_H = 7 * 24   # a window longer than this (a standing danger area) is no fit for one launch
 
 # cause id: (label, the rule in one sentence, whether two current reviews with it open a fault)
 CAUSES = {
@@ -153,7 +158,7 @@ def _brief(c: dict) -> dict:
 
 
 def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridors: list[dict],
-           flown_sites: list[dict], now: str) -> dict | None:
+           flown_sites: list[dict], now: str, method: str | None = None) -> dict | None:
     """The review of one launch, or None with no pad or time. `launch`: {id, time (flown), pad [lon, lat], inc (flown,
     or None), net and net_precision (the last listing read before liftoff; None if never listed)}. `areas`: kept
     notices as live.match reads them, each with `first_seen` where known. `dropped`: nms.dropped's notices, or None
@@ -172,7 +177,7 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
         aid = a.get("key") or a.get("id")
         wins = _wins(a)
         hit = held(t, wins)
-        if not hit or not a.get("ring") or aid in seen:
+        if not hit or hit[1] - hit[0] > timedelta(hours=LONGEST_H) or not a.get("ring") or aid in seen:
             continue
         seen.add(aid)
         ok, why, az, dist = fits_place(pad, t, inc, a["ring"], wins, corridor, loose)
@@ -188,7 +193,7 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
     out_drop = []
     for d in dropped or []:
         s, e = _dt(d.get("start")), _dt(d.get("end"))
-        if not s or not e or not held(t, [(s, e)]):
+        if not s or not e or e - s > timedelta(hours=LONGEST_H) or not held(t, [(s, e)]):
             continue
         rings = [x["ring"] for x in notam.shapes_from_text(d.get("text") or "")[0]
                  if x.get("kind") in ("polygon", "circle") and x.get("ring")]
@@ -213,7 +218,7 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
     inputs = {**checked, **({"kept": [_brief(c) for c in kept[:MAX_LIST]]} if kept else {}),
               **({"dropped": [_brief(c) for c in out_drop[:MAX_LIST]]} if out_drop else {})}
     return {"id": launch["id"], "label": launch.get("label"), "liftoff": _iso(t), "reviewed_at": now,
-            "cause": cause, "inputs": inputs}
+            "method": method, "cause": cause, "inputs": inputs}
 
 
 def due(liftoff: str | None, now: str, old: dict | None) -> bool:
@@ -225,11 +230,11 @@ def due(liftoff: str | None, now: str, old: dict | None) -> bool:
 
 
 def keep(old: dict | None, new: dict | None) -> dict | None:
-    """The review to keep: the new one unless the stored one found more (a notice the new one no longer reads, such
-    as a dropped notice that has left nms-dropped.json)."""
+    """The review to keep: the new one unless the stored one, made by the same method version, found more (a notice
+    the new one no longer reads, such as a dropped notice that has left nms-dropped.json)."""
     if not new:
         return old
-    if old and RANK[old["cause"]] < RANK[new["cause"]]:
+    if old and old.get("method") == new.get("method") and RANK[old["cause"]] < RANK[new["cause"]]:
         return {**old, "checked_again": new["reviewed_at"]}
     return new
 

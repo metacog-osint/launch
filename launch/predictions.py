@@ -426,7 +426,7 @@ def update(copies: list[dict | None], fresh: list[dict], flown: dict[str, dict],
 
 def review_untied(doc: dict, records: list[dict], ledger_rows: list[dict] | None, first_sets: dict | None,
                   areas: list[dict], nms_doc: dict | None, dropped: list[dict] | None, corridors: list[dict],
-                  flown_sites: list[dict], now: str) -> dict:
+                  flown_sites: list[dict], now: str, method: str | None = None) -> dict:
     """`doc` (the record) with its `reviews` brought up to date (untied.py): each flown launch whose notice-tie
     reading gave nothing, and each orbital launch since the record began that no schedule listed beforehand, reviewed
     while untied.due. `areas`: the run's areas; `nms_doc`: data/nms-closures.json; `dropped`: data/nms-dropped.json's
@@ -453,7 +453,8 @@ def review_untied(doc: dict, records: list[dict], ledger_rows: list[dict] | None
         inc = (actuals(r, f, (first_sets or {}).get(lid)).get("inclination") or (None,))[0]
         ars = [*areas, *untied.ledger_areas(nms_doc, t - timedelta(days=8), t + timedelta(days=1))]
         new = untied.review({"id": rid, "label": r.get("label"), "time": f["time"], "pad": r.get("pad") or pad,
-                             "inc": inc, "net": net, "net_precision": prec, "coarse": f.get("coarse")}, ars, dropped, corridors, flown_sites, now)
+                             "inc": inc, "net": net, "net_precision": prec, "coarse": f.get("coarse")}, ars, dropped, corridors, flown_sites, now,
+                           method)
         old[rid] = untied.keep(old.get(rid), new)
     return {**doc, "reviews": sorted((v for v in old.values() if v), key=lambda r: (r["liftoff"], r["id"]))}
 
