@@ -252,5 +252,56 @@ class ChangeLog(unittest.TestCase):
         self.assertEqual((doc["n"], doc["launches"], doc["since"]), (0, [], None))
 
 
+def notice(num, at, span, areas=((300, 170),), **kw):
+    return {"kind": "notice", "at": at, "tied": at, "number": num, "span": list(span),
+            "areas": [{"area": num, "distance_nm": d, "azimuth": a} for d, a in areas], **kw}
+
+
+NET = "2026-12-10T12:00:00Z"
+SPAN = ("2026-12-10T11:30:00Z", "2026-12-10T14:00:00Z")
+
+
+class Watch(unittest.TestCase):
+    def test_the_published_log_carries_a_watch(self):
+        doc = changelog.build(store(), LL2, LEDGER, NMS, REPORTS, None, NOW)
+        self.assertEqual(doc["launches"][0]["watch"], [])
+
+    def test_a_replaced_notice_says_whether_its_areas_moved(self):
+        ev = [notice("A1/26", "2026-12-05T00:00:00Z", SPAN),
+              notice("A2/26", "2026-12-07T00:00:00Z", SPAN, replaces="A1/26"),
+              notice("A3/26", "2026-12-08T00:00:00Z", SPAN, areas=((300, 170), (600, 175)), replaces="A2/26"),
+              notice("A4/26", "2026-12-09T00:00:00Z", SPAN, replaces="A0/26")]
+        w = changelog.watch(ev, NET, "Minute", None)
+        self.assertEqual([(x["number"], x["areas_changed"]) for x in w],
+                         [("A2/26", False), ("A3/26", True), ("A4/26", None)])
+
+    def test_older_than_the_watch_is_left_out(self):
+        ev = [notice("A2/26", "2026-12-01T00:00:00Z", SPAN, replaces="A1/26")]
+        self.assertEqual(changelog.watch(ev, NET, "Minute", None), [])
+
+    def test_cancelled_and_expired(self):
+        ev = [notice("A1/26 ZXXX", "2026-12-05T00:00:00Z", SPAN),
+              {"kind": "notice-cancelled", "at": "2026-12-09T00:00:00Z", "number": "A1/26 ZXXX", "by": "A9/26"},
+              {"kind": "notice-expired", "at": "2026-12-09T06:00:00Z", "number": "B1/26", "end": "2026-12-11T00:00:00Z"}]
+        w = changelog.watch(ev, NET, "Minute", None)
+        self.assertEqual([x["flag"] for x in w], ["notice-cancelled", "notice-expired"])
+
+    def test_a_move_out_of_the_notices(self):
+        ev = [notice("A1/26", "2026-12-05T00:00:00Z", SPAN),
+              {"kind": "net", "at": "2026-12-09T03:00:00Z", "from": NET, "to": "2026-12-10T20:00:00Z", "shift_h": 8}]
+        w = changelog.watch(ev, "2026-12-10T20:00:00Z", "Minute", None)
+        self.assertEqual((w[0]["flag"], w[0]["at"]), ("net-outside", "2026-12-09T03:00:00Z"))
+        w = changelog.watch(ev, "2026-12-12T12:00:00Z", "Minute", None)
+        self.assertEqual(w[0]["flag"], "day-disagrees")
+        self.assertEqual(changelog.watch(ev, "2026-12-10T20:00:00Z", "Day", None), [])
+        self.assertEqual(changelog.watch(ev, "2026-12-10T11:00:00Z", "Minute", None), [])   # an hour early counts
+
+    def test_the_flown_time_rules_and_a_notice_tied_after_it_is_not_read(self):
+        ev = [notice("A1/26", "2026-12-11T00:00:00Z", SPAN)]
+        self.assertEqual(changelog.watch(ev, NET, "Minute", {"net": "2026-12-10T12:05:00Z"}), [])
+        ev = [notice("A1/26", "2026-12-05T00:00:00Z", SPAN)]
+        self.assertEqual(changelog.watch(ev, NET, "Minute", {"net": "2026-12-10T16:00:00Z"})[0]["flag"], "net-outside")
+
+
 if __name__ == "__main__":
     unittest.main()

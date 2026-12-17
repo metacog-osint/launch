@@ -57,6 +57,20 @@ names its launch by `ll2` (a Launch Library 2 id) or `launch` (an entry id here,
 A handed-in event for a launch with no entry yet gets one: from the LL2 ledger when it lists the launch, else named
 by the event's `name`.
 
+Pre-launch watch (`watch`, on each entry; `watch()`): what changed in the WATCH_DAYS before the launch time (the
+flown time once it has flown, else the scheduled time as it stands), each item with `flag` and `at`:
+  notice-replaced    a tied notice replaced an earlier one: `number`, `replaces`, and `areas_changed` (true when the
+                     two notices' areas differ by more than SHAPE_NM in distance or SHAPE_DEG in bearing; None when
+                     the replaced notice is not in the log)
+  notice-cancelled   a tied notice was cancelled: `number`, `by`
+  notice-expired     a tied notice left the active set before its stated end: `number`, `end`
+  net-outside        the launch time lies outside every tied notice's span (BEFORE_H early counting): `net`, `spans`
+  day-disagrees      as net-outside, and no notice's span touches the launch time's UTC day either (a listing dated
+                     only to a day is checked by its day alone)
+The last two are read against the notices standing at the launch time (tied by then, not cancelled), and `at` is the
+last move of the scheduled time, when there was one. Observations of the stores only: a flag says the listing and its
+notices changed or disagree, not which one is right.
+
 Stages: a `notice` area carries `stage` ({role, zone, of, basis}, launch/stages.py) when the closure has one:
 `with_stages()` gives it from the vehicle's recurring zones on that corridor from the site. A role is likely, never a
 finding; an area with no role names no stage. The rank outward from the pad (`order`, `of`) stands beside it.
@@ -94,6 +108,11 @@ DELIST_H = 6          # a source that drops a launch this long before its schedu
 NEAR_PAD_NM = 30      # the pad's own hazard area: not ranked among the downrange areas
 SLIP_H = 1.0          # a move of the scheduled time this large is counted as a slip (or an advance)
 REPORT_NEAR_H = 24   # a report or update this close to a move is shown beside it, never as its cause
+WATCH_DAYS = 7        # the pre-launch watch reads the events this long before the launch time
+BEFORE_H = 1          # a launch time this early before a notice's span still counts as held (live.BEFORE_H)
+SHAPE_NM = 25         # a replacing notice's area this far from every replaced area has moved
+SHAPE_DEG = 5         # ... or this far round in bearing
+DAY_PRECISION = {"Day"}  # live.DAY_PRECISION: a listing known only to its UTC day
 EXTRA_KINDS = ("update", "notice", "notice-cancelled", "notice-expired", "report")
 QUIET = ("status_name", "orbit_name", "net_precision", "provider_type", "provider_countries", "lat", "lon")
 
@@ -357,6 +376,61 @@ def summarize(events: list[dict], net: str | None, flown: dict | None) -> tuple[
     return s, review
 
 
+def _shape(e: dict) -> list[tuple[float, float]]:
+    return [(a["distance_nm"], a["azimuth"]) for a in e.get("areas") or []
+            if a.get("distance_nm") is not None and a.get("azimuth") is not None]
+
+
+def _moved(a: list, b: list) -> bool:
+    """Whether two notices' areas differ: a different count, or an area with no match in the other within SHAPE_NM
+    and SHAPE_DEG."""
+    def near(x, y):
+        return abs(x[0] - y[0]) <= SHAPE_NM and abs((x[1] - y[1] + 180) % 360 - 180) <= SHAPE_DEG
+    return len(a) != len(b) or any(not any(near(x, y) for y in b) for x in a) or any(not any(near(y, x) for x in a) for y in b)
+
+
+def watch(events: list[dict], net: str | None, precision: str | None, flown: dict | None) -> list[dict]:
+    """The pre-launch watch (see the module's docstring): flags from the events in the WATCH_DAYS before the launch
+    time, oldest first."""
+    ref = _dt((flown or {}).get("net") or net)
+    if not ref:
+        return []
+    lo = ref - timedelta(days=WATCH_DAYS)
+    def inside(e):
+        t = _dt(e.get("at"))
+        return t is not None and lo <= t <= ref
+    notices = [e for e in events if e["kind"] == "notice"]
+    by_num = {notice_number(e["number"]).split(" ")[0]: e for e in notices}
+    out = []
+    for e in events:
+        if not inside(e):
+            continue
+        if e["kind"] == "notice" and e.get("replaces"):
+            old = by_num.get(str(e["replaces"]).split(" ")[0])
+            out.append({"flag": "notice-replaced", "at": e["at"], "number": e["number"], "replaces": e["replaces"],
+                        "areas_changed": _moved(_shape(e), _shape(old)) if old else None})
+        elif e["kind"] == "notice-cancelled":
+            out.append({"flag": "notice-cancelled", "at": e["at"], "number": e.get("number"), "by": e.get("by")})
+        elif e["kind"] == "notice-expired":
+            out.append({"flag": "notice-expired", "at": e["at"], "number": e.get("number"), "end": e.get("end")})
+    gone = {notice_number(e.get("number")).split(" ")[0] for e in events
+            if e["kind"] == "notice-cancelled" and (_dt(e.get("at")) or ref) <= ref}
+    spans = [(_dt(e["span"][0]), _dt(e["span"][1])) for e in notices
+             if e.get("span") and (_dt(e.get("tied") or e.get("at")) or ref) <= ref
+             and notice_number(e["number"]).split(" ")[0] not in gone]
+    spans = sorted((a, b) for a, b in spans if a and b)
+    if spans:
+        day = ref.date()
+        on_day = any(a.date() <= day <= b.date() for a, b in spans)
+        held = on_day if precision in DAY_PRECISION else any(
+            a - timedelta(hours=BEFORE_H) <= ref <= b for a, b in spans)
+        if not held:
+            moves = [e["at"] for e in events if e["kind"] == "net" and _dt(e.get("at")) and _dt(e["at"]) <= ref]
+            out.append({"flag": "net-outside" if on_day else "day-disagrees", "at": max(moves, default=_iso(ref)),
+                        "net": _iso(ref), "spans": [[_iso(a), _iso(b)] for a, b in spans[:5]]})
+    return sorted(out, key=lambda x: (x["at"] or "", x["flag"]))
+
+
 def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_doc: dict | None,
           reports_doc: dict | None, areas: list[dict] | None, now: str, extra: list[dict] | None = None) -> dict:
     store, ll2_ledger, ledger = store or {}, ll2_ledger or {}, ledger or {}
@@ -408,10 +482,12 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
         base = flown or ll2_by.get(ll2_id) or {}
         net = (rec or {}).get("net") or base.get("net")
         summary, review = summarize(events, net, flown)
+        prec = (rec or base).get("net_precision")
         return {"id": key, **({"ll2": ll2_id} if ll2_id else {}), "name": src.get("name"), "net": net,
                 "net_precision": (rec or base).get("net_precision"),
                 "status": (flown or rec or base).get("status"), "location": src.get("location"),
-                "flown": bool(flown), "summary": summary, "review": review, "events": events}
+                "flown": bool(flown), "summary": summary, "review": review,
+                "watch": watch(events, net, prec, flown), "events": events}
 
     for rec in records:
         ll2_id = (rec.get("refs") or {}).get("ll2")
