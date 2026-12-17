@@ -41,6 +41,10 @@ from . import ll2updates
 SCHEMA = "launch-upcoming/1"
 LL2_API = "https://ll.thespacedevs.com/2.3.0/launches/upcoming/"
 HORIZON_DAYS = 14
+# A listing dated only to the day or week names a span, not an instant: Launch Library 2 often gives it a zero-length
+# window at one hour of that day. It stays listed until the span has passed (Soyuz 2.1b, 16 x Rassvet-3: listed for
+# the day at 21:00Z 2 Dec 2026 with no window, flew at 03:30Z 3 Dec; read only up to 21:00Z, it had no reading).
+SPAN_H = {"Day": 24, "Week": 7 * 24}
 ATTRIBUTION = "Launch data: Launch Library 2, The Space Devs (thespacedevs.com)"
 PRECEDENCE = ("ll2", "rll")  # whose fields a record shows, first first (rll: RocketLaunch.Live, launch/rll.py)
 NET_MOVES_SHOWN = 3   # NET moves kept on each public record (the count is net_changes)
@@ -117,13 +121,14 @@ def _dt(s) -> datetime | None:
 
 
 def within(rows: list[dict], now: datetime, days: int = HORIZON_DAYS) -> list[dict]:
-    """Launches whose window has not closed and whose NET is within `days` days of now (Orbit's rule)."""
+    """Launches whose window has not closed and whose NET is within `days` days of now (Orbit's rule). A listing dated
+    only to the day or week (SPAN_H) holds until that span from its NET has passed, whatever its window says."""
     until, keep = now + timedelta(days=days), []
     for x in rows:
         net = _dt(x.get("net"))
         if net is None:
             continue
-        end = _dt(x.get("window_end")) or net
+        end = max(_dt(x.get("window_end")) or net, net + timedelta(hours=SPAN_H.get(x.get("net_precision"), 0)))
         if end >= now and net <= until:
             keep.append(x)
     return keep

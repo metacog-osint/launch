@@ -12,7 +12,7 @@ import unittest
 import urllib.error
 
 import gh_api
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -189,6 +189,19 @@ class Schedule(unittest.TestCase):
         out = schedule._public(st["records"][0])
         self.assertEqual(out["net_changes"], 1)
         self.assertEqual(out["net_moves"][0]["source"], "rll")
+
+
+class DayListings(unittest.TestCase):
+    def test_a_day_listing_holds_for_its_day(self):
+        row = {"net": "2026-11-13T21:00:00Z", "net_precision": "Day", "window_end": "2026-11-13T21:00:00Z"}
+        self.assertEqual(schedule.within([row], NOW + timedelta(hours=5)), [row])
+        self.assertEqual(schedule.within([row], NOW + timedelta(hours=23)), [])
+        hour = {**row, "net_precision": "Hour"}
+        self.assertEqual(schedule.within([hour], NOW + timedelta(hours=1)), [])
+        week = {**row, "net_precision": "Week"}
+        self.assertEqual(schedule.within([week], NOW + timedelta(days=6)), [week])
+        late_end = {**row, "window_end": "2026-11-15T00:00:00Z"}
+        self.assertEqual(schedule.within([late_end], NOW + timedelta(hours=23)), [late_end])
 
 
 class News(unittest.TestCase):
