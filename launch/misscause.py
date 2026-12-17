@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from . import notam, timing
+from . import notam, timing, untied
 
 LISTED_NM = timing.LISTED_NM   # a pad this far from the one the reading had is another site's
 LISTED_FINE = ("Second", "Minute")   # a listed time this precise is a time, not a placeholder
@@ -233,13 +233,18 @@ def attach(rows: list[dict], entry: dict | None, record: dict | None, last_chang
     return rows
 
 
+def _cause(c: str) -> tuple:
+    """(label, rule, fault) of a miss cause or of an untied review's cause (untied.CAUSES)."""
+    return CAUSES.get(c) or untied.CAUSES[c]
+
+
 def counts(rows: list[dict]) -> dict[str, int]:
-    """Misses by cause, in CAUSES order."""
+    """Rows by cause, in CAUSES order, then untied.CAUSES order."""
     n = {}
     for w in rows:
         if w.get("cause"):
             n[w["cause"]["id"]] = n.get(w["cause"]["id"], 0) + 1
-    return {c: n[c] for c in CAUSES if c in n}
+    return {c: n[c] for c in [*CAUSES, *untied.CAUSES] if c in n}
 
 
 def next_affected(store: dict, key: str, now: str) -> dict | None:
@@ -263,7 +268,7 @@ def repeats(scored: list[dict], store: dict | None = None, now: str = "") -> lis
     for x in scored:
         for w in x.get("rows") or []:
             c = w.get("cause")
-            if c and c.get("current") and CAUSES[c["id"]][2]:
+            if c and c.get("current") and _cause(c["id"])[2]:
                 groups.setdefault((w["key"], c["id"]), []).append(
                     {"id": x["id"], "record": x.get("record"), "label": x.get("label"), "time": x.get("time"),
                      "error": w.get("error")})
@@ -272,7 +277,7 @@ def repeats(scored: list[dict], store: dict | None = None, now: str = "") -> lis
         if len(fx) < 2:
             continue
         fx.sort(key=lambda z: (z["time"] or "", z["id"]))
-        out.append({"id": f"miss:{k}:{c}", "key": k, "cause": c, "label": CAUSES[c][0], "rule": CAUSES[c][1],
+        out.append({"id": f"miss:{k}:{c}", "key": k, "cause": c, "label": _cause(c)[0], "rule": _cause(c)[1],
                     "n": len(fx), "since": fx[1]["time"], "next": next_affected(store or {}, k, now),
                     "fixtures": fx})
     return sorted(out, key=lambda r: r["id"])
@@ -281,4 +286,4 @@ def repeats(scored: list[dict], store: dict | None = None, now: str = "") -> lis
 def table() -> list[dict]:
     """The fixed list, for data/scores.json `causes`."""
     return [{"id": c, "label": lab, "rule": rule, "fault": fault, "keys": [k for k, cs in RULES.items() if c in cs]}
-            for c, (lab, rule, fault) in CAUSES.items()]
+            for c, (lab, rule, fault) in CAUSES.items()] + untied.table()

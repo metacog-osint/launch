@@ -1003,6 +1003,14 @@ def build_predictions(root: Path, snap: dict, records: list[dict], ledger: dict)
                              predictions.capture(records, snap), flown, now,
                              predictions.capture_closures(snap, sites))
     sets = estset.first_sets_by_launch(read(root / "data" / "node-sets.json"), records)
+    pat = read(root / "history" / "patterns.json") or {}
+    flown_sites = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]}
+                   for x in (read(root / "history" / "ledger.json") or {}).get("launches") or []
+                   if x.get("kind") == "orbital" and x.get("inc") is not None and (x.get("site") or {}).get("lat") is not None]
+    dropped = read(root / "data" / nms.DROPPED_FILE)
+    doc = predictions.review_untied(doc, records, rows, sets, snap.get("areas") or [],
+                                    read(root / "data" / "nms-closures.json"), dropped and dropped.get("notices"),
+                                    pat.get("corridors") or [], flown_sites, now)
     _write(root / "data" / "predictions.json", doc)
     return {predictions.PATH: dump(doc, compact=True),
             predictions.SCORES_PATH: dump(predictions.score(doc, records, rows, sets, snap.get("method_version"), now),

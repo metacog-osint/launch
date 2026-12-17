@@ -210,6 +210,43 @@ method changes or the misses are no longer current.
 **What it does not show:** a cause is the first rule that holds, not the whole story. `unexplained` means no rule
 here found the cause; it does not mean there is none.
 
+<a id="untied"></a>
+## A launch with no notice tied: the review
+
+From 17 Dec 2026 (`launch-1.24`) a launch that flew with no notice tied to it, and an orbital launch that no schedule
+listed before it flew, is reviewed after liftoff (`launch/untied.py`). The review is made at each build from an hour
+after liftoff to three days after it, then stands; it is kept in `data/predictions.json` (`reviews`) and its cause is
+put on the launch's notice-tie row in `data/scores.json` (`cause`, with `review`, the time it was made). It is not a
+reading: the frozen reading and its verdict, "not made", stay as they were.
+
+It looks for a notice whose window held the liftoff (an hour early counting) and whose area fits the flight as flown:
+within 30 NM of the pad, within 10 degrees of the launch azimuth of the flown inclination (and 1,500 NM), or under
+that orbit's ground track. Before an inclination is known, the place test the live match uses, with every orbit flown
+from the site twice or more (the live match asks five). A liftoff known only roughly is marked `time_coarse`. In order:
+
+| Cause | Rule |
+|---|---|
+| `tie-read-late` | A notice that fits was kept, but Launch first read it after liftoff. |
+| `tie-off-live` | A notice that fits was kept, but its text reads as something other than a launch. |
+| `tie-listing-moved` | A notice that fits was kept, but the time listed at the last reading lay outside its windows. |
+| `tie-window-long` | A notice that fits was kept, but its window runs over 24 h, the longest the tie rule takes. |
+| `tie-place-rule` | A notice that fits was kept, but the place rule (the pad's charted bands, the orbits flown from it five times or more) did not take its area. |
+| `tie-other` | A notice that fits was kept, and none of the rules above explains it. |
+| `filter-dropped` | A notice that fits was read but left out by the NMS lane's filter, for the reason named. |
+| `no-notice-found` | Nothing Launch reads fits. One may have been published where Launch does not read, or none was. |
+| `never-listed` | No schedule Launch reads listed the launch beforehand, so nothing could be tied. |
+
+The review's `inputs` name up to five notices that fit, with the window, bearing, distance, why the place fits and the
+rule that kept each from the tie, and say how many notices near the pad were in force at liftoff. A dropped notice can
+be found only while it is in the lane's private list, about a day after it ends; a later review that finds less keeps
+the earlier one. A prediction's `untied` counts its "not made" rows by cause. A cause seen on two current reviews is a
+[repeat](#causes) like a miss cause; `no-notice-found` and `never-listed` open none, since neither names a rule of
+Launch's to change.
+
+**What it does not show:** a fit by the flown orbit is found after the fact; it says a notice was there to tie, not
+that the live rules could have told it apart before liftoff. `no-notice-found` cannot tell a source Launch does not read
+from a launch with no notice at all.
+
 ## How a method change is accepted
 
 1. It starts from a scored miss (a [repeat](#causes) above all), or from a gain measured on stored launches.

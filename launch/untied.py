@@ -1,0 +1,264 @@
+"""Why a launch that flew had no notice tied to it: a review made after liftoff, with a named cause.
+
+A launch whose notice-tie reading gave nothing (predictions.py `notice_tie` not made), or that no schedule listed before
+it flew, is reviewed at each build from REVIEW_AFTER_H hours after liftoff until REVIEW_DAYS days after it, and the
+review is kept in the prediction record (`reviews`). Nothing here changes a reading or a hit rule: the review sits
+beside the frozen reading and names what was missed, if anything. It looks, in order:
+
+  (a) a notice Launch kept (the run's areas, and every NMS notice in data/nms-closures.json) whose window held the
+      liftoff and whose area fits the flight in place. Place is judged by what flew: an area within live.NEAR_PAD_NM
+      of the pad, or on the launch azimuth of the flown inclination (AZ_TOL either way, within live.PLACE_NM), or under
+      its ground track (live.track_fit). With no flown inclination yet, live.place_test with every inclination flown
+      from the site LOOSE_N times (the live rule asks live.MIN_FLOWN). Then the rule that kept it from being tied, the first that holds (TIE_RULES): Launch first
+      read the notice after liftoff; its text says it is not a launch (nms.off_live); the listed time lay outside its
+      windows; the window is longer than live.LONG_WINDOW_MAX_H; the place rule (live.place_test, as live.match runs it)
+      did not take the area; none of these.
+  (b) a notice the NMS lane left out (data/nms-dropped.json, nms.dropped: private, a day after it ends no longer in
+      the file) whose window held the liftoff and whose area, read from its text, fits in place as in (a): the filter
+      dropped it, and its reason (nms.drop_reason) is named.
+  (c) none of these: no notice found in what Launch reads. The review cannot tell a notice published where Launch does
+      not read (a source gap) from none published at all; its inputs say how many notices were read near the liftoff.
+
+A launch never listed before it flew takes cause "never-listed" whatever is found: with no listing there was nothing to
+tie a notice to. Its review still names any notice that fits.
+
+Standard library only; no request.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+from . import history, live, nms, notam
+
+REVIEW_AFTER_H = 1   # the flown time and the last notices have come in
+REVIEW_DAYS = 3      # reviewed at each build until then; after it the review stands
+AZ_TOL = 10.0        # degrees between an area's bearing and the flown orbit's launch azimuth
+MAX_LIST = 5         # notices named in a review's inputs
+LOOSE_N = 2          # with no flown inclination, an orbit flown this often from the site places an area
+
+# cause id: (label, the rule in one sentence, whether two current reviews with it open a fault)
+CAUSES = {
+    "tie-read-late": ("Notice read after liftoff", "A notice that fits the flight in place and time was first read "
+                      "by Launch after liftoff.", True),
+    "tie-off-live": ("Notice read as not a launch", "A notice that fits the flight in place and time was set aside "
+                     "because its text reads as something other than a launch (nms.off_live).", True),
+    "tie-listing-moved": ("Listed time outside the notice", "A notice that fits the flight in place and time was kept, "
+                          "but the time the schedule listed at the last reading lay outside its windows.", True),
+    "tie-window-long": ("Notice window too long", "A notice that fits the flight in place and time was kept, but its "
+                        f"window runs longer than {live.LONG_WINDOW_MAX_H} h, the longest the tie rule takes.", True),
+    "tie-place-rule": ("Place rule did not take it", "A notice that fits the flight in place and time was kept, but "
+                       "the place rule (the pad's charted bands and the orbits flown from it) did not take its area.",
+                       True),
+    "tie-other": ("Kept notice, rule not found", "A notice that fits the flight in place and time was kept, and none "
+                  "of the tie rules above explains why it was not tied.", True),
+    "filter-dropped": ("Notice dropped by the filter", "A notice that fits the flight in place and time was read but "
+                       "left out by the NMS lane's filter (nms.keep), for the reason named.", True),
+    "no-notice-found": ("No notice found", "No notice in what Launch reads fits the flight in place and time: either "
+                        "one was published where Launch does not read, or none was.", False),
+    "never-listed": ("Never listed beforehand", "No schedule Launch reads listed the launch before it flew, so no "
+                     "notice could be tied to it.", False),
+}
+TIE_RULES = ("tie-read-late", "tie-off-live", "tie-listing-moved", "tie-window-long", "tie-place-rule", "tie-other")
+RANK = {c: i for i, c in enumerate(CAUSES)}   # a later review replaces a stored one only if it finds as much
+
+
+def _dt(s) -> datetime | None:
+    if not isinstance(s, str) or len(s) < 16:
+        return None
+    try:
+        t = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+def _iso(t: datetime) -> str:
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _wins(area: dict) -> list[tuple[datetime, datetime]]:
+    out = []
+    for w in area.get("windows") or []:
+        s, e = _dt(w.get("start")), _dt(w.get("end"))
+        if s and e:
+            out.append((s, e))
+    return out
+
+
+def held(t: datetime, wins: list[tuple[datetime, datetime]]) -> tuple[datetime, datetime] | None:
+    """The window that holds `t`, live.BEFORE_H early counting, as live.time_match reads one."""
+    for s, e in sorted(wins):
+        if s - timedelta(hours=live.BEFORE_H) <= t <= e:
+            return s, e
+    return None
+
+
+def fits_place(pad: list, t: datetime, inc: float | None, ring: list, wins: list, corridor: dict | None,
+               site_incs: list[float]) -> tuple[bool, str, float, float]:
+    """(fits, why, bearing, distance NM) of an area for a launch from `pad` ([lon, lat]) at `t` on inclination `inc`."""
+    lat, lon = pad[1], pad[0]
+    la, lo = notam.centroid(ring)
+    az, dist = history.bearing(lat, lon, la, lo), notam.haversine_nm(lat, lon, la, lo)
+    if dist <= live.NEAR_PAD_NM:
+        return True, f"within {live.NEAR_PAD_NM} NM of the pad", az, dist
+    if inc is None:
+        ok, why = live.place_test(corridor, site_incs, lat, az, dist)
+        return ok, why + " (no flown inclination yet)", az, dist
+    if dist <= live.PLACE_NM:
+        off = min(live._az_off(az, x) for x in live.launch_azimuths(lat, inc))
+        if off <= AZ_TOL:
+            return True, f"{off:.1f} deg off the launch azimuth of the flown {inc:g}-deg orbit", az, dist
+    fit = live.track_fit(lat, lon, t, [(inc, True), (inc, False)], ring, wins)
+    if fit:
+        return True, f"under the flown {inc:g}-deg orbit's ground track {fit['t_min']} min after liftoff", az, dist
+    return False, "off the flown orbit's azimuth and ground track", az, dist
+
+
+def tie_rule(c: dict, t: datetime, net: datetime | None, precision: str | None, corridor: dict | None,
+             strict_incs: list[float], pad: list) -> tuple[str, dict]:
+    """The rule (TIE_RULES) that kept the kept notice `c` from being tied, and what it compared; "never-listed" for
+    a notice that passes them all when there was no listing (`net` None)."""
+    if c.get("first_seen") and _dt(c["first_seen"]) and _dt(c["first_seen"]) > t:
+        return "tie-read-late", {"first_read": c["first_seen"]}
+    if c.get("off_live"):
+        return "tie-off-live", {"read_as": c["off_live"]}
+    wins = c["_wins"]
+    if net is not None:
+        day = precision in live.DAY_PRECISION
+        hit = live.day_match(net, wins) if day else live.time_match(net, wins, live.LONG_WINDOW_MAX_H)
+        if not hit:
+            if held(net, wins):
+                hit = held(net, wins)
+            else:
+                return "tie-listing-moved", {"listed": _iso(net), "precision": precision}
+    else:
+        hit = c["_held"]
+    hours = (hit[1] - hit[0]).total_seconds() / 3600
+    if hours > live.LONG_WINDOW_MAX_H:
+        return "tie-window-long", {"window_h": round(hours, 1), "longest_h": live.LONG_WINDOW_MAX_H}
+    ok, why = live.place_test(corridor, strict_incs, pad[1], c["azimuth"], c["distance_nm"])
+    if ok and hours > live.WINDOW_MAX_H and (live.NO_HISTORY in why or c["distance_nm"] > live.PLACE_NM):
+        ok, why = False, f"a {hours:g} h window counts only with a place the pad's history gives: {why}"
+    if not ok:
+        return "tie-place-rule", {"place_rule": why, "window_h": round(hours, 1)}
+    # With no listing, a notice that passes every rule would have been tied had the launch been listed.
+    return ("tie-other" if net is not None else "never-listed"), {"place_rule": why, "window_h": round(hours, 1)}
+
+
+def _brief(c: dict) -> dict:
+    return {k: v for k, v in {"notice": c["id"], "source": c.get("source"), "window": c.get("window"),
+                              "azimuth": round(c["azimuth"], 1), "distance_nm": round(c["distance_nm"]),
+                              "place": c["place"], "rule": c.get("rule"), **(c.get("rule_inputs") or {}),
+                              "reason": c.get("reason")}.items() if v is not None}
+
+
+def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridors: list[dict],
+           flown_sites: list[dict], now: str) -> dict | None:
+    """The review of one launch, or None with no pad or time. `launch`: {id, time (flown), pad [lon, lat], inc (flown,
+    or None), net and net_precision (the last listing read before liftoff; None if never listed)}. `areas`: kept
+    notices as live.match reads them, each with `first_seen` where known. `dropped`: nms.dropped's notices, or None
+    when the file was not there to read. `flown_sites`: {lat, lon, inc} of past launches (as live.match's `flown`)."""
+    t, pad = _dt(launch.get("time")), launch.get("pad")
+    if not t or not pad:
+        return None
+    lat, lon = pad[1], pad[0]
+    inc = launch.get("inc")
+    net = _dt(launch.get("net")) if launch.get("net") else None
+    corridor = live.corridor_of(corridors, lat, lon)
+    loose = live.flown_inclinations(flown_sites, lat, lon, min_n=LOOSE_N)
+    strict = live.flown_inclinations(flown_sites, lat, lon)
+    kept, near, seen = [], 0, set()
+    for a in areas:
+        aid = a.get("key") or a.get("id")
+        wins = _wins(a)
+        hit = held(t, wins)
+        if not hit or not a.get("ring") or aid in seen:
+            continue
+        seen.add(aid)
+        ok, why, az, dist = fits_place(pad, t, inc, a["ring"], wins, corridor, loose)
+        if dist <= live.PLACE_NM:
+            near += 1
+        if ok:
+            kept.append({"id": aid, "source": a.get("source"), "window": [_iso(hit[0]), _iso(hit[1])],
+                         "azimuth": az, "distance_nm": dist, "place": why, "first_seen": a.get("first_seen"),
+                         "off_live": a.get("off_live"), "_wins": wins, "_held": hit})
+    for c in kept:
+        c["rule"], c["rule_inputs"] = tie_rule(c, t, net, launch.get("net_precision"), corridor, strict, pad)
+    kept.sort(key=lambda c: (c["distance_nm"], RANK[c["rule"]]))
+    out_drop = []
+    for d in dropped or []:
+        s, e = _dt(d.get("start")), _dt(d.get("end"))
+        if not s or not e or not held(t, [(s, e)]):
+            continue
+        rings = [x["ring"] for x in notam.shapes_from_text(d.get("text") or "")[0]
+                 if x.get("kind") in ("polygon", "circle") and x.get("ring")]
+        for ring in rings:
+            ok, why, az, dist = fits_place(pad, t, inc, ring, [(s, e)], corridor, loose)
+            if ok:
+                out_drop.append({"id": f"{d.get('number')} {d.get('fir') or ''}".strip(), "source": "faa-nms",
+                                 "window": [_iso(s), _iso(e)], "azimuth": az, "distance_nm": dist, "place": why,
+                                 "reason": d.get("reason")})
+                break
+    out_drop.sort(key=lambda c: c["distance_nm"])
+    checked = {"notices_in_time_within_nm": near, "within_nm": live.PLACE_NM, "dropped_read": dropped is not None,
+               "flown_inclination": inc, **({"time_coarse": True} if launch.get("coarse") else {})}
+    if net is None:
+        cause = "never-listed"
+    elif kept:
+        cause = kept[0]["rule"]
+    elif out_drop:
+        cause = "filter-dropped"
+    else:
+        cause = "no-notice-found"
+    inputs = {**checked, **({"kept": [_brief(c) for c in kept[:MAX_LIST]]} if kept else {}),
+              **({"dropped": [_brief(c) for c in out_drop[:MAX_LIST]]} if out_drop else {})}
+    return {"id": launch["id"], "label": launch.get("label"), "liftoff": _iso(t), "reviewed_at": now,
+            "cause": cause, "inputs": inputs}
+
+
+def due(liftoff: str | None, now: str, old: dict | None) -> bool:
+    """Whether a launch is reviewed at this build: from REVIEW_AFTER_H hours after liftoff to REVIEW_DAYS days after."""
+    t, n = _dt(liftoff), _dt(now)
+    if not t or not n or n < t + timedelta(hours=REVIEW_AFTER_H):
+        return False
+    return n <= t + timedelta(days=REVIEW_DAYS) or old is None
+
+
+def keep(old: dict | None, new: dict | None) -> dict | None:
+    """The review to keep: the new one unless the stored one found more (a notice the new one no longer reads, such
+    as a dropped notice that has left nms-dropped.json)."""
+    if not new:
+        return old
+    if old and RANK[old["cause"]] < RANK[new["cause"]]:
+        return {**old, "checked_again": new["reviewed_at"]}
+    return new
+
+
+def merge(*copies: dict | None) -> dict[str, dict]:
+    """Every review in every copy of the record, the latest made standing."""
+    by: dict[str, dict] = {}
+    for doc in copies:
+        for r in (doc or {}).get("reviews") or []:
+            o = by.get(r["id"])
+            if o is None or (r.get("reviewed_at") or "") > (o.get("reviewed_at") or ""):
+                by[r["id"]] = r
+    return by
+
+
+def ledger_areas(doc: dict | None, t0: datetime, t1: datetime) -> list[dict]:
+    """The NMS ledger's notices (data/nms-closures.json) in force between `t0` and `t1`, as areas (nms.areas), each
+    with the `first_seen` of the version it came from."""
+    out = []
+    for n in (doc or {}).get("notices") or []:
+        s, e = _dt(n.get("start")), _dt(n.get("end"))
+        if not s or not e or e < t0 or s > t1:
+            continue
+        for a in nms.areas({"notices": [n]}):
+            out.append({**a, "first_seen": n.get("first_seen")})
+    return out
+
+
+def table() -> list[dict]:
+    """The fixed list, for data/scores.json `causes`."""
+    return [{"id": c, "label": lab, "rule": rule, "fault": fault, "keys": ["notice_tie"]}
+            for c, (lab, rule, fault) in CAUSES.items()]
