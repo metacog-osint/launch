@@ -36,6 +36,17 @@ class Keep(unittest.TestCase):
     def test_china_area(self):
         self.assertEqual(self.kept(icao()), "cn-area")
 
+    def test_q_line_with_no_centre(self):
+        # China often ends the Q-line after the limits: A6564/26 ZWUQ, 17 Dec 2026, a ground-to-unlimited closure
+        # over Lop Nur, was dropped as having no Q-code.
+        text = ("A6564/26 NOTAMN\nQ) ZWUQ/QRTCA/IV/BO/W/000/999/\nA) ZWUQ B) 2612171240 C) 2612171510\n"
+                "E) ALL ACFT ARE FORBIDDEN TO FLY INTO THE AREA,BOUNDED BY:  N401736E0920524-N401526E0905608-"
+                "N393500E0880500-N382500E0883000-N402000E0925900  BACK TO START.\nF) GND G) UNL")
+        n = nms.notice(feat(text), [])
+        self.assertEqual(n["kept"], "cn-area")
+        self.assertEqual(n["q_code"], "QRTCA")
+        self.assertEqual(n["ring_basis"], "text")
+
     def test_words(self):
         self.assertEqual(self.kept(icao(fir="RPHI", a="RPHI", q="QWMLW", e="AEROSPACE FLT ACT. EST FALL AREA OF "
                                         "UNBURNED DEBRIS WI: 125000N1250000E-125000N1260000E-120000N1260000E-"
