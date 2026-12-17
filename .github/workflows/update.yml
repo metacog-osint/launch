@@ -186,6 +186,8 @@ jobs:
         run: python tools/launch.py build
       - name: Feed check
         run: python tools/launch.py check
+      - name: Lint the feed (kit linter; fails on NaN or Infinity, which a browser's JSON.parse refuses)
+        run: python doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
       - name: Keep this run's state for the next run
         uses: actions/cache/save@v6
         with:
