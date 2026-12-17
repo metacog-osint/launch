@@ -20,8 +20,8 @@ beside the frozen reading and names what was missed, if anything. It looks, in o
       not read (a source gap) from none published at all; its inputs say how many notices were read near the liftoff.
 
 A window over LONGEST_H hours is no fit: a notice standing for weeks lies on some orbit's line by chance. A review
-made by another method version is replaced by the next one; one made by the same version is replaced only by one
-that finds as much (`keep`).
+made by an earlier VERSION of these rules is made again at the next build, whenever the launch flew; one made by the
+same version is replaced only by one that finds as much (`keep`).
 
 A launch never listed before it flew takes cause "never-listed" whatever is found: with no listing there was nothing to
 tie a notice to. Its review still names any notice that fits.
@@ -34,6 +34,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import history, live, nms, notam
 
+VERSION = 2          # of the review's rules: raise it when they change, and every review is made again
 REVIEW_AFTER_H = 1   # the flown time and the last notices have come in
 REVIEW_DAYS = 3      # reviewed at each build until then; after it the review stands
 AZ_TOL = 10.0        # degrees between an area's bearing and the flown orbit's launch azimuth
@@ -218,23 +219,24 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
     inputs = {**checked, **({"kept": [_brief(c) for c in kept[:MAX_LIST]]} if kept else {}),
               **({"dropped": [_brief(c) for c in out_drop[:MAX_LIST]]} if out_drop else {})}
     return {"id": launch["id"], "label": launch.get("label"), "liftoff": _iso(t), "reviewed_at": now,
-            "method": method, "cause": cause, "inputs": inputs}
+            "version": VERSION, "method": method, "cause": cause, "inputs": inputs}
 
 
 def due(liftoff: str | None, now: str, old: dict | None) -> bool:
-    """Whether a launch is reviewed at this build: from REVIEW_AFTER_H hours after liftoff to REVIEW_DAYS days after."""
+    """Whether a launch is reviewed at this build: from REVIEW_AFTER_H hours after liftoff to REVIEW_DAYS days after,
+    and at any time when it has no review or one made by an earlier VERSION."""
     t, n = _dt(liftoff), _dt(now)
     if not t or not n or n < t + timedelta(hours=REVIEW_AFTER_H):
         return False
-    return n <= t + timedelta(days=REVIEW_DAYS) or old is None
+    return n <= t + timedelta(days=REVIEW_DAYS) or old is None or old.get("version") != VERSION
 
 
 def keep(old: dict | None, new: dict | None) -> dict | None:
-    """The review to keep: the new one unless the stored one, made by the same method version, found more (a notice
+    """The review to keep: the new one unless the stored one, made by the same VERSION, found more (a notice
     the new one no longer reads, such as a dropped notice that has left nms-dropped.json)."""
     if not new:
         return old
-    if old and old.get("method") == new.get("method") and RANK[old["cause"]] < RANK[new["cause"]]:
+    if old and old.get("version") == new.get("version") and RANK[old["cause"]] < RANK[new["cause"]]:
         return {**old, "checked_again": new["reviewed_at"]}
     return new
 

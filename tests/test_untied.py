@@ -98,15 +98,17 @@ class Keeping(unittest.TestCase):
     def test_due(self):
         self.assertFalse(un.due(T, "2026-12-03T04:00:00Z", None))
         self.assertTrue(un.due(T, "2026-12-03T05:00:00Z", None))
-        self.assertFalse(un.due(T, "2026-12-07T05:00:00Z", {"cause": "no-notice-found"}))
+        self.assertTrue(un.due(T, "2026-12-07T05:00:00Z", {"cause": "no-notice-found"}))   # made before VERSION
         self.assertTrue(un.due(T, "2026-12-07T05:00:00Z", None))
+        self.assertTrue(un.due(T, "2026-12-07T05:00:00Z", {"cause": "filter-dropped", "version": un.VERSION - 1}))
+        self.assertFalse(un.due(T, "2026-12-07T05:00:00Z", {"cause": "filter-dropped", "version": un.VERSION}))
 
     def test_a_later_review_that_finds_less_keeps_the_earlier(self):
         old = {"cause": "filter-dropped", "reviewed_at": "a"}
         new = {"cause": "no-notice-found", "reviewed_at": "b"}
         self.assertEqual(un.keep(old, new), {**old, "checked_again": "b"})
         self.assertEqual(un.keep(new, old), old)
-        self.assertEqual(un.keep(old, {**new, "method": "launch-1.25"}), {**new, "method": "launch-1.25"})
+        self.assertEqual(un.keep(old, {**new, "version": un.VERSION}), {**new, "version": un.VERSION})
 
     def test_ledger_areas_carry_first_seen(self):
         n = {"number": "Q2994/26", "fir": "ULLL", "start": "2026-12-02T21:00:00Z", "end": "2026-12-07T20:59:00Z",
