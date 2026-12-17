@@ -149,6 +149,44 @@ class OnTheScores(unittest.TestCase):
 
 
 
+def rec(t="2026-11-01T00:00:00Z", inc=INC, pad=PAD, **kw):
+    return {"status": "launched", "time": t, "pad": pad, "inc": inc, **kw}
+
+
+class Carriers(unittest.TestCase):
+    def test_carrier_names(self):
+        self.assertEqual([un.carrier("Q2994/26 ULLL"), un.carrier("B5396/26"), un.carrier("6/2870"),
+                          un.carrier("navarea-xii-836-26"), un.carrier("HYDROPAC 190/22"),
+                          un.carrier(None, fir="zlhw"), un.carrier("faa-tfr:2/2950", kind="faa-tfr"), un.carrier("x")],
+                         ["ULLL", "FAA (US domestic)", "FAA TFR", "NAVAREA XII", "HYDROPAC", "ZLHW", "FAA TFR", None])
+
+    def test_no_notice_names_where_one_would_be(self):
+        recs = [rec(joey_notices=[{"fir": "ULLL"}], closures=[{"area": "navarea-iv-1-26"}]),
+                rec(t="2026-11-10T00:00:00Z", closures=[{"area": "Q1/26 ULLL"}]),
+                rec(t="2026-11-20T00:00:00Z", archive_notices=[{"kind": "nga", "id": "HYDROARC 5/26"}]),
+                rec(t="2026-12-05T00:00:00Z", joey_notices=[{"fir": "UUUU"}]),          # after liftoff
+                rec(pad=[60.0, 45.0], joey_notices=[{"fir": "UAAA"}])]                  # another site
+        read = [area("Q7/26 ULLL", az=AZ + 90, nm=900), area("Q7/26 ULLL area 2", az=AZ + 90, nm=900)]
+        r = un.review(launch(over=[[{"cc": "RU", "from": 0, "to": 900}]]), read, [], [], [],
+                      "2026-12-03T06:00:00Z", records=recs)
+        self.assertEqual(r["cause"], "no-notice-found")
+        c = r["inputs"]["carriers"]
+        self.assertEqual((c["launches"], c["same_orbit"]), (3, True))
+        self.assertEqual(c["carriers"], [{"carrier": "ULLL", "launches": 2, "read_near": 1},
+                                         {"carrier": "HYDROARC", "launches": 1, "read_near": None},
+                                         {"carrier": "NAVAREA IV", "launches": 1, "read_near": None}])
+        self.assertEqual(r["inputs"]["over"], ["RU"])
+
+    def test_other_orbits_when_too_few_on_this_one(self):
+        recs = [rec(inc=51.6, joey_notices=[{"fir": "UNKL"}]), rec(joey_notices=[{"fir": "ULLL"}])]
+        c = un.review(launch(), [], [], [], [], "2026-12-03T06:00:00Z", records=recs)["inputs"]["carriers"]
+        self.assertEqual((c["launches"], c["same_orbit"], c["carriers"][0]["read_near"]), (2, False, 0))
+
+    def test_a_notice_found_names_no_carriers(self):
+        r = un.review(launch(), [area()], [], [], [], "2026-12-03T06:00:00Z", records=[rec(joey_notices=[{"fir": "ULLL"}])])
+        self.assertNotIn("carriers", r["inputs"])
+
+
 class Doc(unittest.TestCase):
     def test_every_cause_is_described(self):
         text = (ROOT / "doctrine" / "predictions.md").read_text(encoding="utf-8")
