@@ -1010,7 +1010,8 @@ def build_predictions(root: Path, snap: dict, records: list[dict], ledger: dict)
     dropped = read(root / "data" / nms.DROPPED_FILE)
     doc = predictions.review_untied(doc, records, rows, sets, snap.get("areas") or [],
                                     read(root / "data" / "nms-closures.json"), dropped and dropped.get("notices"),
-                                    pat.get("corridors") or [], flown_sites, now, snap.get("method_version"))
+                                    pat.get("corridors") or [], flown_sites, now, snap.get("method_version"),
+                                    read(root / "data" / STORE["upcoming"]), read(root / "data" / "reports.json"))
     _write(root / "data" / "predictions.json", doc)
     return {predictions.PATH: dump(doc, compact=True),
             predictions.SCORES_PATH: dump(predictions.score(doc, records, rows, sets, snap.get("method_version"), now),

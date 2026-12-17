@@ -426,11 +426,13 @@ def update(copies: list[dict | None], fresh: list[dict], flown: dict[str, dict],
 
 def review_untied(doc: dict, records: list[dict], ledger_rows: list[dict] | None, first_sets: dict | None,
                   areas: list[dict], nms_doc: dict | None, dropped: list[dict] | None, corridors: list[dict],
-                  flown_sites: list[dict], now: str, method: str | None = None) -> dict:
+                  flown_sites: list[dict], now: str, method: str | None = None, store: dict | None = None,
+                  reports_doc: dict | None = None) -> dict:
     """`doc` (the record) with its `reviews` brought up to date (untied.py): each flown launch whose notice-tie
     reading gave nothing, and each orbital launch since the record began that no schedule listed beforehand, reviewed
     while untied.due. `areas`: the run's areas; `nms_doc`: data/nms-closures.json; `dropped`: data/nms-dropped.json's
-    notices, None when not there."""
+    notices, None when not there. `store` (data/upcoming-store.json) and `reports_doc` (data/reports.json) give a
+    launch with no reading its `heard` (untied.heard)."""
     flown = flown_times(records, ledger_rows)
     recs = {r["ll2"]: r for r in records or [] if r.get("ll2") and r.get("status") == "launched"}
     old = {r["id"]: r for r in doc.get("reviews") or []}
@@ -454,7 +456,9 @@ def review_untied(doc: dict, records: list[dict], ledger_rows: list[dict] | None
         ars = [*areas, *untied.ledger_areas(nms_doc, t - timedelta(days=8), t + timedelta(days=1))]
         new = untied.review({"id": rid, "label": r.get("label"), "time": f["time"], "pad": r.get("pad") or pad,
                              "inc": inc, "net": net, "net_precision": prec, "coarse": f.get("coarse"),
-                             "over": r.get("over")}, ars, dropped, corridors, flown_sites, now, method, records)
+                             "over": r.get("over"),
+                             "heard": untied.heard(store, reports_doc, lid, f["time"]) if net is None else None},
+                            ars, dropped, corridors, flown_sites, now, method, records)
         old[rid] = untied.keep(old.get(rid), new)
     return {**doc, "reviews": sorted((v for v in old.values() if v), key=lambda r: (r["liftoff"], r["id"]))}
 
