@@ -456,7 +456,7 @@ def review_untied(doc: dict, records: list[dict], ledger_rows: list[dict] | None
         ars = [*areas, *untied.ledger_areas(nms_doc, t - timedelta(days=8), t + timedelta(days=1))]
         new = untied.review({"id": rid, "label": r.get("label"), "time": f["time"], "pad": r.get("pad") or pad,
                              "inc": inc, "net": net, "net_precision": prec, "coarse": f.get("coarse"),
-                             "over": r.get("over"),
+                             "over": r.get("over"), "before_record": f["time"] < (doc.get("began") or ""),
                              "heard": untied.heard(store, reports_doc, lid, f["time"]) if net is None else None},
                             ars, dropped, corridors, flown_sites, now, method, records)
         old[rid] = untied.keep(old.get(rid), new)
@@ -759,3 +759,64 @@ def recover(copies: list[tuple[str, list[dict], dict]], closures: list[dict], fl
                                  "recovered": "launch ledger's tied closures"}}
         out.append({**e, "readings": rd, "frozen": now, "liftoff": f["time"]})
     return {"schema": SCHEMA, "generated_at": now, "n": len(out), "launches": out}
+
+
+BACKFILL_LISTED = "the schedule's listing (upcoming store); no closure tied in the launch ledger"
+BACKFILL_UNLISTED = "no schedule listing before liftoff (upcoming store); no closure tied in the launch ledger"
+
+
+def listing_at(rec: dict | None, t: datetime) -> dict | None:
+    """The Launch Library 2 listing the upcoming store (launch/schedule.py) held for a launch at `t`: {fields, since,
+    read_at}. Its fields as they stood then are rebuilt from the store's change history (each change keeps the old and
+    the new value); `since` is the first listing and `read_at` the last change read before `t`, else the first listing.
+    None when the store had no listing before `t`."""
+    b = (((rec or {}).get("by_source") or {}).get("ll2")) or {}
+    first = _dt(b.get("first_seen"))
+    if not first or first >= t:
+        return None
+    fields, seen = dict(b.get("fields") or {}), [first]
+    for ch in sorted((rec or {}).get("changes") or [], key=lambda c: c.get("at") or "", reverse=True):
+        at = _dt(ch.get("at"))
+        if ch.get("source") != "ll2" or not at:
+            continue
+        if at >= t:
+            for k, v in (ch.get("fields") or {}).items():
+                if isinstance(v, list) and len(v) == 2:
+                    fields[k] = v[0]
+        else:
+            seen.append(at)
+    return {"fields": fields, "since": _iso(first), "read_at": _iso(max(seen))}
+
+
+def backfill(doc: dict, store: dict | None, closures: list[dict], flown: dict[str, dict], records: list[dict],
+             until: str, now: str) -> list[dict]:
+    """Entries for the orbital launches that flew before the record began (`until`) and after the upcoming store began,
+    with no entry in `doc` (history/predictions-recovered.json) and no closure tied to them in the launch ledger
+    (`closures`): the launches whose notice tie gave nothing and that no stored copy of a run read. Each carries the
+    notice tie alone, not made, so the review of a launch with no notice tied (untied.py) runs on it: with the listing
+    the store held at liftoff (`listing_at`) when there was one, else `unlisted`. The other keys are left out, since no
+    stored copy says what was read."""
+    have = {e["id"] for e in doc.get("launches") or []}
+    recs = {r["ll2"]: r for r in records or [] if r.get("ll2") and r.get("status") == "launched"}
+    by = {(r.get("refs") or {}).get("ll2"): r for r in (store or {}).get("records") or []}
+    began = min((b["first_seen"] for r in by.values() for b in [((r.get("by_source") or {}).get("ll2") or {})]
+                 if b.get("first_seen")), default=None)
+    out = []
+    for lid, f in sorted(flown.items(), key=lambda kv: kv[1]["time"]):
+        r = recs.get(lid) or {}
+        if (not began or not began <= f["time"] < until or "ll2:" + lid in have
+                or r.get("kind") != catalog.P.ORBITAL):
+            continue
+        if any(c.get("ll2") == lid and (c.get("recorded") or "9") < f["time"] for c in closures or []):
+            continue
+        ls = listing_at(by.get(lid), _dt(f["time"]))
+        fl = (ls or {}).get("fields") or {}
+        e = {"id": "ll2:" + lid, "label": r.get("label"), "site": r.get("site"), "pad": r.get("pad"),
+             "kind": r.get("kind"), "net": fl.get("net"), "net_precision": fl.get("net_precision"),
+             "read_at": (ls or {}).get("read_at")}
+        if not ls:
+            e["unlisted"] = True
+        tie = {"made": False, "predicted_at": e["read_at"], "since": (ls or {}).get("since"), "method": None,
+               "recovered": BACKFILL_LISTED if ls else BACKFILL_UNLISTED}
+        out.append({**e, "readings": {"notice_tie": tie}, "frozen": now, "liftoff": f["time"]})
+    return out

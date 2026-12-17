@@ -1033,6 +1033,25 @@ def recover_predictions(copies_dir: Path, since: str, root: Path = ROOT) -> dict
     return doc
 
 
+def backfill_reviews(store_file: Path, data_dir: Path, root: Path = ROOT) -> list[dict]:
+    """Adds to history/predictions-recovered.json the launches flown between the upcoming store's start and the
+    record's (`began` of data_dir's predictions.json) with no entry and no notice tied (predictions.backfill), so the
+    next build reviews them (untied.py). `data_dir` holds launches.json, ledger.json and predictions.json as published;
+    `store_file` is the release's upcoming-store.json. Returns the entries added."""
+    def read(p: Path):
+        return json.loads(p.read_text(encoding="utf-8"))
+    path = root / "history" / "predictions-recovered.json"
+    doc, ledger = read(path), read(data_dir / "ledger.json")
+    records = read(data_dir / "launches.json")["records"]
+    flown = predictions.flown_times(records, ledger["launches"])
+    until = read(data_dir / "predictions.json")["began"]
+    new = predictions.backfill(doc, read(store_file), ledger.get("closures") or [], flown, records, until,
+                               fetch.now_utc())
+    rows = sorted([*doc["launches"], *new], key=lambda e: (e["liftoff"], e["id"]))
+    path.write_text(dump({**doc, "n": len(rows), "launches": rows}), encoding="utf-8", newline="\n")
+    return new
+
+
 def _lane_tfr(raw_dir: Path, prev: dict, getter):
     lst, r1 = fetch.fetch("faa-tfr-list", live.TFR_LIST, raw_dir, "json", getter=getter)
     shp, r2 = fetch.fetch("faa-tfr-shapes", live.TFR_SHAPES, raw_dir, "json", getter=getter)
@@ -1652,6 +1671,12 @@ def main(argv=None) -> int:
                                         "copies of earlier runs -> history/predictions-recovered.json")
     rp.add_argument("dir", help="one folder a run, each with its launches.json and snapshot.json")
     rp.add_argument("--since", default="2026-11-19", help="first liftoff day (default 2026-11-19)")
+    bf = sub.add_parser("backfill-reviews", help="launches flown before the prediction record began with no notice "
+                                                 "tied and no stored reading -> history/predictions-recovered.json, "
+                                                 "so the build reviews them")
+    bf.add_argument("store", help="the release's upcoming-store.json")
+    bf.add_argument("--data", default=str(ROOT / "site" / "data"),
+                    help="folder with launches.json, ledger.json and predictions.json as published (default site/data)")
     sub.add_parser("check")
     dg = sub.add_parser("digest", help="running counts of the reviews' causes by cause, site and country "
                                        "(launch/digest.py), from the published scores and change log, as Markdown")
@@ -1871,6 +1896,13 @@ def main(argv=None) -> int:
         return 0 if any(s.get("status") == "ok" for s in snap["lanes"].values()) else 1
     if a.cmd == "build":
         print(f"Built site/ ({len(build_site())} files).")
+        return 0
+    if a.cmd == "backfill-reviews":
+        new = backfill_reviews(Path(a.store), Path(a.data))
+        for e in new:
+            print(e["liftoff"], e["id"], e.get("label"), "listed" if not e.get("unlisted") else "not listed",
+                  e.get("net"), e.get("net_precision"))
+        print(f"history/predictions-recovered.json: {len(new)} launches added")
         return 0
     if a.cmd == "recover":
         doc = recover_predictions(Path(a.dir), a.since)

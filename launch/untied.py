@@ -12,7 +12,9 @@ beside the frozen reading and names what was missed, if anything. It looks, in o
       from the site LOOSE_N times (the live rule asks live.MIN_FLOWN). Then the rule that kept it from being tied, the first that holds (TIE_RULES): Launch first
       read the notice after liftoff; its text says it is not a launch (nms.off_live); the listed time lay outside its
       windows; the window is longer than live.LONG_WINDOW_MAX_H; the place rule (live.place_test, as live.match runs it)
-      did not take the area; none of these.
+      did not take the area; none of these. For a launch that flew before the prediction record began
+      (`before_record`), none of these is "tie-rules-changed": the rules of today take the notice, so the ones in
+      force when it flew did not, and the gap is already closed.
   (b) a notice the NMS lane left out (data/nms-dropped.json, nms.dropped: private, a day after it ends no longer in
       the file) whose window held the liftoff and whose area, read from its text, fits in place as in (a): the filter
       dropped it, and its reason (nms.drop_reason) is named.
@@ -46,7 +48,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import history, live, nms, notam
 
-VERSION = 4          # of the review's rules: raise it when they change, and every review is made again
+VERSION = 5          # of the review's rules: raise it when they change, and every review is made again
 REVIEW_AFTER_H = 1   # the flown time and the last notices have come in
 REVIEW_DAYS = 3      # reviewed at each build until then; after it the review stands
 AZ_TOL = 10.0        # degrees between an area's bearing and the flown orbit's launch azimuth
@@ -72,6 +74,9 @@ CAUSES = {
                        True),
     "tie-other": ("Kept notice, rule not found", "A notice that fits the flight in place and time was kept, and none "
                   "of the tie rules above explains why it was not tied.", True),
+    "tie-rules-changed": ("Tie rules changed since", "A notice that fits the flight in place and time was kept, and "
+                          "today's tie rules take it; the launch flew before the prediction record began, under "
+                          "earlier rules that did not.", False),
     "filter-dropped": ("Notice dropped by the filter", "A notice that fits the flight in place and time was read but "
                        "left out by the NMS lane's filter (nms.keep), for the reason named.", True),
     "no-notice-found": ("No notice found", "No notice in what Launch reads fits the flight in place and time: either "
@@ -83,6 +88,7 @@ CAUSES = {
                      "notice could be tied to it.", False),
 }
 TIE_RULES = ("tie-read-late", "tie-off-live", "tie-listing-moved", "tie-window-long", "tie-place-rule", "tie-other")
+# "tie-rules-changed" is not one of them: it is what "tie-other" means for a launch that flew before the record began.
 RANK = {c: i for i, c in enumerate(CAUSES)}   # a later review replaces a stored one only if it finds as much
 
 
@@ -339,12 +345,15 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
                 break
     out_drop.sort(key=lambda c: c["distance_nm"])
     checked = {"notices_in_time_within_nm": near, "within_nm": live.PLACE_NM, "dropped_read": dropped is not None,
-               "flown_inclination": inc, **({"time_coarse": True} if launch.get("coarse") else {})}
+               "flown_inclination": inc, **({"time_coarse": True} if launch.get("coarse") else {}),
+               **({"before_record": True} if launch.get("before_record") else {})}
     hd = launch.get("heard") if net is None else None
     if net is None:
         cause = "listed-not-read" if ((hd or {}).get("first_listed") or {}).get("lead_h", 0) > 0 else "never-listed"
     elif kept:
         cause = kept[0]["rule"]
+        if cause == "tie-other" and launch.get("before_record"):
+            cause = "tie-rules-changed"
     elif out_drop:
         cause = "filter-dropped"
     else:

@@ -234,3 +234,69 @@ class Heard(unittest.TestCase):
     def test_a_listed_launch_carries_no_heard(self):
         r = un.review(launch(heard={"first_listed": {"lead_h": 3}}), [area()], [], [], [], T)
         self.assertNotIn("heard", r["inputs"])
+
+
+class BeforeRecord(unittest.TestCase):
+    def test_a_kept_notice_with_no_rule_is_a_rule_changed_since(self):
+        self.assertEqual(review([area()])["cause"], "tie-other")
+        r = review([area()], before_record=True)
+        self.assertEqual((r["cause"], r["inputs"]["before_record"]), ("tie-rules-changed", True))
+        self.assertFalse(un.CAUSES["tie-rules-changed"][2])
+
+    def test_other_causes_stand_before_the_record(self):
+        self.assertEqual(review([area(off_live="missile firing")], before_record=True)["cause"], "tie-off-live")
+        self.assertEqual(review([], before_record=True)["cause"], "no-notice-found")
+
+    def test_listing_at_rebuilds_the_fields_held_at_liftoff(self):
+        rec = {"by_source": {"ll2": {"first_seen": "2026-11-19T17:00:00Z",
+                                     "fields": {"net": "2026-11-21T04:20:35Z", "net_precision": "Second",
+                                                "status": "In Flight"}}},
+               "changes": [{"at": "2026-11-20T05:00:00Z", "source": "ll2",
+                            "fields": {"net": ["2026-11-20T04:32:00Z", "2026-11-21T02:32:00Z"],
+                                       "net_precision": ["Second", "Minute"]}},
+                           {"at": "2026-11-21T01:00:00Z", "source": "ll2",
+                            "fields": {"net": ["2026-11-21T02:32:00Z", "2026-11-21T04:20:35Z"],
+                                       "net_precision": ["Minute", "Second"]}},
+                           {"at": "2026-11-21T04:44:00Z", "source": "ll2", "fields": {"status": ["Go", "In Flight"]}}]}
+        t = pr._dt("2026-11-21T04:20:35Z")
+        ls = pr.listing_at(rec, t)
+        self.assertEqual((ls["fields"]["net"], ls["fields"]["status"], ls["read_at"], ls["since"]),
+                         ("2026-11-21T04:20:35Z", "Go", "2026-11-21T01:00:00Z", "2026-11-19T17:00:00Z"))
+        ls = pr.listing_at(rec, pr._dt("2026-11-20T12:00:00Z"))
+        self.assertEqual((ls["fields"]["net"], ls["fields"]["net_precision"]), ("2026-11-21T02:32:00Z", "Minute"))
+        self.assertIsNone(pr.listing_at(rec, pr._dt("2026-11-19T12:00:00Z")))
+
+    def test_backfill_adds_untied_launches_before_the_record(self):
+        def rec(lid, time, kind="Orbital"):
+            return {"id": "gcat:" + lid, "ll2": lid, "status": "launched", "time": time, "kind": kind,
+                    "label": lid, "site": "Vandenberg", "pad": [-120.6, 34.6]}
+        records = [rec("a", "2026-11-21T04:20:00Z"), rec("b", "2026-11-22T12:00:00Z"),
+                   rec("c", "2026-11-23T12:00:00Z"), rec("d", "2026-11-24T12:00:00Z", kind="Suborbital"),
+                   rec("e", "2026-11-18T12:00:00Z"), rec("f", "2026-12-15T12:00:00Z"), rec("g", "2026-11-25T12:00:00Z")]
+        flown = pr.flown_times(records, [])
+        store = {"records": [{"refs": {"ll2": "a"}, "by_source": {"ll2": {
+            "first_seen": "2026-11-19T17:00:00Z", "fields": {"net": "2026-11-21T04:20:00Z", "net_precision": "Minute"}}}}]}
+        doc = {"launches": [{"id": "ll2:b"}]}
+        closures = [{"ll2": "c", "recorded": "2026-11-20T00:00:00Z"}]
+        out = pr.backfill(doc, store, closures, flown, records, "2026-12-14T16:00:00Z", "2026-12-17T00:00:00Z")
+        self.assertEqual([e["id"] for e in out], ["ll2:a", "ll2:g"])
+        a, g = out
+        self.assertEqual((a["net"], a["net_precision"], a.get("unlisted"), a["readings"]["notice_tie"]["made"]),
+                         ("2026-11-21T04:20:00Z", "Minute", None, False))
+        self.assertTrue(g["unlisted"])
+        self.assertEqual(list(a["readings"]), ["notice_tie"])
+
+    def test_a_backfilled_launch_is_reviewed_and_scored(self):
+        e = {"id": "ll2:x", "label": "Soyuz-2-1B", "site": "Plesetsk", "pad": PAD, "kind": "Orbital", "net": NET,
+             "net_precision": "Hour", "read_at": "2026-12-02T00:00:00Z", "frozen": "2026-12-17T00:00:00Z",
+             "liftoff": T, "readings": {"notice_tie": {"made": False, "predicted_at": "2026-12-02T00:00:00Z",
+                                                      "since": "2026-12-01T00:00:00Z", "method": None,
+                                                      "recovered": pr.BACKFILL_LISTED}}}
+        records = [{"id": "gcat:x", "ll2": "x", "status": "launched", "time": T, "kind": "Orbital", "pad": PAD,
+                    "inc": INC, "label": "Soyuz-2-1B", "site": "Plesetsk", "sources": ["gcat"]}]
+        doc = {"began": "2026-12-14T00:00:00Z", "launches": [e]}
+        doc = pr.review_untied(doc, records, [], {}, [area()], None, None, [], [], "2026-12-17T00:00:00Z")
+        self.assertEqual(doc["reviews"][0]["cause"], "tie-rules-changed")
+        sc = pr.score(doc, records, [], {}, "launch-1.31", "2026-12-17T00:00:00Z")
+        row = sc["launches"][0]["rows"][0]
+        self.assertEqual((row["key"], row["verdict"], row["cause"]["id"]), ("notice_tie", "not made", "tie-rules-changed"))
