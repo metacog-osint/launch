@@ -1198,13 +1198,16 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     # Closure with no listing (Ascent step 1b): only against a schedule read in this run or carried from a good one.
     sched_lane = snap["lanes"].get("schedule") or {}
     sched_ok = bool((snap.get("schedule") or {}).get("read_at")) and sched_lane.get("status") != "failed"
-    snap["unlisted"] = unlisted.closures(areas, (snap.get("schedule") or {}).get("records") or [], tim,
+    # Sites with timing figures, and other sites with launch history (unlisted.places), for windows up to a day long.
+    places = unlisted.places(led_rows, tim)
+    snap["unlisted"] = unlisted.closures(areas, (snap.get("schedule") or {}).get("records") or [], places,
                                          datetime.now(timezone.utc), schedule_ok=sched_ok, matches=snap["matches"],
-                                         flown=recent_flown(ll2_led, datetime.now(timezone.utc)))
+                                         flown=recent_flown(ll2_led, datetime.now(timezone.utc)),
+                                         long_fit=unlisted.place_fit(corridors, flown))
     # An area in a row that names another site, or none, carries no expected time from the site nearest it.
     unlisted.settle(snap["areas"], snap["unlisted"])
     if store is not None and sched_ok and tim:
-        update_closure_records(snap, store, tim, data_dir, datetime.now(timezone.utc))
+        update_closure_records(snap, store, places, data_dir, datetime.now(timezone.utc))
     snap["lanes"]["ledger"] = update_ledger(snap, areas, data_dir, root, getter, ll2_led)
     if store is not None:   # LL2's update notes for the change log (launch/ll2updates.py); never fails the run
         lane = snap["lanes"].setdefault("schedule", {})

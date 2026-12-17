@@ -351,6 +351,8 @@ def _public(r: dict) -> dict:
     if cl:  # launch/unlisted.py: the closure notices behind the record, and listings dated too roughly to place
         out["closure"] = {"notices": cl.get("notices") or [], "maybe_listed": cl.get("maybe_listed") or [],
                           "expect_at": cl.get("expect_at"), "listed": bool(cl.get("listed"))}
+        if cl.get("long"):   # a window over 6 h, kept because the area fits the site in place: the place basis
+            out["closure"]["long"] = cl["long"]
         if cl.get("geometry"):   # a closure whose site is unclear: each area's bearing and distance from the site
             out["closure"]["geometry"] = cl["geometry"]
     return out

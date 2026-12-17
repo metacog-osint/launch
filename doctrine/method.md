@@ -1,4 +1,4 @@
-# Launch method (`launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.23`, 17 Dec 2026; `launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -93,6 +93,14 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    docs/validation/together.md). Where none fits, the site reads Unclear, with each area's bearing and distance from
    the site its areas are near (`unlisted[].site_call`, `geometry`), and there is no expected liftoff, on the row or
    on its areas, and no vehicle call.
+   **launch-1.23** (17 Dec 2026): a notice whose windows ahead all run over 6 h, up to 24 h, is a row where an area
+   fits the nearest site's history in place, by the rule the time-and-place match uses on long windows (a band or an
+   orbit flown from the site, within 1,500 NM; nearness alone at a pad with no history is not enough). The sites read
+   are those with timing figures and every other site with 10 or more launches to orbit since 2016 in GCAT, more than
+   100 NM from one with figures (Plesetsk, Baikonur, Vostochny, Vandenberg, Kourou and others). Such a row says the
+   window is long and why it is shown (`unlisted[].long`), and gives no expected liftoff. Back-test on the NMS ledger,
+   19 Oct to 15 Dec 2026: long notices that fit the site in place flew 3 of 16 times, short ones near a site 28 of 89
+   (`docs/validation/long-windows.md`). Too few to quote as a rate.
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on

@@ -126,6 +126,9 @@ From the schedule; it keeps what was listed and what flew.
   had flown most was right for 33% of the same launches. Kept in `history/repeat_cal.json`; the back-test is in
   [repeat-areas.md](../docs/validation/repeat-areas.md). Confidence is low on one earlier launch, moderate on two or
   more.
+- **Long windows:** from launch-1.23 (17 Dec 2026) a closure whose windows all run over 6 h, up to 24 h, is read too
+  where its area fits the site's history in place, at sites with timing figures and at other sites with 10 or more
+  launches to orbit since 2016 (Plesetsk among them). Its windows up to 24 h are the ones frozen and scored.
 - **Frozen** when the closure's first window opens. If a schedule lists a launch before that, the closure leaves the
   list and its last call stands.
 - **Hit:** the vehicle that flew inside a window, from within 100 NM of the site, is the one named. The launch's own row

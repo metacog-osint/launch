@@ -543,6 +543,7 @@ function areaCard(key, x, full) {
   if (row) {
     fact("Launch listed", row.site ? `${listedNote(row)} (${row.site})` : listedNote(row));
     if (!row.site) fact("Site", LC.siteNote(row).text);
+    if (row.long) fact("Window over 6 h", `Shown because the area fits ${row.site}'s history in place: ${row.long}.`);
     const again = LC.repeatNote(row), call = LC.vehicleCall(row);
     if (again) fact("Area used before", usedBefore(again));
     if (call) fact("Vehicle call", call.text, "vehicle");
