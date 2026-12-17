@@ -138,6 +138,11 @@ export function payloadCall(r) {
   const c = ((r && r.call) || {}).payload_series;
   if (!c) return null;
   if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: noCall(c) + "." } : null;
+  if (c.claims) {   // from public claims (launch/claimcall.py words())
+    const n = c.claims.length;
+    return { made: true, claims: c.claims, text: `${odds(c)}, from ${n} unconfirmed public claim${n === 1 ? "" : "s"} posted ` +
+      `before lift-off; no closure area gives a call. ${basis(c).replace("this rule was right", `a claim ${c.rested_on === "reported" ? "reported by others" : "worked out or guessed"} was right`)}` };
+  }
   return { made: true, text: `${odds(c)}. ${earlier(c)} of this vehicle on this closure area ` +
     `with a known payload carried ${c.value}. ${basis(c)}` };
 }
@@ -154,7 +159,7 @@ export const term = (p) => p < 0.05 ? "Almost no chance" : p < 0.2 ? "Very unlik
 const WHY_CONFIDENCE = { low: "it rests on a single earlier launch", moderate: "two or more earlier launches agree" };
 const basis = (c) => `The ${pc(c.p)}% is how often this rule was right when tested on past launches: ${c.right} of ${c.cases} ` +
   `(allowing for that number of cases, the true rate could be ${pc(c.lo)} to ${pc(c.hi)}%). Confidence: ${c.confidence}` +
-  (WHY_CONFIDENCE[c.confidence] ? `, because ${WHY_CONFIDENCE[c.confidence]}.` : ".");
+  ((c.why_confidence || WHY_CONFIDENCE[c.confidence]) ? `, because ${c.why_confidence || WHY_CONFIDENCE[c.confidence]}.` : ".");
 
 /* The vehicle call of a closure with no listed launch: { made, text, short }, null where the data carries none. The
    word and the reason are always given where there is no call: nothing else on the page names a vehicle for it. */

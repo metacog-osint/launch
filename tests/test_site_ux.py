@@ -63,7 +63,10 @@ console.log(JSON.stringify({
     L.siteNote({ site: null, site_call: { made: false, state: "unclear", why: "its areas do not all fit a launch from one site" },
       geometry: [{ from: "Jiuquan", key: "A6508/26 ZLHW", bearing: 137, nm: 85 }, { from: "Jiuquan", key: "A6511/26 ZWUQ", bearing: 262, nm: 542 }] })],
   calls: [called(made, "Payload not known"), called({ ...made, shared_by: 1, p: 0.72, lo: 0.62, hi: 0.81, confidence: "low" }, "Navigation"),
-    called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({})],
+    called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({}),
+    called({ made: true, value: "Yaogan", p: 0.72, lo: 0.51, hi: 0.88, right: 18, cases: 25, confidence: "low",
+      why_confidence: "the rate comes from forum thread titles", inputs: ["public claims"], rested_on: "worked out",
+      claims: [{ rested_on: "worked out", firmness: "guessed", posted_utc: "2026-12-15T00:00:00Z", source_kind: "member", link: null }] }, "Payload not known")],
   planes: [{ ll2: "a" }, { ll2: "b" }, { ll2: "c", kind: "Orbital" }, { ll2: "d" }, { ll2: "e" }, { ll2: "c", kind: "Suborbital rocket" }]
     .map((r) => L.planeNote(r, { planes: [
       { launch: "a", node_band: [205.71, 208.36], calibration: { vehicle: "LM-6A", count: 4 } },
@@ -167,7 +170,7 @@ class LiveCard(unittest.TestCase):
                          "A6508/26 ZLHW 137°, 85 NM from Jiuquan; A6511/26 ZWUQ 262°, 542 NM from Jiuquan.")
 
     def test_payload_call(self):
-        many, one, why, known, none = self.r["calls"]
+        many, one, why, known, none, claimed = self.r["calls"]
         self.assertTrue(many["made"])
         self.assertEqual(many["text"], "Yaogan is very likely (87% chance). All 3 earlier launches of this vehicle on this closure "
                          "area with a known payload carried Yaogan. The 87% is how often this rule was right when tested on past "
@@ -179,6 +182,10 @@ class LiveCard(unittest.TestCase):
         self.assertEqual(why, {"made": False, "text": "Unknown: no earlier launch used this area."})
         self.assertIsNone(known)                             # the payload is listed, so no reason is owed
         self.assertIsNone(none)
+        self.assertEqual(claimed["text"], "Yaogan is likely (72% chance), from 1 unconfirmed public claim posted before lift-off; "
+                         "no closure area gives a call. The 72% is how often a claim worked out or guessed was right when tested "
+                         "on past launches: 18 of 25 (allowing for that number of cases, the true rate could be 51 to 88%). "
+                         "Confidence: low, because the rate comes from forum thread titles.")
 
     def test_lane_notes(self):
         self.assertEqual(self.r["fresh"], {"lanes": [], "reading_h": 2, "old": False})

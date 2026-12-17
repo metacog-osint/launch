@@ -141,7 +141,8 @@ export const ENTRIES = [
     says: "Which payload series (a satellite family, such as Yaogan or Gaofen) a scheduled launch carries, with the " +
       "chance that the call is right. A call is made only where the launch's closure area repeats one that earlier " +
       "launches used and all of them flew the same series. Otherwise it reads Unknown (nothing to go on) or Unclear " +
-      "(the earlier launches differ), with the reason. A suborbital flight has no orbit to read, so it doesn't apply there.",
+      "(the earlier launches differ), with the reason. Where no closure area gives a call, a public claim posted before " +
+      "lift-off may name the series instead, marked unconfirmed. A suborbital flight has no orbit to read, so it doesn't apply there.",
     from: "The closure areas tied to the launch more than 50 NM from its pad, against the areas of every earlier " +
       "launch from within 30 NM of that pad. Two areas are the same when every corner of each lies within 1 NM of a " +
       "corner of the other. Only earlier launches of the same vehicle with a known payload count, and a heading such " +
@@ -150,8 +151,10 @@ export const ENTRIES = [
       "time after one earlier launch (63 of 87) and 87% after two or more (53 of 61). Those are the chances a call " +
       "carries. On the same launches, naming the series the vehicle had flown most from the site was right 48% and " +
       "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.067, not yet " +
-      "settled: its 95% range, -0.007 to +0.130, includes no gain.",
-    changed: "launch-1.18", doc: PRED + "payload-series",
+      "settled: its 95% range, -0.007 to +0.130, includes no gain. A call from public claims carries the rate of " +
+      "claims resting on the same thing in forum thread titles before lift-off: 90% for one reported by others (45 of " +
+      "50) and 72% for one worked out or guessed (18 of 25). Claims from other kinds of source have no record of their own yet.",
+    changed: "launch-1.32", doc: PRED + "payload-series",
     reading: "Of calls given 87%, about one in eight should miss. The chances are pooled over all sites, and 125 of the 148 past calls were Chinese launches. The same area can serve another payload on the same corridor, and that is how a call misses.",
   },
   {
