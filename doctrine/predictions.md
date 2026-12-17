@@ -245,9 +245,18 @@ made again at the next build. A prediction's `untied` counts its "not made" rows
 [repeat](#causes) like a miss cause; `no-notice-found` and `never-listed` open none, since neither names a rule of
 Launch's to change.
 
+When nothing fits (`no-notice-found`, or `never-listed` with no notice found), `inputs.carriers` names where a notice
+would have been published: the FIRs and NGA warning areas (NAVAREA, HYDROPAC and the like) that carried the notices
+tied to earlier launches from the same pad, most launches first. Earlier launches on the flown inclination (within
+5 deg) are used when there are three or more, else every launch from the pad (`same_orbit` false). For each FIR,
+`read_near` counts the notices from it Launch read in force within 12 h of liftoff: some read and none fitting points to
+no notice published, none read to a source gap. NGA areas and FAA TFRs are not counted (`null`): the run keeps only the
+warnings in force now. `over` lists the countries under the record's expected path. FIR boundaries are not drawn,
+since ICAO's are not free to reuse; a pad with no tied notices in History names no carrier.
+
 **What it does not show:** a fit by the flown orbit is found after the fact; it says a notice was there to tie, not
 that the live rules could have told it apart before liftoff. `no-notice-found` cannot tell a source Launch does not read
-from a launch with no notice at all.
+from a launch with no notice at all; its `carriers` say where to look, not what was published.
 
 ## How a method change is accepted
 

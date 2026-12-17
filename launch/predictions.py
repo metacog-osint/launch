@@ -453,8 +453,8 @@ def review_untied(doc: dict, records: list[dict], ledger_rows: list[dict] | None
         inc = (actuals(r, f, (first_sets or {}).get(lid)).get("inclination") or (None,))[0]
         ars = [*areas, *untied.ledger_areas(nms_doc, t - timedelta(days=8), t + timedelta(days=1))]
         new = untied.review({"id": rid, "label": r.get("label"), "time": f["time"], "pad": r.get("pad") or pad,
-                             "inc": inc, "net": net, "net_precision": prec, "coarse": f.get("coarse")}, ars, dropped, corridors, flown_sites, now,
-                           method)
+                             "inc": inc, "net": net, "net_precision": prec, "coarse": f.get("coarse"),
+                             "over": r.get("over")}, ars, dropped, corridors, flown_sites, now, method, records)
         old[rid] = untied.keep(old.get(rid), new)
     return {**doc, "reviews": sorted((v for v in old.values() if v), key=lambda r: (r["liftoff"], r["id"]))}
 

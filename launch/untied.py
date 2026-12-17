@@ -17,7 +17,14 @@ beside the frozen reading and names what was missed, if anything. It looks, in o
       the file) whose window held the liftoff and whose area, read from its text, fits in place as in (a): the filter
       dropped it, and its reason (nms.drop_reason) is named.
   (c) none of these: no notice found in what Launch reads. The review cannot tell a notice published where Launch does
-      not read (a source gap) from none published at all; its inputs say how many notices were read near the liftoff.
+      not read (a source gap) from none published at all; its inputs say how many notices were read near the liftoff,
+      and name where a notice would have been published (`carriers`): the FIRs and NGA warning areas that carried the
+      notices tied to earlier launches from the same pad (within live.NEAR_PAD_NM), on the flown inclination (within
+      CARRIER_INC_TOL) when it is known and CARRIER_MIN such launches exist, else on any. For each FIR it counts the
+      notices from that FIR Launch read in force within CARRIER_DAY_H of liftoff: some read and none fitting points to
+      no notice published; none read points to a source gap. NGA areas and FAA TFRs are not counted (`read_near` null),
+      since the run keeps only the warnings in force now. The record's countries under the expected path (`over`)
+      are named beside them. FIR boundaries are not used: ICAO's are not free to reuse.
 
 A window over LONGEST_H hours is no fit: a notice standing for weeks lies on some orbit's line by chance. A review
 made by an earlier VERSION of these rules is made again at the next build, whenever the launch flew; one made by the
@@ -30,17 +37,21 @@ Standard library only; no request.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import history, live, nms, notam
 
-VERSION = 2          # of the review's rules: raise it when they change, and every review is made again
+VERSION = 3          # of the review's rules: raise it when they change, and every review is made again
 REVIEW_AFTER_H = 1   # the flown time and the last notices have come in
 REVIEW_DAYS = 3      # reviewed at each build until then; after it the review stands
 AZ_TOL = 10.0        # degrees between an area's bearing and the flown orbit's launch azimuth
 MAX_LIST = 5         # notices named in a review's inputs
 LOOSE_N = 2          # with no flown inclination, an orbit flown this often from the site places an area
 LONGEST_H = 7 * 24   # a window longer than this (a standing danger area) is no fit for one launch
+CARRIER_INC_TOL = 5.0  # degrees: an earlier launch on this inclination counts as the same orbit
+CARRIER_MIN = 3      # earlier launches on the same orbit needed before carriers are read from them alone
+CARRIER_DAY_H = 12   # hours either side of liftoff in which a FIR's notices read are counted
 
 # cause id: (label, the rule in one sentence, whether two current reviews with it open a fault)
 CAUSES = {
@@ -151,6 +162,78 @@ def tie_rule(c: dict, t: datetime, net: datetime | None, precision: str | None, 
     return ("tie-other" if net is not None else "never-listed"), {"place_rule": why, "window_h": round(hours, 1)}
 
 
+_NGA = re.compile(r"^(navarea[- ][ivx]+|hydropac|hydrolant|hydroarc)\b", re.I)
+
+
+def carrier(nid: str | None, kind: str | None = None, fir: str | None = None) -> str | None:
+    """Who published a notice: its FIR (ICAO code), an NGA warning area ("NAVAREA XII", "HYDROPAC"), "FAA TFR", or
+    "FAA (US domestic)" for an NMS notice that names no FIR. None when the id says neither."""
+    if fir:
+        return fir.upper()
+    if kind == "faa-tfr":
+        return "FAA TFR"
+    s = (nid or "").strip()
+    m = _NGA.match(s)
+    if m:
+        return m.group(1).replace("-", " ").upper()
+    parts = s.split()
+    if not parts:
+        return None
+    if len(parts) >= 2 and re.fullmatch(r"[A-Z]{4}", parts[1]):
+        return parts[1]
+    if re.fullmatch(r"\d/\d{3,4}", parts[0]):
+        return "FAA TFR"
+    if re.fullmatch(r"[A-Z]\d{3,4}/\d\d", parts[0]):
+        return "FAA (US domestic)"
+    return None
+
+
+def carriers_of(rec: dict) -> set[str]:
+    """Who published the notices tied to one History record (catalog.py's joins and the live closures)."""
+    out = {carrier(a.get("id"), fir=a.get("fir")) for a in rec.get("joey_notices") or []}
+    out |= {carrier(None, fir=a.get("fir")) for a in rec.get("nfc_notices") or []}
+    out |= {carrier(a.get("id"), kind=a.get("kind")) for a in rec.get("archive_notices") or []}
+    out |= {carrier(a.get("area")) for a in rec.get("closures") or []}
+    out.discard(None)
+    return out
+
+
+def _is_fir(c: str) -> bool:
+    return bool(re.fullmatch(r"[A-Z]{4}", c)) or c == "FAA (US domestic)"
+
+
+def carriers(records: list[dict], pad: list, t: datetime, inc: float | None, areas: list[dict]) -> dict:
+    """Where a notice for a launch from `pad` at `t` would have been published (see (c) above): the carriers of the
+    notices tied to earlier launches from the pad, most launches first, with what Launch read from each FIR."""
+    near = []
+    for r in records or []:
+        rt = _dt(r.get("time"))
+        if (r.get("status") != "launched" or not rt or rt >= t or not r.get("pad")
+                or notam.haversine_nm(pad[1], pad[0], r["pad"][1], r["pad"][0]) > live.NEAR_PAD_NM):
+            continue
+        got = carriers_of(r)
+        if got:
+            near.append((r.get("inc"), got))
+    same = [g for i, g in near if inc is not None and i is not None and abs(i - inc) <= CARRIER_INC_TOL]
+    use = same if len(same) >= CARRIER_MIN else [g for _, g in near]
+    n: dict[str, int] = {}
+    for g in use:
+        for c in g:
+            n[c] = n.get(c, 0) + 1
+    lo, hi = t - timedelta(hours=CARRIER_DAY_H), t + timedelta(hours=CARRIER_DAY_H)
+    read: dict[str, set] = {}
+    for a in areas:
+        if a.get("source") != "faa-nms":
+            continue
+        c = carrier(a.get("key") or a.get("id"))
+        if c and any(s <= hi and e >= lo for s, e in _wins(a)):
+            read.setdefault(c, set()).add((a.get("key") or a.get("id") or "").split(" area ")[0])
+    top = sorted(n.items(), key=lambda x: (-x[1], x[0]))[:MAX_LIST]
+    return {"launches": len(use), "same_orbit": use is same and bool(same),
+            "carriers": [{"carrier": c, "launches": k, "read_near": len(read.get(c, ())) if _is_fir(c) else None}
+                         for c, k in top]}
+
+
 def _brief(c: dict) -> dict:
     return {k: v for k, v in {"notice": c["id"], "source": c.get("source"), "window": c.get("window"),
                               "azimuth": round(c["azimuth"], 1), "distance_nm": round(c["distance_nm"]),
@@ -159,11 +242,13 @@ def _brief(c: dict) -> dict:
 
 
 def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridors: list[dict],
-           flown_sites: list[dict], now: str, method: str | None = None) -> dict | None:
+           flown_sites: list[dict], now: str, method: str | None = None,
+           records: list[dict] | None = None) -> dict | None:
     """The review of one launch, or None with no pad or time. `launch`: {id, time (flown), pad [lon, lat], inc (flown,
     or None), net and net_precision (the last listing read before liftoff; None if never listed)}. `areas`: kept
     notices as live.match reads them, each with `first_seen` where known. `dropped`: nms.dropped's notices, or None
-    when the file was not there to read. `flown_sites`: {lat, lon, inc} of past launches (as live.match's `flown`)."""
+    when the file was not there to read. `flown_sites`: {lat, lon, inc} of past launches (as live.match's `flown`).
+    `records`: History's records, read for `carriers` when nothing fits; `launch` may carry its record's `over`."""
     t, pad = _dt(launch.get("time")), launch.get("pad")
     if not t or not pad:
         return None
@@ -218,6 +303,11 @@ def review(launch: dict, areas: list[dict], dropped: list[dict] | None, corridor
         cause = "no-notice-found"
     inputs = {**checked, **({"kept": [_brief(c) for c in kept[:MAX_LIST]]} if kept else {}),
               **({"dropped": [_brief(c) for c in out_drop[:MAX_LIST]]} if out_drop else {})}
+    if not kept and not out_drop and records is not None:
+        inputs["carriers"] = carriers(records, pad, t, inc, areas)
+        over = sorted({o["cc"] for path in launch.get("over") or [] for o in path if o.get("cc")})
+        if over:
+            inputs["over"] = over
     return {"id": launch["id"], "label": launch.get("label"), "liftoff": _iso(t), "reviewed_at": now,
             "version": VERSION, "method": method, "cause": cause, "inputs": inputs}
 
