@@ -1,4 +1,4 @@
-# Launch method (`launch-1.27`, 17 Dec 2026; `launch-1.26`, 17 Dec 2026; `launch-1.25`, 17 Dec 2026; `launch-1.24`, 17 Dec 2026; `launch-1.23`, 17 Dec 2026; `launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.28`, 17 Dec 2026; `launch-1.27`, 17 Dec 2026; `launch-1.26`, 17 Dec 2026; `launch-1.25`, 17 Dec 2026; `launch-1.24`, 17 Dec 2026; `launch-1.23`, 17 Dec 2026; `launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -293,6 +293,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    nor replaced, a `notice-expired` event (at the first read that lacked it). A replaced notice gives neither: the
    replacing notice says what it replaces. On the first run the notices already gone carry that run's time with
    their `last_seen`, which bounds when they went.
+   **Pre-launch watch** (**launch-1.28**, 17 Dec 2026): each change log entry carries `watch`, what changed in the
+   7 days before the launch time (the flown time once flown): a tied notice that replaced another, and whether its
+   areas moved (over 25 NM or 5 deg); a tied notice cancelled or gone early; and the launch time outside every standing
+   tied notice's span (`net-outside`, an hour early counting) or off their days altogether (`day-disagrees`; a listing
+   dated only to a day is checked by its day). It says the listing and its notices changed or disagree, not which is
+   right. Rules: `launch/changelog.py` `watch()`.
 6. **Not for navigation.**
 
 ## Known watchers (**launch-1.16**, 11 Dec 2026)
