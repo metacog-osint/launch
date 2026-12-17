@@ -192,7 +192,7 @@ def run_forums(a) -> int:
     recs = json.loads(rec_path.read_text(encoding="utf-8"))["records"]
     held = forums.hold(forums.Archive(raw, log=print), src)
     at = fetch.now_utc()
-    doc, rows = forums.build(src, held, recs, extra, at=at)
+    doc, rows = forums.build(src, held, recs, extra, at=at, since=a.since)
     name = f"{a.source}-wayback"
     out = reports.add(None, rows, name, at, forums.source_note(src))   # rebuilt whole from the raw pages each time
     (ROOT / "history" / f"{a.source}_wayback.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
@@ -1687,6 +1687,7 @@ def main(argv=None) -> int:
     fo.add_argument("--source", default="nsf", help="a registered forum (nsf, or a launch/forum_<name>.py)")
     fo.add_argument("--src", help="the raw folder (default history/forums_source/<source>, git-ignored)")
     fo.add_argument("--records", help="build: the History list to join to (default site/data/launches.json)")
+    fo.add_argument("--since", help="build: leave out threads of launches before this day (YYYY-MM-DD)")
     fo.add_argument("--budget", type=int, help="fetch: stop after this many requests")
     fo.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
     rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
