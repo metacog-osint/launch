@@ -38,6 +38,20 @@ function areaWords(a) {
   return [a.area, rank, where, st].filter(Boolean).join(", ");
 }
 
+/* What a report claims, as its record classes it (launch/reports.py). */
+const CLAIM_WORDS = { slip: "Reports a new, later date", scrub: "Reports a scrub", cancellation: "Reports a cancellation",
+  notice: "Points at a closure notice", announcement: "Announces or first lists the launch", outcome: "Reports the outcome",
+  speculation: "Speculation" };
+
+/* A report's new date at the precision it was given: a day, month or coarser date is a UTC calendar date, not a time. */
+function netWords(x, fmt) {
+  const p = x.new_net_precision, s = String(x.new_net);
+  if (p === "day") return `${s.slice(0, 10)} (UTC date)`;
+  if (p === "month" || p === "quarter") return `${s.slice(0, 7)} (${p})`;
+  if (p === "year") return s.slice(0, 4);
+  return fmt(x.new_net);
+}
+
 /* {text, more: [lines], link: {href, label} | null, mark: {word, href} | null} for one event. */
 export function eventWords(e, fmt) {
   const more = [];
@@ -74,11 +88,15 @@ export function eventWords(e, fmt) {
       if (e.watcher) mark = { word: "known watcher", href: WATCHERS_HREF };
       text = `Report, grade ${e.grade || "?"}` + (e.unconfirmed ? ", unconfirmed" : "") + (mark ? `, ${mark.word}` : "") + (e.publisher ? `, ${e.publisher}` : "") + (e.title ? `: ${e.title}` : "");
       link = e.url ? { href: e.url, label: "link" } : null;
+      if (e.at_basis === "capture") more.push("Posted no later than this time: the source gives no post time, so this is the earliest copy that shows it");
       if (e.extracted) {
         const x = e.extracted;
-        more.push(["notam" in x && x.notam ? `NOTAM ${x.notam}` : "", x.new_net ? `new date ${fmt(x.new_net)}` : "",
+        more.push(["notam" in x && x.notam ? `NOTAM ${x.notam}` : "",
+          (x.notices || []).length ? `gives ${x.notices.length === 1 ? "notice" : "notices"} ${x.notices.join(", ")}` : "",
+          x.new_net ? `new date ${netWords(x, fmt)}` : "",
           x.reason ? `reason given: ${x.reason}` : ""].filter(Boolean).join("; "));
       }
+      if (CLAIM_WORDS[e.claim]) more.unshift(CLAIM_WORDS[e.claim]);
       break;
     case "flown": text = "Launched" + (e.status_name ? `: ${e.status_name}` : e.status ? `: ${e.status}` : ""); break;
     default: text = e.kind;
