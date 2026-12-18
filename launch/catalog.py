@@ -1219,16 +1219,17 @@ def signature_index(notices: list[dict], tags: dict, g_info: dict) -> dict:
     return idx
 
 
-def signature_joins(notices: list[dict], gcat_recs: list[dict], g_info: dict, launching: set, listed: dict) -> list:
+def signature_joins(notices: list[dict], gcat_recs: list[dict], g_info: dict, launching: set, listed: dict,
+                    own_state_sub: bool = False) -> list:
     """joey_window_join for each notice, in two passes: the first without the signature; its joins of the notices
     `listed` does not hold, with the listed ones, give signature_index; the second pass reads it."""
-    first = [joey_window_join(n, gcat_recs, g_info, launching) for n in notices]
+    first = [joey_window_join(n, gcat_recs, g_info, launching, own_state_sub=own_state_sub) for n in notices]
     tags = {k: {f: set(v) for f, v in d.items()} for k, d in listed.items()}
     for n, (tag, _) in zip(notices, first):
         if tag and n.get("number") and not _key_hits((n["number"], joey_firs(n)), listed):
             tags.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(tag)
     sig = signature_index(notices, tags, g_info)
-    return [joey_window_join(n, gcat_recs, g_info, launching, sig) for n in notices]
+    return [joey_window_join(n, gcat_recs, g_info, launching, sig, own_state_sub=own_state_sub) for n in notices]
 
 
 def _has_signature(past: list | None, before: str, centres: list) -> bool:
@@ -1240,14 +1241,18 @@ def _has_signature(past: list | None, before: str, centres: list) -> bool:
     return False
 
 
-def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: set, sig: dict | None = None):
+def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: set, sig: dict | None = None,
+                     own_state_sub: bool = False):
     """(GCAT tag, join) for a notice by window and place (rule 2 above), or (None, reason). `sig`
-    (signature_index): of several launches in the window, those whose vehicle has the closure signature come first."""
+    (signature_index): of several launches in the window, those whose vehicle has the closure signature come first.
+    `own_state_sub`: a launch that is not orbital qualifies only when the notice's issuing state (its FIR's) is the
+    launch's own, whether or not that state launches to orbit; a state the text names does not count."""
     start, end = _dt(n.get("start")), _dt(n.get("end"))
     if not (start and end):
         return None, "no window"
     lo, hi = start - timedelta(hours=JOEY_TOL_HOURS), end + timedelta(hours=JOEY_TOL_HOURS)
     actor = joey_actor(n, launching)
+    own = n.get("issuing_state") if own_state_sub else None
     centres = _ring_centres(n)
     cands = []
     for g in gcat_recs:
@@ -1256,6 +1261,8 @@ def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: se
         if not t or not (lo <= t <= hi) or not g.get("time"):
             continue
         if actor and g.get("country") != actor:
+            continue
+        if own_state_sub and gi.get("kind", P.ORBITAL) != P.ORBITAL and (not own or g.get("country") != own):
             continue
         d = None
         if centres and gi["pad"]:
@@ -1327,6 +1334,122 @@ def joey_over_nfc(nfc_nn: list[dict], joey_nn: list[dict]) -> int:
         x["joey"] = True
         n_over += 1
         rings = [r for j in hits for r in j.get("rings") or []]
+        if x.get("ring") and rings:
+            x["gap_nm"] = min(ring_gap_nm(x["ring"], r) for r in rings)
+            x.pop("ring")
+    return n_over
+
+
+# ---------- NOTAM texts quoted on the NASASpaceflight forum ----------
+# history/nsf_notams.json (nsfnotams.py): notices members of the forum quoted in full, read from the Internet Archive's
+# copies of its pages, 2012 on; the only source here of Russia's and Kazakhstan's launch and missile notices before
+# 16 Nov 2026. A cancellation and a window over FORUM_MAX_DAYS are left out (as joey.launch_related). Each notice goes
+# to one record:
+#   1. by NOTAM: a notice the charted notices, Joey0609/notams or NotamForChina hold (same number, a shared FIR) goes
+#      to the record that holds it. Under a charted or a Joey0609 copy it is a check (`held`), its text and area not
+#      shown again; NotamForChina's copy of it becomes the check, since the forum's carries the text;
+#   2. by window and place, as Joey0609's (joey_window_join, with the closure signature), but to any GCAT launch
+#      announced by notices: orbital, suborbital and missile tests (a missile fired in combat, none). A suborbital
+#      launch or missile qualifies only for a notice its own state issued (`own_state_sub`): without that, an orbital
+#      launch's downrange notice (another state's FIR, often naming the launching state), its launch slipped past the
+#      window, went to any sounding rocket or missile within JOEY_NM in it (18 Dec 2026: 22 of 24 such joins wrong,
+#      and 6 of 8 when a state the text names counted);
+#   3. else it joins nothing and is counted (`unjoined`, by year and reason).
+
+FORUM_MAX_DAYS = 62    # joey.MAX_DAYS: longer than this is not one launch's notice
+
+
+def forum_kept(n: dict) -> str | None:
+    """None when a forum notice can join a launch, else why not."""
+    if n.get("type") == "cancel":
+        return "cancellation"
+    h = _hours_apart(n.get("start"), n.get("end"))
+    if h is not None and h > FORUM_MAX_DAYS * 24:
+        return f"window over {FORUM_MAX_DAYS} days"
+    return None
+
+
+def forum_targets(doc: dict | None, gcat_recs: list[dict], g_info: dict, launching: set, listed: dict,
+                  held: dict[str, tuple[dict, str]]) -> tuple[dict, dict]:
+    """{target ("chart:<id>", "gcat:<tag>", "nfc:<id>"): [forum notices with `join`]} and counts. `listed`: the
+    NOTAM index signature_joins reads ({number: {FIRs: {GCAT tag}}}); `held`: {"chart"|"joey"|"nfc": ({number:
+    {FIRs: {target}}}, ...)} in that order of rank."""
+    counts = {"notices": 0, "left_out": {}, "by_notam": {}, "by_window": 0, "window_several": 0,
+              "window_by_kind": {}, "unjoined": 0, "unjoined_by_year": {}, "unjoined_why": {}}
+    out: dict[str, list] = {}
+    if not doc:
+        return out, counts
+    xs = []
+    for n in doc.get("notices") or []:
+        counts["notices"] += 1
+        why = forum_kept(n)
+        if why:
+            counts["left_out"][why] = counts["left_out"].get(why, 0) + 1
+        else:
+            xs.append(n)
+    wins = signature_joins(xs, gcat_recs, g_info, launching, listed, own_state_sub=True)
+    kind_of = {g["tag"]: g_info[g["id"]].get("kind") for g in gcat_recs}
+    for n, (tag, j) in zip(xs, wins):
+        key = (n["number"], joey_firs(n))
+        for via, idx in held.items():
+            hits = _key_hits(key, idx)
+            if hits:
+                out.setdefault(sorted(hits)[0], []).append({**n, "join": {"by": "notam"}, "held_by": via})
+                counts["by_notam"][via] = counts["by_notam"].get(via, 0) + 1
+                break
+        else:
+            if tag:
+                out.setdefault("gcat:" + tag, []).append({**n, "join": j})
+                counts["by_window"] += 1
+                counts["window_several"] += j["candidates"] > 1
+                k = kind_of.get(tag) or P.NOT_KNOWN
+                counts["window_by_kind"][k] = counts["window_by_kind"].get(k, 0) + 1
+                continue
+            counts["unjoined"] += 1
+            y = (n.get("start") or "????")[:4]
+            counts["unjoined_by_year"][y] = counts["unjoined_by_year"].get(y, 0) + 1
+            counts["unjoined_why"][j] = counts["unjoined_why"].get(j, 0) + 1
+    return out, counts
+
+
+def forum_notices(xs: list[dict]) -> list[dict]:
+    """A record's forum notices for the page, each once: the notice's fields, text and areas, and where it was quoted.
+    One the charted notices or Joey0609 hold (`held`) keeps its number, FIRs, window and link only."""
+    out, seen = [], set()
+    for n in xs:
+        if n["id"] in seen:
+            continue
+        seen.add(n["id"])
+        rec = {k: n.get(k) for k in ("id", "number", "fir", "locations", "q_code", "start", "end", "schedule", "lower",
+                                     "upper", "issuing_state", "named_states", "text", "rings", "ring_basis")}
+        q = n.get("quoted") or {}
+        rec["quoted"] = {k: q[k] for k in ("url", "archived", "posted_utc", "thread_title") if q.get(k)}
+        rec["join"] = n.get("join")
+        if n.get("held_by") in ("chart", "joey"):
+            rec["held"] = n["held_by"]
+            for k in ("text", "rings", "ring_basis", "lower", "upper", "schedule"):
+                rec.pop(k)
+        out.append({k: v for k, v in rec.items() if v not in (None, [], "")})
+    return out
+
+
+def forum_over_nfc(nfc_nn: list[dict], forum_nn: list[dict]) -> int:
+    """NotamForChina's notices that a forum notice with text on the same record also holds become a check (`forum`)."""
+    idx: dict[str, dict] = {}
+    for f in forum_nn:
+        if not f.get("held"):
+            idx.setdefault(f["number"], {}).setdefault(joey_firs(f), []).append(f)
+    n_over = 0
+    for x in nfc_nn:
+        if not x.get("number") or x.get("chart") or x.get("joey"):
+            continue
+        hits = [f for firs, fs in (idx.get(x["number"]) or {}).items()
+                if not firs or not _firs(x.get("fir")) or firs & _firs(x.get("fir")) for f in fs]
+        if not hits:
+            continue
+        x["forum"] = True
+        n_over += 1
+        rings = [r for f in hits for r in f.get("rings") or []]
         if x.get("ring") and rings:
             x["gap_nm"] = min(ring_gap_nm(x["ring"], r) for r in rings)
             x.pop("ring")
@@ -1621,7 +1744,7 @@ def nsf_join(recs: list[dict], doc: dict | None, chart_topics: dict[str, set]) -
 
 def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[dict], now: str,
                 nfc_doc: dict | None = None, joey_doc: dict | None = None, wayback_doc: dict | None = None,
-                world: "overfly.World | None" = None, nsf_doc: dict | None = None,
+                world: "overfly.World | None" = None, nsf_doc: dict | None = None, forum_doc: dict | None = None,
                 site_fixes: list[dict] | None = None, published: list[dict] | None = None,
                 live: dict | None = None, owner_names: dict | None = None,
                 pad_points: list[dict] | None = None, pad_fixes: list[dict] | None = None) -> dict:
@@ -1630,7 +1753,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     list (apply_site_fixes()). `published`: history/published_notices.json's list, closure areas no other source
     carries, each checked against a published copy of its notice and given to its GCAT launch by tag
     (`published_notices`; their areas are the launch's own, `ascent.TIE_NOTAM`). `live`: {matches, areas} of this
-    run's snapshot, for the scheduled launches' paths through their live closure areas (live_paths())."""
+    run's snapshot, for the scheduled launches' paths through their live closure areas (live_paths()). `forum_doc`:
+    history/nsf_notams.json, the NOTAM texts quoted on the NASASpaceflight forum (forum_targets())."""
     pub_by: dict[str, list] = {}
     for x in published or []:
         pub_by.setdefault(x["tag"], []).append(x)
@@ -1895,6 +2019,20 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     chart_texts = " ".join(t for e in hist.get("events") or [] for t in e.get("texts") or [])
     wb_by, wb_counts = wayback_targets(wayback_doc, gcat_noticed, g_info, chart_texts)
 
+    # NOTAM texts quoted on the NASASpaceflight forum (see that section above), by target like Joey0609's.
+    joey_key_target: dict[str, dict] = {}
+    for t, ns in joey_by.items():
+        for n in ns:
+            joey_key_target.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(t)
+    listed = {k: {f: set(v) for f, v in d.items()} for k, d in nfc_tags.items()}
+    for k, d in joey_tags.items():
+        for f, v in d.items():
+            listed.setdefault(k, {}).setdefault(f, set()).update(v)
+    forum_by, forum_counts = forum_targets(
+        forum_doc, gcat_noticed, g_info, launching, listed,
+        {"chart": {k: {f: {"chart:" + e for e in v} for f, v in d.items()} for k, d in chart_by_key.items()},
+         "joey": joey_key_target, "nfc": nfc_key_target})
+
     # The inclination of the last launch of the same programme (else the same vehicle, when its recent launches
     # agree) from the same site: for a launch whose own payloads have none yet, and for scheduled launches.
     inc_hist: dict[tuple, list] = {}
@@ -2022,6 +2160,17 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                             "schedule": n.get("schedule")})
         return out
 
+    def add_forum(r: dict, targets: list[str]) -> None:
+        """The forum's quoted notices on the record. Their areas are drawn and listed, not read by the path estimate
+        (nor by timing.py or payloads.py): a predictor change waits for its own scored before-and-after."""
+        xs = [n for t in targets for n in forum_by.get(t, [])]
+        if not xs:
+            return
+        fn = forum_notices(xs)
+        r["forum_notices"] = fn
+        r["sources"].append("forum")
+        forum_over_nfc(r.get("nfc_notices") or [], fn)
+
     def finish(r: dict, *, areas=None, orbit_code=None, path=True):
         if (r["mtype"] == P.MTYPES[-1] and P.payload_unknown(r.get("payload"))
                 and all(P.payload_unknown(n) for n in (r.get("payloads") or {}).get("names") or [])):
@@ -2143,6 +2292,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         areas, copies = chart_parts([e])
         extra = add_nfc(r, nfc_by_chart.get(e["id"], []), copies)
         extra += add_joey(r, ["chart:" + e["id"]], copies)
+        add_forum(r, ["chart:" + e["id"]])
         finish(r, areas=_bear(r.get("pad"), areas + extra), path=False)
         notice_sets += 1
 
@@ -2175,6 +2325,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             attach_chart(r, grp)
         extra = add_nfc(r, nfc_by_tag.get(g["tag"], []) + [x for m in grp for x in nfc_by_chart.get(m["id"], [])], copies)
         extra += add_joey(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp], copies)
+        add_forum(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp])
         extra += add_wayback(r, g["tag"])
         extra += add_published(r, g["tag"])
         listed = _bear(r["pad"], areas + extra)
@@ -2200,6 +2351,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             r["nfc_unmatched"] = True
         extra = add_nfc(r, [x], [])
         extra += add_joey(r, ["nfc:" + x["id"]], [])
+        add_forum(r, ["nfc:" + x["id"]])
         finish(r, areas=_bear(pad, extra))
 
     def ll2_rec(u: dict, status: str, provisional: bool):
@@ -2266,6 +2418,12 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                           "nfc_held": sum(1 for r in recs for x in r.get("nfc_notices") or [] if x.get("joey"))}
     if wayback_doc:
         counts["wayback"] = {**wb_counts, "records": sum(1 for r in recs if r.get("archive_notices"))}
+    if forum_doc:
+        fn = [n for r in recs for n in r.get("forum_notices") or []]
+        counts["forum"] = {**forum_counts, "records": sum(1 for r in recs if r.get("forum_notices")),
+                           "on_records": len(fn), "drawn": sum(1 for n in fn if n.get("rings")),
+                           "held": sum(1 for n in fn if n.get("held")),
+                           "nfc_held": sum(1 for r in recs for x in r.get("nfc_notices") or [] if x.get("forum"))}
     if nsf_doc:
         topics = {r["id"]: {m.group(1) for eid in r.get("chart") or [] for e in all_copies.get(eid, [])
                             for u in e.get("links") or [] for m in [re.search(r"[?&;]topic=(\d+)", u)] if m}
@@ -2304,6 +2462,10 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         out["joey"] = {k: joey_doc.get(k) for k in ("source", "commit", "licence", "attribution", "rule")}
         out["joey"].update(licence_file=JOEY_LICENCE_FILE, agree_nm=NFC_AGREE_NM, tol_hours=JOEY_TOL_HOURS,
                            nm=JOEY_NM)
+    if forum_doc:
+        out["forum"] = {"source": forum_doc.get("source"), "host": forum_doc.get("host"), "note": forum_doc.get("note"),
+                        "generated_at": forum_doc.get("generated_at"), "tol_hours": JOEY_TOL_HOURS, "nm": JOEY_NM,
+                        "max_days": FORUM_MAX_DAYS}
     if wayback_doc:
         out["wayback"] = {"source": wayback_doc.get("source"), "rule": wayback_doc.get("rule"),
                           "tol_hours": WB_TOL_HOURS, "tfr_nm": WB_TFR_NM, "tfr_max_days": WB_TFR_MAX_DAYS}
