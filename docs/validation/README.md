@@ -7,6 +7,9 @@
 `claims.md`: how often forum thread titles named the payload and the vehicle before launch, how many of those claims
 were guesses, and what they add to the repeat-area call.
 
+`test-areas.md`: GCAT's missile and suborbital flights since 2022 against closures labelled "in a missile test area"
+(launch-1.39).
+
 `node.md`: which vehicles share a node offset, and node local time as mean solar time (launch-1.17); pads beyond the
 orbit's reach, and the node carried back with second-order terms (launch-1.20).
 

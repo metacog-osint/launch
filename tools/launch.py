@@ -2,6 +2,7 @@
 
     python tools/launch.py history [KML]   # the charted notices -> history/history.json and history/patterns.json
     python tools/launch.py backfill DIR    # GCAT tables in DIR -> history/ledger.json (every launch since 2012)
+    python tools/launch.py flights DIR     # GCAT's launch.tsv and sites.tsv -> history/missile_flights.json
     python tools/launch.py pads FILE       # GCAT's launch-point table (lp.tsv) -> history/pads.json
     python tools/launch.py collect         # live lanes -> data/snapshot.json; new launches -> data/ledger.json;
                                            # schedule, LL2 ledger, comparison -> data/*.json for the release
@@ -41,7 +42,7 @@ from launch import (atom, catalog, changelog, claimcall, compare, digest, faults
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports,
-                    retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
+                    retro, rll, schedule, stages, social, testareas, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -1441,6 +1442,11 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         repeats.attach_unlisted(snap["unlisted"], index["records"], charted, snap.get("areas") or [],
                                 json.loads(tim_path.read_text(encoding="utf-8"))["sites"] if tim_path.exists() else {},
                                 rep_cal)
+    # Closures in missile test areas, with what GCAT lists as flown there before (launch/testareas.py).
+    ta_path = root / nms.TEST_AREAS
+    ta_doc = json.loads(ta_path.read_text(encoding="utf-8")) if ta_path.exists() else {"areas": []}
+    flights = testareas.load_flights(root)
+    snap["tests"] = testareas.live(snap, ta_doc["areas"], flights)
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
@@ -1450,6 +1456,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
              "data/patterns.json": dump(pat, compact=True),
              "data/world.geojson": dump(world_shapes(countries), compact=True),
              "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True)}
+    files["data/test_areas.json"] = dump(testareas.with_precedent(ta_doc, flights))
     # Every NMS closure notice ever kept (launch/nms.py ledger()), kept for good.
     nl_path = root / "data" / "nms-closures.json"
     if nl_path.exists():
@@ -1539,7 +1546,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
 
 # The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
 # this run, so a subscription never breaks.
-FEED_KINDS = ("tfr", "match", "upcoming", "flown")
+FEED_KINDS = ("tfr", "match", "upcoming", "flown", "test-area")
 
 
 # Cloudflare Pages, Free plan (developers.cloudflare.com/pages/platform/limits, read 19 Nov 2026): 25 MiB per file,
@@ -1681,6 +1688,8 @@ def main(argv=None) -> int:
     h.add_argument("kml", nargs="?", default=str(DEFAULT_KML))
     b = sub.add_parser("backfill")
     b.add_argument("gcat_dir", help="folder of GCAT tables (launch, satcat, satcat100k, sites, orgs), or Orbit's data/raw")
+    fl = sub.add_parser("flights", help="GCAT's launch.tsv and sites.tsv -> history/missile_flights.json")
+    fl.add_argument("gcat_dir", help="folder holding launch.tsv and sites.tsv")
     pd = sub.add_parser("pads", help="GCAT's launch-point table -> history/pads.json")
     pd.add_argument("lp_file", help="GCAT's lp.tsv (or lp.tsv.gz)")
     c = sub.add_parser("collect")
@@ -1900,6 +1909,13 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "pads":
         print("Pads:", build_pads(Path(a.lp_file)))
+        return 0
+    if a.cmd == "flights":
+        gdir = Path(a.gcat_dir)
+        doc = testareas.flights_doc((gdir / "launch.tsv").read_bytes(), (gdir / "sites.tsv").read_bytes())
+        (ROOT / testareas.FLIGHTS).write_text(testareas.dump_flights(doc), encoding="utf-8", newline="\n")
+        print(f"{testareas.FLIGHTS}: {len(doc['flights'])} flights from {len(doc['sites'])} sites, "
+              f"GCAT as of {doc['gcat_updated']}")
         return 0
     if a.cmd == "backfill":
         print("Backfill:", build_backfill(Path(a.gcat_dir)))

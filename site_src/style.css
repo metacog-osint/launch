@@ -10,6 +10,7 @@
   --warn: #8a5a00;
   --warn-bg: rgba(138, 90, 0, 0.12);
   --accent: #6b3fb8;
+  --test: #a3195b;
   --link: #1f4fa3;
   --badge: #ebe8e1;
   --ink: var(--text);
@@ -35,6 +36,7 @@
     --warn: #f0b72f;
     --warn-bg: rgba(210, 153, 34, 0.2);
     --accent: #b392f0;
+    --test: #f27fb2;
     --link: #79b8ff;
     --badge: #1e293b;
     --alarm: #ff8a80;
@@ -379,6 +381,7 @@ details.layers select { min-width: 0; max-width: 100%; margin-left: 6px; }
 .map-key .k { flex: none; display: inline-block; width: 18px; height: 12px; box-sizing: border-box; }
 .map-key .k-tied { border: 2px solid var(--g-cn); background: color-mix(in srgb, var(--g-cn) 24%, transparent); }
 .map-key .k-area { border: 1.5px solid var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); opacity: 0.85; }
+.map-key .k-test { border: 2px solid var(--test); background: color-mix(in srgb, var(--test) 20%, transparent); }
 .map-key .k-path { height: 0; border-top: 2.5px dashed var(--g-us); }
 .map-key .k-pad { width: 12px; height: 12px; border-radius: 50%; border: 2.6px solid var(--g-us); background: var(--panel); }
 .map-key .k-recent { width: 9px; height: 9px; border-radius: 50%; background: var(--g-us); }
