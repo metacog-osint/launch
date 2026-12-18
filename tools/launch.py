@@ -11,6 +11,7 @@
     python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
     python tools/launch.py social bsky --picks FILE --out run.json   # picked Bluesky posts of known watchers
     python tools/launch.py forums fetch|build --source nsf --src DIR   # archived forum launch threads (launch/forums.py)
+    python tools/launch.py forums notams --source nsf --src DIR [--also DIR]   # NOTAM texts quoted there (launch/nsfnotams.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
                                            #  lane, payloads or copies, with the local gh login; --no-archive skips)
@@ -38,7 +39,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (atom, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
-                    ll2updates, news, nfc, nms, nodetime, estset, nsf, overfly, pads, patterns, payloads, predictions, privacy, public,
+                    ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports,
                     retro, rll, schedule, stages, social, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
@@ -185,6 +186,13 @@ def run_forums(a) -> int:
     if a.step == "fetch":
         print("Forums fetch:", forums.fetch(src, raw, extra=extra, budget=a.budget, log=lambda m: print(m, flush=True)))
         return 0 if a.no_archive else archive_lane("forums", [f"{a.source}={raw}"])
+    if a.step == "notams":
+        archs = [forums.Archive(Path(d), log=print) for d in [raw] + list(a.also or [])]
+        doc = nsfnotams.build(src, archs, at=fetch.now_utc())
+        dest = ROOT / "history" / f"{a.source}_notams.json"
+        dest.write_text(dump(doc), encoding="utf-8", newline="\n")
+        print("Forum NOTAMs:", doc["counts"], "->", dest.relative_to(ROOT))
+        return 0
     rec_path = Path(a.records) if a.records else ROOT / "site" / "data" / "launches.json"
     if not rec_path.exists():
         print(f"{rec_path} is missing: run `build` first, or pass --records", file=sys.stderr)
@@ -1721,12 +1729,14 @@ def main(argv=None) -> int:
     w.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
     fo = sub.add_parser("forums", help="archived copies of forum launch threads (launch/forums.py): fetch captures, "
                         "or build history/<source>_wayback.json and history/reports/<source>-wayback.json")
-    fo.add_argument("step", choices=["fetch", "build"])
+    fo.add_argument("step", choices=["fetch", "build", "notams"],
+                    help="notams: the NOTAM texts quoted in the held pages -> history/<source>_notams.json")
     fo.add_argument("--source", default="nsf", help="a registered forum (nsf, or a launch/forum_<name>.py)")
     fo.add_argument("--src", help="the raw folder (default history/forums_source/<source>, git-ignored)")
     fo.add_argument("--records", help="build: the History list to join to (default site/data/launches.json)")
     fo.add_argument("--since", help="build: leave out threads of launches before this day (YYYY-MM-DD)")
     fo.add_argument("--budget", type=int, help="fetch: stop after this many requests")
+    fo.add_argument("--also", action="append", help="notams: another raw folder to read as well (repeatable)")
     fo.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
     rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
                                       "-> history/changelog_retro.json")
