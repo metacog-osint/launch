@@ -47,6 +47,42 @@ class Keep(unittest.TestCase):
         self.assertEqual(n["q_code"], "QRTCA")
         self.assertEqual(n["ring_basis"], "text")
 
+    def test_test_area_pieces(self):
+        # Pieces of China's Xinjiang closures that no other rule keeps (Dec 2026): a column closed below a height, one
+        # closed above a height, and a danger area in two periods across 15.6 h. Outside a test area: not kept.
+        below = ("A6597/26 NOTAMN\nQ) ZWUQ/QRTLP/IV/BO/W/000/341/\nA) ZWUQ B) 2612181200 C) 2612181335\n"
+                 "E) ALL ACFT ARE FORBIDDEN TO FLY INTO THE AREA(BOUNDED BY:  N384342E0830532-N394444E0863228-"
+                 "N380559E0872440-N370040E0835945  BACK TO START) AT 10,400M AND BELOW.\nF) GND G) 10400M AMSL")
+        above = ("A6594/26 NOTAMN\nQ) ZWUQ/QRTLP/IV/BO/W/371/999/\nA) ZWUQ B) 2612172230 C) 2612181200\n"
+                 "E) ALL ACFT ARE FORBIDDEN TO FLY INTO THE AREA(BOUNDED BY: N400620E0923324-N400620E0872514-"
+                 "N381124E0872514  BACK TO START) AT 11,300M AND ABOVE.\nF) FL371 G) FL999")
+        periods = ("A6549/26 NOTAMN\nQ) ZXXX/QRDCA/IV/BO/W/000/999/\nA) ZWUQ ZLHW B) 2612171300 C) 2612180438\n"
+                   "D) 1300-1518 ON 17, 0220-0438 ON 18\nE) A TEMPORARY DANGER AREA ESTABLISHED BOUNDED BY: "
+                   "N395905E0915825-N395812E0910046-N390951E0910705-N391412E0920442,  BACK TO START.VERTICAL "
+                   "LIMITS:SFC-UNL.\nF) SFC G) UNL")
+        for text in (below, above, periods):
+            n = nms.notice(feat(text), [])
+            self.assertEqual(n["kept"], "test-area", text[:9])
+            self.assertEqual(n["test_area"]["id"], "cn-taklamakan")
+            self.assertEqual(nms.areas({"notices": [n]})[0]["test_area"]["state"], "CN")
+        self.assertIsNone(nms.notice(feat(below.replace("N3", "N4").replace("E08", "E10")), []))
+
+    def test_test_area_korla_circle(self):
+        n = nms.notice(feat("A6593/26 NOTAMN\nQ) ZWUQ/QRTLP/IV/BO/W/000/999/4133N08622E030\nA) ZWUQ "
+                            "B) 2612180330 C) 2612180350\nE) THE AREA WITHIN A CIRCLE CENTERED AT N413245E0862222 "
+                            "WITH  RADIUS OF 55KM CLSD.\nF) GND G) UNL"), [])
+        self.assertEqual(n["kept"], "unl-area")
+        self.assertEqual(n["test_area"]["id"], "cn-korla")
+
+    def test_test_areas_file(self):
+        """Every test area has an outline or a centre and radius, a state and at least one source."""
+        for a in nms.test_areas():
+            self.assertTrue(a.get("ring") or (a.get("centre") and a.get("radius_km")), a["id"])
+            self.assertEqual(len(a["state"]), 2)
+            self.assertTrue(a["sources"], a["id"])
+            if a.get("ring"):
+                self.assertEqual(a["ring"][0], a["ring"][-1])
+
     def test_words(self):
         self.assertEqual(self.kept(icao(fir="RPHI", a="RPHI", q="QWMLW", e="AEROSPACE FLT ACT. EST FALL AREA OF "
                                         "UNBURNED DEBRIS WI: 125000N1250000E-125000N1260000E-120000N1260000E-"

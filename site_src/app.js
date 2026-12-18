@@ -263,7 +263,8 @@ const unlistedKeys = () => new Set((snap.unlisted || []).flatMap((u) => (u.notic
 const SRC_LABEL = { "faa-tfr": "FAA TFR", "faa-nms": "NOTAM (FAA NMS-API)", "cordon-navwarn": "NGA navigational warning (via Cordon)" };
 const srcLabel = (a) => SRC_LABEL[a.source] || "Navigational warning";
 const KEPT = { words: "launch words in the text", "cn-area": "China's surface-to-unlimited danger area, short window",
-  "unl-area": "surface-to-unlimited area, short window", "recurring-area": "near a closure area in Launch's history" };
+  "unl-area": "surface-to-unlimited area, short window", "recurring-area": "near a closure area in Launch's history",
+  "test-area": "in a missile test area, any heights" };
 // "If a launch from <site>, around <time>": the site's median minutes from closure opening to launch (history/timing.json).
 const expectText = (x) => x ? `if a launch from ${x.site}, around ${fmt(x.at, { date: false })} (median ${x.median_min} min after opening, ${x.launches} launches; middle half ${x.q1_min}-${x.q3_min} min)` : "";
 
@@ -549,6 +550,7 @@ function areaCard(key, x, full) {
     if (call) fact("Vehicle call", call.text, "vehicle");
   }
   if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a) : ""), a.expect ? "liftoff" : null);
+  if (a.test_area) fact("Test area", `closure in a missile test area: ${a.test_area.name} (${a.test_area.state}); not a statement that a test will occur`);
   (x.launches || []).forEach((r) => {
     const b = el("button", "linkish", r.label); b.type = "button";
     b.addEventListener("click", () => launchCard(r));

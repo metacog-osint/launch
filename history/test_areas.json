@@ -1,0 +1,35 @@
+{
+ "about": [
+  "Missile test areas: where a closure notice is read as a closure in a missile test area (launch/nms.py, keep() rule test-area, and the test_area field of a kept notice). An observation of where the notice lies, never a statement that a test will occur.",
+  "Each area has an outline ('ring', [lon, lat], closed) or a centre and radius ('centre' [lon, lat], 'radius_km'), the issuing state, and its sources: public reporting that a test site or range is there, and the notices whose areas the outline was drawn around.",
+  "A notice's area is in a test area when its centre lies inside the outline or within the radius."
+ ],
+ "areas": [
+  {
+   "id": "cn-korla",
+   "name": "Korla Missile Test Complex",
+   "state": "CN",
+   "kind": "missile test site (missile defence interceptors)",
+   "centre": [86.372, 41.538],
+   "radius_km": 60,
+   "basis": "Centre at the complex's published position, 41 32 16 N 086 22 19 E; China's 55 km closure circles at N413245E0862222 (ZWUQ, Dec 2026) are centred within 1 km of it.",
+   "sources": [
+    {"what": "Korla Missile Test Complex: position, PLA unit 63618, midcourse missile defence tests", "url": "https://en.wikipedia.org/wiki/Korla_Missile_Test_Complex"},
+    {"what": "Arms Control Wonk, The Korla Missile Test Complex revisited (March 2015)", "url": "https://www.armscontrolwonk.com/archive/605030/the-korla-missile-test-complex-revisited/"},
+    {"what": "Closure circles", "notices": ["A6411/26 ZWUQ", "A6441/26 ZWUQ", "A6462/26 ZWUQ", "A6463/26 ZWUQ", "A6497/26 ZWUQ", "A6500/26 ZWUQ", "A6593/26 ZWUQ"]}
+   ]
+  },
+  {
+   "id": "cn-taklamakan",
+   "name": "Taklamakan and Lop Nur test range (Xinjiang)",
+   "state": "CN",
+   "kind": "missile test and target range",
+   "ring": [[83.0, 36.8], [82.8, 38.8], [83.3, 40.7], [84.0, 41.5], [87.2, 40.9], [94.7, 41.7], [94.7, 39.6], [92.3, 38.9], [88.4, 37.6], [85.2, 37.5], [84.0, 36.8], [83.0, 36.8]],
+   "basis": "Outline drawn around the closure areas China filed over the Taklamakan Desert and Lop Nur in Dec 2026: surface-to-unlimited danger areas and corridors, and the columns closed only below or above a height. It holds the target range reported in Ruoqiang county (2021).",
+   "sources": [
+    {"what": "USNI News, China builds missile targets shaped like U.S. aircraft carrier, destroyers in remote desert (7 Nov 2021): an instrumented target range in Ruoqiang county, Taklamakan Desert", "url": "https://news.usni.org/2021/11/07/china-builds-missile-targets-shaped-like-u-s-aircraft-carrier-destroyers-in-remote-desert"},
+    {"what": "Closure areas", "notices": ["A6239/26 ZWUQ", "A6327/26 ZWUQ", "A6329/26 ZWUQ", "A6401/26 ZWUQ", "A6461/26 ZWUQ", "A6510/26 ZXXX", "A6511/26 ZWUQ", "A6516/26 ZWUQ", "A6549/26 ZXXX", "A6563/26 ZWUQ", "A6564/26 ZWUQ", "A6578/26 ZWUQ", "A6579/26 ZWUQ", "A6594/26 ZWUQ", "A6595/26 ZWUQ", "A6596/26 ZWUQ", "A6597/26 ZWUQ"]}
+   ]
+  }
+ ]
+}
