@@ -37,7 +37,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import repeats, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.40"
+METHOD = "launch-1.41"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -279,6 +279,8 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                    + (f" {len(maybe)} listed launch" + ("es are" if len(maybe) != 1 else " is")
                       + " dated only to a day or month, so not placed in the window." if maybe else "")
                    + (f" {call}" if call else "")
+                   + (f" An area of it also lies in a listed missile test area: {row['test_area']['name']}."
+                      if row and row.get("test_area") else "")
                    + " Closures are also issued for tests and other activity, and some are cancelled: this says a "
                    "closure exists and no launch is listed for it, not that a launch is coming.")
         sources = [{**x, "accessed_at": read_at} for x in srcs]

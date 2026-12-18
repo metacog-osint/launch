@@ -30,6 +30,12 @@ place_test with the pad's history and within live.PLACE_NM), at the nearest site
 to 15 Dec 2026, tools/backtest_long.py, docs/validation/long-windows.md): long notices that fit the site in place
 flew 3 of 16 times, short ones near a site 28 of 89.
 
+Missile test areas (launch-1.41): a closure labelled in an area of history/test_areas.json is on the Live tab's test
+list, so it is left out here unless a launch to orbit explains it as well (`tests_only()`). At an `orbital_site` area it
+stays. At an `any_heights` area (the Chinese ranges) it goes, and so does a notice issued together with it. Elsewhere it
+goes where the area does not fit the nearest site in place (`long_fit`). A row that stays carries `test_area`. Measured
+on every notice held, windows of 6 h or less near a launch site (docs/validation/test-areas.md).
+
 This says a closure exists and the schedule shows no launch for it. It does not say a launch is coming: closures are
 also issued for tests and other activity, and some are cancelled. With no schedule read there is no row at all,
 because an empty schedule would make every closure look unlisted.
@@ -45,7 +51,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from . import nocall, notam, payloads, schedule, timing
+from . import nms, nocall, notam, payloads, schedule, timing
 
 MAX_WINDOW_H = timing.MAX_WINDOW_H
 LONG_WINDOW_H = timing.LONG_WINDOW_H   # a longer window is kept only where the area fits the site in place
@@ -205,6 +211,21 @@ def together(a: dict, b: dict) -> bool:
     return bool(a["short"] and b["short"]) and _overlap(a["short"], b["short"]) and _overlap(b["short"], a["short"])
 
 
+def tests_only(a: dict, pad: list | None, long_fit=None) -> bool:
+    """Is a closure in a missile test area the range's alone, with no launch to orbit to explain it? `pad`: the nearest
+    launch site's, None when no site is near (then only the any_heights areas say so)."""
+    t = a.get("test_area") or {}
+    if not t or t.get("orbital_site"):
+        return False
+    if _any_heights(t):
+        return True
+    return bool(pad and long_fit) and not long_fit(a.get("ring") or [], pad)
+
+
+def _any_heights(t: dict) -> bool:
+    return any(x.get("id") == t.get("id") and x.get("any_heights") for x in nms.test_areas())
+
+
 def span(bearings: list[float]) -> float:
     """The smallest arc of bearing, in degrees, that holds every one of `bearings`."""
     b = sorted(x % 360 for x in bearings)
@@ -267,7 +288,7 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
     until = now + timedelta(days=HORIZON_DAYS)
     placed = {m.get("area") for m in matches or [] if m.get("level") != "time" or m.get("named")}
     reserve = _reserve_windows(areas, placed, sites)
-    found, loose = [], []
+    found, loose, tested = [], [], []   # tested: closures of the any_heights test areas, left out with their own
     for a in areas:
         if (a.get("detail") or {}).get("activity"):  # amateur rocketry, named in the TFR's text
             continue
@@ -292,7 +313,11 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
             x, site, near_nm = None, near[1], round(near[0])
         base = {"key": a.get("key") or a.get("id"), "source": a.get("source"), "start": short[0][0],
                 "end": short[0][1], "more": len(short) - 1, "short": short, "ring": a.get("ring") or [],
-                "issued": a.get("issued"), "state": a.get("state")}
+                "issued": a.get("issued"), "state": a.get("state"), "test_area": a.get("test_area")}
+        if tests_only(a, sites[site]["pad"] if site else None, long_fit):
+            if _any_heights(a["test_area"]):
+                tested.append(base)
+            continue
         if not site:   # near no site: in a row only with a notice issued together with it
             if len(base["ring"]) >= 3:
                 loose.append({**base, "site": None, "expect": None, "maybe": []})
@@ -311,6 +336,8 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
         maybe = sorted({r.get("name") or "" for r in near if not _exact(r) and _may_be(r, short[0][0])} - {""})
         found.append({**base, "site": site, "expect": x, "maybe": maybe, "long": long_basis,
                       "nm": x["nm"] if x else near_nm})
+    if tested:
+        found, loose = ([f for f in fs if not any(together(f, t) for t in tested)] for fs in (found, loose))
     # Groups: areas at one site opening within GROUP_H, as before; then groups joined by notices issued together.
     groups: list[list[dict]] = []
     for f in sorted(found, key=lambda f: (f["site"], f["start"], f["key"] or "")):
@@ -349,7 +376,10 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
             row["nm"] = first.get("nm")
             if first.get("long"):   # a window over MAX_WINDOW_H, kept because the area fits the site in place
                 row["long"] = first["long"]
-        else:
+        ta = next((m["test_area"] for m in g if m.get("test_area")), None)
+        if ta:
+            row["test_area"] = ta
+        if not site:
             row["site_call"] = nocall.none(nocall.UNCLEAR, unclear_why(geo))
             row["geometry"] = geo
         for m in ([first] if site else []) + g:
