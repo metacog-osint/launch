@@ -125,6 +125,12 @@ RECUR_MAX_DAYS = 7
 TEST_AREAS = "history/test_areas.json"
 TEST_MAX_HOURS = 24             # test-area: the whole window, or ...
 TEST_MAX_PERIOD_HOURS = 3       # ... every period of a D) schedule, within joey.CN_MAX_DAYS
+# A surface-to-unlimited area in any test area, open a few hours a day over several days, is how a firing window is
+# filed outside China: "AERIAL ACT INPR" off Odisha (A2461/26 VECF, 23-24 Dec, 0330-0730), Anheung's corridors over the
+# Yellow Sea (E5503/26 RKRR), "TEST(FIRING) WILL TAKE PLACE" off Sinop (A5857/26 LTAA). unl-area stops at periods of 2 h
+# over 4 days. The ranges that close almost daily do so for 6 h or more at a time (Kapustin Yar 10 h, Chizha 6 to 12 h).
+TEST_WINDOW_HOURS = 4           # test-window: every period of the D) schedule, and ...
+TEST_WINDOW_DAYS = 7            # ... the whole window
 _TEST_CACHE: dict[str, list[dict]] = {}
 
 
@@ -146,6 +152,14 @@ def _inside(lat: float, lon: float, ring: list) -> bool:
     return hit
 
 
+def in_test_area(lat: float, lon: float, a: dict) -> bool:
+    """Is a point inside a test area's outline, or within its radius?"""
+    if a.get("ring"):
+        return _inside(lat, lon, a["ring"])
+    return bool(a.get("centre")) and (notam.haversine_nm(lat, lon, a["centre"][1], a["centre"][0])
+                                      <= a.get("radius_km", 0) / 1.852)
+
+
 def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
     """The first test area holding the centre of one of the rings, as {id, name, state[, host, orbital_site]}, or
     None."""
@@ -155,13 +169,7 @@ def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
             continue
         la, lo = notam.centroid(r)
         for a in areas:
-            if a.get("ring"):
-                ok = _inside(la, lo, a["ring"])
-            elif a.get("centre"):
-                ok = notam.haversine_nm(la, lo, a["centre"][1], a["centre"][0]) <= a.get("radius_km", 0) / 1.852
-            else:
-                ok = False
-            if ok:
+            if in_test_area(la, lo, a):
                 return {k: a[k] for k in ("id", "name", "state", "host", "orbital_site") if k in a}
     return None
 
@@ -318,6 +326,8 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict
       test-area         the same kind of area, at any heights, centred in a missile test area marked any_heights
                         (test_areas(): history/test_areas.json, `tests` when given), open at most TEST_MAX_HOURS, or at most
                         joey.CN_MAX_DAYS in periods of at most TEST_MAX_PERIOD_HOURS;
+      test-window       a restricted, danger or prohibited area or a warning from the surface to unlimited, centred in
+                        any missile test area, open at most TEST_WINDOW_DAYS in periods of at most TEST_WINDOW_HOURS;
       recurring-area    the same kind of area from the surface, open at most RECUR_MAX_DAYS, centred within RECUR_NM of a closure
                         area in Launch's history (charted, NotamForChina, Joey0609/notams)."""
     if n.get("type") == "cancel" or n.get("permanent"):
@@ -347,6 +357,10 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict
         per = joey._periods(n.get("schedule"))
         if span <= TEST_MAX_HOURS or (per and span <= joey.CN_MAX_DAYS * 24 and max(per) <= TEST_MAX_PERIOD_HOURS):
             return "test-area"
+    if rings and _unl(n) and span <= TEST_WINDOW_DAYS * 24:
+        per = joey._periods(n.get("schedule"))
+        if per and max(per) <= TEST_WINDOW_HOURS and test_area(rings, test_areas() if tests is None else tests):
+            return "test-window"
     if span <= RECUR_MAX_DAYS * 24 and rings and past and _surface(n):
         for r in rings:
             la, lo = notam.centroid(r)

@@ -3,10 +3,11 @@
   "Missile test areas: where a closure notice is read as a closure in a missile test area (launch/nms.py: test_area(), and keep() rule test-area for areas with any_heights). An observation of where the notice lies, never a statement that a test will occur.",
   "Each area has an outline ('ring', [lon, lat], closed) or a centre and radius ('centre' [lon, lat], 'radius_km'), the state whose tests it hosts ('state'; 'host' when the ground is another state's), and its sources: public reporting that a test site or range is there, and the notices measured in it.",
   "A notice's area is in a test area when its centre lies inside the outline or within the radius.",
-  "any_heights: true where the state closes the range in pieces (columns closed only below or above a height, short periods across a long window) that are themselves the event: keep() keeps them. Elsewhere the area only labels what the other rules keep, because the range is active almost every day (measured on Cordon's NMS archive, Dec 2026).",
+  "any_heights: true where the state closes the range in pieces (columns closed only below or above a height, short periods across a long window) that are themselves the event: keep() keeps them. Elsewhere the area labels what the other rules keep, and keeps only a surface-to-unlimited area open at most 7 days in periods of at most 4 hours (rule test-window), because the ranges that are active almost every day close for 6 hours or more at a time (measured on Cordon's NMS archive, 19 Nov to 18 Dec 2026).",
   "orbital_site: true where orbital launches also fly: the label is set aside when a listed launch fits the closure in time and place (nms.settle_tests).",
   "pairs_with: the areas a test from this one flies to or from (launch site and impact area, target and interceptor sites, as the sources describe). Surface-to-unlimited closures no other rule keeps, open at most 7 days, in two paired areas whose windows overlap are kept as a pair (nms.pair_tests, rule test-pair): an observation that both closed together, never a statement that a test will occur.",
-  "role: launch (tests fly from here), impact (reentry vehicles and targets come down here) or range (both, inside the area), as the sources describe."
+  "role: launch (tests fly from here), impact (reentry vehicles and targets come down here) or range (both, inside the area), as the sources describe.",
+  "gcat_dest: GCAT's names (launch.tsv, Dest) for where a flight into this area came down; a flight counts as into the area when its Dest is one of them, or starts with one and a space (launch/testareas.py)."
  ],
  "areas": [
   {
@@ -43,7 +44,10 @@
     }
    ],
    "any_heights": true,
-   "role": "launch"
+   "role": "launch",
+   "gcat_dest": [
+    "Korla"
+   ]
   },
   {
    "id": "cn-taklamakan",
@@ -130,7 +134,10 @@
     }
    ],
    "any_heights": true,
-   "role": "range"
+   "role": "range",
+   "gcat_dest": [
+    "Taklamakan"
+   ]
   },
   {
    "id": "ru-kapustin-yar",
@@ -152,7 +159,10 @@
    "pairs_with": [
     "ru-sary-shagan"
    ],
-   "role": "launch"
+   "role": "launch",
+   "gcat_dest": [
+    "Kapustin Yar"
+   ]
   },
   {
    "id": "ru-sary-shagan",
@@ -175,7 +185,11 @@
    "pairs_with": [
     "ru-kapustin-yar"
    ],
-   "role": "impact"
+   "role": "impact",
+   "gcat_dest": [
+    "Balkash",
+    "Sary Shagan"
+   ]
   },
   {
    "id": "ru-kura",
@@ -199,7 +213,11 @@
     "ru-nyonoksa",
     "ru-dombarovsky"
    ],
-   "role": "impact"
+   "role": "impact",
+   "gcat_dest": [
+    "Kura",
+    "Kamchatka"
+   ]
   },
   {
    "id": "ru-plesetsk",
@@ -330,7 +348,11 @@
     "us-vandenberg",
     "us-kodiak"
    ],
-   "role": "impact"
+   "role": "impact",
+   "gcat_dest": [
+    "KMR",
+    "Kwajalein"
+   ]
   },
   {
    "id": "us-pmrf",
@@ -412,7 +434,10 @@
      "url": "https://en.wikipedia.org/wiki/White_Sands_Missile_Range"
     }
    ],
-   "role": "range"
+   "role": "range",
+   "gcat_dest": [
+    "WSMR"
+   ]
   },
   {
    "id": "ru-barents-sea",
@@ -606,7 +631,7 @@
     87.0839,
     20.7578
    ],
-   "radius_km": 80,
+   "radius_km": 120,
    "basis": "Centre at Abdul Kalam Island (20 45 28 N 087 05 02 E, launch complex 4, strategic missiles); the radius takes in Chandipur (21 26 13 N 087 00 58 E, launch complex 3, tactical and air-defence missiles). India's downrange closures over the Bay of Bengal lie far outside it. Artillery firing at Chandipur is not a closure (nms.keep). No missile closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
    "sources": [
     {
@@ -693,6 +718,539 @@
     {
      "what": "Legifrance, prohibited zone decree for the Biscarrosse region (arrete of 8 Jun 2007)",
      "url": "https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000001693976"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "cn-jilantai",
+   "name": "Jilantai training area (Inner Mongolia)",
+   "state": "CN",
+   "kind": "missile training and test area (PLA Rocket Force)",
+   "centre": [
+    105.6,
+    39.78
+   ],
+   "radius_km": 90,
+   "basis": "Centre between Jilantai (39.76 N 105.76 E, OpenStreetMap) and the surface-to-unlimited danger areas at 39.8 N 105.45 E (A6509/26, A6548/26 ZLHW), open in the same two periods on 17-18 Dec 2026 as areas at Lop Nur (Cordon's NMS archive, 19 Nov to 18 Dec 2026). The radius takes in the 140 km that FAS gives for the training area.",
+   "sources": [
+    {
+     "what": "FAS, China's expanding missile training area: more silos, tunnels and support facilities (Feb 2021): the Rocket Force's area at Jilantai, 140 km long",
+     "url": "https://fas.org/publication/plarf-jilantai-expansion/"
+    },
+    {
+     "what": "Closure areas",
+     "notices": [
+      "A6509/26 ZLHW",
+      "A6548/26 ZLHW"
+     ]
+    }
+   ],
+   "any_heights": true,
+   "role": "launch"
+  },
+  {
+   "id": "cn-bohai",
+   "name": "Bohai Sea",
+   "state": "CN",
+   "kind": "submarine launch area (SLBM tests)",
+   "centre": [
+    120.9,
+    38.5
+   ],
+   "radius_km": 120,
+   "basis": "Centre at GCAT's Bohai launch area, 38.5 N 120.9 E (its stated error is half a degree). No closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 4 JL-2 and JL-3 test launches from the Bohai launch area since 2012, the latest on 1 Jun 2019",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "ru-chizha",
+   "name": "Chizha test range, Kanin Peninsula",
+   "state": "RU",
+   "kind": "SLBM impact area",
+   "centre": [
+    43.273,
+    68.657
+   ],
+   "radius_km": 200,
+   "basis": "Centre at the published position, Cape Kanin, 68 39 25 N 43 16 24 E; the range's monitoring station is 180 km south. The radius takes in the surface-to-unlimited areas Russia closed off the peninsula's west coast (centre 67.14 N 42.08 E), every day from 19 Nov to 19 Dec 2026, mostly 6 to 12 h a day (Cordon's NMS archive, 19 Nov to 18 Dec 2026). The notices give no purpose.",
+   "sources": [
+    {
+     "what": "Chizha test range: position; target of submarine launches from the Sea of Okhotsk (2009, 2010, 2012)",
+     "url": "https://en.wikipedia.org/wiki/Chizha_test_range"
+    },
+    {
+     "what": "The Barents Observer, salvo of four Bulava missiles hits the range on the Kanin Peninsula (Dec 2020)",
+     "url": "https://thebarentsobserver.com/en/security/2020/12/salvo-four-bulava-missiles-hit-test-range-cape-kanin"
+    },
+    {
+     "what": "USNI News, Bulava fired from the Sea of Okhotsk at Chizha (30 Oct 2026)",
+     "url": "https://news.usni.org/2026/10/30/russia-north-korea-test-missiles-in-the-western-pacific"
+    },
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 17 submarine-launched missiles to Chizha since 2012",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "Closure areas, purpose not given",
+     "notices": [
+      "Q1998/26 ULLL",
+      "Q2892/26 ULLL",
+      "Q3747/26 ULLL",
+      "Q4086/26 ULLL"
+     ]
+    }
+   ],
+   "pairs_with": [
+    "ru-okhotsk"
+   ],
+   "role": "impact",
+   "gcat_dest": [
+    "Chizha",
+    "Chiza"
+   ]
+  },
+  {
+   "id": "ru-okhotsk",
+   "name": "Sea of Okhotsk submarine launch area",
+   "state": "RU",
+   "kind": "submarine launch area (SLBM tests)",
+   "centre": [
+    148.0,
+    57.0
+   ],
+   "radius_km": 350,
+   "basis": "Centre at GCAT's Okhotsk launch area, 57 N 148 E (its stated error is 2 degrees, which sets the radius). No launch closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 15 launches of R-29R (Volna) and Bulava since 2012, all to Chizha, the latest on 28 Oct 2026",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "USNI News, Bulava fired from the Sea of Okhotsk at Chizha (30 Oct 2026)",
+     "url": "https://news.usni.org/2026/10/30/russia-north-korea-test-missiles-in-the-western-pacific"
+    }
+   ],
+   "pairs_with": [
+    "ru-chizha"
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "ru-pankovo",
+   "name": "Pankovo test range, Novaya Zemlya",
+   "state": "RU",
+   "kind": "cruise missile test site (Burevestnik)",
+   "centre": [
+    53.275,
+    73.115
+   ],
+   "radius_km": 250,
+   "basis": "Centre at the published position, 73 06 54 N 53 16 30 E. The radius takes in the airspace west of the islands: Russia closed about 500 km of it on 7-12 Aug 2025, as RFE/RL reports. No closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "Pan'kovo test range: position and test history",
+     "url": "https://en.wikipedia.org/wiki/Pan%27kovo_test_range"
+    },
+    {
+     "what": "RFE/RL, activity at Pankovo and the airspace closure (Aug 2025)",
+     "url": "https://www.rferl.org/a/russia-nuclear-missile-test-burevestnik-novaya-zemlya/33515605.html"
+    },
+    {
+     "what": "Arctic Today (The Barents Observer), Russia readies for Burevestnik test season",
+     "url": "https://www.arctictoday.com/russia-readies-for-burevestnik-test-season/"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "kr-anheung",
+   "name": "Anheung test site and West Sea firing areas",
+   "state": "KR",
+   "kind": "missile test site (Agency for Defense Development), firing south-west over the Yellow Sea",
+   "ring": [
+    [
+     126.35,
+     36.8
+    ],
+    [
+     125.5,
+     37.0
+    ],
+    [
+     124.8,
+     34.4
+    ],
+    [
+     125.2,
+     33.9
+    ],
+    [
+     126.2,
+     34.8
+    ],
+    [
+     126.4,
+     36.0
+    ],
+    [
+     126.35,
+     36.8
+    ]
+   ],
+   "basis": "Outline drawn around the temporary restricted areas that run south-west from Anheung (36.68 N 126.19 E) over the Yellow Sea, surface to unlimited in periods of 1 to 3 h, or to FL330 (Cordon's NMS archive, 19 Nov to 18 Dec 2026).",
+   "sources": [
+    {
+     "what": "Asia Business Daily, the Agency for Defense Development's Anheung test site, where its guided weapons are fired (Nov 2022)",
+     "url": "https://www.asiae.co.kr/en/article/2022110908494943845"
+    },
+    {
+     "what": "CSIS Missile Threat, L-SAM interceptor test (Feb 2022)",
+     "url": "https://missilethreat.csis.org/south-korea-test-fires-l-sam-interceptor/"
+    },
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 16 Hyunmoo launches from Anheung since 2012",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "Firing areas, surface to unlimited",
+     "notices": [
+      "E5501/26 RKRR",
+      "E5502/26 RKRR",
+      "E5503/26 RKRR",
+      "E5518/26 RKRR",
+      "E5779/26 RKRR",
+      "E5903/26 RKRR"
+     ]
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "kr-goseong",
+   "name": "Goseong, east coast",
+   "state": "KR",
+   "kind": "ballistic missile firing site, launching over the Sea of Japan (East Sea)",
+   "centre": [
+    128.4183,
+    38.5226
+   ],
+   "radius_km": 50,
+   "basis": "Centre at GCAT's position, 38.523 N 128.418 E. One firing area, to FL800, lies off it: E5838/26 RKRR, for 4 and 7 Jan 2027 (Cordon's NMS archive, 19 Nov to 18 Dec 2026).",
+   "sources": [
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 6 Hyunmoo-2 launches from Goseong since 2012, the latest on 28 Nov 2017",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "Firing area to FL800",
+     "notices": [
+      "E5838/26 RKRR"
+     ]
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "in-visakhapatnam",
+   "name": "Visakhapatnam, Bay of Bengal",
+   "state": "IN",
+   "kind": "submarine launch area (SLBM tests)",
+   "centre": [
+    83.25,
+    17.7
+   ],
+   "radius_km": 120,
+   "basis": "Centre at GCAT's position, 17.7 N 83.25 E; launches are from submarines and a pontoon offshore. Surface-to-unlimited area at 17.70 N 83.81 E, 4 h a day on 1-3 Dec 2026 (A2369/26, A2370/26, A2373/26 VECF: Cordon's NMS archive, 19 Nov to 18 Dec 2026).",
+   "sources": [
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 10 K-15 and K-4 launches since 2012, the latest on 23 Dec 2025",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "India TV, notice for the Bay of Bengal off Visakhapatnam, 22-24 Dec 2025",
+     "url": "https://www.indiatvnews.com/news/india/india-issues-notam-over-bay-of-bengal-from-december-22-to-24-missile-test-likely-2025-12-17-1022170"
+    },
+    {
+     "what": "Closure area",
+     "notices": [
+      "A2347/26 VECF",
+      "A2369/26 VECF",
+      "A2373/26 VECF"
+     ]
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "in-andaman",
+   "name": "Andaman and Nicobar Islands firing area",
+   "state": "IN",
+   "kind": "cruise missile firing area (BrahMos)",
+   "centre": [
+    93.3,
+    10.2
+   ],
+   "radius_km": 220,
+   "basis": "Centre of the danger area of A3570/26 VOMF, \"MISSILE FRNG ACT\", 23-25 Nov 2026 (Cordon's NMS archive, 19 Nov to 18 Dec 2026); the radius takes in its length.",
+   "sources": [
+    {
+     "what": "Missile firing",
+     "notices": [
+      "A3570/26 VOMF"
+     ]
+    },
+    {
+     "what": "ThePrint, anti-ship and land-attack BrahMos fired from the Andaman and Nicobar Islands (Dec 2020)",
+     "url": "https://theprint.in/defence/india-testfires-anti-ship-version-of-brahmos-supersonic-cruise-missile-from-andaman-nicobar/555068"
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "pk-tilla",
+   "name": "Tilla ranges, Jhelum (Punjab)",
+   "state": "PK",
+   "kind": "ballistic missile launch site (Ghauri)",
+   "centre": [
+    73.3,
+    33.4
+   ],
+   "radius_km": 60,
+   "basis": "Centre at GCAT's position, 33.4 N 73.3 E (its stated error is half a degree). No closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 4 Ghauri launches from the Tilla range since 2012, the latest on 24 Oct 2023",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "il-palmachim",
+   "name": "Palmachim",
+   "state": "IL",
+   "kind": "missile test site, launching over the Mediterranean (also orbital launches)",
+   "centre": [
+    34.6906,
+    31.8978
+   ],
+   "radius_km": 60,
+   "basis": "Centre at the air base's published position, 31 53 52 N 034 41 26 E. No closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "Palmachim Airbase: position, missile tests towards the sea",
+     "url": "https://en.wikipedia.org/wiki/Palmachim_Airbase"
+    },
+    {
+     "what": "Defense News, an inside look at Israel's missile test range (Dec 2017)",
+     "url": "https://www.defensenews.com/global/mideast-africa/2017/12/04/an-inside-look-at-israels-missile-test-range/"
+    },
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 18 missile launches from Palmachim since 2012 (Arrow interceptors and target missiles), the latest on 18 Jan 2022",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "orbital_site": true,
+   "role": "range"
+  },
+  {
+   "id": "ir-semnan",
+   "name": "Semnan launch site",
+   "state": "IR",
+   "kind": "ballistic missile test launch site (also orbital launches)",
+   "centre": [
+    53.921,
+    35.2347
+   ],
+   "radius_km": 40,
+   "basis": "Centre at GCAT's position, 35.235 N 53.921 E. Iran's closures seldom reach the NMS: none measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "Semnan Space Center: position",
+     "url": "https://en.wikipedia.org/wiki/Semnan_Space_Center"
+    },
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 10 missile launches from Semnan since 2012 (Khorramshahr, Shahab-3, Emad, Ghadr), the latest in May 2023",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "orbital_site": true,
+   "role": "launch"
+  },
+  {
+   "id": "ir-garmsar",
+   "name": "Garmsar missile test range",
+   "state": "IR",
+   "kind": "ballistic missile test launch site, firing towards the Indian Ocean",
+   "centre": [
+    52.4733,
+    35.026
+   ],
+   "radius_km": 40,
+   "basis": "Centre at GCAT's position, 35.026 N 52.473 E. Iran's closures seldom reach the NMS: none measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 10 missile launches from Garmsar since 2012, 9 of them towards the Indian Ocean (Sejjil-2, Emad), the latest on 18 Jun 2025",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "fr-audierne",
+   "name": "Bay of Audierne (Brittany)",
+   "state": "FR",
+   "kind": "submarine launch area (M51 SLBM tests), firing over the Atlantic",
+   "centre": [
+    -4.05,
+    47.63
+   ],
+   "radius_km": 60,
+   "basis": "Centre at GCAT's position of the submarine launch zone, 47.63 N 4.05 W. France's standing notices (R1871/26, R3713/26 LFXX) describe temporary restricted and danger areas over the Atlantic for missile firing, activated by later notices; no activation measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "Naval News, M51 fired from Audierne Bay (Jun 2020)",
+     "url": "https://www.navalnews.com/naval-news/2020/06/french-navy-ssbn-le-temeraire-test-fired-m51-slbm-in-operational-conditions/"
+    },
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 5 M51 launches from the submarine launch zone since 2012, the latest on 6 Oct 2026",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "Missile firing in the Atlantic Ocean, areas set up in advance",
+     "notices": [
+      "R1871/26 LFXX",
+      "R3713/26 LFXX"
+     ]
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "gb-hebrides",
+   "name": "Hebrides Range (danger area EG D701)",
+   "state": "GB",
+   "kind": "missile test range (MOD, QinetiQ), firing over the Atlantic",
+   "centre": [
+    -8.1,
+    57.47
+   ],
+   "radius_km": 150,
+   "basis": "Centre between the range head on South Uist and Benbecula (57 28 16 N 007 22 37 W) and the centre the danger area's notices give (57.6 N 8.8 W). EG D701 was activated to unlimited on 19-26 Nov 2026, 10 h a day, by name only (Cordon's NMS archive, 19 Nov to 18 Dec 2026).",
+   "sources": [
+    {
+     "what": "MOD Hebrides: position, missile firings, ballistic missile defence exercises",
+     "url": "https://en.wikipedia.org/wiki/MOD_Hebrides"
+    },
+    {
+     "what": "QinetiQ, MOD Hebrides range: what it does",
+     "url": "https://www.qinetiq.com/hebrides/about/frequently-asked-questions"
+    },
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 11 missile launches from South Uist since 2012, the latest on 30 May 2021",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "Danger areas activated",
+     "notices": [
+      "M7799/26 EGPX",
+      "M7846/26 EGPX",
+      "M8027/26 EGPX"
+     ]
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "no-andoya",
+   "name": "Andøya (Andøya Space, Norwegian Sea)",
+   "state": "NO",
+   "kind": "missile test range and sounding rocket range (also orbital launches)",
+   "centre": [
+    16.0208,
+    69.2942
+   ],
+   "radius_km": 150,
+   "basis": "Centre at the published position, 69 17 39 N 016 01 15 E. Danger areas to unlimited open on 30 Nov and 7-12 Dec 2026 (Cordon's NMS archive, 19 Nov to 18 Dec 2026); a notice of the period (B0959/26 ENXX) says research and defence-related activities.",
+   "sources": [
+    {
+     "what": "Andøya Space: position; the test centre for rockets and missiles, opened 2003",
+     "url": "https://en.wikipedia.org/wiki/And%C3%B8ya_Space"
+    },
+    {
+     "what": "Andøya Space Defence, types of missions",
+     "url": "https://andoyaspace.no/what-we-do/defence/types-of-missions/"
+    },
+    {
+     "what": "GCAT (J. McDowell, CC BY 4.0), launch list read 18 Dec 2026: 1 missile test launch since 2012, 3 Feb 2026; 50 sounding rockets in the same period",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "what": "Danger areas",
+     "notices": [
+      "B0959/26 ENXX",
+      "B1705/26 ENXX",
+      "B1448/26 ENOR"
+     ]
+    }
+   ],
+   "orbital_site": true,
+   "role": "range"
+  },
+  {
+   "id": "es-arenosillo",
+   "name": "El Arenosillo (Huelva, Gulf of Cadiz)",
+   "state": "ES",
+   "kind": "missile and rocket test range (INTA)",
+   "centre": [
+    -6.7386,
+    37.0969
+   ],
+   "radius_km": 80,
+   "basis": "Centre at the published position, 37 05 49 N 006 44 19 W. Spain's notices activate its danger area LED120 \"for real missiles launching\" (D6575/26 LECM, 23-27 Nov 2026, to FL245: Cordon's NMS archive, 19 Nov to 18 Dec 2026).",
+   "sources": [
+    {
+     "what": "El Arenosillo: position, launch site of INTA",
+     "url": "https://en.wikipedia.org/wiki/El_Arenosillo"
+    },
+    {
+     "what": "INTA, test centres",
+     "url": "https://www.inta.es/INTA/en/donde-estamos/Centros-de-ensayos/"
+    },
+    {
+     "what": "Missiles launching, LED120",
+     "notices": [
+      "D6575/26 LECM"
+     ]
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "tw-jiupeng",
+   "name": "Jiupeng base (Pingtung, Taiwan)",
+   "state": "TW",
+   "kind": "missile test site (NCSIST), firing over the Pacific",
+   "centre": [
+    120.8801,
+    22.1657
+   ],
+   "radius_km": 100,
+   "basis": "Centre at the base's published position, 22 09 56.44 N 120 52 48.23 E. No closure above FL100 measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "Open Nuclear Network, Ballistic missile and space launch vehicle: Taiwan (Aug 2021): the Jiupeng base, its position, and NCSIST's test firings there",
+     "url": "https://opennuclear.org/sites/default/files/documents/publications/Ballistic%20Missile-Space%20Launch%20Vehicle-Taiwan-Aug%202021-compressed.pdf"
+    },
+    {
+     "what": "Taipei Times, missile tests and the notices before them (Mar 2022)",
+     "url": "https://taipeitimes.com/News/taiwan/archives/2022/03/12/2003774640"
     }
    ],
    "role": "launch"

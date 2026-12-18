@@ -122,7 +122,7 @@ class LayersJsTest(unittest.TestCase):
         cls.o = json.loads(r.stdout)
 
     def test_the_default_is_areas_paths_and_pads_everywhere_for_14_days(self):
-        self.assertEqual(self.o["dflt"], {"show": ["areas", "paths", "pads"], "src": ["notam", "nga", "tfr"],
+        self.assertEqual(self.o["dflt"], {"show": ["areas", "tests", "paths", "pads"], "src": ["notam", "nga", "tfr"],
                                           "cc": ["us", "cn", "ru", "other"], "within": 0,
                                           "site": "", "launch": "", "match": "all", "rel": ["tied", "unlisted", "other"], "iss": "", "q": "",
                                           "veh": "", "orb": "", "pad": ""})

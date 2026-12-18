@@ -5,7 +5,7 @@
    these in Node. The lists below the map stay complete whatever is chosen here, except that match=place leaves the
    time-only rows out of the coincidence list. */
 
-export const SHOW = ["areas", "paths", "pads", "recent", "zones", "off"];
+export const SHOW = ["areas", "tests", "paths", "pads", "recent", "zones", "off"];
 export const SRC = ["notam", "nga", "tfr"];
 export const CC = ["us", "cn", "ru", "other"];
 export const WITHIN = [0, 1, 3, 7, 14];   // days ahead; 0 is any time (an area can be announced weeks ahead)
@@ -18,7 +18,7 @@ export const REL = ["tied", "unlisted", "other"];
    hazard or state). Scheduled launches: veh (Launch Library 2's vehicle name, so a variant), orb (orbit class) and
    pad (padOf: the site and GCAT's pad code, else the site and Launch Library 2's pad name, the same key as
    History's pad filter); like site and launch, each keeps those launches and the closures that coincide with them. */
-export const DEFAULT = Object.freeze({ show: ["areas", "paths", "pads"], src: [...SRC], cc: [...CC], within: 0,
+export const DEFAULT = Object.freeze({ show: ["areas", "tests", "paths", "pads"], src: [...SRC], cc: [...CC], within: 0,
   site: "", launch: "", match: "all", rel: [...REL], iss: "", q: "", veh: "", orb: "", pad: "" });
 const TEXT = ["site", "launch", "match", "iss", "q", "veh", "orb", "pad"];
 export const vehOf = (r) => (r && (r.ll2_vehicle || r.vehicle)) || "";
@@ -118,10 +118,16 @@ export const areaText = (a) => [a.key, a.id, a.label, a.hazard, a.state, a.off_l
   ...(a.regions || []), ...(a.broadcasts || []).map((b) => b.id)].filter(Boolean).join(" ").toLowerCase();
 const found = (a, q) => { const t = areaText(a); return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => t.includes(w)); };
 
+/* A closure in a missile test area (launch/testareas.py): not one a listed launch fits, nor one whose text says it is
+   something other than missile firing. Its own layer, "tests": a notice of missile firing shows with it, whatever the
+   "off" layer says. */
+export const isTest = (a) => !!a.test_area && !a.test_area.listed && (!a.off_live || a.off_live === "missile firing");
+const testOn = (a, s) => isTest(a) && s.show.includes("tests");
+
 /* The closure choices alone (source, country, standing, issuer, words, how far ahead), without the layer switch:
    the area list under the map follows these too. */
 export function areaKept(a, launches, s, now, unlisted) {
-  if (a.off_live && !s.show.includes("off")) return false;
+  if (a.off_live && !s.show.includes("off") && !testOn(a, s)) return false;
   if (!s.src.includes(srcKind(a))) return false;
   if (!s.cc.includes(areaGroup(a, launches))) return false;
   if (s.rel && !s.rel.includes(relOf(a, launches, unlisted))) return false;
@@ -154,7 +160,8 @@ const horizon = (now, days) => (days ? ms(now) + days * 86400000 : Infinity);
    before the horizon and has not closed. With "any time" every live area shows, as the map drew them before the
    filters. One with no readable window shows (the list says "see the notice"). */
 export function areaShown(a, launches, s, now, unlisted) {
-  return s.show.includes("areas") && areaKept(a, launches, s, now, unlisted);
+  const on = isTest(a) ? testOn(a, s) || (s.show.includes("areas") && !!(launches || []).length) : s.show.includes("areas");
+  return on && areaKept(a, launches, s, now, unlisted);
 }
 
 /* NET precisions finer than a week: the how-far-ahead choice can test these against the horizon. A coarser NET (a

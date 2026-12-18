@@ -382,6 +382,24 @@ joins it, and so does its item. `measures.evidence` says what the record rests o
 listing"). A listed launch's time is LL2's, floored to its stated precision; a closure record's times are the
 window's, not a launch time. `last_change` is `new` at the time Launch first read the record.
 
+**Closures in missile test areas** (**launch-1.39**, 18 Dec 2026; LA-PIR-5): each NOTAM closure whose centre lies in an
+area of `history/test_areas.json`, and is not over, is a feed item, id and `subject_id`
+`launch:test-area:<number>-<FIR>`. Left out: a closure a listed launch fits at a site that also flies to orbit, and a
+notice whose text says it is something other than missile firing. The item says where the closure lies, never that a
+test will occur. It carries the area's precedent: GCAT's missile test flights since 2012 (launch codes M and L, combat
+use left out) from a site inside the area, or into it by GCAT's destination name (`gcat_dest`), and suborbital rockets
+from it apart. `measures.standing` marks a closure in force for more than 7 days, whose dates say little about any one
+event. GCAT names no destination for about two flights in three, so "into it" is a lower bound. The Live tab lists the
+same closures as rows (`tests` in `data/snapshot.json`), one area's or paired areas' together when they open within 3
+hours of each other, and draws them as their own layer. `data/test_areas.json` publishes the areas with their
+precedent. Tier routine.
+
+The area file covers 41 areas in 14 countries and Taiwan (launch-1.40, 18 Dec 2026). A surface-to-unlimited closure in one
+of them is also kept on the area alone when it is open at most 7 days in periods of at most 4 hours (`kept`
+"test-window"). Measured on Cordon's NMS archive of 19 Nov to 18 Dec 2026: 744 notices kept before, 753 after, none lost.
+Eight of the nine gained are closures off India and South Korea. Left out of the file: sites whose closures are mostly
+orbital launches or military flying.
+
 **Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
 rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History
 record: GCAT's launch list (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's

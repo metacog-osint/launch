@@ -127,6 +127,7 @@
         <ul class="map-key small" id="map-key" aria-label="What the map shows">
           <li><span class="k k-tied"></span>Closure on a launch's path</li>
           <li><span class="k k-area"></span>Closure on no path</li>
+          <li><span class="k k-test"></span>Closure in a missile test area</li>
           <li><span class="k k-path"></span>Estimated launch path</li>
           <li><span class="k k-track"></span>Onward ground track, modelled</li>
           <li><span class="k k-pad"></span>Pad, launch in 14 days</li>
@@ -159,6 +160,7 @@
           <summary>Layers and more filters</summary>
           <fieldset><legend>Show</legend>
             <label><input type="checkbox" data-layer="areas"> Closure areas</label>
+            <label><input type="checkbox" data-layer="tests"> Closures in missile test areas</label>
             <label><input type="checkbox" data-layer="paths"> Estimated paths</label>
             <label><input type="checkbox" data-layer="pads"> Scheduled pads</label>
             <label><input type="checkbox" data-layer="recent"> Launches of the past 7 days</label>
@@ -212,6 +214,20 @@
           until GCAT lists them.</p>
       </div>
       <div class="tbl-wrap" id="past-table"></div>
+    </section>
+
+    <section class="card" aria-labelledby="test-h">
+      <div class="card-head">
+        <h2 id="test-h">Closures in missile test areas</h2>
+        <p class="muted small">NOTAM closures, in force or announced, whose centre lies in a known missile test area.
+          This says where a closure lies, not that a test will occur. Closures of one area, or of a launch site and
+          its impact area, open within three hours of each other are one row; one in force for more than a week comes
+          last. A closure a listed launch fits is left out. <b>Flown there</b>: GCAT's missile test flights since 2012
+          from the area or into it, without combat use. Each area's outline and sources are in
+          <a href="data/test_areas.json">test_areas.json</a>. North Korea issues no such notices, and the list of
+          areas is not complete.</p>
+      </div>
+      <div class="tbl-wrap" id="test-table" tabindex="0" role="region" aria-labelledby="test-h"></div>
     </section>
 
     <section class="card" aria-labelledby="live-h">
