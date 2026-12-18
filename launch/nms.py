@@ -166,6 +166,38 @@ def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
     return None
 
 
+PAIR_MAX_DAYS = 7   # test-pair: each closure open at most this long
+
+
+def pair_candidate(n: dict, rings: list) -> dict | None:
+    """A parsed notice keep() did not keep that may form a test pair: an area or warning (Q-code R.. or W..) from the
+    surface to unlimited, open at most PAIR_MAX_DAYS, centred in a test area with pairs_with. -> that test area."""
+    code = ((n.get("q") or {}).get("code") or "")
+    span = _span_h(n)
+    if n.get("type") == "cancel" or code[1:2] not in AREA_SUBJECTS or not rings or not _unl(n) \
+            or span is None or span > PAIR_MAX_DAYS * 24 or NOT_LAUNCH.search(n.get("e_text") or ""):
+        return None
+    t = test_area(rings, [a for a in test_areas() if a.get("pairs_with")])
+    return t
+
+
+def pair_tests(cands: list[tuple[dict, dict]]) -> list[tuple[dict, dict]]:
+    """Test pairs among the candidates, each (feature, notice): two closures in paired test areas (pairs_with) whose
+    windows overlap. Measured on Cordon's NMS archive, 19 Nov to 18 Dec 2026: one pair, N1723/26 UWWW (Dombarovsky)
+    and Y0951/26 UHMM (Kura), 8 Dec 00Z to 10 Dec 23:59Z. -> (feature, pair) for every closure in a pair, `pair`
+    naming the other areas and notices."""
+    pairs = {a["id"]: set(a.get("pairs_with") or []) for a in test_areas()}
+    out = []
+    for f, n in cands:
+        mine = n["test_area"]["id"]
+        hits = [m for g, m in cands if m is not n and m["test_area"]["id"] in pairs.get(mine, ())
+                and m["start"] < n["end"] and n["start"] < m["end"]]
+        if hits:
+            out.append((f, {"areas": sorted({mine} | {m["test_area"]["id"] for m in hits}),
+                            "with": sorted(f"{m['number']} {m.get('fir') or ''}".strip() for m in hits)}))
+    return out
+
+
 def settle_tests(areas: list[dict], matches: list[dict]) -> None:
     """At a test area that is also an orbital launch site (orbital_site), a closure a listed launch fits in time and
     place is that launch's: its test_area gains `listed` (the launch's name) and the page sets the label aside."""
@@ -323,8 +355,9 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict
     return None
 
 
-def notice(f: dict, past: list[tuple[float, float]]) -> dict | None:
-    """One NMS feature -> Launch's record of the notice, or None when it is not kept."""
+def notice(f: dict, past: list[tuple[float, float]], force: str | None = None) -> dict | None:
+    """One NMS feature -> Launch's record of the notice, or None when it is not kept (`force`: the rule that keeps
+    it, given by a pass over the whole set such as pair_tests)."""
     raw = icao_text(f)
     if not raw:
         return None
@@ -335,7 +368,7 @@ def notice(f: dict, past: list[tuple[float, float]]) -> dict | None:
     rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
              and not (s.get("derived") or "").startswith("Q-line")]
     basis = "text" if rings else None
-    why = keep(n, rings, past)
+    why = force or keep(n, rings, past)
     if not why:
         return None
     if not rings:
@@ -559,6 +592,7 @@ def apply(store: dict, feats: list[dict], past, now: datetime, replace_all: bool
     cancelling NOTAM removes the one it refers to; a notice ended over a day ago is dropped."""
     out = {} if replace_all else dict(store)
     counts = {"features": len(feats), "kept_new": 0, "removed": 0}
+    cands: list[tuple[dict, dict]] = []   # pair_candidate()s, paired after the loop
     for f in feats:
         raw = icao_text(f)
         try:
@@ -572,6 +606,17 @@ def apply(store: dict, feats: list[dict], past, now: datetime, replace_all: bool
         k = notice(f, past)
         if k:
             out[_key(k)] = k
+            counts["kept_new"] += 1
+        elif n:
+            rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
+                     and not (s.get("derived") or "").startswith("Q-line")]
+            t = pair_candidate(n, rings)
+            if t and n.get("start") and n.get("end"):
+                cands.append((f, {**n, "fir": (n.get("q") or {}).get("fir"), "test_area": t}))
+    for f, pair in pair_tests(cands):
+        k = notice(f, past, force="test-pair")
+        if k:
+            out[_key(k)] = k | {"pair": pair}
             counts["kept_new"] += 1
     cut = now - timedelta(days=1)
     for key in [k for k, v in out.items() if (_dt(v.get("end")) or now) < cut]:
@@ -652,7 +697,8 @@ def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = Non
                        | ({"off_live": off} if off else {})
                        | ({"read_faults": faults} if faults else {})
                        | ({"state": n["issuing_state"]} if n.get("issuing_state") else {})
-                       | ({"test_area": n["test_area"]} if n.get("test_area") else {}))
+                       | ({"test_area": n["test_area"]} if n.get("test_area") else {})
+                       | ({"pair": n["pair"]} if n.get("pair") else {}))
     return out
 
 
