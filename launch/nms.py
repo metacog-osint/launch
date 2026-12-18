@@ -116,6 +116,54 @@ def off_live(text: str | None) -> str | None:
 RECUR_NM = 25                   # an area centred this close to a past launch closure area is "recurring"
 RECUR_MAX_DAYS = 7
 
+# ---------- missile test areas (history/test_areas.json) ----------
+
+# China closes the air over its Xinjiang test ranges in pieces that the other rules miss: a column closed only below a
+# height ("AT 9,800M AND BELOW", A6563/26 ZWUQ) or only above one ("AT 11,300M AND ABOVE", A6594/26 ZWUQ), and danger
+# areas open in two periods of 2 h 18 min across 15.6 h (A6549/26 ZXXX). Measured on Cordon's NMS archive, 1-18 Dec
+# 2026: of 55 area notices in China's FIRs, 8 such pieces were dropped, all over the Taklamakan Desert and Lop Nur.
+TEST_AREAS = "history/test_areas.json"
+TEST_MAX_HOURS = 24             # test-area: the whole window, or ...
+TEST_MAX_PERIOD_HOURS = 3       # ... every period of a D) schedule, within joey.CN_MAX_DAYS
+_TEST_CACHE: dict[str, list[dict]] = {}
+
+
+def test_areas(root: Path | None = None) -> list[dict]:
+    """The missile test areas of history/test_areas.json (read once a run)."""
+    p = (root or Path(__file__).resolve().parent.parent) / TEST_AREAS
+    key = str(p)
+    if key not in _TEST_CACHE:
+        _TEST_CACHE[key] = json.loads(p.read_text(encoding="utf-8")).get("areas") or [] if p.exists() else []
+    return _TEST_CACHE[key]
+
+
+def _inside(lat: float, lon: float, ring: list) -> bool:
+    """Ray casting on [lon, lat] points (no test area crosses the antimeridian)."""
+    hit = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
+    """The first test area holding the centre of one of the rings, as {id, name, state}, or None."""
+    areas = test_areas() if areas is None else areas
+    for r in rings or []:
+        if not r or len(r) < 3:
+            continue
+        la, lo = notam.centroid(r)
+        for a in areas:
+            if a.get("ring"):
+                ok = _inside(la, lo, a["ring"])
+            elif a.get("centre"):
+                ok = notam.haversine_nm(la, lo, a["centre"][1], a["centre"][0]) <= a.get("radius_km", 0) / 1.852
+            else:
+                ok = False
+            if ok:
+                return {"id": a["id"], "name": a["name"], "state": a["state"]}
+    return None
+
 
 class Waiting(Exception):
     """No keys in the environment: the lane waits."""
@@ -211,7 +259,7 @@ def _unl(n: dict) -> bool:
     return unl and _surface(n)
 
 
-def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
+def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict] | None = None) -> str | None:
     """Why a parsed NOTAM is kept, or None. Not kept: a cancellation, a permanent notice, a window over
     joey.MAX_DAYS, or text in NOT_LAUNCH (model rockets, gun, mortar and flare firing, lasers, fireworks,
     balloons, drones, general aviation, aerobatics). Kept, first that applies:
@@ -224,6 +272,9 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
       unl-area          any state: a restricted, danger or prohibited area or a warning (Q-code R.. or W..) from
                         the surface to unlimited, open at most UNL_MAX_HOURS, or at most joey.CN_MAX_DAYS in
                         periods of at most joey.CN_MAX_PERIOD_HOURS (the "-UNL" search, everywhere);
+      test-area         the same kind of area, at any heights, centred in a missile test area (test_areas():
+                        history/test_areas.json, `tests` when given), open at most TEST_MAX_HOURS, or at most
+                        joey.CN_MAX_DAYS in periods of at most TEST_MAX_PERIOD_HOURS;
       recurring-area    the same kind of area from the surface, open at most RECUR_MAX_DAYS, centred within RECUR_NM of a closure
                         area in Launch's history (charted, NotamForChina, Joey0609/notams)."""
     if n.get("type") == "cancel" or n.get("permanent"):
@@ -249,6 +300,10 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
         per = joey._periods(n.get("schedule"))
         if per and span <= joey.CN_MAX_DAYS * 24 and max(per) <= joey.CN_MAX_PERIOD_HOURS:
             return "unl-area"
+    if rings and test_area(rings, tests):
+        per = joey._periods(n.get("schedule"))
+        if span <= TEST_MAX_HOURS or (per and span <= joey.CN_MAX_DAYS * 24 and max(per) <= TEST_MAX_PERIOD_HOURS):
+            return "test-area"
     if span <= RECUR_MAX_DAYS * 24 and rings and past and _surface(n):
         for r in rings:
             la, lo = notam.centroid(r)
@@ -286,7 +341,7 @@ def notice(f: dict, past: list[tuple[float, float]]) -> dict | None:
             "issuing_state": n.get("issuing_state"), "named_states": n.get("named_states") or [],
             "kept": why, "rings": [[[round(x, 5), round(y, 5)] for x, y in r] for r in rings], "ring_basis": basis,
             "issued": meta.get("issued"), "last_updated": meta.get("lastUpdated"), "text": n.get("e_text") or "",
-            "off_live": off_live(n.get("e_text"))}
+            "off_live": off_live(n.get("e_text"))} | ({"test_area": ta} if (ta := test_area(rings)) else {})
 
 
 # ---------- route notices: launch-caused, bounding no area (ideas#1019) ----------
@@ -585,7 +640,8 @@ def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = Non
                         "expect": timing.expect(ring, wins[0][0], wins[0][1], sites or {}), "text": n.get("text") or ""}
                        | ({"off_live": off} if off else {})
                        | ({"read_faults": faults} if faults else {})
-                       | ({"state": n["issuing_state"]} if n.get("issuing_state") else {}))
+                       | ({"state": n["issuing_state"]} if n.get("issuing_state") else {})
+                       | ({"test_area": n["test_area"]} if n.get("test_area") else {}))
     return out
 
 
