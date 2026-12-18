@@ -425,7 +425,9 @@ function testTable() {
 
 // Closure with no listing (launch/unlisted.py): a closure and a schedule that shows nothing for it, never a launch.
 // Its vehicle call (launch/repeats.py) is for the launch, if one comes.
-const listedNote = (u) => (u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed");
+// A row in a missile test area stays only where a launch to orbit could explain it too (unlisted.py), and says so.
+const listedNote = (u) => (u.maybe_listed.length ? "None in this window. Dated only roughly: " + u.maybe_listed.join(", ") : "None listed")
+  + (u.test_area ? `. Also in a missile test area: ${u.test_area.name}` : "");
 function unlistedTable() {
   const us = snap.unlisted || [];
   put($("unlisted-table"), us.length ? table(["Nearest site", { label: "Distance (NM)", num: true }, "Window", "Notices", "Schedule", { label: "Vehicle call", how: "vehicle" }],

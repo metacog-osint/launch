@@ -41,6 +41,26 @@ within 2 hours of its time, or on its UTC day when GCAT gives no sure time.
 | ru-plesetsk | 9 | 0 | 0 | 0 |
 | the other eight listed areas | 9 | 0 | 0 | 0 |
 
+## Closures with no listed launch (launch-1.41)
+Should a closure with the label also stand as a closure with no listed launch? Every labelled notice held, with a window of
+6 h or less and a launch site within 450 NM, against the launches to orbit from that site in its windows
+(`python tools/backtest_unlisted_tests.py NMS_CLOSURES_JSON`, 18 Dec 2026):
+
+| area | closures | a launch to orbit flew |
+|---|---|---|
+| Chinese ranges (Jilantai, Taklamakan) | 61 | 1 |
+| other areas, fits the site in place (Chizha, Pankovo) | 2 | 1 |
+| other areas, does not fit (Anheung, Chizha) | 5 | 0 |
+| shared with an orbital site (Wallops, Vandenberg, Plesetsk) | 82 | 7 |
+
+So a Chinese range's closure is left out, with the notices issued together with it. Elsewhere one is left out only where it does
+not fit the site in place. One at a shared site stays. Sary-Shagan shows why the label alone is not enough: all 4 notices
+held there were open while a launch to orbit flew from Baikonur.
+
+Replayed every 12 hours from 25 Oct to 19 Dec 2026 on the stored NMS notices, with no launch listed: 78 notices in rows
+before, 67 after, none new. No launch to orbit from any site flew in the windows of the 11 left out (27 Nov, 1, 7, 17 and
+18 Dec).
+
 ## What this does and does not show
 - **The 0 of 75 measures the record, not the label.** Before 16 Nov 2026 Launch holds notices collected for space launches.
   It has no closure at all in the Vandenberg, Kwajalein, Kauai or Odisha areas, so no flight there could have

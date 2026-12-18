@@ -400,6 +400,12 @@ of them is also kept on the area alone when it is open at most 7 days in periods
 Eight of the nine gained are closures off India and South Korea. Left out of the file: sites whose closures are mostly
 orbital launches or military flying.
 
+**Test areas and closures with no listing** (**launch-1.41**, 18 Dec 2026): a closure with a test area's label is left out
+of the closures with no listed launch unless a launch to orbit could explain it too. It stays at an `orbital_site` area.
+It goes at the Chinese ranges (`any_heights`), with any notice issued together with it, and elsewhere where the area does
+not fit the nearest launch site in place. A row that stays names the area (`unlisted[].test_area`). The closures left out
+are still on the map and in the test areas' list. Measured in `docs/validation/test-areas.md`.
+
 **Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
 rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History
 record: GCAT's launch list (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's
