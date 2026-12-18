@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
+from launch import (atom, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports,
@@ -188,7 +188,8 @@ def run_forums(a) -> int:
         print("Forums fetch:", forums.fetch(src, raw, extra=extra, budget=a.budget, log=lambda m: print(m, flush=True)))
         return 0 if a.no_archive else archive_lane("forums", [f"{a.source}={raw}"])
     if a.step == "notams":
-        archs = [forums.Archive(Path(d), log=print) for d in [raw] + list(a.also or [])]
+        archs = [forum_nk.Held(d) if (Path(d) / "fetch_log.tsv").exists() else forums.Archive(Path(d), log=print)
+                 for d in [raw] + list(a.also or [])]
         doc = nsfnotams.build(src, archs, at=fetch.now_utc())
         dest = ROOT / "history" / f"{a.source}_notams.json"
         dest.write_text(dump(doc), encoding="utf-8", newline="\n")
@@ -1400,9 +1401,9 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # Forum thread links from NotamForChina's list (history/nsf_links.json, `launch.py nfc links`; same licence).
     nsf_path = root / "history" / "nsf_links.json"
     nsf_doc = json.loads(nsf_path.read_text(encoding="utf-8")) if nsf_path.exists() and nfc_doc else None
-    # NOTAM texts quoted on the NASASpaceflight forum, from archive.org copies (history/nsf_notams.json, `forums notams`).
-    fn_path = root / "history" / "nsf_notams.json"
-    forum_doc = json.loads(fn_path.read_text(encoding="utf-8")) if fn_path.exists() else None
+    # NOTAM texts quoted on two forums, from archive.org copies (history/nsf_notams.json, nk_notams.json, `forums notams`).
+    fn_paths = [root / "history" / f"{x}_notams.json" for x in ("nsf", "nk")]
+    forum_doc = nsfnotams.merge([json.loads(p.read_text(encoding="utf-8")) for p in fn_paths if p.exists()])
     countries = json.loads((root / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))
     # Sites where GCAT's row is contradicted by the launching state's own report (history/site_fixes.json, reviewed).
     fix_path = root / "history" / "site_fixes.json"

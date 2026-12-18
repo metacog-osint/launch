@@ -45,7 +45,7 @@ function mark(cc) {
 }
 
 const STATUS = { launched: "Launched", upcoming: "Scheduled (next 14 days)", notice: "Notices with no identified launch" };
-const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", forum: "NOTAMs quoted on the NASASpaceflight forum (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
+const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", forum: "NOTAMs quoted on forums (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
 const OUTCOME = { success: "Success", failure: "Failure", "": "Not known" };
 const NK = "Not known";
 /* Launch kinds (catalog.py, from GCAT's launch code): the page's own list until data/launches.json gives its own. */
@@ -799,13 +799,13 @@ function joeyJoin(j) {
   return `joined by window and place: the launch came ${Math.abs(t)} h ${t < 0 ? "before the window opened" : "after it opened"}`
     + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM from the pad` : "") + (j.candidates > 1 ? ` (nearest of ${j.candidates} launches in the window)` : "");
 }
-/* NOTAM texts members of the NASASpaceflight forum quoted in their posts, read from the Internet Archive's copies of
-   its pages: the text, FIRs, window and area, with links to the post and to the archived copy. One the charted
+/* NOTAM texts members of two forums (NASASpaceflight, Novosti Kosmonavtiki) quoted in their posts, read from the
+   Internet Archive's copies of their pages: the text, FIRs, window and area, with links to the post and to the archived copy. One the charted
    notices or Joey0609 hold is listed by number only. */
 const FORUM_HELD = { chart: "the charted notices above hold it", joey: "Joey0609/notams holds it (above)" };
 function forumSection(box, all) {
   const held = all.filter((x) => x.held).length;
-  box.appendChild(el("h4", "", `Quoted on the NASASpaceflight forum: ${all.length} notice${all.length === 1 ? "" : "s"}` + (held ? ` (${held} also shown above)` : "")));
+  box.appendChild(el("h4", "", `Quoted on ${[...new Set(all.map((x) => (x.quoted || {}).forum).filter(Boolean))].map((x) => "the " + x).join(" and ") || "a forum"}: ${all.length} notice${all.length === 1 ? "" : "s"}` + (held ? ` (${held} also shown above)` : "")));
   all.forEach((n) => {
     const d = el("details", "notam");
     const firs = [...new Set([n.fir, ...(n.locations || [])].filter((f) => f && f !== "ZXXX"))].join(" ");
@@ -826,7 +826,7 @@ function forumSection(box, all) {
     d.appendChild(p);
     box.appendChild(d);
   });
-  box.appendChild(el("p", "small muted", "A member's copy of the notice, read from web.archive.org's copies of the forum's pages (the live forum is not read): it can be cut short or re-wrapped, and the post's time is when it was quoted, not when it was issued. These areas are drawn; they do not set the flight path."));
+  box.appendChild(el("p", "small muted", "A member's copy of the notice, read from web.archive.org's copies of the forum's pages (a live forum is never read): it can be cut short or re-wrapped, and the post's time is when it was quoted, not when it was issued. These areas are drawn; they do not set the flight path."));
 }
 /* FAA space-operations TFRs and NGA warnings read from Internet Archive copies, each linked to its capture. */
 function archiveSection(box, all) {
@@ -1268,7 +1268,7 @@ export async function initHistory(ix, hist) {
     + `; ${c.chart} events in Launch's charted notices (on ${c.gcat_joined} GCAT launches; ${c.chart_notice_sets ?? 0} with no identified launch), and Launch Library 2's schedule.`
     + (c.nfc ? ` NotamForChina adds the notices of ${c.nfc.records - c.nfc.own_records} of those launches` + (c.nfc.own_launched ? `, and ${c.nfc.own_launched} Chinese launches from ${FIRST_YEAR} to ${Number((IX.ledger_since || "2012").slice(0, 4)) - 1}.` : ".") : "")
     + (c.joey ? ` Joey0609/notams adds NOTAM texts to ${c.joey.records} launches (${c.joey.notices - c.joey.unjoined} of its ${c.joey.notices} launch-related notices; the rest match no launch here).` : "")
-    + (c.forum ? ` NOTAM texts quoted on the NASASpaceflight forum (Internet Archive copies) add notices to ${c.forum.records} launches (${c.forum.on_records} of ${c.forum.notices} quoted notices).` : "")
+    + (c.forum ? ` NOTAM texts quoted on the NASASpaceflight and Novosti Kosmonavtiki forums (Internet Archive copies) add notices to ${c.forum.records} launches (${c.forum.on_records} of ${c.forum.notices} quoted notices).` : "")
     + ` Updated ${fmt(IX.generated_at)}.`;
   update(true); // filters and list first; the map follows when its base has loaded
   createHistoryMap($("hmap"), IX, { onPick: (id) => select(id, false), onSite: (name) => { state.f.site = [name]; update(true); } })

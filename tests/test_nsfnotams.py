@@ -50,6 +50,19 @@ class Blocks(unittest.TestCase):
         self.assertNotIn("core stage", got[0][1])
         self.assertNotIn("more words", got[1][1])
 
+    def test_a_notice_without_g_ends_before_the_members_words_and_the_post_footer(self):
+        head = "A0998/19 NOTAMN<br />Q) VOMF/QWMLW/IV/BO/W/000/999/<br />A) VOMF B) 1905212330 C) 1905240030<br /><br /><br />"
+        body = "E) ROCKET LAUNCH, DNG ZONE:<br /><br />1200N 08110E 1230N 08140E<br />END PART 1 OF 2"
+        foot = "<div>&#171; <em>Last Edit: 05/16/2019 04:19 pm by somebody</em> &#187;</div><div>Logged</div>somebody likes this"
+        for page in (f"<p>{head}{body}<br /><br /><br />Launch is likely today.</p>{foot}",
+                     f"<blockquote>{head}{body}</blockquote>Launch is likely today.<br />{foot}",
+                     f"<p>{head}{body}<br />\u041d\u0443 \u0438 \u0440\u0435\u0430\u043a\u0446\u0438\u044f</p>", f"<p>{head}{body}<br />So it flies on the 23rd.</p>",
+                     f"<code>{head}{body}</code>{foot}", f"<p>{head}{body}</p>{foot}"):
+            ((num, text),) = N.blocks(N.plain(page))
+            self.assertEqual(num, "A0998/19")
+            self.assertTrue(text.endswith("END PART 1 OF 2"), text)
+            self.assertIn("1200N 08110E", text)
+
     def test_number_inside_other_text_is_not_a_header(self):
         self.assertEqual(N.blocks("see XQ2994/26 NOTAMN and A1/26 NOTAMN"), [])
 
@@ -79,6 +92,39 @@ class Build(unittest.TestCase):
         self.assertTrue(a["quoted"]["archived"].startswith("https://web.archive.org/web/20261210000000/"))
         self.assertNotIn("appeared today", a["text"])
         self.assertEqual(len(by["Q2996/26 ULLL"]["rings"]), 1)
+
+    def test_words_typed_on_after_the_upper_limit_and_typed_markup_are_not_kept(self):
+        q = "A0101/24 NOTAMR A0099/24[/size]\nQ) VYYF/QWELW/IV/NBO/A/000/999/1636N09351E010\nA) VYYF B) 2405112337 C) 2405120014\nE) AREA.\nF) GND G) "
+        for tail in ("UNLThe text changed!", "UNL (it was later replaced)", "UNL"):
+            ((_, got),) = N.blocks(N.plain(q + tail))
+            self.assertTrue(got.startswith("A0101/24 NOTAMR A0099/24\n"), got)
+            self.assertTrue(got.endswith("G) UNL"), got)
+
+    def test_two_forums_merge_to_one_list_the_text_area_then_the_first_quote_winning(self):
+        def n(nid, posted, basis="text"):
+            return {"id": nid, "start": "2026-01-01T00:00:00Z", "ring_basis": basis, "quotes": 2, "quoted": {"posted_utc": posted}}
+        one = {"source": "One", "notices": [n("A0001/26 ULLL", "2026-01-02T00:00:00Z"), n("A0002/26 ULLL", "2026-01-01T00:00:00Z", None)]}
+        two = {"source": "Two", "notices": [n("A0001/26 ULLL", "2026-01-01T00:00:00Z"), n("A0002/26 ULLL", "2026-01-03T00:00:00Z")]}
+        got = {x["id"]: x for x in N.merge([one, None, two])["notices"]}
+        self.assertEqual([got[k]["quoted"]["forum"] for k in sorted(got)], ["Two", "Two"])
+        self.assertEqual(got["A0001/26 ULLL"]["quotes"], 4)
+        self.assertIsNone(N.merge([None]))
+
+    def test_the_novosti_kosmonavtiki_layout_is_read(self):
+        from launch import forum_nk
+        from tests.test_forum_nk import PAGE, post
+        body = PAGE.replace('<div class="pagesection">', post(16, "30.11.2026 10:00:00", "T", Q1 + "<br>Слова участника") + '<div class="pagesection">')
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "pages").mkdir()
+            (d / "pages" / "k.gz").write_bytes(gzip.compress(body.encode("utf-8")))
+            u = "https://forum.novosti-kosmonavtiki.ru/index.php?topic=26100.0"
+            (d / "fetch_log.tsv").write_text(f"t\t200\t1\tk\t20270101000000\t{u}\thttps://web.archive.org/web/20261205000000id_/{u}\n", encoding="utf-8")
+            doc = N.build(F.SOURCES["nk"], [forum_nk.Held(d)], at="2026-12-18T00:00:00Z")
+        (a,) = doc["notices"]
+        self.assertEqual((a["id"], a["quoted"]["post"], a["quoted"]["posted_utc"], a["quoted"]["forum"]),
+                         ("Q2994/26 ULLL", "16", "2026-11-30T07:00:00Z", "Novosti Kosmonavtiki forum"))
+        self.assertTrue(a["text"].endswith("G)UNL"))
 
     def test_page_of_another_thread_is_skipped(self):
         key = "org,example,forum)/index.php?topic=111.0"
