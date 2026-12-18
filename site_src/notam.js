@@ -23,6 +23,7 @@ const CIRCLE_NUM = /(?<![0-9.])(\d+(?:\.\d+)?)\s*(?:(NM|KM)\s+RADIUS(?:\s+OF)?|(
 const CIRCLE_JOIN = /^[\s,()]*(?:(?:WITH|FOR)(?:\s+A)?)?[\s,()]*$/;
 const UNREAD = /(?<![A-Z0-9.])\d{1,3}(?:[.\-'"\u00b0\u00ba?\ufffd ]{1,2}\d{1,8}){1,4}['"]{0,2}\s?[NSEW](?![A-Z])/g;
 const ARC = /(?:(COUNTER[- ]?CLOCKWISE|ANTI[- ]?CLOCKWISE|CLOCKWISE)\W+(?:[A-Z]+\W+){0,3}?)?(?:(\d+(?:\.\d+)?)\s*(NM|KM)\s+(?:RADIUS\s+)?ARC\b|ARC\b(?:\W+[A-Z]+){0,3}?\W+RADIUS(?:\s+OF)?\s*(\d+(?:\.\d+)?)\s*(NM|KM))(?:\W+[A-Z]+){0,2}?\W*(?:CENTERED|CENTRED|CENTRE|CENTER)\b(?:\s+(?:ON|AT))?/g;
+const VERTEX_LABEL = /\bPOINT\s+[A-Z0-9]{1,2}\s*:/g;  // "POINT B:" names the next corner, not a new area
 const AREA_LABEL = /\b(?:AREA|ZONE|SECTOR|PART|BLOCK)\s+[A-Z0-9]{1,2}\b\s*[:.)]|(?:^|[\s,;])\(?[A-Z0-9]{1,2}\)?\s*:/;
 
 export function clean(t) {
@@ -76,6 +77,7 @@ export function coords(text) {
   return { pts: found.sort((a, b) => a.start - b.start), rejected };
 }
 function gapBreaks(gap) {
+  gap = gap.replace(VERTEX_LABEL, " ");
   if (AREA_LABEL.test(gap)) return true;  // "AREA 2:", "B:" start a new area
   let g = gap.replace(/\b(TO|AND|THEN|BACK TO (THE )?START(ING POINT)?|TO BEGINNING|TO START|POINT|PSN|THENCE)\b/g, " ");
   g = g.replace(/\b[A-Z]\b\.?|\b\d{1,2}\./g, " ");

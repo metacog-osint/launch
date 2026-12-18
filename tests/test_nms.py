@@ -87,6 +87,26 @@ class Keep(unittest.TestCase):
         self.assertEqual((n["test_area"]["id"], n["test_area"]["state"], n["test_area"].get("host")),
                          ("ru-kapustin-yar", "RU", None))
 
+    def test_test_window(self):
+        # A firing window filed as a few hours a day, surface to unlimited, in a test area: India off Odisha (the corners
+        # labelled "POINT A:" too), the Yellow Sea, Sinop. Open longer each day, or elsewhere, it is not kept.
+        india = ("A2385/26 NOTAMN\nQ) VECF/QWELW/IV/BO/W/000/999/2101N08734E090\nA) VECF B) 2612070430 C) 2612111100\n"
+                 "D) 0430-0630 0900-1100\nE) AERIAL ACT INPR WI AREA BOUNDED BY COORD: POINT A: 204548N 0870013E "
+                 "POINT B: 203956N 0870343E POINT C: 201903N 0874606E POINT D: 205107N 0881937E POINT E: 213453N "
+                 "0875228E POINT F: 212730N 0870203E.\nF) SFC G) UNL")
+        korea = ("E5503/26 NOTAMN\nQ) RKRR/QRTCA/IV/BO/W/000/999/\nA) RKRR B) 2612010700 C) 2612020900\n"
+                 "D) 01 0700-0900, 02 0600-0900\nE) TEMPO RESTRICTED AREA ACT AS FLW AREA BOUNDED BY THE FOLLOWING "
+                 "365213N1254710E-365113N1255303E-354655N1255712E-350535N1255637E-350427N1254215E-365213N1254710E"
+                 "\nF) SFC G) UNL")
+        for text, area, state in ((india, "in-itr", "IN"), (korea, "kr-anheung", "KR")):
+            n = nms.notice(feat(text), [])
+            self.assertEqual((n["kept"], n["ring_basis"]), ("test-window", "text"), area)
+            self.assertEqual((n["test_area"]["id"], n["test_area"]["state"]), (area, state))
+        self.assertEqual(len(nms.notice(feat(india), [])["rings"]), 1)
+        self.assertIsNone(nms.notice(feat(india.replace("0430-0630 0900-1100", "0430-1030")), []))
+        self.assertIsNone(nms.notice(feat(india.replace("C) 2612111100", "C) 2612201100")), []))
+        self.assertIsNone(nms.notice(feat(india.replace(" 08", " 06")), []))
+
     def test_settle_tests(self):
         """At a test area that is also an orbital launch site, a launch that fits in time and place takes the label."""
         areas = [{"id": "A1/26 KZLA", "test_area": {"id": "us-vandenberg", "orbital_site": True}},
@@ -126,6 +146,8 @@ class Keep(unittest.TestCase):
             self.assertTrue(a.get("ring") or (a.get("centre") and a.get("radius_km")), a["id"])
             self.assertEqual(len(a["state"]), 2)
             self.assertTrue(a["sources"], a["id"])
+            self.assertIn(a.get("role"), ("launch", "impact", "range"), a["id"])
+            self.assertTrue(all(s.get("url") or s.get("notices") for s in a["sources"]), a["id"])
             if a.get("ring"):
                 self.assertEqual(a["ring"][0], a["ring"][-1])
         ids = {a["id"] for a in nms.test_areas()}
