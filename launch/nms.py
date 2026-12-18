@@ -48,7 +48,8 @@ UNL_MAX_HOURS = joey.CN_MAX_HOURS
 LEDGER_URL = "https://launch.theintelligence.company/data/nms-closures.json"
 LEDGER_ABOUT = ("Every NMS closure notice Launch has kept (nms.keep), ended ones included, and every route notice (a "
                 "notice closing or changing air routes for a space launch, bounding no area: kept 'route', no rings; "
-                "nms.route_notice), kept for good: one record "
+                "nms.route_notice), and every notice that says a missile was launched (kept 'report', no rings; "
+                "nms.launch_report), kept for good: one record "
                 "per version (number, FIR, lastUpdated), with when Launch first and last saw it in Cordon's active "
                 "set (first_seen, last_seen), and marks, nothing removed: cancelled_by and cancel_issued (a "
                 "cancellation of the notice: Cordon's NMS archive, 19 Nov to 10 Dec 2026), replaced_by, and "
@@ -472,6 +473,11 @@ def route_record(f: dict) -> dict | None:
     kind = route_notice(n, rings)
     if not kind:
         return None
+    return _bare(f, n) | {"kept": "route", "route_kind": kind, "routes": route_names(n.get("e_text"))}
+
+
+def _bare(f: dict, n: dict) -> dict:
+    """The ledger's record of a notice with no area of its own: no rings, the Q-line's circle as its only place."""
     meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
     q = n.get("q") or {}
     return {"id": meta.get("id"), "number": n.get("number") or meta.get("number"), "type": n.get("type"),
@@ -479,10 +485,41 @@ def route_record(f: dict) -> dict | None:
             "locations": n.get("locations") or [], "q_code": q.get("code"), "start": n.get("start"),
             "end": n.get("end"), "schedule": n.get("schedule"), "lower": n.get("lower"),
             "upper": (n.get("upper") or "").split("\n")[0].strip() or None, "issuing_state": n.get("issuing_state"),
-            "named_states": n.get("named_states") or [], "kept": "route", "route_kind": kind,
-            "routes": route_names(n.get("e_text")), "rings": [], "q_centre": q.get("centre"),
+            "named_states": n.get("named_states") or [], "rings": [], "q_centre": q.get("centre"),
             "q_radius_nm": q.get("radius_nm"), "issued": meta.get("issued"), "last_updated": meta.get("lastUpdated"),
             "text": n.get("e_text") or ""}
+
+
+# A notice filed after a launch, by a neighbour's air traffic authority: "MISSILE LAUNCHED FROM NORTH KOREA" (Incheon),
+# "OBJECT POTENTIALLY BALLISTIC MISSILE POSSIBLY LAUNCHED FROM NORTH KOREA" (Fukuoka). launch/reported.py.
+REPORT_WORDS = re.compile(r"\bMISSILES?\s+(?:POSSIBLY\s+|HAS\s+BEEN\s+|WAS\s+)?LAUNCHED\s+FROM\s+(?:THE\s+)?"
+                          r"(?:NORTH\s+KOREA|DPRK)\b")
+REPORT_MAX_H = 48
+
+
+def launch_report(n: dict) -> str | None:
+    """The state a parsed NOTAM says a missile was launched from, or None. Not a cancellation; open at most
+    REPORT_MAX_H: a standing warning of an expected launch is not a report of one."""
+    span = _span_h(n)
+    if n.get("type") == "cancel" or span is None or span > REPORT_MAX_H:
+        return None
+    return "KP" if REPORT_WORDS.search((n.get("e_text") or "").upper()) else None
+
+
+def reports_from_set(feats: list[dict]) -> list[dict]:
+    """The launch reports in Cordon's launch-areas subset, once per number and FIR: kept "report", `reported_state`."""
+    out: dict[str, dict] = {}
+    for f in feats:
+        raw = icao_text(f)
+        try:
+            n = notam.parse(raw) if raw else None
+        except notam.ParseError:
+            n = None
+        state = launch_report(n) if n else None
+        if state:
+            r = _bare(f, n) | {"kept": "report", "reported_state": state}
+            out[_route_key(r)] = r
+    return sorted(out.values(), key=lambda r: (r.get("issued") or "", r.get("number") or ""))
 
 
 def _route_key(r: dict) -> str:
@@ -571,7 +608,7 @@ def dropped(feats: list[dict], now: datetime) -> dict:
             continue
         rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
                  and not (s.get("derived") or "").startswith("Q-line")]
-        if keep(n, rings, []) or route_notice(n, rings) or (_dt(n.get("end")) or now) < cut:
+        if keep(n, rings, []) or route_notice(n, rings) or launch_report(n) or (_dt(n.get("end")) or now) < cut:
             continue
         meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
         q = n.get("q") or {}
@@ -652,11 +689,13 @@ def from_set(feats: list[dict], index: dict, past, now: datetime) -> dict:
             off[n["off_live"]] = off.get(n["off_live"], 0) + 1
     routes = routes_from_set(feats, now)
     cancels = cancels_from_set(feats)
+    reports = reports_from_set(feats)
     return {"env": index.get("env"), "mode": "cordon", "via": CORDON_NOTAMS, "bulk_at": index.get("bulk_at"),
             "pulled_to": index.get("pulled_to"), "cordon_status": index.get("lane_status"), "requests": 0,
-            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off, "routes": len(routes),
+            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off, "routes": len(routes), "reports": len(reports),
                        "cancels": len(cancels)},
-            "source_note": SOURCE_NOTE, "notices": notices, "routes": routes, "cancels": cancels}
+            "source_note": SOURCE_NOTE, "notices": notices, "routes": routes, "cancels": cancels,
+            "reports": reports}
 
 
 def cancels_from_set(feats: list[dict]) -> list[dict]:

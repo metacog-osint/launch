@@ -88,6 +88,8 @@ def notices_from(nms_doc: dict | None, routes_doc: dict | None, joey_doc: dict |
     best: dict[str, dict] = {}
     for name, doc in (("nms", nms_doc), ("nms-route", routes_doc), ("joey", joey_doc)):
         for n in (doc or {}).get("notices") or []:
+            if n.get("kept") == "report":   # filed after a missile launch (launch/reported.py), not before one
+                continue
             src = "nms-route" if n.get("kept") == "route" else name
             t = _dt(issue_time(n))
             if not (t and n.get("number") and n.get("start") and n.get("end")):

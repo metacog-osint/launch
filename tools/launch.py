@@ -42,7 +42,7 @@ from launch import (atom, catalog, changelog, claimcall, compare, digest, faults
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports,
-                    retro, rll, schedule, stages, social, testareas, timing, unlisted, vehicles, wayback)
+                    reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -697,7 +697,7 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None, roo
     # This run's notices, or the copy a failed lane carries from its last good read, stamped with the time they
     # were read (the lane's fetched_at), so the closures Launch read itself before Cordon's first bulk stay too.
     lane = (snap.get("lanes") or {}).get("nms") or {}
-    fresh = ((snap.get("nms") or {}).get("notices") or []) + ((snap.get("nms") or {}).get("routes") or [])
+    fresh = [n for k in ("notices", "routes", "reports") for n in (snap.get("nms") or {}).get(k) or []]
     seen_at = lane.get("fetched_at") or snap["generated_at"]
     # The route notices of Cordon's NMS archive from 19 Nov 2026, before the lane kept them (ideas#1019).
     bf_path = root / "history" / "nms_backfill.json" if root else None
@@ -1447,6 +1447,12 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     ta_doc = json.loads(ta_path.read_text(encoding="utf-8")) if ta_path.exists() else {"areas": []}
     flights = testareas.load_flights(root)
     snap["tests"] = testareas.live(snap, ta_doc["areas"], flights)
+    # Missile launches the neighbours report after the fact (launch/reported.py): the hand-entered file and the ledger.
+    nl_path = root / "data" / "nms-closures.json"
+    rep_doc = reported.load(root)
+    rep_all = reported.events(rep_doc, json.loads(nl_path.read_text(encoding="utf-8")) if nl_path.exists() else None)
+    snap["reported"] = {"note": reported.NOTE, "days": reported.LIVE_DAYS, "events": reported.rows(reported.recent(
+        rep_all, datetime.fromisoformat(snap["generated_at"].replace("Z", "+00:00")), reported.LIVE_DAYS))}
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
@@ -1456,6 +1462,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
              "data/patterns.json": dump(pat, compact=True),
              "data/world.geojson": dump(world_shapes(countries), compact=True),
              "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True)}
+    files[reported.OUT] = dump(reported.published(rep_doc, rep_all))
     files["data/test_areas.json"] = dump(testareas.with_precedent(ta_doc, flights))
     # Every NMS closure notice ever kept (launch/nms.py ledger()), kept for good.
     nl_path = root / "data" / "nms-closures.json"
