@@ -1222,6 +1222,7 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
                                   area_bias)
     # An area placed on a listed launch from another site carries no expected time from the site nearest it.
     timing.settle(snap["areas"], snap["matches"], ll2_upcoming(snap), tim)
+    nms.settle_tests(snap["areas"], snap["matches"])
     # The plane a matched window points at (launch/nodetime.py): never fails the run.
     snap["planes"], snap["planes_unread"], snap["lanes"]["planes"] = update_planes(snap, data_dir, root, tim, getter)
     # Closure with no listing (Ascent step 1b): only against a schedule read in this run or carried from a good one.

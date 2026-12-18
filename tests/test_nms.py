@@ -74,6 +74,32 @@ class Keep(unittest.TestCase):
         self.assertEqual(n["kept"], "unl-area")
         self.assertEqual(n["test_area"]["id"], "cn-korla")
 
+    def test_test_area_label_only(self):
+        # Kapustin Yar's range is open almost daily (Dec 2026): its pieces are labelled when another rule keeps them,
+        # never kept for being there.
+        daily = ("C8237/26 NOTAMN\nQ) UATT/QRTCA/IV/BO/W/050/830/4848N04730E060\nA) UATT B) 2612022001 "
+                 "C) 2612030500\nE) TEMPORARY RESTRICTED AREA ACTIVATED AREA BOUNDED BY: 490700N 0470202E - 490631N "
+                 "0473000E - 484217N 0472950E - 484300N 0470200E - 490700N 0470202E.\nF) 5000FT AMSL G) FL830")
+        self.assertIsNone(nms.notice(feat(daily), []))
+        short = daily.replace("C) 2612030500", "C) 2612022201").replace("F) 5000FT AMSL G) FL830", "F) GND G) UNL")
+        n = nms.notice(feat(short), [])
+        self.assertEqual(n["kept"], "unl-area")
+        self.assertEqual((n["test_area"]["id"], n["test_area"]["state"], n["test_area"].get("host")),
+                         ("ru-kapustin-yar", "RU", None))
+
+    def test_settle_tests(self):
+        """At a test area that is also an orbital launch site, a launch that fits in time and place takes the label."""
+        areas = [{"id": "A1/26 KZLA", "test_area": {"id": "us-vandenberg", "orbital_site": True}},
+                 {"id": "A2/26 KZLA", "test_area": {"id": "us-vandenberg", "orbital_site": True}},
+                 {"id": "A6511/26 ZWUQ", "test_area": {"id": "cn-taklamakan"}}]
+        matches = [{"area": "A1/26 KZLA", "launch_name": "Falcon 9 | Starlink", "level": "time and place"},
+                   {"area": "A2/26 KZLA", "launch_name": "Falcon 9 | Starlink", "level": "time"},
+                   {"area": "A6511/26 ZWUQ", "launch_name": "Long March", "level": "time and place"}]
+        nms.settle_tests(areas, matches)
+        self.assertEqual(areas[0]["test_area"]["listed"], "Falcon 9 | Starlink")
+        self.assertNotIn("listed", areas[1]["test_area"])
+        self.assertNotIn("listed", areas[2]["test_area"])
+
     def test_test_areas_file(self):
         """Every test area has an outline or a centre and radius, a state and at least one source."""
         for a in nms.test_areas():

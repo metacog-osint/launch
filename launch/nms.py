@@ -147,7 +147,8 @@ def _inside(lat: float, lon: float, ring: list) -> bool:
 
 
 def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
-    """The first test area holding the centre of one of the rings, as {id, name, state}, or None."""
+    """The first test area holding the centre of one of the rings, as {id, name, state[, host, orbital_site]}, or
+    None."""
     areas = test_areas() if areas is None else areas
     for r in rings or []:
         if not r or len(r) < 3:
@@ -161,8 +162,18 @@ def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
             else:
                 ok = False
             if ok:
-                return {"id": a["id"], "name": a["name"], "state": a["state"]}
+                return {k: a[k] for k in ("id", "name", "state", "host", "orbital_site") if k in a}
     return None
+
+
+def settle_tests(areas: list[dict], matches: list[dict]) -> None:
+    """At a test area that is also an orbital launch site (orbital_site), a closure a listed launch fits in time and
+    place is that launch's: its test_area gains `listed` (the launch's name) and the page sets the label aside."""
+    fit = {m.get("area"): m.get("launch_name") for m in matches or [] if m.get("level") == "time and place"}
+    for a in areas or []:
+        t = a.get("test_area")
+        if t and t.get("orbital_site") and a.get("id") in fit:
+            t["listed"] = fit[a["id"]] or "a listed launch"
 
 
 class Waiting(Exception):
@@ -272,8 +283,8 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict
       unl-area          any state: a restricted, danger or prohibited area or a warning (Q-code R.. or W..) from
                         the surface to unlimited, open at most UNL_MAX_HOURS, or at most joey.CN_MAX_DAYS in
                         periods of at most joey.CN_MAX_PERIOD_HOURS (the "-UNL" search, everywhere);
-      test-area         the same kind of area, at any heights, centred in a missile test area (test_areas():
-                        history/test_areas.json, `tests` when given), open at most TEST_MAX_HOURS, or at most
+      test-area         the same kind of area, at any heights, centred in a missile test area marked any_heights
+                        (test_areas(): history/test_areas.json, `tests` when given), open at most TEST_MAX_HOURS, or at most
                         joey.CN_MAX_DAYS in periods of at most TEST_MAX_PERIOD_HOURS;
       recurring-area    the same kind of area from the surface, open at most RECUR_MAX_DAYS, centred within RECUR_NM of a closure
                         area in Launch's history (charted, NotamForChina, Joey0609/notams)."""
@@ -300,7 +311,7 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict
         per = joey._periods(n.get("schedule"))
         if per and span <= joey.CN_MAX_DAYS * 24 and max(per) <= joey.CN_MAX_PERIOD_HOURS:
             return "unl-area"
-    if rings and test_area(rings, tests):
+    if rings and test_area(rings, [a for a in (test_areas() if tests is None else tests) if a.get("any_heights")]):
         per = joey._periods(n.get("schedule"))
         if span <= TEST_MAX_HOURS or (per and span <= joey.CN_MAX_DAYS * 24 and max(per) <= TEST_MAX_PERIOD_HOURS):
             return "test-area"

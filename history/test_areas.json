@@ -1,8 +1,10 @@
 {
  "about": [
-  "Missile test areas: where a closure notice is read as a closure in a missile test area (launch/nms.py, keep() rule test-area, and the test_area field of a kept notice). An observation of where the notice lies, never a statement that a test will occur.",
-  "Each area has an outline ('ring', [lon, lat], closed) or a centre and radius ('centre' [lon, lat], 'radius_km'), the issuing state, and its sources: public reporting that a test site or range is there, and the notices whose areas the outline was drawn around.",
-  "A notice's area is in a test area when its centre lies inside the outline or within the radius."
+  "Missile test areas: where a closure notice is read as a closure in a missile test area (launch/nms.py: test_area(), and keep() rule test-area for areas with any_heights). An observation of where the notice lies, never a statement that a test will occur.",
+  "Each area has an outline ('ring', [lon, lat], closed) or a centre and radius ('centre' [lon, lat], 'radius_km'), the state whose tests it hosts ('state'; 'host' when the ground is another state's), and its sources: public reporting that a test site or range is there, and the notices measured in it.",
+  "A notice's area is in a test area when its centre lies inside the outline or within the radius.",
+  "any_heights: true where the state closes the range in pieces (columns closed only below or above a height, short periods across a long window) that are themselves the event: keep() keeps them. Elsewhere the area only labels what the other rules keep, because the range is active almost every day (measured on Cordon's NMS archive, Dec 2026).",
+  "orbital_site: true where orbital launches also fly: the label is set aside when a listed launch fits the closure in time and place (nms.settle_tests)."
  ],
  "areas": [
   {
@@ -10,25 +12,342 @@
    "name": "Korla Missile Test Complex",
    "state": "CN",
    "kind": "missile test site (missile defence interceptors)",
-   "centre": [86.372, 41.538],
+   "centre": [
+    86.372,
+    41.538
+   ],
    "radius_km": 60,
    "basis": "Centre at the complex's published position, 41 32 16 N 086 22 19 E; China's 55 km closure circles at N413245E0862222 (ZWUQ, Dec 2026) are centred within 1 km of it.",
    "sources": [
-    {"what": "Korla Missile Test Complex: position, PLA unit 63618, midcourse missile defence tests", "url": "https://en.wikipedia.org/wiki/Korla_Missile_Test_Complex"},
-    {"what": "Arms Control Wonk, The Korla Missile Test Complex revisited (March 2015)", "url": "https://www.armscontrolwonk.com/archive/605030/the-korla-missile-test-complex-revisited/"},
-    {"what": "Closure circles", "notices": ["A6411/26 ZWUQ", "A6441/26 ZWUQ", "A6462/26 ZWUQ", "A6463/26 ZWUQ", "A6497/26 ZWUQ", "A6500/26 ZWUQ", "A6593/26 ZWUQ"]}
-   ]
+    {
+     "what": "Korla Missile Test Complex: position, PLA unit 63618, midcourse missile defence tests",
+     "url": "https://en.wikipedia.org/wiki/Korla_Missile_Test_Complex"
+    },
+    {
+     "what": "Arms Control Wonk, The Korla Missile Test Complex revisited (March 2015)",
+     "url": "https://www.armscontrolwonk.com/archive/605030/the-korla-missile-test-complex-revisited/"
+    },
+    {
+     "what": "Closure circles",
+     "notices": [
+      "A6411/26 ZWUQ",
+      "A6441/26 ZWUQ",
+      "A6462/26 ZWUQ",
+      "A6463/26 ZWUQ",
+      "A6497/26 ZWUQ",
+      "A6500/26 ZWUQ",
+      "A6593/26 ZWUQ"
+     ]
+    }
+   ],
+   "any_heights": true
   },
   {
    "id": "cn-taklamakan",
    "name": "Taklamakan and Lop Nur test range (Xinjiang)",
    "state": "CN",
    "kind": "missile test and target range",
-   "ring": [[83.0, 36.8], [82.8, 38.8], [83.3, 40.7], [84.0, 41.5], [87.2, 40.9], [94.7, 41.7], [94.7, 39.6], [92.3, 38.9], [88.4, 37.6], [85.2, 37.5], [84.0, 36.8], [83.0, 36.8]],
+   "ring": [
+    [
+     83.0,
+     36.8
+    ],
+    [
+     82.8,
+     38.8
+    ],
+    [
+     83.3,
+     40.7
+    ],
+    [
+     84.0,
+     41.5
+    ],
+    [
+     87.2,
+     40.9
+    ],
+    [
+     94.7,
+     41.7
+    ],
+    [
+     94.7,
+     39.6
+    ],
+    [
+     92.3,
+     38.9
+    ],
+    [
+     88.4,
+     37.6
+    ],
+    [
+     85.2,
+     37.5
+    ],
+    [
+     84.0,
+     36.8
+    ],
+    [
+     83.0,
+     36.8
+    ]
+   ],
    "basis": "Outline drawn around the closure areas China filed over the Taklamakan Desert and Lop Nur in Dec 2026: surface-to-unlimited danger areas and corridors, and the columns closed only below or above a height. It holds the target range reported in Ruoqiang county (2021).",
    "sources": [
-    {"what": "USNI News, China builds missile targets shaped like U.S. aircraft carrier, destroyers in remote desert (7 Nov 2021): an instrumented target range in Ruoqiang county, Taklamakan Desert", "url": "https://news.usni.org/2021/11/07/china-builds-missile-targets-shaped-like-u-s-aircraft-carrier-destroyers-in-remote-desert"},
-    {"what": "Closure areas", "notices": ["A6239/26 ZWUQ", "A6327/26 ZWUQ", "A6329/26 ZWUQ", "A6401/26 ZWUQ", "A6461/26 ZWUQ", "A6510/26 ZXXX", "A6511/26 ZWUQ", "A6516/26 ZWUQ", "A6549/26 ZXXX", "A6563/26 ZWUQ", "A6564/26 ZWUQ", "A6578/26 ZWUQ", "A6579/26 ZWUQ", "A6594/26 ZWUQ", "A6595/26 ZWUQ", "A6596/26 ZWUQ", "A6597/26 ZWUQ"]}
+    {
+     "what": "USNI News, China builds missile targets shaped like U.S. aircraft carrier, destroyers in remote desert (7 Nov 2021): an instrumented target range in Ruoqiang county, Taklamakan Desert",
+     "url": "https://news.usni.org/2021/11/07/china-builds-missile-targets-shaped-like-u-s-aircraft-carrier-destroyers-in-remote-desert"
+    },
+    {
+     "what": "Closure areas",
+     "notices": [
+      "A6239/26 ZWUQ",
+      "A6327/26 ZWUQ",
+      "A6329/26 ZWUQ",
+      "A6401/26 ZWUQ",
+      "A6461/26 ZWUQ",
+      "A6510/26 ZXXX",
+      "A6511/26 ZWUQ",
+      "A6516/26 ZWUQ",
+      "A6549/26 ZXXX",
+      "A6563/26 ZWUQ",
+      "A6564/26 ZWUQ",
+      "A6578/26 ZWUQ",
+      "A6579/26 ZWUQ",
+      "A6594/26 ZWUQ",
+      "A6595/26 ZWUQ",
+      "A6596/26 ZWUQ",
+      "A6597/26 ZWUQ"
+     ]
+    }
+   ],
+   "any_heights": true
+  },
+  {
+   "id": "ru-kapustin-yar",
+   "name": "Kapustin Yar test range",
+   "state": "RU",
+   "kind": "missile launch site and range (ballistic, air and missile defence)",
+   "centre": [
+    45.72,
+    48.59
+   ],
+   "radius_km": 150,
+   "basis": "Centre at the published position, 48 35 N 045 43 E; the launch complexes lie up to 80 km east. Range closures in Dec 2026 (Dec 2026, Cordon's NMS archive): Rostov FIR (URRV) surface-to-unlimited areas open 10 to 130 h, and Atyrau FIR (UATT, Kazakhstan) areas to FL830 open 9 to 14 h almost daily, centred within 150 km.",
+   "sources": [
+    {
+     "what": "Kapustin Yar: missile test range and launch complex; Topol and RS-26 test launches to Sary Shagan",
+     "url": "https://en.wikipedia.org/wiki/Kapustin_Yar"
+    }
+   ]
+  },
+  {
+   "id": "ru-sary-shagan",
+   "name": "Sary Shagan missile defence test range",
+   "state": "RU",
+   "host": "KZ",
+   "kind": "missile defence test range; impact area for launches from Kapustin Yar",
+   "centre": [
+    72.867,
+    46.383
+   ],
+   "radius_km": 300,
+   "basis": "Centre at the published position, 46 23 N 072 52 E. Closures in Dec 2026 (Dec 2026, Cordon's NMS archive): Almaty FIR (UAAA) restricted areas up to FL340 open 1 to 6 h almost daily, and Astana FIR (UACN) prohibited areas, within 300 km.",
+   "sources": [
+    {
+     "what": "Sary Shagan: anti-ballistic missile test range; targets of RS-26 (2012) and Topol (2014) launches from Kapustin Yar; missile defence test 2 Dec 2022",
+     "url": "https://en.wikipedia.org/wiki/Sary_Shagan"
+    }
+   ]
+  },
+  {
+   "id": "ru-kura",
+   "name": "Kura missile test range",
+   "state": "RU",
+   "kind": "ICBM and SLBM impact area",
+   "centre": [
+    161.833,
+    57.333
+   ],
+   "radius_km": 200,
+   "basis": "Centre at the published position, 57 20 N 161 50 E.",
+   "sources": [
+    {
+     "what": "Kura Missile Test Range: ICBM impact area in Kamchatka for launches from Plesetsk and SLBMs (Bulava, Sineva, Topol-M)",
+     "url": "https://en.wikipedia.org/wiki/Kura_Missile_Test_Range"
+    }
+   ]
+  },
+  {
+   "id": "ru-plesetsk",
+   "name": "Plesetsk",
+   "state": "RU",
+   "kind": "ICBM launch site (also orbital launches)",
+   "centre": [
+    40.578,
+    62.926
+   ],
+   "radius_km": 100,
+   "basis": "Centre at the published position, 62 55 32 N 040 34 40 E; the silos lie up to 70 km east.",
+   "sources": [
+    {
+     "what": "Plesetsk Cosmodrome: spaceport and ICBM launch site; RS-24 test (2007); trajectory to the Kura range",
+     "url": "https://en.wikipedia.org/wiki/Plesetsk_Cosmodrome"
+    }
+   ],
+   "orbital_site": true
+  },
+  {
+   "id": "ru-nyonoksa",
+   "name": "Nyonoksa and the White Sea",
+   "state": "RU",
+   "kind": "naval missile test site (SLBM and cruise missiles)",
+   "centre": [
+    39.18,
+    64.62
+   ],
+   "radius_km": 150,
+   "basis": "Centre at the published position, 64 37 14 N 039 10 49 E. White Sea closures in Dec 2026 (Dec 2026, Cordon's NMS archive), St Petersburg FIR (ULLL): surface-to-unlimited and surface-to-FL300 areas open 12 to 132 h.",
+   "sources": [
+    {
+     "what": "Nyonoksa: main naval missile test site (State Central Navy Testing Range); R-27, R-29, R-39 launches",
+     "url": "https://en.wikipedia.org/wiki/Nyonoksa"
+    }
+   ]
+  },
+  {
+   "id": "ru-dombarovsky",
+   "name": "Dombarovsky ICBM base",
+   "state": "RU",
+   "kind": "ICBM silo base (test launches to Kamchatka)",
+   "centre": [
+    59.516,
+    50.803
+   ],
+   "radius_km": 60,
+   "basis": "Centre at the page's ICBM base position, 50 48 12 N 059 30 59 E.",
+   "sources": [
+    {
+     "what": "Dombarovsky: ICBM base; R-36M2 test launch toward Kamchatka (22 Dec 2004)",
+     "url": "https://en.wikipedia.org/wiki/Dombarovsky_(air_base)"
+    }
+   ]
+  },
+  {
+   "id": "us-vandenberg",
+   "name": "Vandenberg",
+   "state": "US",
+   "kind": "ICBM test launch site, missile defence interceptors (also orbital launches)",
+   "centre": [
+    -120.52,
+    34.751
+   ],
+   "radius_km": 100,
+   "basis": "Centre at the published position, 34 45 05 N 120 31 13 W.",
+   "sources": [
+    {
+     "what": "Vandenberg Space Force Base: space launch and missile test base",
+     "url": "https://en.wikipedia.org/wiki/Vandenberg_Space_Force_Base"
+    }
+   ],
+   "orbital_site": true
+  },
+  {
+   "id": "us-reagan-test-site",
+   "name": "Reagan Test Site, Kwajalein Atoll",
+   "state": "US",
+   "host": "MH",
+   "kind": "ICBM impact area and missile defence test range",
+   "centre": [
+    167.733,
+    8.717
+   ],
+   "radius_km": 150,
+   "basis": "Centre at the published position, 8 43 N 167 44 E; Gagan, Meck and Omelek islands lie within 70 km.",
+   "sources": [
+    {
+     "what": "Ronald Reagan Ballistic Missile Defense Test Site: impact scoring at Gagan; interceptor launches from Meck",
+     "url": "https://en.wikipedia.org/wiki/Ronald_Reagan_Space_and_Missile_Test_Range"
+    }
+   ]
+  },
+  {
+   "id": "us-pmrf",
+   "name": "Pacific Missile Range Facility, Kauai",
+   "state": "US",
+   "kind": "missile defence test range (Aegis, THAAD target launches)",
+   "centre": [
+    -159.785,
+    22.023
+   ],
+   "radius_km": 150,
+   "basis": "Centre at the published position, 22 01 22 N 159 47 06 W.",
+   "sources": [
+    {
+     "what": "Pacific Missile Range Facility: target missile launches; Aegis SM-3 and SM-6 intercept tests",
+     "url": "https://en.wikipedia.org/wiki/Pacific_Missile_Range_Facility"
+    }
+   ]
+  },
+  {
+   "id": "us-wallops",
+   "name": "Wallops",
+   "state": "US",
+   "kind": "sounding rocket and Navy missile test range (also orbital launches)",
+   "centre": [
+    -75.468,
+    37.933
+   ],
+   "radius_km": 100,
+   "basis": "Centre at the published position, 37 56 00 N 075 28 04 W.",
+   "sources": [
+    {
+     "what": "Wallops Flight Facility: sounding and small orbital rockets; Navy weapon tests in the Virginia Capes area",
+     "url": "https://en.wikipedia.org/wiki/Wallops_Flight_Facility"
+    }
+   ],
+   "orbital_site": true
+  },
+  {
+   "id": "us-kodiak",
+   "name": "Pacific Spaceport Complex, Kodiak",
+   "state": "US",
+   "kind": "missile defence target launch site (also orbital launches)",
+   "centre": [
+    -152.34,
+    57.435
+   ],
+   "radius_km": 100,
+   "basis": "Centre at the published position, 57 26 07 N 152 20 24 W.",
+   "sources": [
+    {
+     "what": "Pacific Spaceport Complex - Alaska: missile defence target launches; AHW hypersonic test (2014)",
+     "url": "https://en.wikipedia.org/wiki/Pacific_Spaceport_Complex_%E2%80%93_Alaska"
+    }
+   ],
+   "orbital_site": true
+  },
+  {
+   "id": "us-white-sands",
+   "name": "White Sands Missile Range",
+   "state": "US",
+   "kind": "missile test range (air and missile defence)",
+   "centre": [
+    -106.406,
+    32.336
+   ],
+   "radius_km": 160,
+   "basis": "Centre at the published position (Condron Army Airfield), 32 20 08 N 106 24 21 W; the range runs about 160 km north.",
+   "sources": [
+    {
+     "what": "White Sands Missile Range: launch complexes for Nike, Patriot and earlier missile tests",
+     "url": "https://en.wikipedia.org/wiki/White_Sands_Missile_Range"
+    }
    ]
   }
  ]
