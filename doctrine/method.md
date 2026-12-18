@@ -402,7 +402,13 @@ of them is also kept on the area alone when it is open at most 7 days in periods
 Eight of the nine gained are closures off India and South Korea. Left out of the file: sites whose closures are mostly
 orbital launches or military flying.
 
-**Analysts' claims** (**launch-1.41**, 18 Dec 2026): a public analyst's post that says a missile test may come, or came,
+**Test areas and closures with no listing** (**launch-1.41**, 18 Dec 2026): a closure with a test area's label is left out
+of the closures with no listed launch unless a launch to orbit could explain it too. It stays at an `orbital_site` area.
+It goes at the Chinese ranges (`any_heights`), with any notice issued together with it, and elsewhere where the area does
+not fit the nearest launch site in place. A row that stays names the area (`unlisted[].test_area`). The closures left out
+are still on the map and in the test areas' list. Measured in `docs/validation/test-areas.md`.
+
+**Analysts' claims** (**launch-1.42**, 18 Dec 2026): a public analyst's post that says a missile test may come, or came,
 is entered by hand in `history/test_claims.json` with the analyst's name, the platform, the claim in Launch's words, and
 the link where it is held. No post text is kept. Every claim is marked unverified. Where the post's own time is not
 held, the entry gives the latest time it can have gone up, and the site says **posted no later than**. The Live tab

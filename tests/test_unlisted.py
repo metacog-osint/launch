@@ -286,6 +286,45 @@ class IssuedTogether(unittest.TestCase):
 
 
 
+class TestAreas(unittest.TestCase):
+    """launch-1.41: a closure in a missile test area is a row only where a launch to orbit could explain it too."""
+    JILANTAI = {"id": "cn-jilantai", "name": "Jilantai", "state": "CN"}      # any_heights in history/test_areas.json
+    CHIZHA = {"id": "ru-chizha", "name": "Chizha", "state": "RU"}
+    WALLOPS = {"id": "us-wallops", "name": "Wallops", "state": "US", "orbital_site": True}
+
+    def run_it(self, *areas, fit=None):
+        return unlisted.closures(list(areas), [], SITES, NOW, long_fit=fit)
+
+    def test_a_chinese_range_is_out_even_where_it_fits(self):
+        self.assertEqual(self.run_it(area(test_area=self.JILANTAI), fit=lambda r, p: "fits"), [])
+
+    def test_a_notice_issued_together_with_it_is_out_and_another_is_not(self):
+        kw = {"issued": "2026-11-28T06:00:00Z", "state": "CN"}
+        rng = area("A1/26", test_area=self.JILANTAI, **kw)
+        self.assertEqual(self.run_it(rng, area("A2/26", **kw)), [])
+        rows = self.run_it(rng, area("A3/26", issued="2026-11-28T09:00:00Z", state="CN"))
+        self.assertEqual([n["key"] for n in rows[0]["notices"]], ["A3/26"])
+
+    def test_elsewhere_the_place_decides(self):
+        a = area(test_area=self.CHIZHA)
+        self.assertEqual(self.run_it(a, fit=lambda r, p: None), [])
+        self.assertEqual(self.run_it(a, fit=lambda r, p: "fits")[0]["test_area"], self.CHIZHA)
+        self.assertEqual(len(self.run_it(a)), 1)   # no place rule given: nothing to say it is the range's alone
+
+    def test_a_shared_site_stays_and_names_the_area(self):
+        from launch import feed
+        [row] = self.run_it(area(test_area=self.WALLOPS), fit=lambda r, p: None)
+        self.assertEqual(row["test_area"], self.WALLOPS)
+        store = schedule.empty()
+        unlisted.apply(store, [row], SITES, "2026-11-21T20:00:00Z")
+        pub = schedule.active(store, NOW)[0]
+        item = feed._upcoming_item(pub, "2026-11-21T20:00:00Z", "2026-11-21T20:00:00Z", {}, rows={"A1/26": row})
+        self.assertIn("also lies in a listed missile test area: Wallops.", item["properties"]["summary"])
+
+    def test_no_label_no_key(self):
+        self.assertNotIn("test_area", self.run_it(area())[0])
+
+
 class LongWindows(unittest.TestCase):
     """launch-1.20: an area whose windows ahead are all over 6 h, up to 24 h, is a row only where it fits the nearest
     site in place. Fixtures from the NMS ledger: Q3478/26 (Plesetsk, 9 h a day over three days) and A4759/26 VVHN
