@@ -1446,7 +1446,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     ta_path = root / nms.TEST_AREAS
     ta_doc = json.loads(ta_path.read_text(encoding="utf-8")) if ta_path.exists() else {"areas": []}
     flights = testareas.load_flights(root)
-    snap["tests"] = testareas.live(snap, ta_doc["areas"], flights)
+    claims_doc = testareas.load_claims(root, ta_doc["areas"])
+    snap["tests"] = testareas.live(snap, ta_doc["areas"], flights, claims_doc)
     # Missile launches the neighbours report after the fact (launch/reported.py): the hand-entered file and the ledger.
     nl_path = root / "data" / "nms-closures.json"
     rep_doc = reported.load(root)
@@ -1464,6 +1465,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
              "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True)}
     files[reported.OUT] = dump(reported.published(rep_doc, rep_all))
     files["data/test_areas.json"] = dump(testareas.with_precedent(ta_doc, flights))
+    files["data/test_claims.json"] = dump(claims_doc)
     # Every NMS closure notice ever kept (launch/nms.py ledger()), kept for good.
     nl_path = root / "data" / "nms-closures.json"
     if nl_path.exists():

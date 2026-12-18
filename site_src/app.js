@@ -422,6 +422,21 @@ function testTable() {
   put($("test-table"), rows.length ? table(["Test area", "Closed", "Notices", "Flown there, by GCAT"], rows, (r) => pickLive(r.key))
     : muted("No live NOTAM closure lies in a listed missile test area."));
   if (rows.length && t.gcat_at) $("test-table").append(muted(`GCAT as of ${fmt(t.gcat_at, { time: false, year: true })}.`));
+  testClaims(t.claims || []);
+}
+
+/* Analysts' claims about missile tests (history/test_claims.json): by name, unverified, beside the closures and tied to none. */
+function testClaims(claims) {
+  const box = $("test-claims"), ul = el("ul", "small");
+  box.textContent = "";
+  if (!claims.length) return;
+  for (const c of claims) {
+    const li = el("li");
+    li.append(el("b", "", c.by), ` on ${c.platform_name}, ${c.posted_utc ? "posted" : "posted no later than"} ${fmt(c.posted_utc || c.posted_by_utc)}. Unverified claim: ${c.claim}`);
+    if (c.url) { const a = el("a", "", "Post"); a.href = c.url; a.rel = "noopener"; li.append(" ", a); }
+    ul.append(li);
+  }
+  box.append(el("h3", "", "Analysts' claims, unverified"), ul);
 }
 
 /* Missile launches the neighbours reported after the fact (launch/reported.py, snap.reported): North Korea announces none. */
