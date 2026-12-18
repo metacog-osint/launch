@@ -36,7 +36,7 @@ export function centroid(ring) {
 
 const ok = (x) => Array.isArray(x) && x.length >= 3;
 const ringsOf = (n) => (n.ring ? [n.ring] : n.rings || []);
-const KEYS = ["closures", "nfc_notices", "joey_notices", "archive_notices", "published_notices", "saved_notices"];
+const KEYS = ["closures", "nfc_notices", "joey_notices", "archive_notices", "forum_notices", "published_notices", "saved_notices"];
 
 export function centres(r, events) {
   const out = [];

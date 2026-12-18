@@ -16,6 +16,8 @@ const group = (cc) => BIG[cc] || "other";
 const nfcRings = (r) => (r.nfc_notices || []).filter((n) => n.ring && n.ring.length >= 3).map((n) => n.ring)
   // Joey0609/notams' areas (catalog.py leaves out those already charted)
   .concat((r.joey_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
+  // NOTAM texts quoted on the NASASpaceflight forum (catalog.py leaves out those another source shows)
+  .concat((r.forum_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
   // FAA TFRs and NGA warnings from Internet Archive copies
   .concat((r.archive_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
   // reviewed copies of published notices (history/published_notices.json)

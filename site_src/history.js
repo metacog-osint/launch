@@ -45,7 +45,7 @@ function mark(cc) {
 }
 
 const STATUS = { launched: "Launched", upcoming: "Scheduled (next 14 days)", notice: "Notices with no identified launch" };
-const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
+const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", forum: "NOTAMs quoted on the NASASpaceflight forum (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
 const OUTCOME = { success: "Success", failure: "Failure", "": "Not known" };
 const NK = "Not known";
 /* Launch kinds (catalog.py, from GCAT's launch code): the page's own list until data/launches.json gives its own. */
@@ -204,6 +204,7 @@ function hay(r) {
     ...(r.nfc_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.label || "")),
     ...(r.joey_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.locations || []).join(" ")),
     ...(r.archive_notices || []).map((n) => (n.number || n.id || "") + " " + (n.location || "")),
+    ...(r.forum_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.locations || []).join(" ")),
     ...(r.saved_notices || []).map((n) => (n.number || "") + " " + n.firs.join(" "))]
     .filter(Boolean).join(" ").toUpperCase();
   return r._hay;
@@ -709,6 +710,7 @@ function detail(r) {
     box.appendChild(p);
   }
   if (joeyN.some((x) => !x.chart)) joeySection(box, r, joeyN, nfcN);
+  if ((r.forum_notices || []).length) forumSection(box, r.forum_notices);
   if ((r.archive_notices || []).length) archiveSection(box, r.archive_notices);
   if ((r.published_notices || []).length) publishedSection(box, r.published_notices);
   if (r.nfc) nfcSection(box, r, nfcN);
@@ -764,6 +766,7 @@ let savedOwn = [], savedOn = [];
 const recNumbers = (r) => [
   ...(r.chart || []).flatMap((id) => chartById.get(id) || []).flatMap((e) => e.notams.map((n) => ({ number: n.number, firs: [(n.q || {}).fir].filter(Boolean) }))),
   ...(r.joey_notices || []).map((n) => ({ number: n.number, firs: [n.fir, ...(n.locations || [])].filter(Boolean) })),
+  ...(r.forum_notices || []).map((n) => ({ number: n.number, firs: [n.fir, ...(n.locations || [])].filter(Boolean) })),
   ...(r.nfc_notices || []).map((n) => ({ number: n.number, firs: (n.fir || "").split("/").filter(Boolean) })),
 ];
 function applySaved() {
@@ -795,6 +798,35 @@ function joeyJoin(j) {
   const t = j.after_start_h;
   return `joined by window and place: the launch came ${Math.abs(t)} h ${t < 0 ? "before the window opened" : "after it opened"}`
     + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM from the pad` : "") + (j.candidates > 1 ? ` (nearest of ${j.candidates} launches in the window)` : "");
+}
+/* NOTAM texts members of the NASASpaceflight forum quoted in their posts, read from the Internet Archive's copies of
+   its pages: the text, FIRs, window and area, with links to the post and to the archived copy. One the charted
+   notices or Joey0609 hold is listed by number only. */
+const FORUM_HELD = { chart: "the charted notices above hold it", joey: "Joey0609/notams holds it (above)" };
+function forumSection(box, all) {
+  const held = all.filter((x) => x.held).length;
+  box.appendChild(el("h4", "", `Quoted on the NASASpaceflight forum: ${all.length} notice${all.length === 1 ? "" : "s"}` + (held ? ` (${held} also shown above)` : "")));
+  all.forEach((n) => {
+    const d = el("details", "notam");
+    const firs = [...new Set([n.fir, ...(n.locations || [])].filter((f) => f && f !== "ZXXX"))].join(" ");
+    d.appendChild(el("summary", "", (n.number || "Notice") + (firs ? ` · ${firs}` : "") + (n.q_code ? ` · ${n.q_code}` : "") + (n.start ? ` · ${fmt(n.start)} to ${fmt(n.end)}` : "") + (n.held ? " · also quoted on the forum" : "")));
+    if (n.held) d.appendChild(el("p", "small muted", `Check: ${FORUM_HELD[n.held] || "another source holds it"}; quoted on the forum too.`));
+    else if (n.join) d.appendChild(el("p", "small muted", "Its launch: " + joeyJoin(n.join).replace("charted or NotamForChina notices", "charted, Joey0609 or NotamForChina notices") + "."));
+    if (n.named_states && n.named_states.length && n.issuing_state && !n.named_states.includes(n.issuing_state)) d.appendChild(el("p", "small badge-warn", `Relayed: issued by ${countryName(n.issuing_state)} for ${n.named_states.map(countryName).join(", ")}.`));
+    if (n.schedule) d.appendChild(el("p", "small", "Schedule: " + n.schedule));
+    if (!n.held && !(n.rings || []).length) d.appendChild(el("p", "small muted", "No area read from its text."));
+    else if (n.ring_basis && n.ring_basis !== "text") d.appendChild(el("p", "small muted", "Area: " + n.ring_basis + "."));
+    if (n.text) d.appendChild(el("pre", "", n.text));
+    const q = n.quoted || {};
+    const p = el("p", "small");
+    p.appendChild(document.createTextNode("Quoted" + (q.posted_utc ? ` ${fmt(q.posted_utc)}` : "") + (q.thread_title ? ` in “${q.thread_title}”` : "") + ": "));
+    [[q.url, "the post"], [q.archived, "archived copy"]].filter(([u]) => safeUrl(u)).forEach(([u, t], i) => {
+      const a = el("a", "", t); a.href = safeUrl(u); a.rel = "noopener"; if (i) p.appendChild(document.createTextNode(" · ")); p.appendChild(a);
+    });
+    d.appendChild(p);
+    box.appendChild(d);
+  });
+  box.appendChild(el("p", "small muted", "A member's copy of the notice, read from web.archive.org's copies of the forum's pages (the live forum is not read): it can be cut short or re-wrapped, and the post's time is when it was quoted, not when it was issued. These areas are drawn; they do not set the flight path."));
 }
 /* FAA space-operations TFRs and NGA warnings read from Internet Archive copies, each linked to its capture. */
 function archiveSection(box, all) {
@@ -857,6 +889,9 @@ const NFC_JOIN = {
   chart: (r, j) => `joined to a charted event: ${j.hours} h apart`,
 };
 function nfcCheck(x) {
+  if (x.forum) return x.gap_nm !== undefined
+    ? `NotamForChina lists this notice too; its charted area lies ${x.gap_nm <= (IX.nfc ? IX.nfc.agree_nm : 5) ? "within" : "up to"} ${x.gap_nm} NM of the area read from the forum's copy.`
+    : "NotamForChina lists this notice too" + (x.start ? ` (${span(x.start, x.end)})` : "") + ".";
   if (x.joey) return x.gap_nm !== undefined
     ? `NotamForChina lists this notice too; its charted area lies ${x.gap_nm <= (IX.nfc ? IX.nfc.agree_nm : 5) ? "within" : "up to"} ${x.gap_nm} NM of the area read from the text.`
     : "NotamForChina lists this notice too" + (x.start ? ` (${span(x.start, x.end)})` : "") + ".";
@@ -869,7 +904,7 @@ function nfcCheck(x) {
   return "NotamForChina lists this notice" + (x.start ? ` (${span(x.start, x.end)})` : "") + ".";
 }
 function nfcSection(box, r, all) {
-  const own = all.filter((x) => !x.chart && !x.joey);
+  const own = all.filter((x) => !x.chart && !x.joey && !x.forum);
   const charted = own.filter((x) => x.ring).length;
   box.appendChild(el("h4", "", `From NotamForChina: ${own.length} notice${own.length === 1 ? "" : "s"}, ${charted} charted` + (all.length > own.length ? ` (and ${all.length - own.length} shown above)` : "")));
   const j = r.nfc_join;
@@ -1233,6 +1268,7 @@ export async function initHistory(ix, hist) {
     + `; ${c.chart} events in Launch's charted notices (on ${c.gcat_joined} GCAT launches; ${c.chart_notice_sets ?? 0} with no identified launch), and Launch Library 2's schedule.`
     + (c.nfc ? ` NotamForChina adds the notices of ${c.nfc.records - c.nfc.own_records} of those launches` + (c.nfc.own_launched ? `, and ${c.nfc.own_launched} Chinese launches from ${FIRST_YEAR} to ${Number((IX.ledger_since || "2012").slice(0, 4)) - 1}.` : ".") : "")
     + (c.joey ? ` Joey0609/notams adds NOTAM texts to ${c.joey.records} launches (${c.joey.notices - c.joey.unjoined} of its ${c.joey.notices} launch-related notices; the rest match no launch here).` : "")
+    + (c.forum ? ` NOTAM texts quoted on the NASASpaceflight forum (Internet Archive copies) add notices to ${c.forum.records} launches (${c.forum.on_records} of ${c.forum.notices} quoted notices).` : "")
     + ` Updated ${fmt(IX.generated_at)}.`;
   update(true); // filters and list first; the map follows when its base has loaded
   createHistoryMap($("hmap"), IX, { onPick: (id) => select(id, false), onSite: (name) => { state.f.site = [name]; update(true); } })

@@ -1399,6 +1399,9 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # Forum thread links from NotamForChina's list (history/nsf_links.json, `launch.py nfc links`; same licence).
     nsf_path = root / "history" / "nsf_links.json"
     nsf_doc = json.loads(nsf_path.read_text(encoding="utf-8")) if nsf_path.exists() and nfc_doc else None
+    # NOTAM texts quoted on the NASASpaceflight forum, from archive.org copies (history/nsf_notams.json, `forums notams`).
+    fn_path = root / "history" / "nsf_notams.json"
+    forum_doc = json.loads(fn_path.read_text(encoding="utf-8")) if fn_path.exists() else None
     countries = json.loads((root / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))
     # Sites where GCAT's row is contradicted by the launching state's own report (history/site_fixes.json, reviewed).
     fix_path = root / "history" / "site_fixes.json"
@@ -1416,7 +1419,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     pad_fixes = json.loads(pf_path.read_text(encoding="utf-8"))["fixes"] if pf_path.exists() else None
     index = catalog.build_index(hist, ledger, ll2_upcoming(snap), pat["corridors"],
                                 snap["generated_at"], nfc_doc, joey_doc, wb_doc, world=overfly.World(countries),
-                                nsf_doc=nsf_doc, site_fixes=fixes, published=published, owner_names=owners,
+                                nsf_doc=nsf_doc, forum_doc=forum_doc, site_fixes=fixes, published=published, owner_names=owners,
                                 pad_points=pad_points, pad_fixes=pad_fixes,
                                 live={"matches": snap.get("matches") or [], "areas": snap.get("areas") or []})
     for tag in (index.get("pad_fixes") or {}).get("stale") or []:

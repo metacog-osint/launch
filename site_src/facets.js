@@ -30,6 +30,7 @@ export function firs(r, events) {
   (events || []).forEach((e) => (e.notams || []).forEach((n) => add((n.q || {}).fir)));
   (r.nfc_notices || []).forEach((n) => String(n.fir || "").split("/").forEach(add));
   (r.joey_notices || []).forEach((n) => { add(n.fir); (n.locations || []).forEach(add); });
+  (r.forum_notices || []).forEach((n) => { add(n.fir); (n.locations || []).forEach(add); });
   (r.closures || []).forEach((c) => add(String(c.area || "").split(/\s+/)[1]));
   (r.published_notices || []).forEach((n) => { const m = /\(([A-Z]{4})\)\s*$/.exec(n.issuer || ""); if (m) add(m[1]); });
   (r.saved_notices || []).forEach((n) => (n.firs || []).forEach(add));
@@ -69,7 +70,7 @@ export function joinedBy(r) {
   const nb = (r.nfc_join || {}).by;
   if (NFC[nb]) out.add(NFC[nb]);
   else if (nb === "notam") out.add(NUMBER);
-  [...(r.joey_notices || []), ...(r.archive_notices || [])].forEach((n) => {
+  [...(r.joey_notices || []), ...(r.archive_notices || []), ...(r.forum_notices || [])].forEach((n) => {
     const by = (n.join || {}).by;
     if (by === "notam") out.add(NUMBER);
     else if (by === "window") out.add(WINDOW);
