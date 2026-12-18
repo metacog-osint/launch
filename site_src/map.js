@@ -233,6 +233,10 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     const tied = ["==", ["get", "tied"], 1];
     map.addLayer({ id: "live-fill", type: "fill", source: "la_live", paint: { "fill-color": ["case", tied, actor, ink], "fill-opacity": ["case", tied, 0.24, 0.07] } });
     map.addLayer({ id: "live-line", type: "line", source: "la_live", paint: { "line-color": ["case", tied, actor, ink], "line-width": ["case", tied, 1.8, 1.3], "line-opacity": 0.85 } });
+    // A closure in a missile test area (layers.js isTest) is drawn over the grey in its own colour.
+    const test = ["all", ["==", ["get", "test"], 1], ["!=", ["get", "tied"], 1]], tc = css("--test");
+    map.addLayer({ id: "test-fill", type: "fill", source: "la_live", filter: test, paint: { "fill-color": tc, "fill-opacity": 0.2 } });
+    map.addLayer({ id: "test-line", type: "line", source: "la_live", filter: test, paint: { "line-color": tc, "line-width": 2 } });
     // The modelled ground track of each launch's first orbit (track.js): thinner than the path, fading as it goes
     // on (`o`), under the path so the two read as one line. A wide invisible line takes the click.
     map.addLayer({ id: "track-hit", type: "line", source: "la_tracks", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 14, "line-opacity": 0.001 } });

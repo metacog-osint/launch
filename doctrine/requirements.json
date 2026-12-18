@@ -50,6 +50,16 @@
       ]
     },
     {
+      "id": "LA-PIR-5",
+      "type": "pir",
+      "parent": "LA-REQ-1",
+      "question": "Which closures in force or announced lie in a known missile test area, whose area it is, and what has flown from or into it since 2012?",
+      "series": [
+        "faa_nms",
+        "launch_history"
+      ]
+    },
+    {
       "id": "LA-EEI-1",
       "type": "eei",
       "parent": "LA-PIR-2",

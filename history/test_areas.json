@@ -7,7 +7,7 @@
   "orbital_site: true where orbital launches also fly: the label is set aside when a listed launch fits the closure in time and place (nms.settle_tests).",
   "pairs_with: the areas a test from this one flies to or from (launch site and impact area, target and interceptor sites, as the sources describe). Surface-to-unlimited closures no other rule keeps, open at most 7 days, in two paired areas whose windows overlap are kept as a pair (nms.pair_tests, rule test-pair): an observation that both closed together, never a statement that a test will occur.",
   "role: launch (tests fly from here), impact (reentry vehicles and targets come down here) or range (both, inside the area), as the sources describe.",
-  "gcat_dest: names GCAT gives the area in its Dest column, for launches into it; launches from it are found by GCAT's launch site position."
+  "gcat_dest: GCAT's names (launch.tsv, Dest) for where a flight into this area came down; a flight counts as into the area when its Dest is one of them, or starts with one and a space (launch/testareas.py)."
  ],
  "areas": [
   {
@@ -159,7 +159,10 @@
    "pairs_with": [
     "ru-sary-shagan"
    ],
-   "role": "launch"
+   "role": "launch",
+   "gcat_dest": [
+    "Kapustin Yar"
+   ]
   },
   {
    "id": "ru-sary-shagan",
@@ -184,7 +187,8 @@
    ],
    "role": "impact",
    "gcat_dest": [
-    "Balkash"
+    "Balkash",
+    "Sary Shagan"
    ]
   },
   {
@@ -211,7 +215,8 @@
    ],
    "role": "impact",
    "gcat_dest": [
-    "Kura"
+    "Kura",
+    "Kamchatka"
    ]
   },
   {
@@ -429,7 +434,10 @@
      "url": "https://en.wikipedia.org/wiki/White_Sands_Missile_Range"
     }
    ],
-   "role": "range"
+   "role": "range",
+   "gcat_dest": [
+    "WSMR"
+   ]
   },
   {
    "id": "ru-barents-sea",

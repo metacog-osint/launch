@@ -206,9 +206,9 @@ function liveModel() {
     const key = "live:" + (a.key || a.id) + ":" + i;
     const on = tied.get(i) || [];
     byKey.set(key, { kind: "live", a, launches: on });
-    if (!a.off_live || showOff()) areasAll += 1;
+    if (!a.off_live || showOff() || (LY.isTest(a) && lay.show.includes("tests"))) areasAll += 1;
     if (!LY.areaShown(a, on, lay, now, un) || (only && !only.areas.has(i))) return;
-    live.features.push(poly(a.ring, { key, tied: on.length ? 1 : 0, group: on.length ? group(on[0].actor) : a.source === "faa-tfr" ? "us" : "other" }));
+    live.features.push(poly(a.ring, { key, test: LY.isTest(a) ? 1 : 0, tied: on.length ? 1 : 0, group: on.length ? group(on[0].actor) : a.source === "faa-tfr" ? "us" : "other" }));
   });
   LP.livePathRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
@@ -397,11 +397,30 @@ function liveTables() {
     $("area-table").prepend(p);
   }
   if (off && !showOff()) $("area-table").append(muted(`${off} non-launch NOTAM${off === 1 ? " is" : "s are"} hidden (exercises, airdrops, missile firings and the like): turn them on with "Non-launch NOTAMs" under the map's layers and filters.`));
+  testTable();
   unlistedTable();
   routeTable();
   filingTables();
   pastWeek();
   folds("live");
+}
+
+/* Closures in missile test areas (launch/testareas.py, snap.tests.rows): whose area, when it is closed, the notices,
+   and what GCAT lists as flown there since 2012. Where a closure lies, never that a test will occur. */
+function testTable() {
+  const t = snap.tests || {}, rows = (t.rows || []).map((r) => {
+    const where = el("span");
+    r.areas.forEach((a, i) => where.append(i ? " with " : "", mark(a.state), ` ${a.name}${a.host ? `, in ${countryName(a.host)}` : ""}`));
+    const w = r.windows.slice(0, 2).map((x) => span(x.start, x.end)).join("; ") + (r.windows.length > 2 ? ` and ${r.windows.length - 2} more` : "");
+    const n = r.notices[0];
+    return { key: `live:${((snap.areas || [])[n.area_i[0]] || {}).id}:${n.area_i[0]}`, cells: [where,
+      r.standing ? `In force to ${fmt(r.end, { time: false, year: true })}, next ${span(r.windows[0].start, r.windows[0].end)}` : w,
+      r.notices.map((x) => x.key).join(", ") + (r.missile_text ? " (text says missile firing)" : ""),
+      r.areas.map((a) => (r.areas.length > 1 ? a.name + ": " : "") + (a.precedent || "not read")).join("; ")] };
+  });
+  put($("test-table"), rows.length ? table(["Test area", "Closed", "Notices", "Flown there, by GCAT"], rows, (r) => pickLive(r.key))
+    : muted("No live NOTAM closure lies in a listed missile test area."));
+  if (rows.length && t.gcat_at) $("test-table").append(muted(`GCAT as of ${fmt(t.gcat_at, { time: false, year: true })}.`));
 }
 
 // Closure with no listing (launch/unlisted.py): a closure and a schedule that shows nothing for it, never a launch.
