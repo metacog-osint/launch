@@ -4,7 +4,9 @@
   "Each area has an outline ('ring', [lon, lat], closed) or a centre and radius ('centre' [lon, lat], 'radius_km'), the state whose tests it hosts ('state'; 'host' when the ground is another state's), and its sources: public reporting that a test site or range is there, and the notices measured in it.",
   "A notice's area is in a test area when its centre lies inside the outline or within the radius.",
   "any_heights: true where the state closes the range in pieces (columns closed only below or above a height, short periods across a long window) that are themselves the event: keep() keeps them. Elsewhere the area only labels what the other rules keep, because the range is active almost every day (measured on Cordon's NMS archive, Dec 2026).",
-  "orbital_site: true where orbital launches also fly: the label is set aside when a listed launch fits the closure in time and place (nms.settle_tests)."
+  "orbital_site: true where orbital launches also fly: the label is set aside when a listed launch fits the closure in time and place (nms.settle_tests).",
+  "pairs_with: the areas a test from this one flies to or from (launch site and impact area, target and interceptor sites, as the sources describe). Surface-to-unlimited closures no other rule keeps, open at most 7 days, in two paired areas whose windows overlap are kept as a pair (nms.pair_tests, rule test-pair): an observation that both closed together, never a statement that a test will occur.",
+  "role: launch (tests fly from here), impact (reentry vehicles and targets come down here) or range (both, inside the area), as the sources describe."
  ],
  "areas": [
   {
@@ -40,7 +42,8 @@
      ]
     }
    ],
-   "any_heights": true
+   "any_heights": true,
+   "role": "launch"
   },
   {
    "id": "cn-taklamakan",
@@ -126,7 +129,8 @@
      ]
     }
    ],
-   "any_heights": true
+   "any_heights": true,
+   "role": "range"
   },
   {
    "id": "ru-kapustin-yar",
@@ -144,7 +148,11 @@
      "what": "Kapustin Yar: missile test range and launch complex; Topol and RS-26 test launches to Sary Shagan",
      "url": "https://en.wikipedia.org/wiki/Kapustin_Yar"
     }
-   ]
+   ],
+   "pairs_with": [
+    "ru-sary-shagan"
+   ],
+   "role": "launch"
   },
   {
    "id": "ru-sary-shagan",
@@ -163,7 +171,11 @@
      "what": "Sary Shagan: anti-ballistic missile test range; targets of RS-26 (2012) and Topol (2014) launches from Kapustin Yar; missile defence test 2 Dec 2022",
      "url": "https://en.wikipedia.org/wiki/Sary_Shagan"
     }
-   ]
+   ],
+   "pairs_with": [
+    "ru-kapustin-yar"
+   ],
+   "role": "impact"
   },
   {
    "id": "ru-kura",
@@ -181,7 +193,13 @@
      "what": "Kura Missile Test Range: ICBM impact area in Kamchatka for launches from Plesetsk and SLBMs (Bulava, Sineva, Topol-M)",
      "url": "https://en.wikipedia.org/wiki/Kura_Missile_Test_Range"
     }
-   ]
+   ],
+   "pairs_with": [
+    "ru-plesetsk",
+    "ru-nyonoksa",
+    "ru-dombarovsky"
+   ],
+   "role": "impact"
   },
   {
    "id": "ru-plesetsk",
@@ -200,7 +218,11 @@
      "url": "https://en.wikipedia.org/wiki/Plesetsk_Cosmodrome"
     }
    ],
-   "orbital_site": true
+   "orbital_site": true,
+   "pairs_with": [
+    "ru-kura"
+   ],
+   "role": "launch"
   },
   {
    "id": "ru-nyonoksa",
@@ -218,7 +240,11 @@
      "what": "Nyonoksa: main naval missile test site (State Central Navy Testing Range); R-27, R-29, R-39 launches",
      "url": "https://en.wikipedia.org/wiki/Nyonoksa"
     }
-   ]
+   ],
+   "pairs_with": [
+    "ru-kura"
+   ],
+   "role": "launch"
   },
   {
    "id": "ru-dombarovsky",
@@ -236,7 +262,11 @@
      "what": "Dombarovsky: ICBM base; R-36M2 test launch toward Kamchatka (22 Dec 2004)",
      "url": "https://en.wikipedia.org/wiki/Dombarovsky_(air_base)"
     }
-   ]
+   ],
+   "pairs_with": [
+    "ru-kura"
+   ],
+   "role": "launch"
   },
   {
    "id": "us-vandenberg",
@@ -253,9 +283,22 @@
     {
      "what": "Vandenberg Space Force Base: space launch and missile test base",
      "url": "https://en.wikipedia.org/wiki/Vandenberg_Space_Force_Base"
+    },
+    {
+     "what": "Vandenberg Space Force Base, GT 255 Minuteman III ICBM test launch (3 Mar 2026): two reentry vehicles to a target at Kwajalein Atoll",
+     "url": "https://www.vandenberg.spaceforce.mil/News/Article-Display/Article/4420581/gt-255-minuteman-iii-icbm-test-launch/"
+    },
+    {
+     "what": "Pacific Spaceport Complex - Alaska: missile defence target launches from Kodiak, interceptors fired from Kwajalein or Vandenberg",
+     "url": "https://en.wikipedia.org/wiki/Pacific_Spaceport_Complex_%E2%80%93_Alaska"
     }
    ],
-   "orbital_site": true
+   "orbital_site": true,
+   "pairs_with": [
+    "us-reagan-test-site",
+    "us-kodiak"
+   ],
+   "role": "launch"
   },
   {
    "id": "us-reagan-test-site",
@@ -273,8 +316,21 @@
     {
      "what": "Ronald Reagan Ballistic Missile Defense Test Site: impact scoring at Gagan; interceptor launches from Meck",
      "url": "https://en.wikipedia.org/wiki/Ronald_Reagan_Space_and_Missile_Test_Range"
+    },
+    {
+     "what": "Vandenberg Space Force Base, GT 255 Minuteman III ICBM test launch (3 Mar 2026): two reentry vehicles to a target at Kwajalein Atoll",
+     "url": "https://www.vandenberg.spaceforce.mil/News/Article-Display/Article/4420581/gt-255-minuteman-iii-icbm-test-launch/"
+    },
+    {
+     "what": "Pacific Spaceport Complex - Alaska: missile defence target launches from Kodiak, interceptors fired from Kwajalein or Vandenberg",
+     "url": "https://en.wikipedia.org/wiki/Pacific_Spaceport_Complex_%E2%80%93_Alaska"
     }
-   ]
+   ],
+   "pairs_with": [
+    "us-vandenberg",
+    "us-kodiak"
+   ],
+   "role": "impact"
   },
   {
    "id": "us-pmrf",
@@ -292,7 +348,8 @@
      "what": "Pacific Missile Range Facility: target missile launches; Aegis SM-3 and SM-6 intercept tests",
      "url": "https://en.wikipedia.org/wiki/Pacific_Missile_Range_Facility"
     }
-   ]
+   ],
+   "role": "range"
   },
   {
    "id": "us-wallops",
@@ -311,7 +368,8 @@
      "url": "https://en.wikipedia.org/wiki/Wallops_Flight_Facility"
     }
    ],
-   "orbital_site": true
+   "orbital_site": true,
+   "role": "launch"
   },
   {
    "id": "us-kodiak",
@@ -330,7 +388,12 @@
      "url": "https://en.wikipedia.org/wiki/Pacific_Spaceport_Complex_%E2%80%93_Alaska"
     }
    ],
-   "orbital_site": true
+   "orbital_site": true,
+   "pairs_with": [
+    "us-vandenberg",
+    "us-reagan-test-site"
+   ],
+   "role": "launch"
   },
   {
    "id": "us-white-sands",
@@ -348,7 +411,8 @@
      "what": "White Sands Missile Range: launch complexes for Nike, Patriot and earlier missile tests",
      "url": "https://en.wikipedia.org/wiki/White_Sands_Missile_Range"
     }
-   ]
+   ],
+   "role": "range"
   }
  ]
 }

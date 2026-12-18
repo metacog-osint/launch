@@ -100,6 +100,26 @@ class Keep(unittest.TestCase):
         self.assertNotIn("listed", areas[1]["test_area"])
         self.assertNotIn("listed", areas[2]["test_area"])
 
+    def test_test_pair(self):
+        # Dombarovsky (launch site) and Kura (impact area) closed surface to unlimited over the same 72 h, 8-10 Dec
+        # 2026; neither is kept alone (a 72 h window). Moved a week apart, or alone, they are not a pair.
+        dom = ("N1723/26 NOTAMN\nQ) UWWW/QRTCA/IV/BO/W/000/999/5058N05932E005\nA) UWWW B) 2612080000 "
+               "C) 2612102359\nE) AIRSPACE CLSD WI AREA:\n510800N0593900E-505700N0591600E-504800N0592600E-\n"
+               "505900N0594900E-510800N0593900E\nF) GND G) UNL")
+        kura = ("Y0951/26 NOTAMN\nQ) UHMM/QRTCA/IV/BO/W/000/999/5740N16130E080\nA) UHMM B) 2612080000 "
+                "C) 2612102359\nE) AIRSPACE CLSD WI AREA:\n573412N1632436E-565100N1622848E-564648N1612248E-"
+                "580600N1595512E-\n582924N1603824E-583300N1613300E-573412N1632436E\nF) GND G) UNL")
+        now = datetime(2026, 12, 8, tzinfo=timezone.utc)
+        res = nms.apply({}, [feat(dom, "N1"), feat(kura, "N2")], [], now, replace_all=True)["notices"]
+        self.assertEqual(sorted(n["kept"] for n in res.values()), ["test-pair", "test-pair"])
+        d = next(n for n in res.values() if n["number"] == "N1723/26")
+        self.assertEqual(d["pair"], {"areas": ["ru-dombarovsky", "ru-kura"], "with": ["Y0951/26 UHMM"]})
+        self.assertEqual(d["test_area"]["id"], "ru-dombarovsky")
+        self.assertEqual(nms.areas({"notices": [d]})[0]["pair"]["with"], ["Y0951/26 UHMM"])
+        later = kura.replace("B) 2612080000 C) 2612102359", "B) 2612150000 C) 2612172359")
+        self.assertEqual(nms.apply({}, [feat(dom, "N1"), feat(later, "N2")], [], now, replace_all=True)["notices"], {})
+        self.assertEqual(nms.apply({}, [feat(dom, "N1")], [], now, replace_all=True)["notices"], {})
+
     def test_test_areas_file(self):
         """Every test area has an outline or a centre and radius, a state and at least one source."""
         for a in nms.test_areas():
@@ -108,6 +128,11 @@ class Keep(unittest.TestCase):
             self.assertTrue(a["sources"], a["id"])
             if a.get("ring"):
                 self.assertEqual(a["ring"][0], a["ring"][-1])
+        ids = {a["id"] for a in nms.test_areas()}
+        for a in nms.test_areas():   # pairings name known areas, both ways
+            for b in a.get("pairs_with") or []:
+                self.assertIn(b, ids)
+                self.assertIn(a["id"], next(x for x in nms.test_areas() if x["id"] == b)["pairs_with"])
 
     def test_words(self):
         self.assertEqual(self.kept(icao(fir="RPHI", a="RPHI", q="QWMLW", e="AEROSPACE FLT ACT. EST FALL AREA OF "
