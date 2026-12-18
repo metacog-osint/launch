@@ -53,7 +53,7 @@
       "id": "LA-PIR-5",
       "type": "pir",
       "parent": "LA-REQ-1",
-      "question": "Which closures in force or announced lie in a known missile test area, whose area it is, and what has flown from or into it since 2012?",
+      "question": "Which closures in force or announced lie in a known missile test area, whose area it is, and what has flown from or into it since 2012? Which missile launches did a neighbour report after the fact, where the launching state announces none?",
       "series": [
         "faa_nms",
         "launch_history"

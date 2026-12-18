@@ -398,6 +398,7 @@ function liveTables() {
   }
   if (off && !showOff()) $("area-table").append(muted(`${off} non-launch NOTAM${off === 1 ? " is" : "s are"} hidden (exercises, airdrops, missile firings and the like): turn them on with "Non-launch NOTAMs" under the map's layers and filters.`));
   testTable();
+  reportedTable();
   unlistedTable();
   routeTable();
   filingTables();
@@ -436,6 +437,21 @@ function testClaims(claims) {
     ul.append(li);
   }
   box.append(el("h3", "", "Analysts' claims, unverified"), ul);
+}
+
+/* Missile launches the neighbours reported after the fact (launch/reported.py, snap.reported): North Korea announces none. */
+function reportedTable() {
+  const es = (snap.reported || {}).events || [];
+  const said = (e) => {
+    const d = el("div");
+    for (const r of e.reports) { const p = el("p", "small", r.text + " "), a = el("a", "", "Source"); a.href = r.url; a.rel = "noopener"; p.append(a); d.append(p); }
+    if (!e.reports.length) d.append("No ministry report entered yet");
+    return d;
+  };
+  put($("reported-table"), es.length ? table(["State", "First launch", "Reported by its neighbours", "Notices filed after it"],
+    es.map((e) => ({ cells: [mark(e.state), (e.time_basis === "notice" ? "by " : "") + fmt(e.time), said(e),
+      e.notices.map((n) => n.key).join(", ") || "None held"] })))
+    : muted("None reported in the past 30 days."));
 }
 
 // Closure with no listing (launch/unlisted.py): a closure and a schedule that shows nothing for it, never a launch.

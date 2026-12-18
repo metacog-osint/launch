@@ -1,0 +1,126 @@
+{
+ "version": 1,
+ "about": [
+  "Missile launches reported after the fact, for North Korea, which publishes no closure for its tests (launch/reported.py). One event is one state's launches of one UTC day, `<state>-<YYYY-MM-DD>`.",
+  "`reports`: what an authority published, entered by hand in Launch's words with the link. `time` is UTC, as exact as the authority gives it (about, to the minute). `range_over`: it said more than this range. `via`: the outlet that carried the statement, where the authority's own page is not held.",
+  "`notices`: the NOTAMs Japan's and South Korea's air traffic authorities filed on the launch, with their issue times. Those before 18 Dec 2026 are from Cordon's NMS archive; later ones come from Launch's own NMS ledger and are not entered here.",
+  "It holds launches from 9 Dec 2026 on. GCAT's record of earlier ones is on the History tab."
+ ],
+ "events": [
+  {
+   "id": "KP-2026-12-09",
+   "reports": [
+    {
+     "by": "Japan's Ministry of Defense",
+     "by_state": "JP",
+     "url": "https://www.mod.go.jp/j/press/news/2026/12/09e.html",
+     "published": "2026-12-09",
+     "count": 2,
+     "at_least": true,
+     "type": "ballistic missile",
+     "from": "inland North Korea",
+     "toward": "the Sea of Japan",
+     "launches": [
+      {
+       "time": "2026-12-09T07:27:00Z",
+       "apogee_km": 60,
+       "range_km": 530
+      },
+      {
+       "time": "2026-12-09T07:43:00Z",
+       "apogee_km": 50,
+       "range_km": 870,
+       "range_over": true
+      }
+     ]
+    }
+   ],
+   "notices": [
+    {
+     "key": "P6243/26 RJJJ",
+     "issued": "2026-12-09T07:31:00Z",
+     "state": "JP"
+    },
+    {
+     "key": "Z0933/26 RKRR",
+     "issued": "2026-12-09T07:35:00Z",
+     "state": "KR"
+    },
+    {
+     "key": "P6245/26 RJJJ",
+     "issued": "2026-12-09T07:47:00Z",
+     "state": "JP"
+    }
+   ]
+  },
+  {
+   "id": "KP-2026-12-10",
+   "reports": [
+    {
+     "by": "Japan's Ministry of Defense",
+     "by_state": "JP",
+     "url": "https://www.mod.go.jp/j/press/news/2026/12/10d.html",
+     "published": "2026-12-10",
+     "count": 2,
+     "at_least": true,
+     "type": "ballistic missile",
+     "from": "near North Korea's west coast",
+     "toward": "the Sea of Japan",
+     "launches": [
+      {
+       "time": "2026-12-10T07:04:00Z",
+       "apogee_km": 70,
+       "range_km": 560,
+       "range_over": true
+      },
+      {
+       "time": "2026-12-10T07:16:00Z",
+       "apogee_km": 70,
+       "range_km": 590,
+       "range_over": true
+      }
+     ]
+    }
+   ],
+   "notices": [
+    {
+     "key": "P6260/26 RJJJ",
+     "issued": "2026-12-10T07:09:00Z",
+     "state": "JP"
+    },
+    {
+     "key": "Z0935/26 RKRR",
+     "issued": "2026-12-10T07:14:00Z",
+     "state": "KR"
+    }
+   ]
+  },
+  {
+   "id": "KP-2026-12-16",
+   "reports": [
+    {
+     "by": "South Korea's Joint Chiefs of Staff",
+     "by_state": "KR",
+     "via": "Hankyung",
+     "url": "https://www.hankyung.com/article/2026121648467",
+     "published": "2026-12-16",
+     "type": "projectile",
+     "from": "Jongju, North Pyongan, close-range ballistic missiles among them,",
+     "toward": "the Yellow Sea",
+     "launches": [
+      {
+       "time": "2026-12-16T07:20:00Z"
+      }
+     ]
+    }
+   ],
+   "notices": [
+    {
+     "key": "Z0948/26 RKRR",
+     "issued": "2026-12-16T07:53:00Z",
+     "state": "KR"
+    }
+   ]
+  }
+ ]
+}

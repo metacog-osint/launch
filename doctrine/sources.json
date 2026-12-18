@@ -461,6 +461,36 @@
         "lead_time": "Not a schedule: a licence shows what may fly, not when.",
         "sample": "Pages read 21 Nov 2026; no records taken."
       }
+    },
+    {
+      "id": "jp-mod",
+      "name": "Japan Ministry of Defense: information on North Korea's missiles",
+      "url": "https://www.mod.go.jp/j/press/news/",
+      "licence": "No data licence; facts and a link only",
+      "use": "link",
+      "grade": "A2",
+      "independence_group": "jp-mod",
+      "commercial_ok": true,
+      "vetting": {
+        "read": "18 Dec 2026",
+        "terms": "Launch times, heights and ranges entered by hand in Launch's words; no text copied.",
+        "robots": "Allows the press pages; read by hand, by no lane."
+      }
+    },
+    {
+      "id": "rok-jcs",
+      "name": "South Korea Joint Chiefs of Staff statements, as carried by the press",
+      "url": "https://www.jcs.mil.kr/",
+      "licence": "No data licence; facts and a link only",
+      "use": "link",
+      "grade": "B2",
+      "independence_group": "rok-jcs",
+      "commercial_ok": true,
+      "vetting": {
+        "read": "18 Dec 2026",
+        "terms": "Read through the outlet named with each report; no text copied.",
+        "robots": "Read by hand, by no lane."
+      }
     }
   ]
 }

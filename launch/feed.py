@@ -20,7 +20,9 @@ for these TFRs before it left them to Launch, 14 Nov 2026). Items:
     launches are on the History tab, not in the feed;
   - each NOTAM closure in a missile test area (launch-1.39, launch/testareas.py), id `launch:test-area:<number>-<FIR>`,
     drawn as its areas, with what GCAT lists as flown there before. Where the closure lies, never that a test will
-    occur.
+    occur;
+  - each day's missile launches that Japan or South Korea reported after the fact (launch-1.43, launch/reported.py), for
+    7 days, id `launch:reported:<state>-<day>`.
 NGA navigational-warning areas are not repeated here; they are in Cordon's feed, which Launch reads them from.
 """
 from __future__ import annotations
@@ -34,10 +36,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from . import repeats, testareas  # noqa: E402
+from . import repeats, reported, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.42"
+METHOD = "launch-1.43"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -474,6 +476,53 @@ def _test_item(c: dict, generated: str, read_at: str, gcat_at: str | None, liste
     return {"type": "Feature", "geometry": _geom([listed[i]["ring"] for i in c["area_i"]]), "properties": props}
 
 
+def _reported_item(e: dict, generated: str, read_at: str) -> dict | None:
+    """One day's missile launches reported after the fact (snapshot `reported.events`, launch/reported.py)."""
+    if e["time_basis"] == "day":
+        return None
+    item_id = _subject(f"launch:reported:{e['id']}")
+    nation = geo.name(e["state"]) or e["state"]
+    at = e["time"][:16].replace("T", " ")
+    keys = [n["key"] for n in e["notices"]]
+    who = list(dict.fromkeys([r["by"] for r in e["reports"]]))
+    issuers = sorted({n.get("state") for n in e["notices"]} - {None})
+    said = [n["issued"] for n in e["notices"]] or [e["time"]]
+    n_text = (f"NOTAM{'s' if len(keys) > 1 else ''} {', '.join(keys)} from "
+              f"{' and '.join(geo.name(s) or s for s in issuers) or 'a neighbouring state'} "
+              f"{'say' if len(keys) > 1 else 'says'} a missile was launched from {nation}, the first issued "
+              f"{said[0][:16].replace('T', ' ')} UTC." if keys else "")
+    srcs = [{"id": "jp-mod" if r.get("by_state") == "JP" else "rok-jcs", "publisher": r.get("via") or r["by"],
+             "title": f"{r['by']} on the launches of {e['id'][3:]}", "url": r["url"],
+             "licence": "No data licence; facts and a link only", "grade": "B2" if r.get("via") else "A2",
+             "independence_group": "jp-mod" if r.get("by_state") == "JP" else "rok-jcs",
+             "source_type": "press" if r.get("via") else "official", "accessed_at": min(read_at, generated)}
+            for r in e["reports"]]
+    props = {
+        **_base(generated),
+        "id": item_id,
+        "subject_id": item_id,
+        "event_start": e["time"],
+        "last_change": "new",
+        "last_change_at": min(said[0], generated),
+        "title": f"Missile launch reported: {nation}, {at} UTC"
+                 + (" (time the first notice was issued)" if e["time_basis"] == "notice" else ""),
+        "summary": " ".join(x for x in [*(reported.report_text(r) for r in e["reports"]), n_text,
+                                        f"{nation} announces no closure for its missile tests." if e["state"] == "KP" else "",
+                                        reported.NOTE] if x),
+        "data_as_of": min(read_at, generated),
+        "valid_until": _iso(max(_dt(e["time"]) + timedelta(days=reported.FEED_DAYS), _dt(generated) + timedelta(hours=6))),
+        "countries": _countries(e["state"], *issuers, *(r.get("by_state") for r in e["reports"])),
+        "requirement_ids": ["LA-PIR-5"],
+        "coverage_fraction": 1.0,
+        "precision_class": "country",
+        "ncf": ["transport_by_air"],
+        "visual": {"type": "table", "url": f"{SITE}/#live"},
+        "sources": srcs + ([{**SRC_NMS, "accessed_at": min(read_at, generated)}] if keys else []),
+        "measures": {"state": e["state"], "time_basis": e["time_basis"], "notices": keys, "reported_by": who},
+    }
+    return {"type": "Feature", "geometry": None, "properties": props}
+
+
 def _parts(parts: list[str] | None) -> str:
     return f" (areas {', '.join(parts)})" if parts and len(parts) > 1 else ""
 
@@ -554,6 +603,8 @@ def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
             features.append(item)
     tests = snap.get("tests") or {}
     nms_at = (lanes.get("nms") or {}).get("fetched_at") or generated
+    features.extend(x for e in reported.recent((snap.get("reported") or {}).get("events") or [], _dt(generated),
+                                               reported.FEED_DAYS) if (x := _reported_item(e, generated, nms_at)))
     features.extend(_test_item(c, generated, nms_at, tests.get("gcat_at"), listed) for c in tests.get("closures") or [])
     gcat_at = (lanes.get("orbit") or {}).get("fetched_at") or generated
     # A provisional record comes from the schedule lane's read (catalog.flown_from_ll2), so it is dated to that read.

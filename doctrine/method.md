@@ -416,6 +416,16 @@ lists the claims of the past 7 days under the closures, and `tests.claims` in `d
 `data/test_claims.json` has them all. A claim sets, changes and removes no label, joins no row and is not a feed item.
 Names sit in one register (`analysts`), and a claim points to its analyst by key.
 
+**Launches reported after the fact** (**launch-1.43**, 18 Dec 2026; LA-PIR-5): North Korea announces no closure for its
+missile tests, so no test area can show one. Launch keeps what its neighbours say afterwards (`launch/reported.py`). A NOTAM
+that says a missile was launched from North Korea, open 48 h or less, is kept in the NMS ledger (`kept` "report",
+`nms.launch_report`). The figures Japan's Ministry of Defense or South Korea's Joint Chiefs of Staff publish are entered by
+hand in `history/reported_launches.json`, each with its link. One event is one state's launches of one UTC day. Its time is
+the first launch time a report gives, else the first notice's issue time, the latest the first launch can have been
+(`time_basis`). Each event is a feed item for 7 days, `launch:reported:<state>-<day>`, and is on the Live tab for 30. On
+9 and 10 Dec 2026 the first notice was issued 4 and 5 minutes after the first launch time Japan gave; on 16 Dec South
+Korea's came 33 minutes after, and Japan filed none.
+
 **Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
 rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History
 record: GCAT's launch list (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's
