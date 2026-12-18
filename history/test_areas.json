@@ -413,6 +413,289 @@
     }
    ],
    "role": "range"
+  },
+  {
+   "id": "ru-barents-sea",
+   "name": "Barents Sea firing area (Northern Fleet)",
+   "state": "RU",
+   "kind": "naval missile firing area (submarine-launched and ship-launched missiles)",
+   "ring": [
+    [
+     32.6667,
+     70.1739
+    ],
+    [
+     39.1878,
+     74.235
+    ],
+    [
+     44.3814,
+     73.53
+    ],
+    [
+     37.86,
+     69.2933
+    ],
+    [
+     32.6667,
+     70.1739
+    ]
+   ],
+   "basis": "Outline of the surface-to-unlimited danger area Russia activated for 4 to 6 days at a time in the Barents Sea, the same coordinates in every notice (Cordon's NMS archive, 19 Nov to 18 Dec 2026: Q2422/26, Y0876/26, Q3154/26, Q3165/26, Q3269/26, Q3841/26, Q4221/26, all ULLL). The notices give no purpose; public reporting places Northern Fleet missile firings in the Barents Sea, with closures from the Russian EEZ to waters north of Varanger.",
+   "sources": [
+    {
+     "what": "The Barents Observer, Northern Fleet warns of missile firing into the Norwegian EEZ (Feb 2026): a warning of about 40,000 km2 of the Barents Sea for 24-26 Feb 2026",
+     "url": "https://www.thebarentsobserver.com/security/northern-fleet-warns-of-missile-firing-into-norwegian-eez-on-anniversary-of-ukraine-all-out-invasion/445579"
+    },
+    {
+     "what": "The Barents Observer, Large areas of Barents and Kara seas closed for missile shooting (Oct 2017), from the Port Administration of North-West Russia's warnings",
+     "url": "https://thebarentsobserver.com/en/security/2017/10/large-areas-barents-and-kara-seas-closed-missile-shooting"
+    },
+    {
+     "what": "Danger area notices",
+     "notices": [
+      "Q2422/26 ULLL",
+      "Y0876/26 ULLL",
+      "Q3154/26 ULLL",
+      "Q3165/26 ULLL",
+      "Q3269/26 ULLL",
+      "Q3841/26 ULLL",
+      "Q4221/26 ULLL"
+     ]
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "tr-sinop",
+   "name": "Sinop test range (Black Sea)",
+   "state": "TR",
+   "kind": "missile test site and sea impact area (Roketsan)",
+   "centre": [
+    35.385,
+    42.137
+   ],
+   "radius_km": 60,
+   "basis": "Centre of the firing areas in the Sinop terminal area that Türkiye's notices bound (Cordon's NMS archive, 19 Nov to 18 Dec 2026: A5215/26, A5658/26, A5660/26, A5687/26, A5849/26 LTAA); the range sits at Sulukgolu, Sinop, and test missiles fly to the sea off Sinop. Firing notices that say gun firing are not closures (nms.keep).",
+   "sources": [
+    {
+     "what": "Naval News, Tayfun Block-3 tested at the Sinop firing range (Jul 2026)",
+     "url": "https://www.navalnews.com/naval-news/2026/07/turkiyes-tayfun-block-3-asbm-scores-direct-hit-on-moving-sea-target/"
+    },
+    {
+     "what": "Hurriyet Daily News, Turkey's missile test field at Sulukgolu, Sinop",
+     "url": "https://hurriyetdailynews.com/turkeys-missile-test-field-ready-in-4-months-17242"
+    },
+    {
+     "what": "Daily Sabah, Tayfun fired from Rize to the sea off Sinop (2022)",
+     "url": "https://dailysabah.com/business/defense/turkiye-test-fires-domestic-ballistic-missile-over-black-sea"
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "tr-tuz-golu",
+   "name": "Central Anatolia firing area over Tuz Golu (restricted area LTTSA-4R)",
+   "state": "TR",
+   "kind": "missile and air-defence firing area",
+   "ring": [
+    [
+     33.5592,
+     38.2717
+    ],
+    [
+     33.9022,
+     38.4561
+    ],
+    [
+     33.3478,
+     39.0467
+    ],
+    [
+     33.1122,
+     38.9125
+    ],
+    [
+     33.1306,
+     38.7678
+    ],
+    [
+     33.5592,
+     38.2717
+    ]
+   ],
+   "basis": "Outline of restricted area LTTSA-4R as A5763/26 LTAA publishes it, in a notice of missile firing 17-31 Dec 2026. Air-defence missile firings are reported in Aksaray province, beside the lake; that they used LTTSA-4R is not confirmed.",
+   "sources": [
+    {
+     "what": "Missile firing in LTTSA-4R",
+     "notices": [
+      "A5763/26 LTAA"
+     ]
+    },
+    {
+     "what": "CSIS Missile Threat, Turkey tests indigenous HISAR missile (firings at Aksaray, 2015)",
+     "url": "https://missilethreat.csis.org/turkey-tests-indigenous-hisar-missile/"
+    },
+    {
+     "what": "Daily Sabah, HISAR-A test-fired in central Turkey (Feb 2018)",
+     "url": "https://www.dailysabah.com/defense/2018/02/01/domestically-made-missile-hisar-a-test-fires-in-central-turkey"
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "za-alkantpan",
+   "name": "Alkantpan Test Range (restricted area FAR 148, Northern Cape)",
+   "state": "ZA",
+   "kind": "weapons test range (Armscor): artillery, ammunition and missile firing",
+   "centre": [
+    21.783,
+    -29.899
+   ],
+   "radius_km": 60,
+   "basis": "Centre of restricted area FAR 148 as South Africa's notices give it; A3190/26 FAJA names it \"FAR148 (ALKANTPAN TEST RANGE): MISSILE FRNG\". The radius takes in the range near Copperton (about 29.92 S 22.30 E) and A4045/26 FAJA's circle 45 km east (Cordon's NMS archive, 19 Nov to 18 Dec 2026).",
+   "sources": [
+    {
+     "what": "Missile firing in FAR 148, Alkantpan Test Range",
+     "notices": [
+      "A3190/26 FAJA",
+      "A4045/26 FAJA",
+      "A4525/26 FAJA"
+     ]
+    },
+    {
+     "what": "Alkantpan Test Range, Armscor's range near Copperton, Northern Cape",
+     "url": "https://en.wikipedia.org/wiki/Alkantpan"
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "za-overberg",
+   "name": "Denel Overberg Test Range (Western Cape)",
+   "state": "ZA",
+   "kind": "missile flight test range, launching over the Indian Ocean",
+   "centre": [
+    20.2171,
+    -34.6536
+   ],
+   "radius_km": 120,
+   "basis": "Centre at the range's position on Denel's own map, 34 39 13.0 S 020 13 01.5 E. No closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026; the radius is set to take in the range's sea area, not measured.",
+   "sources": [
+    {
+     "what": "Denel Overberg Test Range map (Denel)",
+     "url": "https://admin.denel.co.za/uploads/map1.pdf"
+    },
+    {
+     "what": "Denel Overberg Test Range: missile flight testing, including foreign customers",
+     "url": "https://en.wikipedia.org/wiki/Denel_Overberg_Test_Range"
+    },
+    {
+     "what": "Engineering News, Umkhonto extended-range test (Oct 2013)",
+     "url": "https://www.engineeringnews.co.za/article/denel-demonstrates-greater-surface-to-air-missile-range-and-local-air-defence-system-2013-10-09"
+    }
+   ],
+   "role": "range"
+  },
+  {
+   "id": "in-itr",
+   "name": "Integrated Test Range: Chandipur and Abdul Kalam Island (Odisha)",
+   "state": "IN",
+   "kind": "missile test range (DRDO), launching into the Bay of Bengal",
+   "centre": [
+    87.0839,
+    20.7578
+   ],
+   "radius_km": 80,
+   "basis": "Centre at Abdul Kalam Island (20 45 28 N 087 05 02 E, launch complex 4, strategic missiles); the radius takes in Chandipur (21 26 13 N 087 00 58 E, launch complex 3, tactical and air-defence missiles). India's downrange closures over the Bay of Bengal lie far outside it. Artillery firing at Chandipur is not a closure (nms.keep). No missile closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "Integrated Test Range: launch complexes at Chandipur and Abdul Kalam Island",
+     "url": "https://en.wikipedia.org/wiki/Integrated_Test_Range"
+    },
+    {
+     "what": "Abdul Kalam Island: position",
+     "url": "https://en.wikipedia.org/wiki/Abdul_Kalam_Island"
+    },
+    {
+     "what": "India TV, NOTAM over the Bay of Bengal for 17-20 Dec 2025 before a test off Odisha",
+     "url": "https://www.indiatvnews.com/news/india/india-issues-notam-over-bay-of-bengal-from-december-17-to-20-missile-test-likely-off-the-odisha-coast-in-chandipur-2025-12-12-1021501"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "pk-sonmiani",
+   "name": "Sonmiani flight test range (Balochistan)",
+   "state": "PK",
+   "kind": "missile and rocket flight test range, launching over the Arabian Sea",
+   "centre": [
+    66.75,
+    25.2
+   ],
+   "radius_km": 60,
+   "basis": "Centre at 25 12 N 066 45 E as published (accuracy uncertain); the range is in Lasbela District, west of Karachi. No closure measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "FAS, Sonmiani: Shaheen-1 first flight (Apr 1999) and other Hatf flights",
+     "url": "https://nuke.fas.org/guide/pakistan/facility/sonmiani.htm"
+    },
+    {
+     "what": "Sonmiani Flight Test Range: position",
+     "url": "https://en.wikipedia.org/wiki/Sonmiani_Flight_Test_Range"
+    },
+    {
+     "what": "Quwa, the PAF Weapon Test Range at Sonmiani (Feb 2018)",
+     "url": "https://quwa.org/2018/02/05/the-sonmiani-wtr-supports-domestic-munition-development/"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "ir-shahroud",
+   "name": "Shahroud missile test site (Semnan province)",
+   "state": "IR",
+   "kind": "missile development and test launch site (IRGC)",
+   "centre": [
+    55.0,
+    36.4167
+   ],
+   "radius_km": 60,
+   "basis": "Centre at 36 25 N 055 00 E as FAS gives it (an older guide). Iran's closures seldom reach the NMS: none measured near the site in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "FAS, Shahroud: missile test site",
+     "url": "https://nuke.fas.org/guide/iran/facility/shahroud.htm"
+    }
+   ],
+   "role": "launch"
+  },
+  {
+   "id": "fr-biscarrosse",
+   "name": "DGA Essais de missiles, Biscarrosse (Landes)",
+   "state": "FR",
+   "kind": "missile test range (DGA), launching over the Bay of Biscay",
+   "centre": [
+    -1.25,
+    44.3619
+   ],
+   "radius_km": 100,
+   "basis": "Centre at the ballistic launch base, 44 21 43 N 001 15 W; the range fires west over the Atlantic, so the radius takes in the near sea areas. No closure in it measured in Cordon's NMS archive, 19 Nov to 18 Dec 2026.",
+   "sources": [
+    {
+     "what": "DGA Essais de missiles: the Biscarrosse site, its launch bases and the missiles tested there",
+     "url": "https://en.wikipedia.org/wiki/DGA_Essais_de_missiles"
+    },
+    {
+     "what": "DGA, SyLEx exo-atmospheric sounding rocket fired from Biscarrosse",
+     "url": "https://www.defense.gouv.fr/dga/actualites/dga-realise-succes-nouveau-tir-exo-atmospherique-fusee-sonde-sylex"
+    },
+    {
+     "what": "Legifrance, prohibited zone decree for the Biscarrosse region (arrete of 8 Jun 2007)",
+     "url": "https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000001693976"
+    }
+   ],
+   "role": "launch"
   }
  ]
 }
