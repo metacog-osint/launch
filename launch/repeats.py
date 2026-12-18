@@ -289,6 +289,41 @@ def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | No
     return done
 
 
+# Listing types that do not name what flies: a test flight, a military launch named by its mission, no payload at all.
+UNNAMED = frozenset({payloads.UNKNOWN, "Test flight", "Military / intelligence", "Not classified",
+                     "Missile / suborbital test", "Reentry / landing"})
+LISTED = "the schedule names the payload, so Launch makes no call of its own"
+
+
+def listed_payload(rec: dict) -> str | None:
+    """What the launch schedule says an upcoming launch carries, where it names it: the series it gives (series_of()),
+    else its payload's name. None for a listing that names none (UNNAMED). A listing's own question mark is kept."""
+    name = series_of(rec)
+    if not name and rec.get("mtype") not in UNNAMED and (rec.get("payload") or "").strip():
+        name = rec["payload"].strip()
+    if name and "?" in (rec.get("payload") or "") and "?" not in name:
+        name += " (with a question mark in the listing)"
+    return name
+
+
+def attach_listed(records: list[dict]) -> int:
+    """Each upcoming launch with no payload call made whose listing names the payload (listed_payload()) says so: state
+    "schedule" and `listed`, in place of "no earlier launch used this area" or "waiting". A call made stands, and so
+    does "does not apply". Run after repeats.attach() and claimcall.attach(). Returns how many were changed."""
+    done = 0
+    for r in records:
+        if r.get("status") != "upcoming":
+            continue
+        c = (r.get("call") or {}).get("payload_series") or {}
+        if c.get("made") or c.get("state") == nocall.NO_USE:
+            continue
+        name = listed_payload(r)
+        if name:
+            r.setdefault("call", {})["payload_series"] = {**nocall.none(nocall.SCHEDULE, LISTED), "listed": name}
+            done += 1
+    return done
+
+
 # ---------- closures with no listed launch ----------
 
 def attach_unlisted(rows: list[dict], records: list[dict], charted: dict, areas: list[dict], sites: dict,
