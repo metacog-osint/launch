@@ -364,6 +364,8 @@ claim from the log, and should weigh it as hearsay. It sets no match, changes no
 an input to any call (`inputs` in `data/predictions.json`). The mark stays after the launch: what happened is in the
 launch's own entries. A claim that names no listed launch is kept apart, under `unplaced` in `data/changelog.json`
 and at the foot of the Sources tab, and is not tied to a closure its post did not name.
+A public analyst's claim about a missile test is kept apart from these, with the analyst's name: see
+*Analysts' claims* under *Closures in missile test areas*.
 
 ## Feed contract revision 2.1 (23 Nov 2026)
 Every feed item states `subject_id` and `last_change`, and `event_start` wherever the notice gives a time. Ids do not
@@ -399,6 +401,14 @@ of them is also kept on the area alone when it is open at most 7 days in periods
 "test-window"). Measured on Cordon's NMS archive of 19 Nov to 18 Dec 2026: 744 notices kept before, 753 after, none lost.
 Eight of the nine gained are closures off India and South Korea. Left out of the file: sites whose closures are mostly
 orbital launches or military flying.
+
+**Analysts' claims** (**launch-1.41**, 18 Dec 2026): a public analyst's post that says a missile test may come, or came,
+is entered by hand in `history/test_claims.json` with the analyst's name, the platform, the claim in Launch's words, and
+the link where it is held. No post text is kept. Every claim is marked unverified. Where the post's own time is not
+held, the entry gives the latest time it can have gone up, and the site says **posted no later than**. The Live tab
+lists the claims of the past 7 days under the closures, and `tests.claims` in `data/snapshot.json` holds them;
+`data/test_claims.json` has them all. A claim sets, changes and removes no label, joins no row and is not a feed item.
+Names sit in one register (`analysts`), and a claim points to its analyst by key.
 
 **Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
 rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History

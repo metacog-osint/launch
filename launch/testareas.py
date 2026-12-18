@@ -1,6 +1,6 @@
 """Closures in missile test areas: which are in force or announced, and what GCAT lists as flown there before.
 
-The areas are history/test_areas.json's and the label is nms.test_area()'s. This module adds three things:
+The areas are history/test_areas.json's and the label is nms.test_area()'s. This module adds four things:
 - Precedent: GCAT's missile test flights (launch codes M and L) since 2012, from a site inside the area or into it.
   A flight counts as into an area when GCAT's `Dest` is one of the area's `gcat_dest` names, or starts with one and a
   space; the doubt marks "(", ")" and "?" are dropped. Missiles fired in combat (programs.COMBAT_CATEGORIES) are left
@@ -9,6 +9,9 @@ The areas are history/test_areas.json's and the label is nms.test_area()'s. This
   within GAP_H hours of each other, as one row. A closure open more than STANDING_DAYS days is `standing`: it stays in
   force for weeks, so its time says little about any one event, and it never joins a shorter one.
 - The closures themselves, one per notice, for the feed.
+- Analysts' claims (history/test_claims.json, entered by hand): public posts that say a missile test may come or came,
+  each attributed by name, marked unverified and in Launch's words. They are listed beside the closures for CLAIM_DAYS
+  days. They set, change and remove no label, join no row and are not feed items.
 
 Each is an observation of where a closure lies and what flew there before. None says a test will occur.
 
@@ -29,6 +32,12 @@ from . import gcat, nms, notam
 from . import programs as P
 
 FLIGHTS = "history/missile_flights.json"
+CLAIMS = "history/test_claims.json"
+CLAIM_DAYS, CLAIM_MAX = 7, 300
+CLAIM_FIELDS = {"id", "analyst", "platform", "url", "posted_utc", "posted_by_utc", "claim", "state", "area", "notices",
+                "basis"}
+PLATFORMS = {"x": "X", "bluesky": "Bluesky", "mastodon": "Mastodon", "nsf": "NASASpaceflight forum", "web": "the web"}
+_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 SINCE = "2012"
 MISSILE, SUBORBITAL = "missile", "suborbital"
 CODES = {"M": MISSILE, "L": MISSILE, "S": SUBORBITAL}
@@ -171,6 +180,58 @@ def with_precedent(doc: dict, flights: dict | None) -> dict:
                              for a in doc.get("areas") or []]}
 
 
+# ---------- analysts' claims ----------
+
+def check_claims(doc: dict, areas: list[dict]) -> list[str]:
+    """Every problem in history/test_claims.json. Empty means it may be published."""
+    ids, names, seen, out = {a["id"] for a in areas}, doc.get("analysts") or {}, set(), []
+    for k, a in names.items():
+        if not a.get("name"):
+            out.append(f"analyst {k}: no name")
+    for c in doc.get("claims") or []:
+        bad = [f"fields not in the schema: {', '.join(sorted(set(c) - CLAIM_FIELDS))}"] if set(c) - CLAIM_FIELDS else []
+        if not c.get("id") or c["id"] in seen:
+            bad.append("the id is missing or used twice")
+        seen.add(c.get("id"))
+        if c.get("analyst") not in names:
+            bad.append("the analyst is not in the register")
+        if c.get("platform") not in PLATFORMS:
+            bad.append("the platform is not known")
+        if not c.get("claim") or len(c["claim"]) > CLAIM_MAX:
+            bad.append(f"the claim is missing or over {CLAIM_MAX} characters")
+        if bool(c.get("posted_utc")) == bool(c.get("posted_by_utc")):
+            bad.append("give posted_utc, or posted_by_utc where the post's own time is not held")
+        if not _UTC.match(str(c.get("posted_utc") or c.get("posted_by_utc"))):
+            bad.append("the time is not YYYY-MM-DDTHH:MM:SSZ")
+        if c.get("url") is not None and not re.match(r"^https://\S+$", str(c["url"])):
+            bad.append("the url is not an https link")
+        if c.get("area") is not None and c["area"] not in ids:
+            bad.append("the area is not in test_areas.json")
+        out += [f"{c.get('id')}: {b}" for b in bad]
+    return out
+
+
+def load_claims(root: Path, areas: list[dict]) -> dict:
+    p = Path(root) / CLAIMS
+    doc = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"analysts": {}, "claims": []}
+    if bad := check_claims(doc, areas):
+        raise ValueError(f"{CLAIMS}: " + "; ".join(bad))
+    return doc
+
+
+def live_claims(doc: dict | None, areas: list[dict], now: datetime) -> list[dict]:
+    """The claims posted in the last CLAIM_DAYS days, newest first, each with its analyst's name and marked
+    unverified. They are listed beside the closures and tied to none: no row or label reads them."""
+    names, by_id = (doc or {}).get("analysts") or {}, {a["id"]: a["name"] for a in areas}
+    out = []
+    for c in (doc or {}).get("claims") or []:
+        at = c.get("posted_utc") or c.get("posted_by_utc")
+        if timedelta(0) <= now - _dt(at) <= timedelta(days=CLAIM_DAYS):
+            out.append({**c, "by": names[c["analyst"]]["name"], "platform_name": PLATFORMS[c["platform"]],
+                        "area_name": by_id.get(c.get("area")), "check": "unverified"})
+    return sorted(out, key=lambda c: (c.get("posted_utc") or c["posted_by_utc"], c["id"]), reverse=True)
+
+
 # ---------- live closures ----------
 
 def _dt(s: str) -> datetime:
@@ -248,11 +309,13 @@ def rows(found: list[dict], areas: list[dict], prec: dict[str, dict]) -> list[di
     return sorted(out, key=lambda r: (r["standing"], r["start"], r["areas"][0]["id"]))
 
 
-def live(snap: dict, areas: list[dict], flights: dict | None) -> dict:
-    """snapshot.json's `tests`: the rows, the closures behind them (the feed's items) and the precedent's date."""
+def live(snap: dict, areas: list[dict], flights: dict | None, claims: dict | None = None) -> dict:
+    """snapshot.json's `tests`: the rows, the closures behind them (the feed's items), the precedent's date, and the
+    analysts' recent claims, which change neither."""
     found = closures(snap, _dt(snap["generated_at"]))
     prec = precedents(flights, areas)
     return {"note": NOT_A_FORECAST, "gcat_updated": (flights or {}).get("gcat_updated"), "gcat_at": gcat_stamp(flights),
             "rows": rows(found, areas, prec),
+            "claims": live_claims(claims, areas, _dt(snap["generated_at"])),
             "closures": [{**{k: v for k, v in c.items() if k != "rings"},
                           **({"precedent": prec[c["area"]]} if c["area"] in prec else {})} for c in found]}
