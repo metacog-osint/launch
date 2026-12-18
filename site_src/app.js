@@ -550,7 +550,9 @@ function areaCard(key, x, full) {
     if (call) fact("Vehicle call", call.text, "vehicle");
   }
   if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a) : ""), a.expect ? "liftoff" : null);
-  if (a.test_area) fact("Test area", `closure in a missile test area: ${a.test_area.name} (${a.test_area.state}); not a statement that a test will occur`);
+  if (a.test_area) fact("Test area", a.test_area.listed
+    ? `${a.test_area.name}, also a launch site: the listed launch ${a.test_area.listed} fits this closure`
+    : `closure in a missile test area: ${a.test_area.name} (${a.test_area.state}${a.test_area.host ? ", in " + a.test_area.host : ""}); not a statement that a test will occur`);
   (x.launches || []).forEach((r) => {
     const b = el("button", "linkish", r.label); b.type = "button";
     b.addEventListener("click", () => launchCard(r));
