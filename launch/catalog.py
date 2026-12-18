@@ -1340,9 +1340,9 @@ def joey_over_nfc(nfc_nn: list[dict], joey_nn: list[dict]) -> int:
     return n_over
 
 
-# ---------- NOTAM texts quoted on the NASASpaceflight forum ----------
-# history/nsf_notams.json (nsfnotams.py): notices members of the forum quoted in full, read from the Internet Archive's
-# copies of its pages, 2012 on; the only source here of Russia's and Kazakhstan's launch and missile notices before
+# ---------- NOTAM texts quoted on forums ----------
+# history/nsf_notams.json (NASASpaceflight) and nk_notams.json (Novosti Kosmonavtiki), one list (nsfnotams.merge): notices
+# members of the forums quoted in full, read from the Internet Archive's copies of their pages, 2012 on; the only source here of Russia's and Kazakhstan's launch and missile notices before
 # 16 Nov 2026. A cancellation and a window over FORUM_MAX_DAYS are left out (as joey.launch_related). Each notice goes
 # to one record:
 #   1. by NOTAM: a notice the charted notices, Joey0609/notams or NotamForChina hold (same number, a shared FIR) goes
@@ -1423,7 +1423,7 @@ def forum_notices(xs: list[dict]) -> list[dict]:
         rec = {k: n.get(k) for k in ("id", "number", "fir", "locations", "q_code", "start", "end", "schedule", "lower",
                                      "upper", "issuing_state", "named_states", "text", "rings", "ring_basis")}
         q = n.get("quoted") or {}
-        rec["quoted"] = {k: q[k] for k in ("url", "archived", "posted_utc", "thread_title") if q.get(k)}
+        rec["quoted"] = {k: q[k] for k in ("forum", "url", "archived", "posted_utc", "thread_title") if q.get(k)}
         rec["join"] = n.get("join")
         if n.get("held_by") in ("chart", "joey"):
             rec["held"] = n["held_by"]

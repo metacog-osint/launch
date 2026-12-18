@@ -37,6 +37,8 @@ import statistics
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import forums
+
 SOURCE = "novosti-kosmonavtiki"
 PREFIX = "nk"
 RUN = "nk-wayback"
@@ -664,6 +666,46 @@ def held(raw: Path) -> list[tuple[dict, str, str]]:
         seen.add(m.group(1))
         out.append((th, ts, served))
     return out
+
+
+class Smf21(forums.Smf):
+    """Simple Machines Forum 2.1 pages, as this forum serves them: the addresses are SMF's, the layout is its own.
+    For nsfnotams.build, which reads quoted notices and takes each post's number and time from here."""
+    name = "smf21"
+
+    def parse_thread(self, page: str, shown: datetime | None = None) -> dict | None:
+        th = parse_thread(page, (shown - BOARD_OFFSET).replace(tzinfo=UTC) if shown else None)
+        if not th or not th["posts"]:
+            return None
+        b = re.findall(r'href="[^"]*[?&;]board=(\d+)\.0"', page)
+        def naive(t):
+            return datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ") + BOARD_OFFSET if t else None
+        return {"thread": th["topic"], "board": b[-1] if b else None, "title": th["title"],
+                "posts": [{"post": p["msg"], "time": naive(p["posted_utc"])} for p in th["posts"]]}
+
+
+class Held:
+    """The pages the first fetch kept (fetch_log.tsv and pages/<key>.gz), read the way forums.Archive gives its own."""
+
+    def __init__(self, raw: Path):
+        self.raw = Path(raw)
+
+    def pages(self):
+        for line in (self.raw / "fetch_log.tsv").read_text(encoding="utf-8").splitlines():
+            f = line.split("\t")
+            if len(f) < 7 or f[1] != "200" or "/web/" not in f[6] or "topic=" not in f[5]:
+                continue
+            ts = f[6].split("/web/")[1][:14]
+            key = forums.url_surt(HOST.split("//")[1]) + f[5].split(HOST.split("//")[1], 1)[1]
+            yield ts, key, ts, {"f": f"pages/{f[3]}.gz"}
+
+    def read(self, g: dict) -> bytes | None:
+        p = self.raw / g["f"]
+        return gzip.decompress(p.read_bytes()) if p.exists() else None
+
+
+forums.register(forums.Source("nk", HOST.split("//")[1], Smf21(), PUBLISHER, utc_offset=3.0, lang="ru",
+                              clock_note="Moscow, UTC+3"))
 
 
 def issue_times(joey: Path | None, nms: Path | None) -> dict[str, list]:
