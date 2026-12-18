@@ -121,6 +121,7 @@ ARC = re.compile(r"(?:(COUNTER[- ]?CLOCKWISE|ANTI[- ]?CLOCKWISE|CLOCKWISE)\W+(?:
 ARC_STEP_DEG = 10
 # A label that starts a new area in a list: "AREA 1:", "AREA B.", "ZONE 2)", "A:" (a vertex label "A." is a joiner).
 AREA_LABEL = re.compile(r"\b(?:AREA|ZONE|SECTOR|PART|BLOCK)\s+[A-Z0-9]{1,2}\b\s*[:.)]|(?:^|[\s,;])\(?[A-Z0-9]{1,2}\)?\s*:")
+VERTEX_LABEL = re.compile(r"\bPOINT\s+[A-Z0-9]{1,2}\s*:")
 CIRCLE_AFTER = re.compile(r"^[\s,]*(?:RADIUS(?: OF)?|WI)\s*(\d+(?:\.\d+)?)\s*(NM|KM)\b")
 NM_KM = 1.852
 
@@ -233,7 +234,9 @@ def coords(text: str) -> tuple[list[dict], list[dict]]:
 
 def _gap_breaks(gap: str) -> bool:
     """True when the text between two coordinates is more than a joiner, so they belong to different shapes. A label
-    that starts a new area ("AREA 2:", "B:") breaks the run however short the gap."""
+    that starts a new area ("AREA 2:", "B:") breaks the run however short the gap; "POINT B:" names the next corner
+    (A2385/26 VECF) and does not."""
+    gap = VERTEX_LABEL.sub(" ", gap)
     if AREA_LABEL.search(gap):
         return True
     g = re.sub(r"\b(TO|AND|THEN|BACK TO (THE )?START(ING POINT)?|TO BEGINNING|TO START|POINT|PSN|THENCE)\b", " ", gap)
