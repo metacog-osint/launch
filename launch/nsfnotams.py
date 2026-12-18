@@ -95,6 +95,7 @@ def record(n: dict, chunk: str) -> dict:
             "locations": n.get("locations") or [], "q_code": q.get("code"), "start": n.get("start"), "end": n.get("end"),
             "schedule": n.get("schedule"), "lower": n.get("lower"),
             "upper": (n.get("upper") or "").split("\n")[0].strip() or None, "issuing_state": n.get("issuing_state"),
+            "named_states": n.get("named_states") or [],
             "rings": [[[round(x, 5), round(y, 5)] for x, y in r] for r in rings], "ring_basis": basis,
             "text": text[:TEXT_MAX] + (" [cut]" if cut else "")}
 
