@@ -122,5 +122,35 @@ class Live(unittest.TestCase):
             self.assertEqual([m for _, sev, m in contract.check(f, regs) if sev == "error"], [])
 
 
+
+class Claims(unittest.TestCase):
+    DOC = {"analysts": {"ann": {"name": "Ann Analyst"}}, "claims": [
+        {"id": "c1", "analyst": "ann", "platform": "x", "url": None, "posted_utc": None,
+         "posted_by_utc": "2026-12-17T12:37:00Z", "claim": "A test may come.", "area": "bb", "notices": []},
+        {"id": "c2", "analyst": "ann", "platform": "x", "url": "https://example.org/1",
+         "posted_utc": "2026-12-01T00:00:00Z", "claim": "An old one.", "area": None, "notices": []}]}
+
+    def test_a_claim_is_named_unverified_and_changes_no_row_or_item(self):
+        s = snap(area("A1/26 ZWUQ", "bb", "2026-12-19T01:00:00Z", "2026-12-19T02:00:00Z"))
+        bare, got = T.live(s, AREAS, None), T.live(s, AREAS, None, self.DOC)
+        self.assertEqual([(c["id"], c["by"], c["check"], c["area_name"]) for c in got["claims"]],
+                         [("c1", "Ann Analyst", "unverified", "Range")])   # c2 is over a week old
+        self.assertEqual({k: v for k, v in got.items() if k != "claims"},
+                         {k: v for k, v in bare.items() if k != "claims"})
+
+    def test_bad_claims_are_refused(self):
+        def bad(**kw):
+            return T.check_claims({**self.DOC, "claims": [{**self.DOC["claims"][0], **kw}]}, AREAS)
+        self.assertEqual(T.check_claims(self.DOC, AREAS), [])
+        for kw in ({"analyst": "nobody"}, {"area": "zz"}, {"platform": "fax"}, {"posted_utc": "2026-12-17T12:00:00Z"},
+                   {"posted_by_utc": None}, {"posted_by_utc": "17 Dec"}, {"url": "http://x"}, {"claim": "x" * 301},
+                   {"text": "the post"}):
+            self.assertTrue(bad(**kw), kw)
+
+    def test_the_file_on_disk_is_sound(self):
+        areas = json.loads((ROOT / nms.TEST_AREAS).read_text(encoding="utf-8"))["areas"]
+        self.assertTrue(T.load_claims(ROOT, areas)["claims"])
+
+
 if __name__ == "__main__":
     unittest.main()
