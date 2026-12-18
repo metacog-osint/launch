@@ -324,6 +324,11 @@ The report log (`launch/reports.py`, `data/reports.json`) keeps dated public rep
 who published it, never by what it says: A an operator or agency, B an outlet or its reporter, C a named analyst or
 a forum or social post. A report never sets a match, a vehicle or a join; it is shown in the launch's change log
 beside the notices and updates.
+The change log shows a report at the time its source gives for the post. Where the source gives none, the report
+stands at the earliest archived copy or read that shows it, and the log says **posted no later than** that time; such
+a time is an upper bound and is never used to say who reported first. A report read from an archived forum thread is
+tied to its launch by the thread's GCAT launch, and stands in that launch's log with what it claims (a new date at the
+precision given, a scrub, a notice number, the class of reason stated) and the note that it was read later.
 A record posted by an account in the register below carries `watcher` and the change log shows **known watcher**
 beside its grade. The mark says who posted and how that account has done, measured over a stated span; it does not
 change the grade and it does not make the claim checked. `check` says that: an outcome is confirmed by Launch

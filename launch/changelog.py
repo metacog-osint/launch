@@ -46,7 +46,12 @@ Events other modules hand in (`extra`, below; this module checks them and does n
                     above: `number`, `source`, `at_basis`, and as known `issuing_state`, `fir`, `span`, `link`
                     (its archived copy). Dropped when the stores already tie a notice of that number to the launch.
   report            a dated public report, as above. Reports in the report log (launch/reports.py, with
-                    `launch_hint.ll2` and `published_utc`) arrive by themselves; a lane that does not write to the
+                    `launch_hint.ll2` and `published_utc`) arrive by themselves; one whose source gives no post time
+                    (`time_basis` capture) stands at its earliest capture with `at_basis` "capture", an upper bound
+                    on when it was posted. Each carries its `claim` (slip, scrub, notice, announcement, cancellation,
+                    outcome) and `extracted` ({"notices": [...], "new_net", "new_net_precision", "reason"}) where the
+                    record has them, and `retro` when it was read from an archive. A record tied to its launch by a
+                    GCAT tag alone is placed through `gcat_ll2()`. A lane that does not write to the
                     report log hands them in here with `grade`, `publisher`, `title`, `url`, and optionally
                     `extracted` ({"notam": ..., "new_net": ..., "reason": ...}, facts in our own words, no post text).
 Every handed-in event may carry `retro: true` (read after the fact from an archive or a backfill, not as it
@@ -256,16 +261,65 @@ def notice_events(closures: list[dict], nms_by: dict, live_issued: dict) -> list
     return out
 
 
+REASON_WORDS = {"weather": "weather", "vehicle": "the vehicle", "payload": "the payload", "ground": "ground systems",
+                "range": "the range", "recovery": "recovery", "regulatory": "a regulatory hold", "other": "another cause"}
+
+
+def _extracted(r: dict) -> dict:
+    """The facts a report-log record carries (`extract`, launch/reports.py) in the shape the log shows: the notice
+    numbers it gives, the new time with its precision, and the stated reason (its own words of ours, else its class)."""
+    ex = r.get("extract") or {}
+    out = {}
+    if ex.get("notices"):
+        out["notices"] = list(ex["notices"])
+    if ex.get("net_utc"):
+        out["new_net"] = _norm(ex["net_utc"]) or ex["net_utc"]
+        if ex.get("net_precision"):
+            out["new_net_precision"] = ex["net_precision"]
+    reason = ex.get("reason") or REASON_WORDS.get(ex.get("reason_kind"))
+    if reason:
+        out["reason"] = reason
+    return out
+
+
+def gcat_ll2(retro_doc: dict | None, records: list[dict] | None = None) -> dict:
+    """GCAT launch tag -> LL2 id, from the committed backfill (launch/retro.py, each launch's `record`) and the
+    History list's joined records. It lets a report tied to a launch by its GCAT tag alone (an archived forum
+    thread, launch/forums.py) stand in that launch's log; a tie already made elsewhere, never a new join."""
+    out = {}
+    for x in (retro_doc or {}).get("launches") or []:
+        if x.get("ll2") and str(x.get("record") or "").startswith("gcat:"):
+            out[x["record"][5:]] = x["ll2"]
+    for r in records or []:
+        if isinstance(r.get("ll2"), str) and str(r.get("id") or "").startswith("gcat:"):
+            out[r["id"][5:]] = r["ll2"]
+    return out
+
+
 def report_events(reports: list[dict]) -> list[dict]:
     out = []
     for r in reports:
-        at = _norm(r.get("published_utc")) or _norm(r.get("first_seen_utc"))
+        at = _norm(r.get("published_utc"))
+        bound = None
+        if not at and r.get("time_basis") == "capture":
+            # the source gives no post time: the earliest capture or read that shows the claim is an upper bound
+            bound = min((t for t in (_norm(r.get("captured_utc")), _norm(r.get("first_seen_utc"))) if t), default=None)
+        at = at or bound or _norm(r.get("first_seen_utc"))
         if not at:
             continue   # a retro forum title has no time: it cannot be placed in a log
         ev = {"at": at, "kind": "report", "grade": r.get("grade"), "publisher": r.get("publisher"),
               "title": r.get("title"), "url": r.get("url")}
+        if bound:
+            ev["at_basis"] = "capture"   # posted no later than `at`; never counted as a first report
         if r.get("first_seen_utc"):
             ev["seen"] = _norm(r["first_seen_utc"])
+        if r.get("claim") and r["claim"] != "other":
+            ev["claim"] = r["claim"]
+        ex = _extracted(r)
+        if ex:
+            ev["extracted"] = ex
+        if r.get("via") == "archive" and r.get("retro"):
+            ev["retro"] = True
         if r.get("watcher"):
             ev["watcher"] = r["watcher"]   # a row of history/watchers.json; shown beside the grade, never raises it
         if (r.get("check") or {}).get("state") == UNCONFIRMED:
@@ -432,7 +486,9 @@ def watch(events: list[dict], net: str | None, precision: str | None, flown: dic
 
 
 def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_doc: dict | None,
-          reports_doc: dict | None, areas: list[dict] | None, now: str, extra: list[dict] | None = None) -> dict:
+          reports_doc: dict | None, areas: list[dict] | None, now: str, extra: list[dict] | None = None,
+          tags: dict | None = None) -> dict:
+    """`tags`: GCAT launch tag -> LL2 id (`gcat_ll2()`), for reports whose launch hint has the tag and no LL2 id."""
     store, ll2_ledger, ledger = store or {}, ll2_ledger or {}, ledger or {}
     handed, rejected = extra_events(extra)
     nms_by: dict = {}
@@ -451,7 +507,8 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
     reports: dict = {}
     unplaced = []
     for r in (reports_doc or {}).get("reports") or []:
-        ids = (r.get("launch_hint") or {}).get("ll2") or []
+        hint = r.get("launch_hint") or {}
+        ids = hint.get("ll2") or [i for i in [(tags or {}).get(hint.get("gcat"))] if i]
         for i in ids:
             reports.setdefault(i, []).append(r)
         if not ids and (r.get("check") or {}).get("state") == UNCONFIRMED:

@@ -1331,8 +1331,10 @@ def changelog_doc(root: Path, snap: dict, records: list[dict] | None = None) -> 
         ledger = {**ledger, "closures": changelog.with_stages(
             ledger.get("closures"), by_ll2.get,
             lambda site, veh, nm, az: stages.role(table, site, veh, nm, az, key=catalog._veh_key))}
+    rp = root / "history" / "changelog_retro.json"
+    tags = changelog.gcat_ll2(json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else None, records)
     return changelog.build(store, ll2_led, ledger, read("nms-closures.json"), read("reports.json"),
-                           snap.get("areas"), snap["generated_at"], extra)
+                           snap.get("areas"), snap["generated_at"], extra, tags)
 
 
 def world_shapes(countries: dict, step: float = 0.1) -> dict:
