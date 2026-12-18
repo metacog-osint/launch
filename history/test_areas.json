@@ -6,7 +6,8 @@
   "any_heights: true where the state closes the range in pieces (columns closed only below or above a height, short periods across a long window) that are themselves the event: keep() keeps them. Elsewhere the area only labels what the other rules keep, because the range is active almost every day (measured on Cordon's NMS archive, Dec 2026).",
   "orbital_site: true where orbital launches also fly: the label is set aside when a listed launch fits the closure in time and place (nms.settle_tests).",
   "pairs_with: the areas a test from this one flies to or from (launch site and impact area, target and interceptor sites, as the sources describe). Surface-to-unlimited closures no other rule keeps, open at most 7 days, in two paired areas whose windows overlap are kept as a pair (nms.pair_tests, rule test-pair): an observation that both closed together, never a statement that a test will occur.",
-  "role: launch (tests fly from here), impact (reentry vehicles and targets come down here) or range (both, inside the area), as the sources describe."
+  "role: launch (tests fly from here), impact (reentry vehicles and targets come down here) or range (both, inside the area), as the sources describe.",
+  "gcat_dest: GCAT's names (launch.tsv, Dest) for where a flight into this area came down; a flight counts as into the area when its Dest is one of them, or starts with one and a space (launch/testareas.py)."
  ],
  "areas": [
   {
@@ -43,7 +44,10 @@
     }
    ],
    "any_heights": true,
-   "role": "launch"
+   "role": "launch",
+   "gcat_dest": [
+    "Korla"
+   ]
   },
   {
    "id": "cn-taklamakan",
@@ -130,7 +134,10 @@
     }
    ],
    "any_heights": true,
-   "role": "range"
+   "role": "range",
+   "gcat_dest": [
+    "Taklamakan"
+   ]
   },
   {
    "id": "ru-kapustin-yar",
@@ -152,7 +159,10 @@
    "pairs_with": [
     "ru-sary-shagan"
    ],
-   "role": "launch"
+   "role": "launch",
+   "gcat_dest": [
+    "Kapustin Yar"
+   ]
   },
   {
    "id": "ru-sary-shagan",
@@ -175,7 +185,11 @@
    "pairs_with": [
     "ru-kapustin-yar"
    ],
-   "role": "impact"
+   "role": "impact",
+   "gcat_dest": [
+    "Balkash",
+    "Sary Shagan"
+   ]
   },
   {
    "id": "ru-kura",
@@ -199,7 +213,11 @@
     "ru-nyonoksa",
     "ru-dombarovsky"
    ],
-   "role": "impact"
+   "role": "impact",
+   "gcat_dest": [
+    "Kura",
+    "Kamchatka"
+   ]
   },
   {
    "id": "ru-plesetsk",
@@ -330,7 +348,11 @@
     "us-vandenberg",
     "us-kodiak"
    ],
-   "role": "impact"
+   "role": "impact",
+   "gcat_dest": [
+    "KMR",
+    "Kwajalein"
+   ]
   },
   {
    "id": "us-pmrf",
@@ -412,7 +434,10 @@
      "url": "https://en.wikipedia.org/wiki/White_Sands_Missile_Range"
     }
    ],
-   "role": "range"
+   "role": "range",
+   "gcat_dest": [
+    "WSMR"
+   ]
   },
   {
    "id": "ru-barents-sea",

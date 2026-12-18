@@ -17,7 +17,10 @@ for these TFRs before it left them to Launch, 14 Nov 2026). Items:
     `launch:flown:ll2:<LL2 id>` when Launch Library 2 holds the launch, else `launch:flown:gcat:<GCAT tag>`, so the
     item keeps its id when GCAT lists a launch first seen as provisional (Launch Library 2 reports it flown, GCAT
     has not listed it yet; `measures.provisional`). Launch vehicles only (FLOWN_KINDS): missile tests and combat
-    launches are on the History tab, not in the feed.
+    launches are on the History tab, not in the feed;
+  - each NOTAM closure in a missile test area (launch-1.39, launch/testareas.py), id `launch:test-area:<number>-<FIR>`,
+    drawn as its areas, with what GCAT lists as flown there before. Where the closure lies, never that a test will
+    occur.
 NGA navigational-warning areas are not repeated here; they are in Cordon's feed, which Launch reads them from.
 """
 from __future__ import annotations
@@ -31,10 +34,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from . import repeats  # noqa: E402
+from . import repeats, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.38"
+METHOD = "launch-1.39"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -421,6 +424,54 @@ def _flown_item(r: dict, generated: str, gcat_at: str, ll2_at: str) -> dict | No
     return {"type": "Feature", "geometry": geom, "properties": props}
 
 
+def _test_item(c: dict, generated: str, read_at: str, gcat_at: str | None, listed: list[dict]) -> dict:
+    """One NOTAM closure in a missile test area (snapshot `tests.closures`, launch/testareas.py)."""
+    item_id = _subject(f"launch:test-area:{c['key']}")
+    nation = geo.name(c["state"]) or c["state"]
+    host = f", in {geo.name(c['host']) or c['host']}" if c.get("host") else ""
+    wins, times = c["windows"], _window_times(c["windows"])
+    show = [f"{w['start'][:16].replace('T', ' ')} to "
+            + (w["end"][11:16] if w["end"][:10] == w["start"][:10] else w["end"][:16].replace("T", " ")) for w in wins[:3]]
+    more = f" and {len(wins) - 3} more windows" if len(wins) > 3 else ""
+    limits = f", {c['lower']} to {c['upper']}" if c.get("lower") and c.get("upper") else ""
+    p = c.get("precedent")
+    pair = c.get("pair") or {}
+    issued = _iso(_dt(c["issued"])) if c.get("issued") else None
+    props = {
+        **_base(generated),
+        "id": item_id,
+        "subject_id": item_id,
+        **times,
+        **({"last_change": "new", "last_change_at": min(issued, generated)} if issued else {"last_change": "none"}),
+        "title": f"Closure in a missile test area: {c['name']}, {nation}{host} ({c['key']})",
+        "summary": (f"NOTAM {c['key']} closes an area whose centre lies in a listed missile test area: {c['name']} "
+                    f"({nation}{host}){limits}. Open " + "; ".join(show) + more + " UTC."
+                    + (" Its text says missile firing." if c.get("missile_text") else "")
+                    + (f" It is in force from {c['start'][:10]} to {c['end'][:10]}, so its dates say little about any "
+                       "one event." if c.get("standing") else "")
+                    + (f" It closes over the same time as {', '.join(pair['with'])}, in a test area paired with this "
+                       "one." if pair.get("with") else "")
+                    + (f" GCAT lists {p['text']}." if p else "")
+                    + f" {testareas.NOT_A_FORECAST} Not for navigation."),
+        "data_as_of": min(read_at, generated),
+        "valid_until": _iso(max(_dt(times["event_end"]), _dt(generated) + timedelta(hours=6))),
+        "countries": _countries(c["state"], c.get("host"), c.get("issuer")),
+        "requirement_ids": ["LA-PIR-5"],
+        "coverage_fraction": 1.0,
+        "precision_class": "area",
+        "ncf": ["transport_by_air"],
+        "visual": {"type": "map", "url": f"{SITE}/#live"},
+        "sources": [{**SRC_NMS, "accessed_at": read_at}]
+                   + ([{**SRC_GCAT, "accessed_at": min(gcat_at, generated)}] if p and gcat_at else []),
+        "measures": {"notam_id": c["key"], "test_area": c["area"], "nation": c["state"], "standing": c["standing"],
+                     "missile_text": bool(c.get("missile_text")), "windows": len(wins),
+                     **({"paired_with": pair["with"]} if pair.get("with") else {}),
+                     **({"flights_since": p["since"], "flights": p["n"], "flights_from": p["from"],
+                         "flights_into": p["into"]} if p else {})},
+    }
+    return {"type": "Feature", "geometry": _geom([listed[i]["ring"] for i in c["area_i"]]), "properties": props}
+
+
 def _parts(parts: list[str] | None) -> str:
     return f" (areas {', '.join(parts)})" if parts and len(parts) > 1 else ""
 
@@ -499,6 +550,9 @@ def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
                               by_ll2.get((r.get("refs") or {}).get("ll2")), rows)
         if item:
             features.append(item)
+    tests = snap.get("tests") or {}
+    nms_at = (lanes.get("nms") or {}).get("fetched_at") or generated
+    features.extend(_test_item(c, generated, nms_at, tests.get("gcat_at"), listed) for c in tests.get("closures") or [])
     gcat_at = (lanes.get("orbit") or {}).get("fetched_at") or generated
     # A provisional record comes from the schedule lane's read (catalog.flown_from_ll2), so it is dated to that read.
     flown = [x for x in (_flown_item(r, generated, gcat_at, read_at) for r in launches or []) if x]

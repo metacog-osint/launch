@@ -146,6 +146,14 @@ def _inside(lat: float, lon: float, ring: list) -> bool:
     return hit
 
 
+def in_test_area(lat: float, lon: float, a: dict) -> bool:
+    """Is a point inside a test area's outline, or within its radius?"""
+    if a.get("ring"):
+        return _inside(lat, lon, a["ring"])
+    return bool(a.get("centre")) and (notam.haversine_nm(lat, lon, a["centre"][1], a["centre"][0])
+                                      <= a.get("radius_km", 0) / 1.852)
+
+
 def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
     """The first test area holding the centre of one of the rings, as {id, name, state[, host, orbital_site]}, or
     None."""
@@ -155,13 +163,7 @@ def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
             continue
         la, lo = notam.centroid(r)
         for a in areas:
-            if a.get("ring"):
-                ok = _inside(la, lo, a["ring"])
-            elif a.get("centre"):
-                ok = notam.haversine_nm(la, lo, a["centre"][1], a["centre"][0]) <= a.get("radius_km", 0) / 1.852
-            else:
-                ok = False
-            if ok:
+            if in_test_area(la, lo, a):
                 return {k: a[k] for k in ("id", "name", "state", "host", "orbital_site") if k in a}
     return None
 
