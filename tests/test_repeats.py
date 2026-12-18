@@ -267,5 +267,48 @@ class Unlisted(unittest.TestCase):
         self.assertFalse(c["made"])
 
 
+class Listed(unittest.TestCase):
+    """attach_listed: a listing that names the payload says so in place of a no-call reason."""
+
+    def rec(self, payload, mtype, programmes=(), call=None):
+        r = due(payload=payload, mtype=mtype, programmes=list(programmes))
+        r["call"] = {"payload_series": call or {"made": False, "state": "unknown", "why": "no earlier launch used this area"}}
+        return r
+
+    def test_series_named(self):
+        r = self.rec("Starlink Group 15-21", "LEO broadband constellation", ["Starlink"])
+        self.assertEqual(R.attach_listed([r]), 1)
+        c = r["call"]["payload_series"]
+        self.assertEqual((c["made"], c["state"], c["listed"]), (False, "schedule", "Starlink"))
+
+    def test_payload_name_where_no_series(self):
+        r = self.rec("Metop-SG B1", "Weather", ["Weather (other)"])
+        R.attach_listed([r])
+        self.assertEqual(r["call"]["payload_series"]["listed"], "Metop-SG B1")
+
+    def test_question_mark_kept(self):
+        r = self.rec("SatNet LEO Group TBD?", "LEO broadband constellation", ["Guowang (SatNet)"])
+        R.attach_listed([r])
+        self.assertEqual(r["call"]["payload_series"]["listed"], "Guowang (SatNet) (with a question mark in the listing)")
+
+    def test_unnamed_listings_left(self):
+        for payload, mtype in (("Unknown Payload", "Payload not known"), ("USSF-xxx", "Military / intelligence"),
+                               ("Demo Flight", "Test flight")):
+            r = self.rec(payload, mtype)
+            self.assertEqual(R.attach_listed([r]), 0)
+            self.assertEqual(r["call"]["payload_series"]["state"], "unknown")
+
+    def test_call_made_stands(self):
+        made = {"made": True, "value": "Guowang (SatNet)", "p": 0.87}
+        r = self.rec("SatNet LEO Group TBD?", "LEO broadband constellation", ["Guowang (SatNet)"], call=made)
+        self.assertEqual(R.attach_listed([r]), 0)
+        self.assertIs(r["call"]["payload_series"], made)
+
+    def test_suborbital_stands(self):
+        r = self.rec("Starlink", "LEO broadband constellation", ["Starlink"],
+                     call={"made": False, "state": "does not apply", "why": "a suborbital flight has no orbit to read"})
+        self.assertEqual(R.attach_listed([r]), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

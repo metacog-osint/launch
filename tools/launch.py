@@ -1422,6 +1422,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     repeats.attach(index["records"], charted, snap.get("areas") or [], rep_cal)
     # Where the repeat areas give no payload call, public claims posted before lift-off may (launch/claimcall.py).
     claimcall.attach(index["records"], claimcall.load(root / "history" / "claims_live.json"))
+    # A launch whose listing names its payload says so in place of "no call" (repeats.attach_listed).
+    repeats.attach_listed(index["records"])
     # The same for a closure with no listed launch, whose call is the vehicle: into the snapshot's `unlisted` rows.
     tim_path = root / "history" / "timing.json"
     if snap.get("unlisted"):

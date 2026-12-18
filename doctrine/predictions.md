@@ -42,7 +42,7 @@ the files the reading has `made` false, with `state` and `why`; a prediction's `
 | No published NOTAMs or navigation warnings found for this launch yet | No notice for the launch was out when it was read. This is usual until a few days before liftoff, and not a fault. Once the launch has flown it reads "before it flew", and counts as No notice found. | `waiting` |
 | Unknown | Nothing to go on: no closure tied to the launch, no earlier launch on the area, too few past launches. | `unknown` |
 | Unclear | The evidence conflicts: earlier launches on the area flew different vehicles or payload series. | `unclear` |
-| From the schedule | The listing names the vehicle, so Launch makes no call of its own. | `schedule` |
+| From the schedule | The listing names the vehicle, or the payload, so Launch makes no call of its own. | `schedule` |
 | Doesn't apply | A suborbital flight, which has no orbit to read. | `does not apply` |
 | Not predicted yet | The launch flew before Launch made that kind of call. | `not yet` |
 
@@ -164,6 +164,12 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   naming different series make none (Unclear). Confidence is low, because the rates come from forum titles and other
   kinds of source have no record yet. The call names `public claims` in `inputs` and lists the claims, so its scores
   can be read apart. A claim never ties a notice to a launch.
+- **From the schedule** (launch-1.38, 18 Dec 2026): a launch with no call whose listing names what it carries reads
+  From the schedule, with the listing's series (Starlink, Amazon Leo (Kuiper), Guowang (SatNet)) or, where it gives
+  none, its payload's name (Metop-SG B1) in `listed`, in place of Unknown or No notice found. A listing that names no
+  payload (Unknown Payload, a test flight, a military launch named by its mission such as USSF-xxx) is left as it was;
+  a listing's own question mark is kept ("with a question mark in the listing"). A call made from the areas or from
+  claims stands: the listing does not replace it (`repeats.attach_listed`).
 - **Hit:** the launch's own series is the one named. GCAT's payload settles it. Before GCAT lists the launch, Launch
   Library 2's payload does if it names a series, and the row stays open if it does not.
 - **Brier score:** the square of `p` less 1 for a hit, or less 0 for a miss: 0 is perfect, 1 the worst. At 87% a hit
