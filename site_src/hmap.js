@@ -18,6 +18,8 @@ const nfcRings = (r) => (r.nfc_notices || []).filter((n) => n.ring && n.ring.len
   .concat((r.joey_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
   // NOTAM texts quoted on the NASASpaceflight forum (catalog.py leaves out those another source shows)
   .concat((r.forum_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
+  // sea and coastal warnings (seawarn.py)
+  .concat((r.sea_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
   // FAA TFRs and NGA warnings from Internet Archive copies
   .concat((r.archive_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
   // reviewed copies of published notices (history/published_notices.json)
@@ -49,7 +51,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   const map = new ml.Map({
     container, style: first.style, center: [100, 30], zoom: worldZoom(container),
     dragRotate: false, pitchWithRotate: false, cooperativeGestures: true,
-    attributionControl: { compact: true, customAttribution: "Land: Natural Earth · Launches: GCAT (J. McDowell, CC BY 4.0), Launch Library 2, Launch's charted notices · Chinese notices: NotamForChina (mikezang, Apache-2.0), Joey0609/notams (MIT)" },
+    attributionControl: { compact: true, customAttribution: "Land: Natural Earth · Launches: GCAT (J. McDowell, CC BY 4.0), Launch Library 2, Launch's charted notices · Chinese notices: NotamForChina (mikezang, Apache-2.0), Joey0609/notams (MIT) · Russian Notices to Mariners (CC BY 4.0)" },
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");

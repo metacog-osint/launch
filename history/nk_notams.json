@@ -2,20 +2,848 @@
  "schema": "nsf_notams/1",
  "source": "Novosti Kosmonavtiki forum",
  "host": "forum.novosti-kosmonavtiki.ru",
- "generated_at": "2026-12-19T02:59:31Z",
+ "generated_at": "2026-12-19T05:09:30Z",
  "note": "NOTAM texts that members of the forum quoted in their posts, read by a script from web.archive.org copies of the forum's pages: the notice text only, with where and when it was first quoted. No other post text and no member's name. A quoted text is a copy, not the issuing state's record; the post time is when it was quoted, not when it was issued.",
  "counts": {
-  "pages": 1497,
-  "pages_with_notices": 560,
+  "pages": 2265,
+  "pages_with_notices": 583,
   "quoted": 899,
   "unparsed": 0,
   "no_fir_or_start": 20,
-  "faa_quoted": 605,
-  "faa_no_area": 146,
+  "faa_quoted": 702,
+  "faa_no_area": 167,
   "faa_same_as_icao": 1,
-  "notices": 1294
+  "notices": 1351
  },
  "notices": [
+  {
+   "id": "A7296/10 2010-09-27",
+   "number": "A7296/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-09-27T04:00:00Z",
+   "end": "2010-09-29T11:00:00Z",
+   "schedule": "DAILY 0400-1100",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      34.75,
+      69.46667
+     ],
+     [
+      40.0,
+      69.46667
+     ],
+     [
+      47.0,
+      69.0
+     ],
+     [
+      47.58333,
+      68.95
+     ],
+     [
+      47.63333,
+      68.76667
+     ],
+     [
+      46.5,
+      68.6
+     ],
+     [
+      46.0,
+      68.7
+     ],
+     [
+      45.0,
+      68.78333
+     ],
+     [
+      44.0,
+      68.83333
+     ],
+     [
+      43.0,
+      68.86667
+     ],
+     [
+      42.66667,
+      68.76667
+     ],
+     [
+      42.8,
+      68.48333
+     ],
+     [
+      37.66667,
+      69.0
+     ],
+     [
+      36.0,
+      69.38333
+     ],
+     [
+      34.75,
+      69.46667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A7296/10 - TEMPO DANGER AREA ACT WI COORD: 6928N 03445E- 6928N 04000E- 6900N 04700E- 6857N 04735E- 6846N 04738E- 6836N 04630E- 6842N 04600E- 6847N 04500E- 6850N 04400E- 6852N 04300E- 6846N 04240E- 6829N 04248E- 6900N 03740E- 6923N 03600E- 6928N 03445E. SFC - UNL, DAILY 0400-1100, 27 SEP 04:00 2010 UNTIL 29 SEP 11:00 2010. CREATED: 19 SEP 08:37 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "640703",
+    "posted_utc": "2010-09-21T13:09:11Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg640703#msg640703",
+    "archived": "https://web.archive.org/web/20250713100725/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.5980",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A7609/10 2010-10-07",
+   "number": "A7609/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-07T02:00:00Z",
+   "end": "2010-10-07T18:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      50.88333,
+      71.93333
+     ],
+     [
+      50.93333,
+      72.06667
+     ],
+     [
+      51.28333,
+      72.25
+     ],
+     [
+      51.93333,
+      72.41667
+     ],
+     [
+      51.78333,
+      72.68333
+     ],
+     [
+      51.86667,
+      72.8
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      50.88333,
+      71.93333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A7609/10 - TEMPO DANGER AREA ACT WI COORD: 7156N 05053E- 7204N 05056E- 7215N 05117E- 7225N 05156E- 7241N 05147E- 7248N 05152E- 7305N 05100E- 7200N 04720E- 7124N 04925E- 7156N 05053E. SFC - UNL, 07 OCT 02:00 2010 UNTIL 07 OCT 18:00 2010. CREATED: 30 SEP 08:47 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "647092",
+    "posted_utc": "2010-10-06T09:02:11Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg647092#msg647092",
+    "archived": "https://web.archive.org/web/20250713094156/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6200",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A7757/10 2010-10-07",
+   "number": "A7757/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-07T04:00:00Z",
+   "end": "2010-10-08T11:00:00Z",
+   "schedule": "DAILY 0400-1100",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      34.0,
+      69.68333
+     ],
+     [
+      34.0,
+      69.75
+     ],
+     [
+      35.28333,
+      69.75
+     ],
+     [
+      35.28333,
+      69.46667
+     ],
+     [
+      34.66667,
+      69.51667
+     ],
+     [
+      34.28333,
+      69.58333
+     ],
+     [
+      34.0,
+      69.68333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A7757/10 - TEMPO DNG AREA ACT WI COORD: 6941N 03400E- 6945N 03400E- 6945N 03517E- 6928N 03517E- 6931N 03440E- 6935N 03417E- 6941N 03400E. SFC - UNL, DAILY 0400-1100, 07 OCT 04:00 2010 UNTIL 08 OCT 11:00 2010. CREATED: 05 OCT 17:29 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "647092",
+    "posted_utc": "2010-10-06T09:02:11Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg647092#msg647092",
+    "archived": "https://web.archive.org/web/20250713094156/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6200",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A7783/10 2010-10-08",
+   "number": "A7783/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-08T04:00:00Z",
+   "end": "2010-10-08T11:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      34.0,
+      69.68333
+     ],
+     [
+      34.0,
+      69.75
+     ],
+     [
+      35.28333,
+      69.75
+     ],
+     [
+      35.28333,
+      69.46667
+     ],
+     [
+      34.66667,
+      69.51667
+     ],
+     [
+      34.28333,
+      69.58333
+     ],
+     [
+      34.0,
+      69.68333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A7783/10 - TEMPO DANGER AREA ACT WI COORD: 6941N 03400E- 6945N 03400E- 6945N 03517E- 6928N 03517E- 6931N 03440E- 6935N 03417E- 6941N 03400E. SFC - UNL, 08 OCT 04:00 2010 UNTIL 08 OCT 11:00 2010. CREATED: 07 OCT 04:32 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "647561",
+    "posted_utc": "2010-10-07T08:04:34Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg647561#msg647561",
+    "archived": "https://web.archive.org/web/20250713093717/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6240",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A7760/10 2010-10-10",
+   "number": "A7760/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-10T06:00:00Z",
+   "end": "2010-10-11T18:00:00Z",
+   "schedule": "DAILY 0600-1800",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      50.88333,
+      71.93333
+     ],
+     [
+      50.93333,
+      72.06667
+     ],
+     [
+      51.28333,
+      72.25
+     ],
+     [
+      51.93333,
+      72.41667
+     ],
+     [
+      51.78333,
+      72.68333
+     ],
+     [
+      51.86667,
+      72.8
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      50.88333,
+      71.93333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A7760/10 (Issued for ULMM ULAM) - TEMPO DNG AREA ACT WI COORD: 7156N 05053E-7204N 05056E-7215N 05117E- 7225N 05156E-7241N 05147E-7248N 05152E- 7305N 05100E-7200N 04720E-7124N 04925E- 7156N 05053E. SFC - UNL, DAILY 0600-1800, 10 OCT 06:00 2010 UNTIL 11 OCT 18:00 2010. CREATED: 05 OCT 18:21 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "647058",
+    "posted_utc": "2010-10-06T07:29:26Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg647058#msg647058",
+    "archived": "https://web.archive.org/web/20250713094156/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6200",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 3,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A7733/10 2010-10-12",
+   "number": "A7733/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-12T04:00:00Z",
+   "end": "2010-10-15T16:00:00Z",
+   "schedule": "DAILY 0400-1600",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      34.0,
+      69.68333
+     ],
+     [
+      34.0,
+      69.75
+     ],
+     [
+      35.28333,
+      69.75
+     ],
+     [
+      35.28333,
+      69.46667
+     ],
+     [
+      34.66667,
+      69.51667
+     ],
+     [
+      34.28333,
+      69.58333
+     ],
+     [
+      34.0,
+      69.68333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A7733/10 - TEMPO DANGER AREA ACT WI COORD: 6941N 03400E- 6945N 03400E- 6945N 03517E- 6928N 03517E- 6931N 03440E- 6935N 03417E 6941N 03400E. SFC - UNL, DAILY 0400-1600, 12 OCT 04:00 2010 UNTIL 15 OCT 16:00 2010. CREATED: 04 OCT 11:04 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "647092",
+    "posted_utc": "2010-10-06T09:02:11Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg647092#msg647092",
+    "archived": "https://web.archive.org/web/20250713094156/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6200",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A8163/10 2010-10-28",
+   "number": "A8163/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-28T05:00:00Z",
+   "end": "2010-10-28T14:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      34.53333,
+      69.55
+     ],
+     [
+      35.0,
+      69.55
+     ],
+     [
+      35.0,
+      69.48333
+     ],
+     [
+      34.66667,
+      69.51667
+     ],
+     [
+      34.53333,
+      69.55
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A8163/10 - TEMPO DANGER AREA ACT WI COORD: 6933N 03432E-6933N 03500E-6929N 03500E- 6931N 03440E-6933N 03432E . SFC - UNL, 28 OCT 05:00 2010 UNTIL 28 OCT 14:00 2010 . CREATED: 21 OCT 07:25 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "653147",
+    "posted_utc": "2010-10-21T20:50:40Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg653147#msg653147",
+    "archived": "https://web.archive.org/web/20250713084300/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6560",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A8165/10 2010-10-28",
+   "number": "A8165/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-28T05:00:00Z",
+   "end": "2010-10-28T14:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      34.91667,
+      72.88333
+     ],
+     [
+      38.11667,
+      72.71667
+     ],
+     [
+      39.81667,
+      72.53333
+     ],
+     [
+      38.66667,
+      71.01667
+     ],
+     [
+      38.08333,
+      70.41667
+     ],
+     [
+      37.18333,
+      70.4
+     ],
+     [
+      34.26667,
+      70.68333
+     ],
+     [
+      34.33333,
+      72.26667
+     ],
+     [
+      34.91667,
+      72.88333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A8165/10 - TEMPO DANGER AREA ACT WI COORD: 7253N 03455E-7243N 03807E-7232N 03949E- 7101N 03840E-7025N 03805E-7024N 03711E- 7041N 03416E-7216N 03420E-7253N 03455E . SFC - UNL, 28 OCT 05:00 2010 UNTIL 28 OCT 14:00 2010 . CREATED: 21 OCT 07:38 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "653147",
+    "posted_utc": "2010-10-21T20:50:40Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg653147#msg653147",
+    "archived": "https://web.archive.org/web/20250713084300/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6560",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A8166/10 2010-10-28",
+   "number": "A8166/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-28T05:00:00Z",
+   "end": "2010-10-28T14:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      89.83333,
+      81.23333
+     ],
+     [
+      89.83333,
+      81.68333
+     ],
+     [
+      87.96667,
+      81.66667
+     ],
+     [
+      85.88333,
+      82.63333
+     ],
+     [
+      96.88333,
+      83.23333
+     ],
+     [
+      115.01667,
+      83.11667
+     ],
+     [
+      115.78333,
+      82.45
+     ],
+     [
+      114.4,
+      81.48333
+     ],
+     [
+      104.13333,
+      81.48333
+     ],
+     [
+      89.83333,
+      81.23333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A8166/10 - TEMPO DANGER AREA ACT WI COORD: 8114N 08950E-8141N 08950E-8140N 08758E- 8238N 08553E-8314N 09653E-8307N 11501E- 8227N 11547E-8129N 11424E-8129N 10408E-8114N 08950E . SFC - UNL, 28 OCT 05:00 2010 UNTIL 28 OCT 14:00 2010 . CREATED: 21 OCT 07:44 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "653147",
+    "posted_utc": "2010-10-21T20:50:40Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg653147#msg653147",
+    "archived": "https://web.archive.org/web/20250713084300/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6560",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A8149/10 2010-10-28",
+   "number": "A8149/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-28T06:00:00Z",
+   "end": "2010-10-31T11:00:00Z",
+   "schedule": "DAILY 0600-1100",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      151.1,
+      47.9
+     ],
+     [
+      151.66667,
+      48.1
+     ],
+     [
+      151.96667,
+      47.86667
+     ],
+     [
+      151.35,
+      47.6
+     ],
+     [
+      151.1,
+      47.9
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A8149/10 - TEMPO DANGER AREA ACT WI COORD: 4754N 15106E-4806N 15140E-4752N 15158E- 4736N 15121E-4754N 15106E . SFC - UNL, DAILY 0600-1100, 28 OCT 06:00 2010 UNTIL 31 OCT 11:00 2010 . CREATED: 20 OCT 22:27 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "653852",
+    "posted_utc": "2010-10-23T11:41:20Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg653852#msg653852",
+    "archived": "https://web.archive.org/web/20250713084258/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6580",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A8148/10 2010-10-28",
+   "number": "A8148/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-10-28T21:00:00Z",
+   "end": "2010-11-02T19:00:00Z",
+   "schedule": "28 2100-29 0300, 29 2100-30 0300, 31 0100-0800 1300-1900, 01 1300-1900, 02 0100-0800 1300-1900",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      50.88333,
+      71.93333
+     ],
+     [
+      50.93333,
+      72.06667
+     ],
+     [
+      51.28333,
+      72.25
+     ],
+     [
+      51.93333,
+      72.41667
+     ],
+     [
+      51.78333,
+      72.68333
+     ],
+     [
+      51.86667,
+      72.8
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      50.88333,
+      71.93333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A8148/10 (Issued for ULMM ULAM) - TEMPO DANGER AREA ACT WI COORD: 7156N 05053E-7204N 05056E-7215N 05117E- 7225N 05156E-7241N 05147E-7248N 05152E- 7305N 05100E-7200N 04720E-7124N 04925E- 7156N 05053E. SFC - UNL, 28 2100-29 0300, 29 2100-30 0300, 31 0100-0800 1300-1900, 01 1300-1900, 02 0100-0800 1300-1900, 28 OCT 21:00 2010 UNTIL 02 NOV 19:00 2010 . CREATED: 20 OCT 21:45 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "653469",
+    "posted_utc": "2010-10-22T13:23:50Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg653469#msg653469",
+    "archived": "https://web.archive.org/web/20250713084300/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6560",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V0980/10 2010-12-17",
+   "number": "V0980/10",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2010-12-17T01:00:00Z",
+   "end": "2010-12-21T16:00:00Z",
+   "schedule": "17-20 0100-1800, 21 0100-1600",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      50.88333,
+      71.93333
+     ],
+     [
+      50.93333,
+      72.06667
+     ],
+     [
+      51.28333,
+      72.25
+     ],
+     [
+      51.93333,
+      72.41667
+     ],
+     [
+      51.78333,
+      72.68333
+     ],
+     [
+      51.86667,
+      72.8
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      50.88333,
+      71.93333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V0980/10 - TEMPO DANGER AREA ACT WI COORD: 7156N 05053E-7204N 05056E-7215N 05117E- 7225N 05156E-7241N 05147E-7248N 05152E- 7305N 05100E-7200N 04720E-7124N 04925E- 7156N 05053E . SFC - UNL, 17-20 0100-1800, 21 0100-1600, 17 DEC 01:00 2010 UNTIL 21 DEC 16:00 2010 . CREATED: 13 DEC 19:13 2010",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "677411",
+    "posted_utc": "2010-12-14T15:24:52Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg677411#msg677411",
+    "archived": "https://web.archive.org/web/20250713071245/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.6880",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
   {
    "id": "V3120/11 2011-05-23",
    "number": "V3120/11",
@@ -92,6 +920,678 @@
     "archived": "https://web.archive.org/web/20250710011216/http://forum.novosti-kosmonavtiki.ru/index.php?topic=7748.420",
     "board": "13",
     "thread_title": "«СИНЕВА» Р-29РМУ2"
+   },
+   "quotes": 4,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V3839/11 2011-06-16",
+   "number": "V3839/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-06-16T20:01:00Z",
+   "end": "2011-06-19T19:59:00Z",
+   "schedule": "16 2001-17 1959,17 2001-18 1959,18 2001-19 1959",
+   "lower": "SFC",
+   "upper": "9100M",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      42.53333,
+      69.1
+     ],
+     [
+      49.53333,
+      72.3
+     ],
+     [
+      50.5,
+      72.05
+     ],
+     [
+      43.41667,
+      68.88333
+     ],
+     [
+      42.53333,
+      69.1
+     ]
+    ],
+    [
+     [
+      49.41667,
+      72.53333
+     ],
+     [
+      55.36667,
+      76.43333
+     ],
+     [
+      56.76667,
+      76.26667
+     ],
+     [
+      50.58333,
+      72.41667
+     ],
+     [
+      49.41667,
+      72.53333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V3839/11 - TEMPO DANGER AREA ACT WI COORD: 1. 6906N 04232E-7218N 04932E-7203N 05030E- 6853N 04325E-6906N 04232E. 2. 7232N 04925E-7626N 05522E-7616N 05646E- 7225N 05035E-7232N 04925E. SFC - 9100M, 16 2001-17 1959,17 2001-18 1959,18 2001-19 1959, 16 JUN 20:01 2011 UNTIL 19 JUN 19:59 2011 . CREATED: 12 JUN 05:16 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "756508",
+    "posted_utc": "2011-06-14T13:26:18Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg756508#msg756508",
+    "archived": "https://web.archive.org/web/20250713050804/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7280",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V3911/11 2011-06-21",
+   "number": "V3911/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-06-21T04:00:00Z",
+   "end": "2011-06-21T10:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "9100M",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      42.53333,
+      69.1
+     ],
+     [
+      49.53333,
+      72.3
+     ],
+     [
+      50.5,
+      72.05
+     ],
+     [
+      43.41667,
+      68.88333
+     ],
+     [
+      42.53333,
+      69.1
+     ]
+    ],
+    [
+     [
+      49.41667,
+      72.53333
+     ],
+     [
+      55.36667,
+      76.43333
+     ],
+     [
+      56.76667,
+      76.26667
+     ],
+     [
+      50.58333,
+      72.41667
+     ],
+     [
+      49.41667,
+      72.53333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V3911/11 - TEMPO DANGER AREA ACT WI COORD: 1. 6906N 04232E-7218N 04932E-7203N 05030E-6853N 04325E-6906N 04232E 2. 7232N 04925E-7626N 05522E-7616N 05646E-7225N 05035E-7232N 04925E. SFC - 9100M, 21 JUN 04:00 2011 UNTIL 21 JUN 10:00 2011. CREATED: 17 JUN 04:58 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "757765",
+    "posted_utc": "2011-06-17T07:25:19Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg757765#msg757765",
+    "archived": "https://web.archive.org/web/20250713050804/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7280",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V4114/11 2011-06-28",
+   "number": "V4114/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-06-28T06:00:00Z",
+   "end": "2011-07-02T17:00:00Z",
+   "schedule": "DAILY 0600-1700",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      35.0,
+      69.55
+     ],
+     [
+      35.0,
+      69.48333
+     ],
+     [
+      34.66667,
+      69.51667
+     ],
+     [
+      34.56667,
+      69.55
+     ],
+     [
+      38.11667,
+      72.7
+     ],
+     [
+      39.81667,
+      72.51667
+     ],
+     [
+      38.66667,
+      71.01667
+     ],
+     [
+      38.08333,
+      70.4
+     ],
+     [
+      37.18333,
+      70.4
+     ],
+     [
+      34.26667,
+      70.68333
+     ],
+     [
+      34.33333,
+      72.26667
+     ],
+     [
+      34.9,
+      72.86667
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      51.86667,
+      72.8
+     ],
+     [
+      51.78333,
+      72.68333
+     ],
+     [
+      51.93333,
+      72.41667
+     ],
+     [
+      51.28333,
+      72.25
+     ],
+     [
+      50.93333,
+      72.06667
+     ],
+     [
+      50.88333,
+      71.93333
+     ],
+     [
+      87.91667,
+      81.68333
+     ],
+     [
+      85.88333,
+      82.63333
+     ],
+     [
+      96.88333,
+      83.23333
+     ],
+     [
+      115.0,
+      83.1
+     ],
+     [
+      115.76667,
+      82.45
+     ],
+     [
+      114.4,
+      81.46667
+     ],
+     [
+      104.13333,
+      81.48333
+     ],
+     [
+      89.83333,
+      81.21667
+     ],
+     [
+      35.0,
+      69.55
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V4114/11 (Issued for ULMM ULAM) - TEMPO DANGER AREAS ACT WI COORD: 1.6933N 03434E-6933N 03500E-6929N 03500E- 6931N 03440E-6933N 03434E. 2.7252N 03454E-7242N 03807E-7231N 03949E- 7101N 03840E-7024N 03805E-7024N 03711E- 7041N 03416E-7216N 03420E-7252N 03454E. 3.7156N 05053E-7124N 04925E-7200N 04720E- 7305N 05100E-7248N 05152E-7241N 05147E- 7225N 05156E-7215N 05117E-7204N 05056E-7156N 05053E. 4.8113N 08950E-8141N 08755E-8238N 08553E- 8314N 09653E-8306N 11500E-8227N 11546E- 8128N 11424E-8129N 10408E-8113N 08950E. SFC - UNL, DAILY 0600-1700, 28 JUN 06:00 2011 UNTIL 02 JUL 17:00 2011 . CREATED: 24 JUN 07:50 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "760305",
+    "posted_utc": "2011-06-25T15:19:58Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg760305#msg760305",
+    "archived": "https://web.archive.org/web/20250713043833/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7300",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 2,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A4225/11 2011-08-19",
+   "number": "A4225/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-08-19T23:00:00Z",
+   "end": "2011-08-24T08:00:00Z",
+   "schedule": "2300-0800Z DLY",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      173.56667,
+      37.11667
+     ],
+     [
+      174.03333,
+      37.15
+     ],
+     [
+      174.6,
+      33.11667
+     ],
+     [
+      174.16667,
+      33.06667
+     ],
+     [
+      173.56667,
+      37.11667
+     ]
+    ],
+    [
+     [
+      175.05,
+      29.0
+     ],
+     [
+      175.45,
+      29.05
+     ],
+     [
+      175.61667,
+      28.2
+     ],
+     [
+      175.23333,
+      28.13333
+     ],
+     [
+      175.05,
+      29.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4225/11 - QWMLW THE RUSSIAN NAVY HAS PLANNED ROCKET TEST FIRINGS WITHIN THE PACIFIC OCEAN BASIN. TWO AREAS ARE TO BE TEMPORARILY CLOSED FOR TESTING. AREA 1: 3707N/17334E - 3709N/17402E - 3307N/17436E - 3304N/17410E TO THE POINT OF ORIGIN. AREA 2: 2900N/17503E - 2903N/17527E - 2812N/17537E - 2808N/17514E TO THE POINT OF ORIGIN . IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADVISED TO AVOID THE NOTAMED AREA. IFR AIRCRAFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLEARANCE AROUND THE NOTAMED AREA. SFC - UNL, 2300-0800Z DLY, 19 AUG 23:00 2011 UNTIL 24 AUG 08:00 2011 . CREATED: 15 AUG 19:15 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "782233",
+    "posted_utc": "2011-08-21T09:17:02Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg782233#msg782233",
+    "archived": "https://web.archive.org/web/20250712224229/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7640",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1
+  },
+  {
+   "id": "V5671/11 2011-08-21",
+   "number": "V5671/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-08-21T23:00:00Z",
+   "end": "2011-08-24T08:00:00Z",
+   "schedule": "21 2300-22 0800, 22 2300-23 0800, 23 2300-24 0800",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      45.5,
+      71.45
+     ],
+     [
+      49.0,
+      72.55
+     ],
+     [
+      51.03333,
+      71.95
+     ],
+     [
+      47.83333,
+      70.85
+     ],
+     [
+      45.5,
+      71.45
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V5671/11 - TEMPO DANGER AREA ACT WI COORD: 7127N 04530E-7233N 04900E-7157N 05102E- 7051N 04750E-7127N 04530E . SFC - UNL, 21 2300-22 0800, 22 2300-23 0800, 23 2300-24 0800, 21 AUG 23:00 2011 UNTIL 24 AUG 08:00 2011 . CREATED: 20 AUG 08:50 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "782233",
+    "posted_utc": "2011-08-21T09:17:02Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg782233#msg782233",
+    "archived": "https://web.archive.org/web/20250712224229/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7640",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V5732/11 2011-08-23",
+   "number": "V5732/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-08-23T23:00:00Z",
+   "end": "2011-08-24T08:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      45.5,
+      71.45
+     ],
+     [
+      49.0,
+      72.55
+     ],
+     [
+      51.03333,
+      71.95
+     ],
+     [
+      47.83333,
+      70.85
+     ],
+     [
+      45.5,
+      71.45
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V5732/11 - TEMPO DANGER AREA ACT WI COORD: 7127N 04530E-7233N 04900E-7157N 05102E- 7051N 04750E-7127N 04530E . SFC - UNL, 23 AUG 23:00 2011 UNTIL 24 AUG 08:00 2011 . CREATED: 22 AUG 12:23 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "783063",
+    "posted_utc": "2011-08-22T18:39:29Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg783063#msg783063",
+    "archived": "https://web.archive.org/web/20250712222031/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7660",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A4298/11 2011-08-24",
+   "number": "A4298/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-08-24T23:00:00Z",
+   "end": "2011-08-27T08:00:00Z",
+   "schedule": "2300-0800Z DLY",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      173.56667,
+      37.11667
+     ],
+     [
+      174.03333,
+      37.15
+     ],
+     [
+      174.6,
+      33.11667
+     ],
+     [
+      174.16667,
+      33.06667
+     ],
+     [
+      173.56667,
+      37.11667
+     ]
+    ],
+    [
+     [
+      175.05,
+      29.0
+     ],
+     [
+      175.45,
+      29.05
+     ],
+     [
+      175.61667,
+      28.2
+     ],
+     [
+      175.23333,
+      28.13333
+     ],
+     [
+      175.05,
+      29.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4298/11 - QWMLW THE RUSSIAN NAVY HAS PLANNED ROCKET TEST FIRINGS WITHIN THE PACIFIC OCEAN BASIN. TWO AREAS ARE TO BE TEMPORARILY CLOSED FOR THIS TESTING. AREA 1: 3707N/17334E - 3709N/17402E - 3307N/17436E - 3304N/17410E TO THE POINT OF ORIGIN. AREA 2: 2900N/17503E - 2903N/17527E - 2812N/17537E - 2808N/17514E TO THE POINT OF ORIGIN . IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADVISED TO AVOID THE NOTAMED AREA. IFR AIRCRAFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLEARANCE AROUND THE NOTAMED AREA. SFC - UNL, 2300-0800Z DLY, 24 AUG 23:00 2011 UNTIL 27 AUG 08:00 2011 . CREATED: 19 AUG 19:13 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "782233",
+    "posted_utc": "2011-08-21T09:17:02Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg782233#msg782233",
+    "archived": "https://web.archive.org/web/20250712224229/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7640",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1
+  },
+  {
+   "id": "V5665/11 2011-08-24",
+   "number": "V5665/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-08-24T23:00:00Z",
+   "end": "2011-08-27T08:00:00Z",
+   "schedule": "24 2300-25 0800, 25 2300-26 0800, 26 2300-27 0800",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      45.5,
+      71.45
+     ],
+     [
+      49.0,
+      72.55
+     ],
+     [
+      51.03333,
+      71.95
+     ],
+     [
+      47.83333,
+      70.85
+     ],
+     [
+      45.5,
+      71.45
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V5665/11 - TEMPO DANGER AREA FOR ACFT FLT ACT WI COORD 7127N 04530E-7233N 04900E-7157N 05102E-7051N 04750E-7127N 04530E . SFC - UNL, 24 2300-25 0800, 25 2300-26 0800, 26 2300-27 0800, 24 AUG 23:00 2011 UNTIL 27 AUG 08:00 2011. CREATED: 20 AUG 06:19 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "782233",
+    "posted_utc": "2011-08-21T09:17:02Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg782233#msg782233",
+    "archived": "https://web.archive.org/web/20250712224229/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7640",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V5760/11 2011-08-27",
+   "number": "V5760/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-08-27T23:00:00Z",
+   "end": "2011-08-30T08:00:00Z",
+   "schedule": "DAILY 2300-0800",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      45.5,
+      71.45
+     ],
+     [
+      49.0,
+      72.55
+     ],
+     [
+      51.03333,
+      71.95
+     ],
+     [
+      47.83333,
+      70.85
+     ],
+     [
+      45.5,
+      71.45
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V5760/11 - TEMPO DANGER AREA FOR ACFT FLT ACT WI COORD: 7127N 04530E-7233N 04900E-7157N 05102E-7051N 04750E-7127N 04530E. SFC - UNL, DAILY 2300-0800, 27 AUG 23:00 2011 UNTIL 30 AUG 08:00 2011 . CREATED: 23 AUG 07:37 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "783634",
+    "posted_utc": "2011-08-23T14:05:17Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg783634#msg783634",
+    "archived": "https://web.archive.org/web/20250712222031/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.7660",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
    },
    "quotes": 2,
    "state_basis": "nearest land to every area (the quote names no FIR)"
@@ -258,6 +1758,80 @@
     "archived": "https://web.archive.org/web/20250711110717/http://forum.novosti-kosmonavtiki.ru/index.php?topic=12211.0",
     "board": "13",
     "thread_title": "Испытания РК \"Рубеж\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V9842/11 2011-12-23",
+   "number": "V9842/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-12-23T11:00:00Z",
+   "end": "2011-12-27T18:00:00Z",
+   "schedule": "23 1100-1800, 23 2300-24 0500, 24 2200-25 0600, 25 2200-26 1800, 26 2200-27 1800",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      50.88333,
+      71.93333
+     ],
+     [
+      50.93333,
+      72.06667
+     ],
+     [
+      51.28333,
+      72.25
+     ],
+     [
+      51.93333,
+      72.41667
+     ],
+     [
+      51.78333,
+      72.68333
+     ],
+     [
+      51.86667,
+      72.8
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      50.88333,
+      71.93333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V9842/11 - TEMPO RESTRICTED AREA ACT WI COORD: 7156N 05053E-7204N 05056E-7215N 05117E-7225N 05156E- 7241N 05147E-7248N 05152E-7305N 05100E-7200N 04720E- 7124N 04925E-7156N 05053E. SFC - UNL, 23 1100-1800, 23 2300-24 0500, 24 2200-25 0600, 25 2200-26 1800, 26 2200-27 1800, 23 DEC 11:00 2011 UNTIL 27 DEC 18:00 2011. CREATED: 15 DEC 10:48 2011",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "856749",
+    "posted_utc": "2011-12-17T10:00:31Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg856749#msg856749",
+    "archived": "https://web.archive.org/web/20250712172744/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.8180",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
    },
    "quotes": 1,
    "state_basis": "nearest land to every area (the quote names no FIR)"
@@ -3079,6 +4653,168 @@
    "quotes": 1
   },
   {
+   "id": "V5353/13 2013-09-06",
+   "number": "V5353/13",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2013-09-06T01:00:00Z",
+   "end": "2013-09-10T15:00:00Z",
+   "schedule": "06 07 09 10 0100-1500, 08 0100-1000",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      52.78333,
+      72.5
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      47.33333,
+      72.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V5353/13 - TEMPO DANGER AREA ACT WI COORD: 7200N 04720E-7305N 05100E-7230N 05247E- 7124N 04925E-7200N 04720E. SFC - UNL, 06 07 09 10 0100-1500, 08 0100-1000, 06 SEP 01:00 2013 UNTIL 10 SEP 15:00 2013. CREATED: 02 SEP 11:38 2013",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "1122548",
+    "posted_utc": "2013-09-05T23:09:50Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg1122548#msg1122548",
+    "archived": "https://web.archive.org/web/20250712114032/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.8700",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "V5521/13 2013-09-08",
+   "number": "V5521/13",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2013-09-08T01:00:00Z",
+   "end": "2013-09-10T15:00:00Z",
+   "schedule": "08 0100-1000, 09 10 0100-1500",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      52.78333,
+      72.5
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      47.33333,
+      72.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "V5521/13 - TEMPO DANGER AREA ACT WI COORD: 7200N 04720E-7305N 05100E-7230N 05247E- 7124N 04925E-7200N 04720E. SFC - UNL, 08 0100-1000, 09 10 0100-1500, 08 SEP 01:00 2013 UNTIL 10 SEP 15:00 2013. CREATED: 06 SEP 21:32 2013",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "1123089",
+    "posted_utc": "2013-09-07T13:54:28Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg1123089#msg1123089",
+    "archived": "https://web.archive.org/web/20250712124425/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.8720",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "A3795/13 2013-09-10",
+   "number": "A3795/13",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2013-09-10T22:00:00Z",
+   "end": "2013-09-16T09:00:00Z",
+   "schedule": "2200-0900 DLY",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      164.16667,
+      52.3
+     ],
+     [
+      164.19,
+      51.33333
+     ],
+     [
+      161.5,
+      50.725
+     ],
+     [
+      160.75,
+      50.9
+     ],
+     [
+      164.16667,
+      52.3
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3795/13 - QWMLW THE RUSSIAN NAVY PLANS ROCKET TEST FIRINGS IN THE BASIN OF THE PACIFIC OCEAN. CHARACTERISTICS OF IMPACT AREA: N5218,0 E16410.0 N5120,0 E16411.4 N5043,5 E16130.0 N5054,0 E16045.0 N5218,0 E16410.0 IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADVISED TO AVOID THE NOTAMED AREA. IFR AIRCRAFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLEARANCE AROUND THE NOTAMED AREA. SFC - UNL, 2200-0900 DLY, 10 SEP 22:00 2013 UNTIL 16 SEP 09:00 2013. CREATED: 04 SEP 15:19 2013",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "1122549",
+    "posted_utc": "2013-09-05T23:10:24Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg1122549#msg1122549",
+    "archived": "https://web.archive.org/web/20250712114032/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.8700",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
    "id": "A1511/13 2013-09-23",
    "number": "A1511/13",
    "type": null,
@@ -5579,6 +7315,102 @@
     "thread_title": "Куайчжоу-2 -- Цзюцюань -- KZ -- 21.11.2014, 06:37 UTC"
    },
    "quotes": 1
+  },
+  {
+   "id": "G2530/14 2014-11-28",
+   "number": "G2530/14",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2014-11-28T09:00:00Z",
+   "end": "2014-11-29T20:30:00Z",
+   "schedule": "DAILY 0900-2030",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      34.16667,
+      69.63333
+     ],
+     [
+      34.16667,
+      69.78333
+     ],
+     [
+      35.0,
+      70.36667
+     ],
+     [
+      36.43333,
+      70.06667
+     ],
+     [
+      35.58333,
+      69.45
+     ],
+     [
+      35.3,
+      69.45
+     ],
+     [
+      34.16667,
+      69.63333
+     ]
+    ],
+    [
+     [
+      34.16667,
+      69.63333
+     ],
+     [
+      53.03333,
+      77.05
+     ],
+     [
+      56.55,
+      75.96667
+     ],
+     [
+      52.21667,
+      75.08333
+     ],
+     [
+      48.88333,
+      76.06667
+     ],
+     [
+      53.03333,
+      77.05
+     ],
+     [
+      53.03333,
+      77.05
+     ],
+     [
+      34.16667,
+      69.63333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "G2530/14 - TEMPO DANGER AREA ACT WI COORD: 1. 693800N 0341000E-694700N 0341000E-702200N 0350000E- 700400N 0362600E-692700N 0353500E-692700N 0351800E- 693800N 0341000E-693800N 0341000E. 2. 770300N 0530200E-755800N 0563300E-750500N 0521300E- 760400N 0485300E-770300N 0530200E-770300N 0530200E. SFC - UNL, DAILY 0900-2030, 28 NOV 09:00 2014 UNTIL 29 NOV 20:30 2014. CREATED: 24 NOV 09:56 2014",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "1315030",
+    "posted_utc": "2014-11-28T20:00:00Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg1315030#msg1315030",
+    "archived": "https://web.archive.org/web/20250716214345/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.10980",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
   },
   {
    "id": "A2528/14 2014-12-10",
@@ -8530,7 +10362,7 @@
     "board": "12",
     "thread_title": "LaoSat-1 – CZ-3B – Сичан (XSLC) – 21.11.2015 16:07 UTC"
    },
-   "quotes": 1
+   "quotes": 2
   },
   {
    "id": "A3413/15 2015-11-21",
@@ -9444,6 +11276,60 @@
    "quotes": 1
   },
   {
+   "id": "G2501/16 2016-05-29",
+   "number": "G2501/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-05-29T08:30:00Z",
+   "end": "2016-05-30T10:00:00Z",
+   "schedule": "DAILY 0830-1000",
+   "lower": "GND",
+   "upper": "1500M AGL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      47.0,
+      62.91667
+     ],
+     [
+      48.75,
+      62.75
+     ],
+     [
+      48.75,
+      62.41667
+     ],
+     [
+      47.0,
+      62.5
+     ],
+     [
+      47.0,
+      62.91667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "G2501/16 (Issued for UUYY ULKK) - AIRSPACE CLSD WI AREA: 625500N0470000E-624500N0484500E-622500N0484500E-623000N0470000E-625500N0470000E. GND - 1500M AGL, DAILY 0830-1000, 29 MAY 08:30 2016 UNTIL 30 MAY 10:00 2016. CREATED: 25 MAY 13:06 2016",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "15352",
+    "post": "1520311",
+    "posted_utc": "2016-05-27T23:22:24Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=15352.msg1520311#msg1520311",
+    "archived": "https://web.archive.org/web/20250628195204/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15352.0",
+    "board": "12",
+    "thread_title": "Глонасс-М №53 – Союз-2-1Б/Фрегат-М – Плесецк 43/4 – 29.05.2016 11:44 ДМВ"
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
    "id": "G2512/16 2016-05-29",
    "number": "G2512/16",
    "type": null,
@@ -9658,6 +11544,59 @@
     "board": "13",
     "thread_title": "Первый пуск – Хайнань – CZ-7/YZ-1 – 25.06.2016 11:30 UTC"
    },
+   "quotes": 2
+  },
+  {
+   "id": "A1507/16 2016-06-29",
+   "number": "A1507/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-06-29T03:10:00Z",
+   "end": "2016-06-29T03:45:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      103.29194,
+      32.95
+     ],
+     [
+      102.67111,
+      32.825
+     ],
+     [
+      102.41389,
+      33.7
+     ],
+     [
+      103.04306,
+      33.82889
+     ],
+     [
+      103.29194,
+      32.95
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1507/16 (Issued for ZLHW ZPKM) - A TEMPORARY RESTRICTED AREA ESTABLISHED WI THE AREA:N325700E1031731-N324930E1024016-N334200E1022450-N334944E1030235 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 29 JUN 03:10 2016 UNTIL 29 JUN 03:45 2016 . CREATED: 27 JUN 06:06 2016",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "15433",
+    "post": "1531832",
+    "posted_utc": "2016-06-27T11:23:33Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=15433.msg1531832#msg1531832",
+    "archived": "https://web.archive.org/web/20250628195214/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15433.0",
+    "board": "12",
+    "thread_title": "Шицзянь-16 №02 – Цзюцюань (JSLC) – CZ-4B – 29.06.2016, 03:21 UTC"
+   },
    "quotes": 1
   },
   {
@@ -9701,6 +11640,59 @@
    ],
    "ring_basis": "text",
    "text": "A1980/16 - A TEMPORARY RESTRICTED AREA ESTABLISHED WI THE AREA: N272159E1083650-N273125E1074313-N271528E1073946-N270603E1083315 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 05 AUG 16:15 2016 UNTIL 05 AUG 16:51 2016. CREATED: 05 AUG 01:41 2016",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "15485",
+    "post": "1545987",
+    "posted_utc": "2016-08-05T08:34:30Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=15485.msg1545987#msg1545987",
+    "archived": "https://web.archive.org/web/20250628195209/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15485.0",
+    "board": "12",
+    "thread_title": "Tiantong-1-01 (TT-1-01) – CZ-3B – Сичан (XSLC) – 05.08.2016, 16:22 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1981/16 2016-08-05",
+   "number": "A1981/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-08-05T16:16:00Z",
+   "end": "2016-08-05T17:02:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1981/16 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED WI THE AREA: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 05 AUG 16:16 2016 UNTIL 05 AUG 17:02 2016. CREATED: 05 AUG 01:48 2016",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "15485",
@@ -9816,6 +11808,59 @@
     "archived": "https://web.archive.org/web/20250628195220/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15505.0",
     "board": "11",
     "thread_title": "Мо-цзы (Micius, QSS, QUESS) – Цзюцюань (JSLC) – CZ-2D – 15.08.2016, 17:40 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A2189/16 2016-08-31",
+   "number": "A2189/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-08-31T18:46:00Z",
+   "end": "2016-08-31T19:11:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.09111,
+      30.47611
+     ],
+     [
+      109.70194,
+      30.36194
+     ],
+     [
+      109.48306,
+      29.48111
+     ],
+     [
+      108.87694,
+      29.59306
+     ],
+     [
+      109.09111,
+      30.47611
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2189/16 (Issued for ZPKM ZHWH ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N302834E1090528-N302143E1094207-N292852E1092859-N293535E1085237 BACK TO START. VERTICAL LIMITS: GND-UNL. GND - UNL, 31 AUG 18:46 2016 UNTIL 31 AUG 19:11 2016. CREATED: 29 AUG 03:08 2016",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "15523",
+    "post": "1553192",
+    "posted_utc": "2016-08-29T08:25:11Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=15523.msg1553192#msg1553192",
+    "archived": "https://web.archive.org/web/20250628195215/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15523.0",
+    "board": "12",
+    "thread_title": "Гаофэнь-10 (Gaofen-10, GF-10) – Тайюань (TSLC) – CZ-4C – 31.08.2016 18:55 UTC – авария"
    },
    "quotes": 1
   },
@@ -10240,6 +12285,112 @@
     "archived": "https://web.archive.org/web/20250628195219/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15696.0",
     "board": "11",
     "thread_title": "TanSat (CarbonSat) с попутными КА – CZ-2D – Цзюцюань (JSLC) – 21.12.2016, 19:22 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A3265/16 2016-12-30",
+   "number": "A3265/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-12-30T15:08:00Z",
+   "end": "2016-12-30T15:45:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      108.61389,
+      27.36639
+     ],
+     [
+      107.72028,
+      27.52361
+     ],
+     [
+      107.66278,
+      27.25778
+     ],
+     [
+      108.55417,
+      27.10083
+     ],
+     [
+      108.61389,
+      27.36639
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3265/16 (Issued for ZPKM) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY:N272159E1083650-N273125E1074313-N271528E1073946-N270603E1083315 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 30 DEC 15:08 2016 UNTIL 30 DEC 15:45 2016. CREATED: 23 DEC 03:26 2016",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "15744",
+    "post": "1601182",
+    "posted_utc": "2016-12-23T10:57:35Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=15744.msg1601182#msg1601182",
+    "archived": "https://web.archive.org/web/20250628194804/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15744.0",
+    "board": "12",
+    "thread_title": "TJS-2 (TXJSSY-2) – CZ-3B – Сичан (XSLC) – 05.01.2017, 15:18 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A3266/16 2016-12-30",
+   "number": "A3266/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-12-30T15:10:00Z",
+   "end": "2016-12-30T15:56:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3266/16 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 30 DEC 15:10 2016 UNTIL 30 DEC 15:56 2016. CREATED: 23 DEC 03:27 2016",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "15744",
+    "post": "1601182",
+    "posted_utc": "2016-12-23T10:57:35Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=15744.msg1601182#msg1601182",
+    "archived": "https://web.archive.org/web/20250628194804/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15744.0",
+    "board": "12",
+    "thread_title": "TJS-2 (TXJSSY-2) – CZ-3B – Сичан (XSLC) – 05.01.2017, 15:18 UTC"
    },
    "quotes": 1
   },
@@ -10827,6 +12978,59 @@
    "quotes": 1
   },
   {
+   "id": "A0768/17 2017-04-12",
+   "number": "A0768/17",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2017-04-12T10:58:00Z",
+   "end": "2017-04-12T11:44:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.98278
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0768/17 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255858E1135553-N255223E1142456. VERTICAL LIMITS:GND-UNL. GND - UNL, 12 APR 10:58 2017 UNTIL 12 APR 11:44 2017. CREATED: 07 APR 11:28 2017",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "15840",
+    "post": "1633438",
+    "posted_utc": "2017-04-07T18:42:24Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=15840.msg1633438#msg1633438",
+    "archived": "https://web.archive.org/web/20250628194754/http://forum.novosti-kosmonavtiki.ru/index.php?topic=15840.0",
+    "board": "12",
+    "thread_title": "Shijian-13 (Chinasat-16) – CZ-3B – Сичан (XSLC) – 12.04.2017, 11:05 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A0802/17 2017-05-05",
    "number": "A0802/17",
    "type": null,
@@ -11270,6 +13474,59 @@
    "quotes": 2
   },
   {
+   "id": "A1436/17 2017-06-18",
+   "number": "A1436/17",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2017-06-18T16:05:00Z",
+   "end": "2017-06-18T16:51:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.98278
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1436/17 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255858E1135553-N255223E1142456 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 18 JUN 16:05 2017 UNTIL 18 JUN 16:51 2017. CREATED: 14 JUN 23:37 2017",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16019",
+    "post": "1658134",
+    "posted_utc": "2017-06-16T13:24:16Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16019.msg1658134#msg1658134",
+    "archived": "https://web.archive.org/web/20250628194801/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16019.0",
+    "board": "12",
+    "thread_title": "Zhongxing-9A (ChinaSat-9A, SinoSat-4) – CZ-3B – Сичан (XSLC) – 18.06.2017, 16:11 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A2101/17 2017-06-23",
    "number": "A2101/17",
    "type": null,
@@ -11653,6 +13910,59 @@
    "quotes": 1
   },
   {
+   "id": "A3404/17 2017-11-14",
+   "number": "A3404/17",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2017-11-14T18:28:00Z",
+   "end": "2017-11-14T18:53:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.54194,
+      29.67611
+     ],
+     [
+      108.935,
+      29.78806
+     ],
+     [
+      109.14806,
+      30.67111
+     ],
+     [
+      109.76,
+      30.55806
+     ],
+     [
+      109.54194,
+      29.67611
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3404/17 (Issued for ZHWH ZPKM) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY:N294034E1093231-N294717E1085606-N304016E1090853-N303329E1094536B ACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 14 NOV 18:28 2017 UNTIL 14 NOV 18:53 2017 . CREATED: 13 NOV 10:42 2017",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16232",
+    "post": "1706877",
+    "posted_utc": "2017-11-13T12:21:39Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16232.msg1706877#msg1706877",
+    "archived": "https://web.archive.org/web/20250628194753/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16232.0",
+    "board": "12",
+    "thread_title": "Фэнъюнь-3D (Fengyun-3D, FY-3D) – CZ-4C – Тайюань (TSLC) – 14.11.2017, 18:36 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A3444/17 2017-11-24",
    "number": "A3444/17",
    "type": null,
@@ -11752,6 +14062,116 @@
     "post": "1714027",
     "posted_utc": "2017-12-01T15:25:45Z",
     "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16266.msg1714027#msg1714027",
+    "archived": "https://web.archive.org/web/20250628194808/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16266.0",
+    "board": "12",
+    "thread_title": "Космос (14Ф145 \"Лотос-С1\" ) – Союз-2-1Б – Плесецк 43/3 – 2 декабря 2017 г."
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "G8143/17 2017-12-02",
+   "number": "G8143/17",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2017-12-02T10:30:00Z",
+   "end": "2017-12-03T11:30:00Z",
+   "schedule": "DAILY 1030-1130",
+   "lower": "GND",
+   "upper": "FL050",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      41.38333,
+      63.26667
+     ],
+     [
+      42.03333,
+      62.86667
+     ],
+     [
+      41.36667,
+      62.66667
+     ],
+     [
+      40.41667,
+      62.48333
+     ],
+     [
+      39.7,
+      62.66667
+     ],
+     [
+      39.53333,
+      62.8
+     ],
+     [
+      40.3,
+      62.95
+     ],
+     [
+      41.38333,
+      63.26667
+     ]
+    ],
+    [
+     [
+      47.66667,
+      64.95
+     ],
+     [
+      48.0,
+      64.55
+     ],
+     [
+      46.43333,
+      64.26667
+     ],
+     [
+      46.16667,
+      64.61667
+     ],
+     [
+      47.66667,
+      64.95
+     ]
+    ],
+    [
+     [
+      54.08333,
+      66.0
+     ],
+     [
+      54.08333,
+      65.65
+     ],
+     [
+      52.83333,
+      65.38333
+     ],
+     [
+      52.45,
+      65.81667
+     ],
+     [
+      54.08333,
+      66.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "G8143/17 (Issued for ULAA UUYY) - AIRSPACE CLSD AS FLW: 1. AREA: 631600N0412300E-625200N0420200E-624000N0412200E- 622900N0402500E-624000N0394200E-624800N0393200E- 625700N0401800E-631600N0412300E. 2. AREA: 645700N0474000E-643300N0480000E-641600N0462600E- 643700N0461000E-645700N0474000E. 3. AREA: 660000N0540500E-653900N0540500E-652300N0525000E- 654900N0522700E-660000N0540500E. GND - FL050, DAILY 1030-1130 , 02 DEC 10:30 2017 UNTIL 03 DEC 11:30 2017. CREATED: 28 NOV 13:56 2017",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16266",
+    "post": "1713678",
+    "posted_utc": "2017-11-30T19:38:14Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16266.msg1713678#msg1713678",
     "archived": "https://web.archive.org/web/20250628194808/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16266.0",
     "board": "12",
     "thread_title": "Космос (14Ф145 \"Лотос-С1\" ) – Союз-2-1Б – Плесецк 43/3 – 2 декабря 2017 г."
@@ -11864,6 +14284,112 @@
     "thread_title": "LKW-1 – CZ-2D – Цзюцюань (JSLC) – 03.12.2017, 12:11 UTC"
    },
    "quotes": 2
+  },
+  {
+   "id": "A3707/17 2017-12-10",
+   "number": "A3707/17",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2017-12-10T16:26:00Z",
+   "end": "2017-12-10T17:34:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      108.61389,
+      27.36639
+     ],
+     [
+      107.72028,
+      27.52361
+     ],
+     [
+      107.66278,
+      27.25778
+     ],
+     [
+      108.55417,
+      27.10083
+     ],
+     [
+      108.61389,
+      27.36639
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3707/17 (Issued for ZPKM) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY:N272159E1083650-N273125E1074313-N271528E1073946-N270603E1083315 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 10 DEC 16:26 2017 UNTIL 10 DEC 17:34 2017. CREATED: 08 DEC 13:43 2017",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16249",
+    "post": "1716259",
+    "posted_utc": "2017-12-08T14:46:58Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16249.msg1716259#msg1716259",
+    "archived": "https://web.archive.org/web/20250628194802/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16249.0",
+    "board": "12",
+    "thread_title": "Alcomsat-1 – CZ-3B – Сичан (XSLC) – 10.12.2017 16:40 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A3708/17 2017-12-10",
+   "number": "A3708/17",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2017-12-10T16:27:00Z",
+   "end": "2017-12-10T17:44:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3708/17 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. VERTICAL LIMITS: GND-UNL. GND - UNL, 10 DEC 16:27 2017 UNTIL 10 DEC 17:44 2017. CREATED: 08 DEC 13:45 2017",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16249",
+    "post": "1716259",
+    "posted_utc": "2017-12-08T14:46:58Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16249.msg1716259#msg1716259",
+    "archived": "https://web.archive.org/web/20250628194802/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16249.0",
+    "board": "12",
+    "thread_title": "Alcomsat-1 – CZ-3B – Сичан (XSLC) – 10.12.2017 16:40 UTC"
+   },
+   "quotes": 1
   },
   {
    "id": "A3664/17 2017-12-23",
@@ -12021,6 +14547,59 @@
     "archived": "https://web.archive.org/web/20250628194806/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16303.0",
     "board": "12",
     "thread_title": "Yaogan Weixing-30 Group 03 – CZ-2C – Сичан (XSLC) – 25.12.2017 19:44 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A0038/18 2018-01-09",
+   "number": "A0038/18",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2018-01-09T03:17:00Z",
+   "end": "2018-01-09T03:46:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.47889,
+      30.32306
+     ],
+     [
+      109.07194,
+      30.39806
+     ],
+     [
+      108.85889,
+      29.515
+     ],
+     [
+      109.26194,
+      29.44111
+     ],
+     [
+      109.47889,
+      30.32306
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0038/18 (Issued for ZPKM ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N301923E1092844-N302353E1090419-N293054E1085132-N292628E1091543 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 09 JAN 03:17 2018 UNTIL 09 JAN 03:46 2018 . CREATED: 05 JAN 10:55 2018",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16254",
+    "post": "1726784",
+    "posted_utc": "2018-01-05T15:46:59Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16254.msg1726784#msg1726784",
+    "archived": "https://web.archive.org/web/20250628195109/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16254.0",
+    "board": "12",
+    "thread_title": "SuperView 1-03, 1-04 (Gaojing 1-03, 1-04) – CZ-2D – Тайюань (TSLC) – 09.01.2018, 03:24 UTC"
    },
    "quotes": 1
   },
@@ -12445,6 +15024,59 @@
     "archived": "https://web.archive.org/web/20250628195115/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16396.0",
     "board": "12",
     "thread_title": "Beidou-3 M9, Beidou-3 M10 – CZ-3B – Сичан (XSLC) – 29.03.2018, 17:56 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A0905/18 2018-03-31",
+   "number": "A0905/18",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2018-03-31T03:16:00Z",
+   "end": "2018-03-31T03:43:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.53806,
+      30.28389
+     ],
+     [
+      110.15194,
+      30.19389
+     ],
+     [
+      109.97806,
+      29.305
+     ],
+     [
+      109.36889,
+      29.395
+     ],
+     [
+      109.53806,
+      30.28389
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0905/18 (Issued for ZPKM ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N301702E1093217-N301138E1100907-N291818E1095841-N292342E1092208 BACK TO START.VERTICAL LIMITS:SFC-UNL. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. SFC - UNL, 31 MAR 03:16 2018 UNTIL 31 MAR 03:43 2018 . CREATED: 27 MAR 06:02 2018",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16405",
+    "post": "1754041",
+    "posted_utc": "2018-03-27T12:16:05Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16405.msg1754041#msg1754041",
+    "archived": "https://web.archive.org/web/20250628195108/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16405.0",
+    "board": "12",
+    "thread_title": "Gaofen-1 №02, 03, 04 - CZ-4C - Тайюань (TSLC) - 31.03.2018, 03:22 UTC"
    },
    "quotes": 1
   },
@@ -14065,6 +16697,59 @@
    "quotes": 1
   },
   {
+   "id": "A4323/18 2018-10-15",
+   "number": "A4323/18",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2018-10-15T04:05:00Z",
+   "end": "2018-10-15T04:42:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      106.13278,
+      24.29028
+     ],
+     [
+      105.68056,
+      24.76833
+     ],
+     [
+      105.45667,
+      24.59056
+     ],
+     [
+      105.90917,
+      24.11306
+     ],
+     [
+      106.13278,
+      24.29028
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4323/18 (Issued for ZPKM ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N241725E1060758-N244606E1054050-N243526E1052724-N240647E1055433 BACK TO START.ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS:GND-UNL. GND - UNL, 15 OCT 04:05 2018 UNTIL 15 OCT 04:42 2018 . CREATED: 11 OCT 07:49 2018",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16574",
+    "post": "1806529",
+    "posted_utc": "2018-10-11T17:43:02Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16574.msg1806529#msg1806529",
+    "archived": "https://web.archive.org/web/20250628195103/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16574.0",
+    "board": "12",
+    "thread_title": "Beidou-3M15, Beidou-3M16 - CZ-3B/YZ-1 - Сичан (XSLC) - 15.10.2018, 04:23 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A4324/18 2018-10-15",
    "number": "A4324/18",
    "type": null,
@@ -14542,6 +17227,59 @@
    "quotes": 1
   },
   {
+   "id": "A4930/18 2018-11-18",
+   "number": "A4930/18",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2018-11-18T17:49:00Z",
+   "end": "2018-11-18T18:26:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      106.13278,
+      24.29028
+     ],
+     [
+      105.68056,
+      24.76833
+     ],
+     [
+      105.45667,
+      24.59056
+     ],
+     [
+      105.90917,
+      24.11306
+     ],
+     [
+      106.13278,
+      24.29028
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4930/18 (Issued for ZPKM ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N241725E1060758-N244606E1054050-N243526E1052724-N240647E1055433 BACK TO START.ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS:GND-UNL. GND - UNL, 18 NOV 17:49 2018 UNTIL 18 NOV 18:26 2018. CREATED: 16 NOV 05:53 2018",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16613",
+    "post": "1814485",
+    "posted_utc": "2018-11-16T08:43:19Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16613.msg1814485#msg1814485",
+    "archived": "https://web.archive.org/web/20250628195106/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16613.0",
+    "board": "12",
+    "thread_title": "Beidou-3M17, Beidou-3M18 – CZ-3B/YZ-1 – Сичан (XSLC) – 19.11.2018"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A4931/18 2018-11-18",
    "number": "A4931/18",
    "type": null,
@@ -14805,6 +17543,322 @@
     "thread_title": "Mohammed VI-B (MN35-B, Morocco EO Sat 2) - Vega (VV13) - Kourou ZLV - 21.11.2018, 01:42:31 UTC"
    },
    "quotes": 1
+  },
+  {
+   "id": "G6802/18 2018-11-30",
+   "number": "G6802/18",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2018-11-30T02:00:00Z",
+   "end": "2018-12-01T03:30:00Z",
+   "schedule": "DAILY 0200-0330",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      53.11667,
+      74.84966
+     ],
+     [
+      53.28528,
+      74.84743
+     ],
+     [
+      53.45213,
+      74.84077
+     ],
+     [
+      53.61547,
+      74.82975
+     ],
+     [
+      53.7736,
+      74.81448
+     ],
+     [
+      53.92489,
+      74.79512
+     ],
+     [
+      54.0678,
+      74.77188
+     ],
+     [
+      54.20089,
+      74.74499
+     ],
+     [
+      54.32284,
+      74.71473
+     ],
+     [
+      54.43248,
+      74.68142
+     ],
+     [
+      54.52876,
+      74.64538
+     ],
+     [
+      54.61082,
+      74.60699
+     ],
+     [
+      54.67793,
+      74.56662
+     ],
+     [
+      54.72954,
+      74.52469
+     ],
+     [
+      54.76526,
+      74.48161
+     ],
+     [
+      54.78487,
+      74.4378
+     ],
+     [
+      54.78832,
+      74.39368
+     ],
+     [
+      54.77571,
+      74.34969
+     ],
+     [
+      54.74728,
+      74.30623
+     ],
+     [
+      54.70344,
+      74.26373
+     ],
+     [
+      54.64471,
+      74.22259
+     ],
+     [
+      54.57176,
+      74.18318
+     ],
+     [
+      54.48536,
+      74.14588
+     ],
+     [
+      54.38639,
+      74.11103
+     ],
+     [
+      54.27584,
+      74.07895
+     ],
+     [
+      54.15478,
+      74.04992
+     ],
+     [
+      54.02436,
+      74.02422
+     ],
+     [
+      53.88579,
+      74.00207
+     ],
+     [
+      53.74034,
+      73.98367
+     ],
+     [
+      53.58934,
+      73.96918
+     ],
+     [
+      53.43413,
+      73.95875
+     ],
+     [
+      53.2761,
+      73.95245
+     ],
+     [
+      53.11667,
+      73.95034
+     ],
+     [
+      52.95723,
+      73.95245
+     ],
+     [
+      52.79921,
+      73.95875
+     ],
+     [
+      52.644,
+      73.96918
+     ],
+     [
+      52.49299,
+      73.98367
+     ],
+     [
+      52.34754,
+      74.00207
+     ],
+     [
+      52.20897,
+      74.02422
+     ],
+     [
+      52.07855,
+      74.04992
+     ],
+     [
+      51.95749,
+      74.07895
+     ],
+     [
+      51.84695,
+      74.11103
+     ],
+     [
+      51.74798,
+      74.14588
+     ],
+     [
+      51.66158,
+      74.18318
+     ],
+     [
+      51.58862,
+      74.22259
+     ],
+     [
+      51.52989,
+      74.26373
+     ],
+     [
+      51.48605,
+      74.30623
+     ],
+     [
+      51.45762,
+      74.34969
+     ],
+     [
+      51.44501,
+      74.39368
+     ],
+     [
+      51.44846,
+      74.4378
+     ],
+     [
+      51.46808,
+      74.48161
+     ],
+     [
+      51.5038,
+      74.52469
+     ],
+     [
+      51.55541,
+      74.56662
+     ],
+     [
+      51.62251,
+      74.60699
+     ],
+     [
+      51.70457,
+      74.64538
+     ],
+     [
+      51.80085,
+      74.68142
+     ],
+     [
+      51.91049,
+      74.71473
+     ],
+     [
+      52.03245,
+      74.74499
+     ],
+     [
+      52.16554,
+      74.77188
+     ],
+     [
+      52.30845,
+      74.79512
+     ],
+     [
+      52.45974,
+      74.81448
+     ],
+     [
+      52.61787,
+      74.82975
+     ],
+     [
+      52.78121,
+      74.84077
+     ],
+     [
+      52.94805,
+      74.84743
+     ],
+     [
+      53.11667,
+      74.84966
+     ]
+    ],
+    [
+     [
+      50.0,
+      73.33333
+     ],
+     [
+      52.0,
+      72.83333
+     ],
+     [
+      49.33333,
+      71.16667
+     ],
+     [
+      47.0,
+      71.66667
+     ],
+     [
+      50.0,
+      73.33333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "G6802/18 (Issued for ULAA ULMM) - TEMPO DANGER AREAS ACT: 1. AREA: 732000N0500000E-725000N0520000E-711000N0492000E- 714000N0470000E-732000N0500000E. 2. WI CIRCLE RADIUS 50KM CENTRE 742400N0530700E. SFC - UNL, DAILY 0200-0330, 30 NOV 02:00 2018 UNTIL 01 DEC 03:30 2018. CREATED: 26 NOV 06:32 2018",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16646",
+    "post": "1817866",
+    "posted_utc": "2018-11-28T15:00:14Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16646.msg1817866#msg1817866",
+    "archived": "https://web.archive.org/web/20250628195122/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16646.0",
+    "board": "12",
+    "thread_title": "Космос-2530...2532 (14Ф132 Родник, блок 16) – Рокот/Бриз-КМ – Плесецк 133/3 - 30.11.2018, 02:28 UTC"
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
   },
   {
    "id": "A5210/18 2018-12-07",
@@ -15390,6 +18444,59 @@
    "quotes": 1
   },
   {
+   "id": "A0081/19 2019-01-10",
+   "number": "A0081/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-01-10T17:05:00Z",
+   "end": "2019-01-10T17:45:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0081/19 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA, ACFT SHALL AVOID THE TEMPORARY RESTRICTED AREA BY ATC. GND - UNL, 10 JAN 17:05 2019 UNTIL 10 JAN 17:45 2019. CREATED: 09 JAN 10:10 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16691",
+    "post": "1828428",
+    "posted_utc": "2019-01-09T10:54:26Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16691.msg1828428#msg1828428",
+    "archived": "https://web.archive.org/web/20250628194848/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16691.0",
+    "board": "12",
+    "thread_title": "ZX-2D (中星2D, Zhongxing-2D) - CZ-3B/G2 - Сичан (XSLC), LC2 - 10.01.2019, 17:11 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "J0173/19 2019-01-10",
    "number": "J0173/19",
    "type": null,
@@ -15840,6 +18947,59 @@
    "quotes": 1
   },
   {
+   "id": "A0742/19 2019-03-09",
+   "number": "A0742/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-03-09T16:22:00Z",
+   "end": "2019-03-09T17:51:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0742/19 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA, ACFT SHALL AVOID THE TEMPORARY RESTRICTED AREA BY ATC. GND - UNL, 09 MAR 16:22 2019 UNTIL 09 MAR 17:51 2019 . CREATED: 07 MAR 01:09 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16724",
+    "post": "1837460",
+    "posted_utc": "2019-03-07T05:52:52Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16724.msg1837460#msg1837460",
+    "archived": "https://web.archive.org/web/20250628194951/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16724.0",
+    "board": "12",
+    "thread_title": "ZX-6C (中星6C, Zhongxing-6C, Чжунсин-6C) - CZ-3B/G2 - Сичан (XSLC) - 09.03.2019, 16:28 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "J1041/19 2019-03-09",
    "number": "J1041/19",
    "type": null,
@@ -16105,6 +19265,59 @@
    "quotes": 1
   },
   {
+   "id": "A1235/19 2019-03-31",
+   "number": "A1235/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-03-31T15:44:00Z",
+   "end": "2019-03-31T17:08:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48889,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24528
+     ],
+     [
+      113.93111,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87278
+     ],
+     [
+      114.48889,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1235/19 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142920-N261443E1140013-N255857E1135552-N255222E1142456 BACK TO START. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS: GND-UNL. GND - UNL, 31 MAR 15:44 2019 UNTIL 31 MAR 17:08 2019. CREATED: 29 MAR 13:01 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16739",
+    "post": "1841659",
+    "posted_utc": "2019-03-29T13:49:53Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16739.msg1841659#msg1841659",
+    "archived": "https://web.archive.org/web/20250628194942/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16739.0",
+    "board": "12",
+    "thread_title": "Tianlian-2-01 (天链二号01, Тяньлянь-2-01) - CZ-3B/G2 - Сичан (XSLC), LC2 - 31.03.2019, 15:51 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "J1429/19 2019-03-31",
    "number": "J1429/19",
    "type": null,
@@ -16317,6 +19530,59 @@
    "quotes": 1
   },
   {
+   "id": "A1663/19 2019-04-20",
+   "number": "A1663/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-04-20T14:25:00Z",
+   "end": "2019-04-20T15:05:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1663/19 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. VERTICAL LIMITS:GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA, ACFT SHALL AVOID THE TEMPORARY RESTRICTED AREA BY ATC. GND - UNL, 20 APR 14:25 2019 UNTIL 20 APR 15:05 2019. CREATED: 18 APR 07:16 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16752",
+    "post": "1846548",
+    "posted_utc": "2019-04-18T13:27:07Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16752.msg1846548#msg1846548",
+    "archived": "https://web.archive.org/web/20250628195049/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16752.0",
+    "board": "12",
+    "thread_title": "Beidou-3 G2Q - CZ-3B/G2 - Сичан (XSLC), LC3 - 20.04.2019, 14:41 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A2148/19 2019-05-17",
    "number": "A2148/19",
    "type": null,
@@ -16410,6 +19676,59 @@
    ],
    "ring_basis": "text",
    "text": "A2149/19 - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N272126E1082255-N272538E1075906-N271500E1075646-N271048E1082032 BACK TO START. VERTICAL LIMITS: GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA, ACFT SHALL AVOID THE TEMPORARY RESTRICTED AREA BY ATC. GND - UNL, 17 MAY 15:41 2019 UNTIL 17 MAY 16:44 2019. CREATED: 14 MAY 10:32 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16763",
+    "post": "1852919",
+    "posted_utc": "2019-05-14T12:46:15Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16763.msg1852919#msg1852919",
+    "archived": "https://web.archive.org/web/20250628194930/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16763.0",
+    "board": "12",
+    "thread_title": "Beidou-2G8 – CZ-3C (Y16) – Сичан (XSLC) LC2 – 17.05.2019 15:48 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A2150/19 2019-05-17",
+   "number": "A2150/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-05-17T15:42:00Z",
+   "end": "2019-05-17T16:50:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2150/19 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. VERTICAL LIMITS: GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA, ACFT SHALL AVOID THE TEMPORARY RESTRICTED AREA BY ATC. GND - UNL, 17 MAY 15:42 2019 UNTIL 17 MAY 16:50 2019. CREATED: 14 MAY 10:34 2019",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "16763",
@@ -16823,6 +20142,112 @@
     "archived": "https://web.archive.org/web/20250628194934/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16761.0",
     "board": "12",
     "thread_title": "RISAT-2B - PSLV-C46 (CA) - Шрихарикота, SDSC SHAR, FLP - 21.05.2019, 23:57 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A2215/19 2019-05-22",
+   "number": "A2215/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-05-22T22:45:00Z",
+   "end": "2019-05-22T23:06:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      110.3175,
+      33.55778
+     ],
+     [
+      110.7425,
+      33.49944
+     ],
+     [
+      110.55778,
+      33.11361
+     ],
+     [
+      110.24056,
+      33.15722
+     ],
+     [
+      110.3175,
+      33.55778
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2215/19 (Issued for ZLHW ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N333328E1101903-N332958E1104433-N330649E1103328-N330926E1101426. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. GND - UNL, 22 MAY 22:45 2019 UNTIL 22 MAY 23:06 2019 . CREATED: 16 MAY 11:21 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16765",
+    "post": "1853531",
+    "posted_utc": "2019-05-16T13:30:12Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16765.msg1853531#msg1853531",
+    "archived": "https://web.archive.org/web/20250628194814/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16765.0",
+    "board": "12",
+    "thread_title": "Яогань-33 (Yaogan-33, YG-33, 遥感33号) - CZ-4C (长征四号丙) - Тайюань (TSLC) - 22.05.2019, ~22:50 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A2216/19 2019-05-22",
+   "number": "A2216/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-05-22T22:45:00Z",
+   "end": "2019-05-22T23:11:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.5525,
+      30.02
+     ],
+     [
+      109.85917,
+      29.97556
+     ],
+     [
+      109.73972,
+      29.35278
+     ],
+     [
+      109.435,
+      29.39694
+     ],
+     [
+      109.5525,
+      30.02
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2216/19 (Issued for ZHWH ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N300112E1093309-N295832E1095133-N292110E1094423-N292349E1092606. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. GND - UNL, 22 MAY 22:45 2019 UNTIL 22 MAY 23:11 2019. CREATED: 16 MAY 11:23 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16765",
+    "post": "1853531",
+    "posted_utc": "2019-05-16T13:30:12Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16765.msg1853531#msg1853531",
+    "archived": "https://web.archive.org/web/20250628194814/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16765.0",
+    "board": "12",
+    "thread_title": "Яогань-33 (Yaogan-33, YG-33, 遥感33号) - CZ-4C (长征四号丙) - Тайюань (TSLC) - 22.05.2019, ~22:50 UTC"
    },
    "quotes": 1
   },
@@ -17421,6 +20846,59 @@
    ],
    "ring_basis": "text",
    "text": "A3105/19 - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N265549E1103724-N270026E1101346-N264950E1101113-N264514E1103449. BACK TO START. VERTICAL LIMITS: GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. GND - UNL, 24 JUN 17:51 2019 UNTIL 24 JUN 18:29 2019. CREATED: 21 JUN 06:19 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16780",
+    "post": "1860541",
+    "posted_utc": "2019-06-21T09:21:20Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16780.msg1860541#msg1860541",
+    "archived": "https://web.archive.org/web/20250628195036/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16780.0",
+    "board": "12",
+    "thread_title": "Beidou-3 IGSO-2 - CZ-3B/YZ-1 (Y60) - Сичан XSLC, LC3 - 24.06.2019, 18:09 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A3106/19 2019-06-24",
+   "number": "A3106/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-06-24T17:52:00Z",
+   "end": "2019-06-24T18:33:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48889,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24528
+     ],
+     [
+      113.93111,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87278
+     ],
+     [
+      114.48889,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3106/19 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142920-N261443E1140013-N255857E1135552-N255222E1142456. BACK TO START. VERTICAL LIMITS: GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. GND - UNL, 24 JUN 17:52 2019 UNTIL 24 JUN 18:33 2019. CREATED: 21 JUN 06:21 2019",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "16780",
@@ -19216,6 +22694,59 @@
    "quotes": 1
   },
   {
+   "id": "A5027/19 2019-10-03",
+   "number": "A5027/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-10-03T18:44:00Z",
+   "end": "2019-10-03T19:10:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.93694,
+      30.11889
+     ],
+     [
+      109.62889,
+      30.16194
+     ],
+     [
+      109.51389,
+      29.53889
+     ],
+     [
+      109.82,
+      29.49611
+     ],
+     [
+      109.93694,
+      30.11889
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5027/19 (Issued for ZHWH ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N300708E1095613-N300943E1093744-N293220E1093050-N292946E1094912. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS:SFC-UNL. SFC - UNL, 03 OCT 18:44 2019 UNTIL 03 OCT 19:10 2019 . CREATED: 28 SEP 15:00 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16870",
+    "post": "1896799",
+    "posted_utc": "2019-09-29T11:51:33Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16870.msg1896799#msg1896799",
+    "archived": "https://web.archive.org/web/20250628195028/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16870.0",
+    "board": "12",
+    "thread_title": "Гаофэнь-10 (高分十号, GaoFen-10, GF-10) - CZ-4C - Taiyuan (TSLC), LC-9 - 04.10.2019, 18:51 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A0179/19 2019-10-03",
    "number": "A0179/19",
    "type": null,
@@ -19262,6 +22793,59 @@
     "post": "1897378",
     "posted_utc": "2019-10-01T07:22:09Z",
     "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16870.msg1897378#msg1897378",
+    "archived": "https://web.archive.org/web/20250628195028/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16870.0",
+    "board": "12",
+    "thread_title": "Гаофэнь-10 (高分十号, GaoFen-10, GF-10) - CZ-4C - Taiyuan (TSLC), LC-9 - 04.10.2019, 18:51 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A5060/19 2019-10-04",
+   "number": "A5060/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-10-04T18:44:00Z",
+   "end": "2019-10-04T19:10:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.93694,
+      30.11889
+     ],
+     [
+      109.62889,
+      30.16194
+     ],
+     [
+      109.51389,
+      29.53889
+     ],
+     [
+      109.82,
+      29.49611
+     ],
+     [
+      109.93694,
+      30.11889
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5060/19 (Issued for ZHWH ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N300708E1095613-N300943E1093744-N293220E1093050-N292946E1094912. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS:SFC-UNL. SFC - UNL, 04 OCT 18:44 2019 UNTIL 04 OCT 19:10 2019 . CREATED: 02 OCT 10:50 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16870",
+    "post": "1897904",
+    "posted_utc": "2019-10-02T13:11:56Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16870.msg1897904#msg1897904",
     "archived": "https://web.archive.org/web/20250628195028/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16870.0",
     "board": "12",
     "thread_title": "Гаофэнь-10 (高分十号, GaoFen-10, GF-10) - CZ-4C - Taiyuan (TSLC), LC-9 - 04.10.2019, 18:51 UTC"
@@ -19375,6 +22959,59 @@
    "quotes": 1
   },
   {
+   "id": "A5207/19 2019-10-17",
+   "number": "A5207/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-10-17T15:15:00Z",
+   "end": "2019-10-17T15:46:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5207/19 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. VERTICAL LIMITS: GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. GND - UNL, 17 OCT 15:15 2019 UNTIL 17 OCT 15:46 2019. CREATED: 15 OCT 08:51 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16895",
+    "post": "1902442",
+    "posted_utc": "2019-10-15T11:30:28Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16895.msg1902442#msg1902442",
+    "archived": "https://web.archive.org/web/20250628194937/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16895.0",
+    "board": "12",
+    "thread_title": "TJSW-4 – CZ-3B/G2 – XSLC (Сичан)/LC3 – 17.10.2019 15:21 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "J4876/19 2019-10-17",
    "number": "J4876/19",
    "type": null,
@@ -19426,6 +23063,64 @@
     "thread_title": "TJSW-4 – CZ-3B/G2 – XSLC (Сичан)/LC3 – 17.10.2019 15:21 UTC"
    },
    "quotes": 1
+  },
+  {
+   "id": "Q6101/19 2019-10-28",
+   "number": "Q6101/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-10-28T04:00:00Z",
+   "end": "2019-10-31T21:00:00Z",
+   "schedule": "28 0400-1930, 29 1000-1800, 30 1200-2100, 31 0100-2100",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      47.33333,
+      72.0
+     ],
+     [
+      51.0,
+      73.08333
+     ],
+     [
+      51.78333,
+      72.81667
+     ],
+     [
+      50.61667,
+      71.8
+     ],
+     [
+      49.41667,
+      71.4
+     ],
+     [
+      47.33333,
+      72.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "Q6101/19 (Issued for ULMM ULAA) - TEMPO DANGER AREA ACT: 720000N0472000E-730500N0510000E-724900N0514700E- 714800N0503700E-712400N0492500E-720000N0472000E. SFC - UNL, 28 0400-1930, 29 1000-1800, 30 1200-2100, 31 0100-2100, 28 OCT 04:00 2019 UNTIL 31 OCT 21:00 2019. CREATED: 24 OCT 12:20 2019",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "9096",
+    "post": "1905924",
+    "posted_utc": "2019-10-26T08:45:38Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.msg1905924#msg1905924",
+    "archived": "https://web.archive.org/web/20250705074528/http://forum.novosti-kosmonavtiki.ru/index.php?topic=9096.12780",
+    "board": "13",
+    "thread_title": "И ОПЯТЬ ПРО \"БУЛАВУ\""
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
   },
   {
    "id": "A5376/19 2019-10-29",
@@ -21953,6 +25648,59 @@
    ],
    "ring_basis": "text",
    "text": "A0573/20 - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N272159E1083649-N273125E1074312-N271528E1073945-N270603E1083315 BACK TO START. VERTICAL LIMITS: GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. GND - UNL, 09 MAR 11:47 2020 UNTIL 09 MAR 12:49 2020 . CREATED: 05 MAR 08:29 2020",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "17825",
+    "post": "1959533",
+    "posted_utc": "2020-03-05T13:32:50Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=17825.msg1959533#msg1959533",
+    "archived": "https://web.archive.org/web/20250628195155/http://forum.novosti-kosmonavtiki.ru/index.php?topic=17825.0",
+    "board": "12",
+    "thread_title": "Beidou-3G2Q – CZ-3B/G2 – XLSC (Сичан) – 09.03.2020, 11:55 UTC"
+   },
+   "quotes": 2
+  },
+  {
+   "id": "A0574/20 2020-03-09",
+   "number": "A0574/20",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2020-03-09T11:48:00Z",
+   "end": "2020-03-09T12:52:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48889,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24528
+     ],
+     [
+      113.93111,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87278
+     ],
+     [
+      114.48889,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0574/20 (Issued for ZSHA ZGZU ) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142920-N261443E1140013-N255857E1135552-N255222E1142456 BACK TO START. VERTICAL LIMITS: GND-UNL. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. SFC - UNL, 09 MAR 11:48 2020 UNTIL 09 MAR 12:52 2020 . CREATED: 05 MAR 08:30 2020",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "17825",
@@ -27038,6 +30786,59 @@
     "archived": "https://web.archive.org/web/20250628195300/http://forum.novosti-kosmonavtiki.ru/index.php?topic=19362.0",
     "board": "12",
     "thread_title": "Яогань-30 09 (A, B, C), Тяньци-14 - CZ-2C - Сичан (XLSC) - 18.06.2021 06:30 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1406/21 2021-07-03",
+   "number": "A1406/21",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2021-07-03T02:44:00Z",
+   "end": "2021-07-03T03:05:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      110.67111,
+      33.16306
+     ],
+     [
+      110.45806,
+      33.18806
+     ],
+     [
+      110.51806,
+      33.545
+     ],
+     [
+      110.73111,
+      33.52
+     ],
+     [
+      110.67111,
+      33.16306
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1406/21 (Issued for ZLHW ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N330947E1104016-N331117E1102729-N333242E1103105-N333112E1104352 BACK TO START. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. VERTICAL LIMITS: GND-UNL. GND - UNL, 03 JUL 02:44 2021 UNTIL 03 JUL 03:05 2021. CREATED: 30 JUN 10:13 2021",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "19337",
+    "post": "2217782",
+    "posted_utc": "2021-06-30T13:23:40Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=19337.msg2217782#msg2217782",
+    "archived": "https://web.archive.org/web/20250628195244/http://forum.novosti-kosmonavtiki.ru/index.php?topic=19337.0",
+    "board": "12",
+    "thread_title": "Цзилинь-1 ( Kuanfu 01B, Gaofen 03D 01-03), Xingshidai-10 – CZ-2D Y74 – Тайюань – 03.07.2021 02:51 UT"
    },
    "quotes": 1
   },

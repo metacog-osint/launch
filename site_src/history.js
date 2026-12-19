@@ -45,7 +45,7 @@ function mark(cc) {
 }
 
 const STATUS = { launched: "Launched", upcoming: "Scheduled (next 14 days)", notice: "Notices with no identified launch" };
-const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", forum: "NOTAMs quoted on forums (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
+const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", sea: "Sea and coastal warnings", forum: "NOTAMs quoted on forums (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
 const OUTCOME = { success: "Success", failure: "Failure", "": "Not known" };
 const NK = "Not known";
 /* Launch kinds (catalog.py, from GCAT's launch code): the page's own list until data/launches.json gives its own. */
@@ -205,6 +205,7 @@ function hay(r) {
     ...(r.joey_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.locations || []).join(" ")),
     ...(r.archive_notices || []).map((n) => (n.number || n.id || "") + " " + (n.location || "")),
     ...(r.forum_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.locations || []).join(" ")),
+    ...(r.sea_notices || []).map((n) => `${n.id} ${n.hazard} ${n.region || ""}`),
     ...(r.saved_notices || []).map((n) => (n.number || "") + " " + n.firs.join(" "))]
     .filter(Boolean).join(" ").toUpperCase();
   return r._hay;
@@ -614,18 +615,20 @@ function detail(r) {
   meta.appendChild(document.createTextNode(`${countryName(r.actor)} · ${STATUS[r.status] || r.status}` + (r.provisional ? " · provisional: Launch Library 2 reports it flown; GCAT has not listed it yet" : "")));
   box.appendChild(meta);
   const dl = el("dl", "facts");
-  if (r.notice_set) fact(dl, "Launch", r.notice_set === "later" ? "none identified yet: no launch is joined to these charted notices"
+  const charted = r.notice_set && r.notice_set !== "sea";
+  if (r.notice_set) fact(dl, "Launch", r.notice_set === "sea" ? "none identified: no launch in this list falls in these windows near enough to the area. A warning says where and when the sea is closed, not that anything was fired"
+    : r.notice_set === "later" ? "none identified yet: no launch is joined to these charted notices"
     : "none followed, or not identified: no GCAT launch joins these charted notices (a scrub, a slip of more than 72 h, a cancellation, or a launch never identified)");
   fact(dl, r.status === "upcoming" ? "NET" : "When", when(r) + (r.status === "upcoming" && r.net_precision ? ` (precision: ${r.net_precision})` : ""));
   if (r.chart_time) fact(dl, "Charted time", `${fmt(r.chart_time, { year: true })}: the time in the charted name; GCAT's launch time is shown above`);
-  fact(dl, r.notice_set ? "Charted vehicle" : "Vehicle", [r.vehicle, r.gcat_vehicle && r.gcat_vehicle !== r.vehicle ? `(GCAT: ${r.gcat_vehicle})` : "", r.ll2_vehicle && r.ll2_vehicle !== r.vehicle ? `(LL2: ${r.ll2_vehicle})` : ""].filter(Boolean).join(" "));
+  fact(dl, charted ? "Charted vehicle" : "Vehicle", [r.vehicle, r.gcat_vehicle && r.gcat_vehicle !== r.vehicle ? `(GCAT: ${r.gcat_vehicle})` : "", r.ll2_vehicle && r.ll2_vehicle !== r.vehicle ? `(LL2: ${r.ll2_vehicle})` : ""].filter(Boolean).join(" "));
   fact(dl, "Kind", (r.kind || NK) + ((IX.kind_notes || {})[r.kind || NK] ? `: ${IX.kind_notes[r.kind || NK]}` : "") + (r.gcat_category ? ` · GCAT category: ${r.gcat_category}` : ""));
-  fact(dl, "Site", [r.site, r.pad_name].filter(Boolean).join(" · ") + (r.pad ? ` (${r.pad[1].toFixed(2)}, ${r.pad[0].toFixed(2)}${r.pad_basis === "site" ? ", site position" : r.pad_basis === "region" ? ": a region GCAT gives, not a pad" : ""})` : "")
+  fact(dl, "Site", [r.site, r.pad_name].filter(Boolean).join(" · ") + (r.pad ? ` (${r.pad[1].toFixed(2)}, ${r.pad[0].toFixed(2)}${r.pad_basis === "site" ? ", site position" : r.pad_basis === "region" ? ": a region GCAT gives, not a pad" : r.pad_basis === "area" ? ": the middle of the closed area" : ""})` : "")
     + (r.site_uncertain ? " · GCAT gives this site with a question mark" : "")
     + (r.site_fix ? ` · corrected: GCAT gives ${[r.site_fix.gcat_site, r.site_fix.gcat_pad].filter(Boolean).join(" ")}; ${r.site_fix.publisher}${r.site_fix.date ? ` (${r.site_fix.date})` : ""} reports this site` : ""));
   if (r.pad_code) fact(dl, "Pad", padText(r));
   if (r.apogee_km != null || r.range_km != null) fact(dl, "Apogee and range", [r.apogee_km != null ? `apogee about ${r.apogee_km.toLocaleString("en-US")} km` : "", r.range_km != null ? `range about ${r.range_km.toLocaleString("en-US")} km` : ""].filter(Boolean).join(", ") + " (GCAT)");
-  fact(dl, r.notice_set ? "Charted payload" : "Payload", r.payload);
+  fact(dl, charted ? "Charted payload" : "Payload", r.payload);
   if (r.payloads && r.payloads.count) fact(dl, "Payloads (GCAT)", `${r.payloads.count}: ${r.payloads.names.join(", ")}${r.payloads.more ? ` and ${r.payloads.more} more` : ""}`);
   // What an orbital launch put in orbit is Orbit's: its object search finds the pieces of the launch by GCAT's tag
   // (the COSPAR launch id), each with its own page.
@@ -711,6 +714,7 @@ function detail(r) {
   }
   if (joeyN.some((x) => !x.chart)) joeySection(box, r, joeyN, nfcN);
   if ((r.forum_notices || []).length) forumSection(box, r.forum_notices);
+  if ((r.sea_notices || []).length) seaSection(box, r.sea_notices);
   if ((r.archive_notices || []).length) archiveSection(box, r.archive_notices);
   if ((r.published_notices || []).length) publishedSection(box, r.published_notices);
   if (r.nfc) nfcSection(box, r, nfcN);
@@ -828,6 +832,27 @@ function forumSection(box, all) {
     box.appendChild(d);
   });
   box.appendChild(el("p", "small muted", "A member's copy of the notice, read from web.archive.org's copies of the forum's pages (a live forum is never read): it can be cut short or re-wrapped, and the post's time is when it was quoted, not when it was issued. These areas are drawn; they do not set the flight path."));
+}
+/* Sea and coastal warnings (launch/seawarn.py): from the Russian weekly Notices to Mariners, or quoted on a forum. */
+function seaSection(box, all) {
+  box.appendChild(el("h4", "", `Sea and coastal warnings: ${all.length}`));
+  const link = (p, u, t) => { if (!safeUrl(u)) return; const a = el("a", "", t); a.href = safeUrl(u); a.rel = "noopener"; p.appendChild(a); };
+  all.forEach((n) => {
+    const d = el("details", "notam");
+    d.appendChild(el("summary", "", `${n.id} · ${n.hazard}` + (n.region ? ` · ${n.region}` : "") + ` · ${fmt(n.start, { year: true })} to ${fmt(n.end)}`));
+    if (n.windows) d.appendChild(el("p", "small", `${n.windows.length} windows: ${n.windows.map(([a, b]) => span(a, b)).join("; ")}.`));
+    else if (n.n_windows > 1) d.appendChild(el("p", "small", `${n.n_windows} windows in that time; the text gives them.`));
+    if (n.join) d.appendChild(el("p", "small muted", "Its launch: " + joeyJoin(n.join) + "."));
+    if (n.state_basis) d.appendChild(el("p", "small muted", `Issuing state: ${countryName(n.issuing_state)}, from the ${n.state_basis}.`));
+    if (!(n.rings || []).length) d.appendChild(el("p", "small muted", "The text gives a position, not an area."));
+    if (n.coast) d.appendChild(el("p", "small muted", "A side of this area follows the coast; it is drawn straight here."));
+    const pre = el("pre", "", n.text || ""); if (/[А-Я]{3}/.test(n.text || "")) pre.lang = "ru"; d.appendChild(pre);
+    if (n.issue) { const p = el("p", "small", "Printed in the Russian Notices to Mariners, issue of " + new Date(n.issue.date + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) + ": "); link(p, n.issue.archived, "archived copy"); p.appendChild(document.createTextNode(" · CC BY 4.0")); d.appendChild(p); }
+    const q = n.quoted;
+    if (q) { const p = el("p", "small", `Quoted on the ${q.forum}` + (q.posted_utc ? ` ${fmt(q.posted_utc, { year: true })}` : "") + (q.thread_title ? ` in “${q.thread_title}”` : "") + ": "); link(p, q.url, "the post"); p.appendChild(document.createTextNode(" · ")); link(p, q.archived, "archived copy"); d.appendChild(p); }
+    box.appendChild(d);
+  });
+  box.appendChild(el("p", "small muted", "Read by a script from archived copies: samples, not a complete record. A match to a launch rests on time and distance only. These areas are drawn; they do not set the flight path."));
 }
 /* FAA space-operations TFRs and NGA warnings read from Internet Archive copies, each linked to its capture. */
 function archiveSection(box, all) {
@@ -1270,6 +1295,7 @@ export async function initHistory(ix, hist) {
     + (c.nfc ? ` NotamForChina adds the notices of ${c.nfc.records - c.nfc.own_records} of those launches` + (c.nfc.own_launched ? `, and ${c.nfc.own_launched} Chinese launches from ${FIRST_YEAR} to ${Number((IX.ledger_since || "2012").slice(0, 4)) - 1}.` : ".") : "")
     + (c.joey ? ` Joey0609/notams adds NOTAM texts to ${c.joey.records} launches (${c.joey.notices - c.joey.unjoined} of its ${c.joey.notices} launch-related notices; the rest match no launch here).` : "")
     + (c.forum ? ` NOTAM texts quoted on the NASASpaceflight and Novosti Kosmonavtiki forums (Internet Archive copies) add notices to ${c.forum.records} launches (${c.forum.on_records} of ${c.forum.notices} quoted notices).` : "")
+    + (c.sea ? ` Sea and coastal warnings that name rockets or missiles (the Russian Notices to Mariners, mostly 2015-2017, and copies quoted on the forums) are on ${c.sea.records} launches, and ${c.sea.in_sets} more stand as ${c.sea.sets} notices with no identified launch. ${c.sea.later} with a launch nearby only on a backup day are left out.` : "")
     + ` Updated ${fmt(IX.generated_at)}.`;
   update(true); // filters and list first; the map follows when its base has loaded
   createHistoryMap($("hmap"), IX, { onPick: (id) => select(id, false), onSite: (name) => { state.f.site = [name]; update(true); } })

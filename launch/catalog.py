@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 
 from . import ascent as A
-from . import gcat, history, incbias, notam, overfly, pads, stages
+from . import gcat, history, incbias, notam, overfly, pads, seawarn, stages
 from . import nfc as NFC
 from . import programs as P
 from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, time_match
@@ -1185,6 +1185,7 @@ JOEY_TOL_HOURS = 2     # replaced notices for a slip of an hour or two stay with
 JOEY_NM = 5000         # Jiuquan to the Australian FIR's drop zones for Chinese launches is 4,300-4,900 NM
 JOEY_LONG_HOURS = 7 * 24
 JOEY_SIG_NM = 60       # payloads.SIG_NM: a past notice area this near one of the notice's areas is the same place
+SEA_LICENCE_FILE = "data/RU-NAVWARN-LICENSE.txt"       # the site's copy of history/RU-NAVWARN-LICENSE.txt
 JOEY_LICENCE_FILE = "data/JOEY-NOTAMS-LICENSE.txt"   # the site's copy of history/JOEY-NOTAMS-LICENSE.txt
 
 
@@ -1762,14 +1763,16 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                 world: "overfly.World | None" = None, nsf_doc: dict | None = None, forum_doc: dict | None = None,
                 site_fixes: list[dict] | None = None, published: list[dict] | None = None,
                 live: dict | None = None, owner_names: dict | None = None,
-                pad_points: list[dict] | None = None, pad_fixes: list[dict] | None = None) -> dict:
+                pad_points: list[dict] | None = None, pad_fixes: list[dict] | None = None,
+                sea_doc: dict | None = None) -> dict:
     """The History tab's list (data/launches.json). `world` (overfly.World): when given, each record with a flight
     path gets `over`, the countries its ground track crosses (overfly.py). `site_fixes`: history/site_fixes.json's
     list (apply_site_fixes()). `published`: history/published_notices.json's list, closure areas no other source
     carries, each checked against a published copy of its notice and given to its GCAT launch by tag
     (`published_notices`; their areas are the launch's own, `ascent.TIE_NOTAM`). `live`: {matches, areas} of this
     run's snapshot, for the scheduled launches' paths through their live closure areas (live_paths()). `forum_doc`:
-    history/nsf_notams.json, the NOTAM texts quoted on the NASASpaceflight forum (forum_targets())."""
+    history/nsf_notams.json, the NOTAM texts quoted on the NASASpaceflight forum (forum_targets()). `sea_doc`:
+    history/sea_warnings.json, sea and coastal warnings (seawarn.targets(), seawarn.sets())."""
     pub_by: dict[str, list] = {}
     for x in published or []:
         pub_by.setdefault(x["tag"], []).append(x)
@@ -2034,6 +2037,14 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     chart_texts = " ".join(t for e in hist.get("events") or [] for t in e.get("texts") or [])
     wb_by, wb_counts = wayback_targets(wayback_doc, gcat_noticed, g_info, chart_texts)
 
+    # Sea and coastal warnings (seawarn.py); one the charted texts or the archive copies show already is left out.
+    sea_held = {n["id"] for xs in wb_by.values() for n in xs} | {
+        w["id"] for w in (sea_doc or {}).get("warnings") or [] if w["id"] in chart_texts}
+    sea_by, sea_rest, sea_counts = seawarn.targets(sea_doc, [
+        {"tag": g["tag"], "time": _dt(g["time"]), "orbital": g_info[g["id"]].get("kind", P.ORBITAL) == P.ORBITAL,
+         "country": g.get("country"), "pad": g_info[g["id"]]["pad"]}
+        for g in gcat_noticed if g.get("time") and g_info[g["id"]].get("kind") != P.COMBAT_LAUNCH], sea_held)
+
     # NOTAM texts quoted on the NASASpaceflight forum (see that section above), by target like Joey0609's.
     joey_key_target: dict[str, dict] = {}
     for t, ns in joey_by.items():
@@ -2186,6 +2197,12 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         r["sources"].append("forum")
         forum_over_nfc(r.get("nfc_notices") or [], fn)
 
+    def add_sea(r: dict, tag: str) -> None:
+        """Sea and coastal warnings on the record: drawn and listed, not read by the path estimate (as the forums' are)."""
+        if sea_by.get(tag):
+            r["sea_notices"] = [seawarn.for_page(w) for w in sea_by[tag]]
+            r["sources"].append("sea")
+
     def finish(r: dict, *, areas=None, orbit_code=None, path=True):
         if (r["mtype"] == P.MTYPES[-1] and P.payload_unknown(r.get("payload"))
                 and all(P.payload_unknown(n) for n in (r.get("payloads") or {}).get("names") or [])):
@@ -2310,6 +2327,17 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         add_forum(r, ["chart:" + e["id"]])
         finish(r, areas=_bear(r.get("pad"), areas + extra), path=False)
         notice_sets += 1
+    sea_sets = seawarn.sets(sea_rest)
+    for ws in sea_sets:
+        w = ws[0]
+        la, lo = seawarn.centres(w)[0]
+        where = next((x["region"] for x in ws if x.get("region")), None)
+        finish({"id": "sea:" + w["id"].replace(" ", "-"), "status": "notice", "notice_set": "sea", "time": w["windows"][0][0],
+                "time_basis": "notice window", "actor": w.get("issuing_state"),
+                "label": " · ".join(x for x in (w["hazard"].capitalize(), where) if x), "vehicle": P.NOT_KNOWN, "payload": None,
+                "programmes": [], "mtype": P.MTYPES[-1], "pad": [round(lo, 4), round(la, 4)], "pad_basis": "area", "site": None,
+                "orbit": P.NOT_KNOWN, "kind": P.NOT_KNOWN, "cancelled": False, "sources": ["sea"], "areas": 0,
+                "sea_notices": [seawarn.for_page(x) for x in ws]}, path=False)
 
     for g in gcat:
         gi = g_info[g["id"]]
@@ -2341,6 +2369,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         extra = add_nfc(r, nfc_by_tag.get(g["tag"], []) + [x for m in grp for x in nfc_by_chart.get(m["id"], [])], copies)
         extra += add_joey(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp], copies)
         add_forum(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp])
+        add_sea(r, g["tag"])
         extra += add_wayback(r, g["tag"])
         extra += add_published(r, g["tag"])
         listed = _bear(r["pad"], areas + extra)
@@ -2439,6 +2468,9 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                            "on_records": len(fn), "drawn": sum(1 for n in fn if n.get("rings")),
                            "held": sum(1 for n in fn if n.get("held")),
                            "nfc_held": sum(1 for r in recs for x in r.get("nfc_notices") or [] if x.get("forum"))}
+    if sea_doc:
+        counts["sea"] = {**sea_counts, "records": sum(1 for r in recs if r.get("sea_notices") and r["status"] != "notice"),
+                         "sets": len(sea_sets), "in_sets": sum(map(len, sea_sets))}
     if nsf_doc:
         topics = {r["id"]: {m.group(1) for eid in r.get("chart") or [] for e in all_copies.get(eid, [])
                             for u in e.get("links") or [] for m in [re.search(r"[?&;]topic=(\d+)", u)] if m}

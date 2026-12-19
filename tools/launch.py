@@ -12,6 +12,7 @@
     python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
     python tools/launch.py social bsky --picks FILE --out run.json   # picked Bluesky posts of known watchers
     python tools/launch.py forums fetch|build --source nsf --src DIR   # archived forum launch threads (launch/forums.py)
+    python tools/launch.py seawarn --mil DIR --forum nk=DIR --forum nsf=DIR   # sea and coastal warnings (launch/seawarn.py)
     python tools/launch.py forums notams --source nsf --src DIR [--also DIR]   # NOTAM texts quoted there (launch/nsfnotams.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
@@ -41,7 +42,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from launch import (atom, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
-                    repeats, reports,
+                    repeats, reports, seawarn,
                     reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -174,6 +175,35 @@ def forum_extra(name: str, root: Path = ROOT) -> list[str]:
     p = root / "history" / "nsf_links.json"
     doc = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     return sorted({str(x["topic"]) for x in doc.get("links") or [] if x.get("topic")} | {"57867"}, key=int)
+
+
+def run_seawarn(a) -> int:
+    """history/sea_warnings.json from the weekly issues' texts (--mil: text/*.txt, with got.jsonl naming each file's
+    archived copy) and from the forums' held pages (--forum nsf=DIR, repeatable)."""
+    forums.load_plugins()
+    urls, issues = {}, []
+    if a.mil:
+        mil = Path(a.mil)
+        for line in (mil / "got.jsonl").read_text(encoding="utf-8").splitlines():
+            g = json.loads(line)
+            ts, key = g["k"].split("/", 1)
+            if g["st"] == "ok" and key.endswith(".pdf"):
+                urls[key.split("/")[-1][:-4]] = forums.SHOW.format(ts=g["ts"], url=forums.surt_url(key))
+        issues = [(p.stem, p.read_text(encoding="utf-8"), urls.get(p.stem)) for p in sorted((mil / "text").glob("*.txt"))
+                  if seawarn.ISSUE.match(p.stem) or seawarn.DAILY.match(p.stem)]
+    held: dict[str, list] = {}
+    for spec in a.forum or []:
+        name, _, d = spec.partition("=")
+        if name not in forums.SOURCES:
+            print(f"no forum {name!r}; registered: {', '.join(sorted(forums.SOURCES))}", file=sys.stderr)
+            return 2
+        held.setdefault(name, []).append(forum_nk.Held(d) if (Path(d) / "fetch_log.tsv").exists() else forums.Archive(Path(d), log=print))
+    doc = seawarn.build(issues, [(forums.SOURCES[n], archs) for n, archs in held.items()], at=fetch.now_utc(),
+                        world=overfly.World(json.loads((ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))))
+    dest = ROOT / "history" / "sea_warnings.json"
+    dest.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    print("Sea warnings:", doc["counts"], "->", dest.relative_to(ROOT))
+    return 0
 
 
 def run_forums(a) -> int:
@@ -1405,6 +1435,11 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # NOTAM texts quoted on two forums, from archive.org copies (history/nsf_notams.json, nk_notams.json, `forums notams`).
     fn_paths = [root / "history" / f"{x}_notams.json" for x in ("nsf", "nk")]
     forum_doc = nsfnotams.merge([json.loads(p.read_text(encoding="utf-8")) for p in fn_paths if p.exists()])
+    # Sea and coastal warnings (history/sea_warnings.json, `launch.py seawarn`), with the Russian material's licence note.
+    sea_path, slic_path = root / "history" / "sea_warnings.json", root / "history" / "RU-NAVWARN-LICENSE.txt"
+    sea_doc = json.loads(sea_path.read_text(encoding="utf-8")) if sea_path.exists() else None
+    if sea_doc and not slic_path.exists():
+        raise SystemExit("history/sea_warnings.json is here without history/RU-NAVWARN-LICENSE.txt: its licence goes with it.")
     countries = json.loads((root / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))
     # Sites where GCAT's row is contradicted by the launching state's own report (history/site_fixes.json, reviewed).
     fix_path = root / "history" / "site_fixes.json"
@@ -1423,7 +1458,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     index = catalog.build_index(hist, ledger, ll2_upcoming(snap), pat["corridors"],
                                 snap["generated_at"], nfc_doc, joey_doc, wb_doc, world=overfly.World(countries),
                                 nsf_doc=nsf_doc, forum_doc=forum_doc, site_fixes=fixes, published=published, owner_names=owners,
-                                pad_points=pad_points, pad_fixes=pad_fixes,
+                                pad_points=pad_points, pad_fixes=pad_fixes, sea_doc=sea_doc,
                                 live={"matches": snap.get("matches") or [], "areas": snap.get("areas") or []})
     for tag in (index.get("pad_fixes") or {}).get("stale") or []:
         print(f"pad_fixes.json: GCAT now names a pad for {tag}; review and drop the fix")
@@ -1529,6 +1564,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         files[catalog.NFC_LICENCE_FILE] = lic_path.read_text(encoding="utf-8")
     if joey_doc:
         files[catalog.JOEY_LICENCE_FILE] = jlic_path.read_text(encoding="utf-8")
+    if sea_doc:
+        files[catalog.SEA_LICENCE_FILE] = slic_path.read_text(encoding="utf-8")
     for p in sorted((root / "site_src").rglob("*")):
         if p.is_file():
             rel = p.relative_to(root / "site_src").as_posix()
@@ -1761,6 +1798,9 @@ def main(argv=None) -> int:
     fo.add_argument("--budget", type=int, help="fetch: stop after this many requests")
     fo.add_argument("--also", action="append", help="notams: another raw folder to read as well (repeatable)")
     fo.add_argument("--no-archive", action="store_true", help="skip the private-archive put after fetch")
+    sw = sub.add_parser("seawarn", help="sea and coastal warnings read from held copies -> history/sea_warnings.json (launch/seawarn.py)")
+    sw.add_argument("--mil", help="the folder of the Russian weekly Notices to Mariners (got.jsonl, text/)")
+    sw.add_argument("--forum", action="append", metavar="NAME=DIR", help="a forum's raw folder (repeatable)")
     rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
                                       "-> history/changelog_retro.json")
     rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
@@ -1827,6 +1867,8 @@ def main(argv=None) -> int:
         return 0 if a.no_archive else archive_lane("payloads")
     if a.cmd == "forums":
         return run_forums(a)
+    if a.cmd == "seawarn":
+        return run_seawarn(a)
     if a.cmd == "wayback":
         src = ROOT / "history" / "wayback_source"
         if a.step == "fetch":
