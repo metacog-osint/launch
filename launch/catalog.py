@@ -1,7 +1,8 @@
 """The History tab's launch list: Launch's charted notices, GCAT's launch record and Launch Library 2's schedule, joined.
 
   ledger   every launch GCAT lists since LEDGER_SINCE: orbital, suborbital (sounding rockets, crewed flights,
-           atmospheric tests) and military missiles, tests and combat use alike (programs.GCAT_KIND). Backfilled
+           atmospheric tests) and military missiles, tests and combat use alike (programs.GCAT_KIND), and missile
+           tests alone since MISSILES_SINCE. Backfilled
            from GCAT's own tables (`python tools/launch.py backfill`), then kept current on every run from the 30
            days of GCAT launches in Orbit's snapshot (orbital only: Orbit publishes no others, so suborbital
            launches join when the backfill is run again), so an orbital launch joins the history without anyone
@@ -44,6 +45,7 @@ from . import programs as P
 from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, time_match
 
 LEDGER_SINCE = "2012-01-01"
+MISSILES_SINCE = "2009-01-01"      # missile tests go back further: the notices read for them do
 DEFAULT_PATH_NM = 1500
 AREA_NM = 2500        # closure areas farther than this from the pad do not set an azimuth
 TURN_DEG = 5          # a straight path through its areas this far off its own inclination's heading at the farthest
@@ -120,9 +122,10 @@ def _gcat_record(tag, when, vehicle_raw, flight, mission, agency, country, outco
 
 
 def from_gcat_tables(launch_rows: list[dict], sat_rows: list[dict], sites: dict, orgs: dict, now: str,
-                     since: str = LEDGER_SINCE) -> list[dict]:
+                     since: str = LEDGER_SINCE, missiles_since: str | None = None) -> list[dict]:
     """The backfill: GCAT launch.tsv rows of every kind in programs.GCAT_KIND (orbital, deep space, near-orbital,
-    suborbital, crewed suborbital, atmospheric, missile, lofted missile) dated since `since`, with each launch's
+    suborbital, crewed suborbital, atmospheric, missile, lofted missile) dated since `since`, and missile tests
+    (not combat use) since `missiles_since` when that is earlier, with each launch's
     payloads from the object catalogs (satcat, satcat100k). The launching country is the first launch agency's
     state (GCAT orgs.tsv), else the site's. A site GCAT gives with a "?" is read as that site and marked uncertain;
     a suborbital launch keeps its apogee and range (km, GCAT) and has no inclination; an orbital one its orbit
@@ -148,7 +151,8 @@ def from_gcat_tables(launch_rows: list[dict], sat_rows: list[dict], sites: dict,
         kind = P.GCAT_KIND[code[0]]
         orbital = kind in P.ORBITAL_KINDS
         when = gcat.vague_date(r.get("Launch_Date", ""))
-        if not when["date"] or when["date"] < since:
+        test = P.launch_kind(kind, r.get("Category")) in (P.MISSILE, P.LOFTED)
+        if not when["date"] or when["date"] < (min(since, missiles_since or since) if test else since):
             continue
         tag = r.get("Launch_Tag", "")
         p = sorted(pls.get(tag, []), key=lambda x: x["jcat"])
@@ -316,11 +320,12 @@ def merge(*ledgers: dict | None) -> dict:
     """Union of ledgers by record id; where both hold a record the later `updated` wins. Nothing is dropped. A site
     keeps the first ledger's reading (the committed backfill, from GCAT's sites table with Launch's current names and
     region flags); a later ledger adds sites it lacks and fields its reading lacks."""
-    launches, closures, sites, since = {}, {}, {}, LEDGER_SINCE
+    launches, closures, sites, since, missiles = {}, {}, {}, LEDGER_SINCE, None
     for lg in ledgers:
         if not lg:
             continue
         since = min(since, lg.get("since") or since)
+        missiles = min((x for x in (missiles, lg.get("missiles_since")) if x), default=None)
         for code, st in (lg.get("sites") or {}).items():
             sites[code] = {**st, **sites[code]} if code in sites else st
         for r in lg.get("launches") or []:
@@ -334,7 +339,7 @@ def merge(*ledgers: dict | None) -> dict:
         for c in lg.get("closures") or []:
             _keep_closure(closures, c["id"], c)
     rows = sorted(launches.values(), key=lambda r: (r.get("time") or r.get("date") or "", r["id"]))
-    return {"version": 1, "since": since, "launches": rows, "closures": sorted(closures.values(), key=lambda c: c["id"]),
+    return {"version": 1, "since": since, **({"missiles_since": missiles} if missiles else {}), "launches": rows, "closures": sorted(closures.values(), key=lambda c: c["id"]),
             "sites": dict(sorted(sites.items()))}
 
 
@@ -2491,7 +2496,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         if r.get("site") and r["site"] not in seen and r.get("pad") and "ll2" in r["sources"]:
             seen.add(r["site"])
             site_list.append({"name": r["site"], "lon": r["pad"][0], "lat": r["pad"][1], "country": r.get("actor")})
-    out = {"generated_at": now, "ledger_since": ledger.get("since"), "counts": counts, "sites": site_list,
+    out = {"generated_at": now, "ledger_since": ledger.get("since"), "missiles_since": ledger.get("missiles_since"), "counts": counts, "sites": site_list,
            "mtypes": P.MTYPES, "orbits": P.ORBITS, "kinds": P.KINDS, "kind_notes": P.KIND_NOTES,
            "programme_notes": P.NOTES, "default_path_nm": DEFAULT_PATH_NM,
            "records": recs}

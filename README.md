@@ -2,7 +2,7 @@
 
 The Intelligence Company's launch-closure layer: the airspace and sea areas closed for launches and reentries (FAA
 temporary flight restrictions and NOTAMs, navigational warnings), which scheduled launches coincide with each area,
-a launch history since 2012, and each pad's closure patterns. Observations only: a match says an area and a launch
+a launch history since 2012 (missile tests since 2009), and each pad's closure patterns. Observations only: a match says an area and a launch
 line up in time, or in time and place, never that the area is for that launch. Live at
 https://launch.theintelligence.company.
 
