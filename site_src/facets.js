@@ -70,7 +70,7 @@ export function joinedBy(r) {
   const nb = (r.nfc_join || {}).by;
   if (NFC[nb]) out.add(NFC[nb]);
   else if (nb === "notam") out.add(NUMBER);
-  [...(r.joey_notices || []), ...(r.archive_notices || []), ...(r.forum_notices || [])].forEach((n) => {
+  [...(r.joey_notices || []), ...(r.archive_notices || []), ...(r.forum_notices || []), ...(r.sea_notices || [])].forEach((n) => {
     const by = (n.join || {}).by;
     if (by === "notam") out.add(NUMBER);
     else if (by === "window") out.add(WINDOW);

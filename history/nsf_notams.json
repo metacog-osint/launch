@@ -2,18 +2,18 @@
  "schema": "nsf_notams/1",
  "source": "NASASpaceflight forum",
  "host": "forum.nasaspaceflight.com",
- "generated_at": "2026-12-19T03:03:06Z",
+ "generated_at": "2026-12-19T05:09:55Z",
  "note": "NOTAM texts that members of the forum quoted in their posts, read by a script from web.archive.org copies of the forum's pages: the notice text only, with where and when it was first quoted. No other post text and no member's name. A quoted text is a copy, not the issuing state's record; the post time is when it was quoted, not when it was issued.",
  "counts": {
-  "pages": 24419,
-  "pages_with_notices": 1051,
+  "pages": 25039,
+  "pages_with_notices": 1057,
   "quoted": 3764,
   "unparsed": 3,
   "no_fir_or_start": 138,
-  "faa_quoted": 1458,
-  "faa_no_area": 558,
+  "faa_quoted": 1495,
+  "faa_no_area": 566,
   "faa_same_as_icao": 24,
-  "notices": 2669
+  "notices": 2692
  },
  "notices": [
   {
@@ -1366,6 +1366,59 @@
     "archived": "https://web.archive.org/web/20240728220921/http://forum.nasaspaceflight.com/index.php?topic=26454.0;all",
     "board": "40",
     "thread_title": "FAILURE: SJ-11 Shi Jian 11-04, JSLC CZ-2C - August 18, 2011"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1377/11 2011-09-18",
+   "number": "A1377/11",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2011-09-18T16:27:00Z",
+   "end": "2011-09-18T17:03:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1377/11 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. VERTICAL LIMITS: SFC-UNL.ALL ACFT ARE PROHIBITED TO FLY INTO THE AREA. SFC - UNL, 18 SEP 16:27 2011 UNTIL 18 SEP 17:03 2011. CREATED: 16 SEP 05:43 2011",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "26714",
+    "post": "807733",
+    "posted_utc": "2011-09-16T06:25:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=26714.msg807733#msg807733",
+    "archived": "https://web.archive.org/web/20240728192417/http://forum.nasaspaceflight.com/index.php?topic=26714.0;all",
+    "board": "40",
+    "thread_title": "Chinasat-1A (ZX-1A) XSLC CZ-3B launch September 18, 2011"
    },
    "quotes": 1
   },
@@ -4111,6 +4164,59 @@
    "quotes": 2
   },
   {
+   "id": "A0656/12 2012-06-16",
+   "number": "A0656/12",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2012-06-16T10:22:00Z",
+   "end": "2012-06-16T11:10:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      100.55,
+      42.06667
+     ],
+     [
+      100.1,
+      40.43333
+     ],
+     [
+      119.25,
+      34.58333
+     ],
+     [
+      120.2,
+      36.08333
+     ],
+     [
+      100.55,
+      42.06667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0656/12 (Issued for ZLHW ZBPE ZSHA ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY N4204E10033-N4026E10006-N3435E11915-N3605E12012 BACK TO START. VERTICAL LIMITS: SFC-UNL.ALL ACFT ARE PROHIBITED TO FLY INTO THE AREA. SFC - UNL, 16 JUN 10:22 2012 UNTIL 16 JUN 11:10 2012. CREATED: 14 JUN 03:22 2012",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "27391",
+    "post": "916149",
+    "posted_utc": "2012-06-14T03:49:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=27391.msg916149#msg916149",
+    "archived": "https://web.archive.org/web/20240728163621/http://forum.nasaspaceflight.com/index.php?topic=27391.220",
+    "board": "40",
+    "thread_title": "LIVE: Shenzhou 9 (SZ-9), Long March 2F/G (CZ-2F/G) - Jiuquan - June 16, 2012"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A0657/12 2012-06-16",
    "number": "A0657/12",
    "type": null,
@@ -4270,6 +4376,59 @@
    "quotes": 1
   },
   {
+   "id": "A0798/12 2012-06-29",
+   "number": "A0798/12",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2012-06-29T01:36:00Z",
+   "end": "2012-06-29T02:17:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      102.68333,
+      43.06667
+     ],
+     [
+      114.05,
+      43.3
+     ],
+     [
+      114.08333,
+      42.15
+     ],
+     [
+      102.98333,
+      40.35
+     ],
+     [
+      102.68333,
+      43.06667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0798/12 (Issued for ZBPE ZLHW) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY N430400E1024100-N431800E1140300-N420900E1140500-N402100E1025900 BACK TO START. VERTICAL LIMITS: SFC-UNL.ALL ACFT ARE PROHIBITED TO FLY INTO THE AREA. SFC - UNL, 29 JUN 01:36 2012 UNTIL 29 JUN 02:17 2012 ESTIMATED. CREATED: 27 JUN 06:10 2012",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "27391",
+    "post": "922396",
+    "posted_utc": "2012-06-27T14:55:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=27391.msg922396#msg922396",
+    "archived": "https://web.archive.org/web/20240728163603/http://forum.nasaspaceflight.com/index.php?topic=27391.940",
+    "board": "40",
+    "thread_title": "LIVE: Shenzhou 9 (SZ-9), Long March 2F/G (CZ-2F/G) - Jiuquan - June 16, 2012"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A2812/12 2012-07-09",
    "number": "A2812/12",
    "type": null,
@@ -4319,6 +4478,59 @@
     "archived": "https://web.archive.org/web/20240728003302/http://forum.nasaspaceflight.com/index.php?topic=28936.0;all",
     "board": "18",
     "thread_title": "LIVE: ILS Proton-M/Briz-M launch with SES-5 - July 9, 2012"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1006/12 2012-07-25",
+   "number": "A1006/12",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2012-07-25T15:28:00Z",
+   "end": "2012-07-25T16:33:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.46889,
+      26.13222
+     ],
+     [
+      113.98389,
+      26.24222
+     ],
+     [
+      113.925,
+      25.97944
+     ],
+     [
+      114.40917,
+      25.865
+     ],
+     [
+      114.46889,
+      26.13222
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1006/12 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260756E1142808-N261432E1135902-N255846E1135530-N255154E1142433-N26 0756E1142808 BACK TO START. VERTICAL LIMITS: SFC-UNL.ALL ACFT SHALL KEEP AT LEAST 50KM AWAY FROM THE AREA. GND - UNL, 25 JUL 15:28 2012 UNTIL 25 JUL 16:33 2012. CREATED: 23 JUL 06:37 2012",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "29283",
+    "post": "932276",
+    "posted_utc": "2012-07-23T07:56:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=29283.msg932276#msg932276",
+    "archived": "https://web.archive.org/web/20240728211005/http://forum.nasaspaceflight.com/index.php?topic=29283.0;all",
+    "board": "40",
+    "thread_title": "TL-1 Tianlian-1 (3) - CZ-3C, Xichang launch - July 25, 2012"
    },
    "quotes": 1
   },
@@ -18535,6 +18747,59 @@
    "quotes": 1
   },
   {
+   "id": "A3227/15 2015-11-03",
+   "number": "A3227/15",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2015-11-03T16:19:00Z",
+   "end": "2015-11-03T17:08:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48333,
+      26.13333
+     ],
+     [
+      114.0,
+      26.25
+     ],
+     [
+      113.93333,
+      25.98333
+     ],
+     [
+      114.41667,
+      25.86667
+     ],
+     [
+      114.48333,
+      26.13333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3227/15 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N2608E11429-N2615E11400-N2559E11356-N2552E11425 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 03 NOV 16:19 2015 UNTIL 03 NOV 17:08 2015. CREATED: 02 NOV 03:27 2015",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "38619",
+    "post": "1441338",
+    "posted_utc": "2015-11-02T05:41:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=38619.msg1441338#msg1441338",
+    "archived": "https://web.archive.org/web/20240728194926/http://forum.nasaspaceflight.com/index.php?topic=38619.0;all",
+    "board": "40",
+    "thread_title": "Zhongxing-2C (Chinasat-2C) - CZ-3B/G2 - Xichang - November 3, 2015 (16:25 UTC)"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A3435/15 2015-11-20",
    "number": "A3435/15",
    "type": null,
@@ -18575,6 +18840,59 @@
    ],
    "ring_basis": "text",
    "text": "A3435/15 - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N2722E10837-N2731E10743-N2715E10740-N2706E10833 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 20 NOV 15:53 2015 UNTIL 20 NOV 16:30 2015. CREATED: 19 NOV 13:14 2015",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "33912",
+    "post": "1447631",
+    "posted_utc": "2015-11-20T06:04:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=33912.msg1447631#msg1447631",
+    "archived": "https://web.archive.org/web/20240729001926/http://forum.nasaspaceflight.com/index.php?topic=33912.0;all",
+    "board": "40",
+    "thread_title": "LaoSat-1 - CZ-3B - Xichang - November 20, 2015 (16:07 UTC)"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A3436/15 2015-11-20",
+   "number": "A3436/15",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2015-11-20T15:55:00Z",
+   "end": "2015-11-20T16:44:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48333,
+      26.13333
+     ],
+     [
+      114.0,
+      26.25
+     ],
+     [
+      113.93333,
+      25.98333
+     ],
+     [
+      114.41667,
+      25.86667
+     ],
+     [
+      114.48333,
+      26.13333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3436/15 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N2608E11429-N2615E11400-N2559E11356-N2552E11425 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 20 NOV 15:55 2015 UNTIL 20 NOV 16:44 2015. CREATED: 19 NOV 13:15 2015",
    "quoted": {
     "forum": "NASASpaceflight forum",
     "thread": "33912",
@@ -20243,6 +20561,59 @@
    "quotes": 1
   },
   {
+   "id": "A0562/16 2016-03-29",
+   "number": "A0562/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-03-29T19:54:00Z",
+   "end": "2016-03-29T20:30:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      106.0975,
+      24.28083
+     ],
+     [
+      105.80889,
+      24.58972
+     ],
+     [
+      105.58417,
+      24.41333
+     ],
+     [
+      105.87278,
+      24.10472
+     ],
+     [
+      106.0975,
+      24.28083
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0562/16 (Issued for ZPKM ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N241651E1060551-N243523E1054832-N242448E1053503-N240617E1055222 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 29 MAR 19:54 2016 UNTIL 29 MAR 20:30 2016. CREATED: 28 MAR 07:56 2016",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "37078",
+    "post": "1508753",
+    "posted_utc": "2016-03-28T08:35:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=37078.msg1508753#msg1508753",
+    "archived": "https://web.archive.org/web/20240729003017/http://forum.nasaspaceflight.com/index.php?topic=37078.0;all",
+    "board": "40",
+    "thread_title": "Beidou-2 I6 - CZ-3A - XSLC - March 29, 2016 (20:11 UTC)"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A0563/16 2016-03-29",
    "number": "A0563/16",
    "type": null,
@@ -21166,6 +21537,59 @@
    "quotes": 1
   },
   {
+   "id": "A1346/16 2016-06-12",
+   "number": "A1346/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-06-12T15:35:00Z",
+   "end": "2016-06-12T16:10:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48333,
+      26.13333
+     ],
+     [
+      114.0,
+      26.25
+     ],
+     [
+      113.93333,
+      25.98333
+     ],
+     [
+      114.41667,
+      25.86667
+     ],
+     [
+      114.48333,
+      26.13333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1346/16 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N2608E11429-N2615E11400-N2559E11356-N2552E11425 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 12 JUN 15:35 2016 UNTIL 12 JUN 16:10 2016. CREATED: 10 JUN 03:56 2016",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "39943",
+    "post": "1547298",
+    "posted_utc": "2016-06-10T08:01:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=39943.msg1547298#msg1547298",
+    "archived": "https://web.archive.org/web/20240728175432/http://forum.nasaspaceflight.com/index.php?topic=39943.0;all",
+    "board": "40",
+    "thread_title": "BeiDou-2 G7 - CZ-3C - XSLC - June 12, 2016 (15:30 UTC)"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A1279/16 2016-06-20",
    "number": "A1279/16",
    "type": null,
@@ -21329,6 +21753,67 @@
    "quotes": 1
   },
   {
+   "id": "A1466/16 2016-06-26",
+   "number": "A1466/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-06-26T07:17:00Z",
+   "end": "2016-06-26T07:50:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      94.71583,
+      40.30222
+     ],
+     [
+      98.34778,
+      40.71333
+     ],
+     [
+      105.68194,
+      41.15722
+     ],
+     [
+      107.61056,
+      41.08139
+     ],
+     [
+      108.70722,
+      40.92028
+     ],
+     [
+      95.97722,
+      40.13722
+     ],
+     [
+      94.71583,
+      40.30222
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1466/16 (Issued for ZLHW ZBPE) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N401808E0944257-N404248E0982052-N410926E1054055-N410453E1073638-N405513E1084226-N400814E0955838 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 26 JUN 07:17 2016 UNTIL 26 JUN 07:50 2016",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "39414",
+    "post": "1553837",
+    "posted_utc": "2016-06-24T21:26:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=39414.msg1553837#msg1553837",
+    "archived": "https://web.archive.org/web/20250915003510/http://forum.nasaspaceflight.com/index.php?phpsessid=4a7bceuh9klqi5lqe36iuqp7ch&topic=39414.40",
+    "board": "40",
+    "thread_title": "LIVE: Long March 7 (CZ-7) maiden flight - WSLC - June 25, 2016 (12:00 UTC)"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A1507/16 2016-06-29",
    "number": "A1507/16",
    "type": null,
@@ -21364,18 +21849,18 @@
     ]
    ],
    "ring_basis": "text",
-   "text": "A1507/16 - A TEMPORARY RESTRICTED AREA ESTABLISHED WI THE AREA:N325700E1031731-N324930E1024016-N334200E1022450-N334944E103023 5 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 29 JUN 03:10 2016 UNTIL 29 JUN 03:45 2016. CREATED: 27 JUN 06:06 2016",
+   "text": "A1507/16 (Issued for ZLHW ZPKM) - A TEMPORARY RESTRICTED AREA ESTABLISHED WI THE AREA:N325700E1031731-N324930E1024016-N334200E1022450-N334944E103023 5 BACK TO START.VERTICAL LIMITS:GND-UNL. GND - UNL, 29 JUN 03:10 2016 UNTIL 29 JUN 03:45 2016. CREATED: 27 JUN 06:06 2016",
    "quoted": {
     "forum": "NASASpaceflight forum",
     "thread": "40396",
-    "post": "1554574",
-    "posted_utc": "2016-06-27T12:53:00Z",
-    "url": "https://forum.nasaspaceflight.com/index.php?topic=40396.msg1554574#msg1554574",
+    "post": "1554570",
+    "posted_utc": "2016-06-27T12:33:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=40396.msg1554570#msg1554570",
     "archived": "https://web.archive.org/web/20240729001657/http://forum.nasaspaceflight.com/index.php?topic=40396.0;all",
     "board": "40",
     "thread_title": "Shijian-16 #02 (SJ-16-02) - CZ-4B - JSLC, June 29, 2016 (03:21 UTC)"
    },
-   "quotes": 1
+   "quotes": 2
   },
   {
    "id": "P6281/16 2016-07-07",
@@ -21516,6 +22001,59 @@
    ],
    "ring_basis": "text",
    "text": "A1980/16 - A TEMPORARY RESTRICTED AREA ESTABLISHED WI THE AREA: N272159E1083650-N273125E1074313-N271528E1073946-N270603E1083315 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 05 AUG 16:15 2016 UNTIL 05 AUG 16:51 2016. CREATED: 05 AUG 01:41 2016",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "40754",
+    "post": "1566183",
+    "posted_utc": "2016-08-05T02:59:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=40754.msg1566183#msg1566183",
+    "archived": "https://web.archive.org/web/20240729002413/http://forum.nasaspaceflight.com/index.php?topic=40754.0;all",
+    "board": "40",
+    "thread_title": "Tiantong-1 (01) - CZ-3B/G2- XSLC, LC3 - August 5, 2016 (16:22 UTC)"
+   },
+   "quotes": 2
+  },
+  {
+   "id": "A1981/16 2016-08-05",
+   "number": "A1981/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-08-05T16:16:00Z",
+   "end": "2016-08-05T17:02:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1981/16 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED WI THE AREA: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 05 AUG 16:16 2016 UNTIL 05 AUG 17:02 2016. CREATED: 05 AUG 01:48 2016",
    "quoted": {
     "forum": "NASASpaceflight forum",
     "thread": "40754",
@@ -22576,6 +23114,59 @@
     "thread_title": "Yunhai-1 (01) - CZ-2D - JSLC, LC43/603 - November 11, 2016 (23:14 UTC)"
    },
    "quotes": 2
+  },
+  {
+   "id": "A2973/16 2016-11-18",
+   "number": "A2973/16",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2016-11-18T05:33:00Z",
+   "end": "2016-11-18T06:13:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      102.8,
+      42.23333
+     ],
+     [
+      103.16667,
+      40.41667
+     ],
+     [
+      113.68333,
+      41.78333
+     ],
+     [
+      113.43333,
+      43.58333
+     ],
+     [
+      102.8,
+      42.23333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2973/16 (Issued for ZBPE ZLHW) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N4214E10248-N4025E10310-N4147E11341-N4335E11326 BACK TO START WI CHINA TERRITORIAL AIR SPACE. VERTICAL LIMITS:GND-UNL. GND - UNL, 18 NOV 05:33 2016 UNTIL 18 NOV 06:13 2016. CREATED: 16 NOV 02:31 2016",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "32123",
+    "post": "1609897",
+    "posted_utc": "2016-11-16T08:53:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=32123.msg1609897#msg1609897",
+    "archived": "https://web.archive.org/web/20240728184626/http://forum.nasaspaceflight.com/index.php?topic=32123.580",
+    "board": "40",
+    "thread_title": "LIVE: Shenzhou-11 Mission Coverage - October/November, 2016"
+   },
+   "quotes": 1
   },
   {
    "id": "A3016/16 2016-11-22",
@@ -29398,6 +29989,59 @@
    "quotes": 1
   },
   {
+   "id": "A1405/18 2018-05-03",
+   "number": "A1405/18",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2018-05-03T16:00:00Z",
+   "end": "2018-05-03T16:41:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1405/18 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. VERTICAL LIMITS:GND-UNL. GND - UNL, 03 MAY 16:00 2018 UNTIL 03 MAY 16:41 2018. CREATED: 27 APR 01:50 2018",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "38664",
+    "post": "1814969",
+    "posted_utc": "2018-04-27T03:31:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=38664.msg1814969#msg1814969",
+    "archived": "https://web.archive.org/web/20240728204916/http://forum.nasaspaceflight.com/index.php?topic=38664.0;all",
+    "board": "40",
+    "thread_title": "APStar-6C - CZ-3B/G2 - XSLC - May 3, 2018 (16:06 UTC)"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A0737/18 2018-05-08",
    "number": "A0737/18",
    "type": null,
@@ -32401,6 +33045,59 @@
    ],
    "ring_basis": "text",
    "text": "A5215/18 - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY:N272159E1083650-N273125E1074313-N271528E1073946-N270603E1083315 BACK TO START.ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA, ACFT SHALL AVOID THE TEMPORARY RESTRICTED AREA BY ATC. GND - UNL, 07 DEC 18:14 2018 UNTIL 07 DEC 18:34 2018. CREATED: 05 DEC 05:27 2018",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "30377",
+    "post": "1884062",
+    "posted_utc": "2018-12-05T06:19:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=30377.msg1884062#msg1884062",
+    "archived": "https://web.archive.org/web/20240728173333/http://forum.nasaspaceflight.com/index.php?topic=30377.100",
+    "board": "40",
+    "thread_title": "Chang'e-4 lunar probe and rover - CZ-3B- XSLC - December 7, 2018 (18:23 UTC)"
+   },
+   "quotes": 2
+  },
+  {
+   "id": "A5217/18 2018-12-07",
+   "number": "A5217/18",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2018-12-07T18:15:00Z",
+   "end": "2018-12-07T18:36:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5217/18 (Issued for ZSHA ZGZU) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY:N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START.ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA, ACFT SHALL AVOID THE TEMPORARY RESTRICTED AREA BY ATC. GND - UNL, 07 DEC 18:15 2018 UNTIL 07 DEC 18:36 2018. CREATED: 05 DEC 05:31 2018",
    "quoted": {
     "forum": "NASASpaceflight forum",
     "thread": "30377",
@@ -39175,6 +39872,154 @@
    "quotes": 1
   },
   {
+   "id": "P3777/19 2019-11-15",
+   "number": "P3777/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-11-15T03:00:00Z",
+   "end": "2019-11-15T04:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      99.0,
+      83.0
+     ],
+     [
+      99.0,
+      80.5
+     ],
+     [
+      106.83333,
+      78.66667
+     ],
+     [
+      106.83333,
+      78.33333
+     ],
+     [
+      109.66667,
+      77.83333
+     ],
+     [
+      121.66667,
+      77.33333
+     ],
+     [
+      134.5,
+      76.0
+     ],
+     [
+      137.0,
+      77.16667
+     ],
+     [
+      137.0,
+      83.0
+     ],
+     [
+      99.0,
+      83.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "P3777/19 (Issued for UHMM UNKL ULMM) - TEMPO DANGER AREA ACT: 830000N0990000E-803000N0990000E-784000N1065000E-782000N1065000E- 775000N1094000E-772000N1214000E-760000N1343000E-771000N1370000E- 830000N1370000E-830000N0990000E. SFC - UNL, 15 NOV 03:00 2019 UNTIL 15 NOV 04:00 2019. CREATED: 11 NOV 08:29 2019",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "26990",
+    "post": "2014265",
+    "posted_utc": "2019-11-12T21:26:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=26990.msg2014265#msg2014265",
+    "archived": "https://web.archive.org/web/20240727171718/http://forum.nasaspaceflight.com/index.php?topic=26990.1720",
+    "board": "18",
+    "thread_title": "Plan of Russian space launches (part 2) Updates Only"
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
+   "id": "Q6435/19 2019-11-15",
+   "number": "Q6435/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-11-15T03:00:00Z",
+   "end": "2019-11-15T04:00:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "RU",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      99.0,
+      83.0
+     ],
+     [
+      99.0,
+      80.5
+     ],
+     [
+      106.83333,
+      78.66667
+     ],
+     [
+      106.83333,
+      78.33333
+     ],
+     [
+      109.66667,
+      77.83333
+     ],
+     [
+      121.66667,
+      77.33333
+     ],
+     [
+      134.5,
+      76.0
+     ],
+     [
+      137.0,
+      77.16667
+     ],
+     [
+      137.0,
+      83.0
+     ],
+     [
+      99.0,
+      83.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "Q6435/19 (Issued for ULMM UNKL UHMM) - TEMPO DANGER AREA ACT: 830000N0990000E-803000N0990000E-784000N1065000E-782000N1065000E- 775000N1094000E-772000N1214000E-760000N1343000E-771000N1370000E- 830000N1370000E-830000N0990000E. SFC - UNL, 15 NOV 03:00 2019 UNTIL 15 NOV 04:00 2019. CREATED: 11 NOV 08:27 2019",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "26990",
+    "post": "2014265",
+    "posted_utc": "2019-11-12T21:26:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=26990.msg2014265#msg2014265",
+    "archived": "https://web.archive.org/web/20240727171718/http://forum.nasaspaceflight.com/index.php?topic=26990.1720",
+    "board": "18",
+    "thread_title": "Plan of Russian space launches (part 2) Updates Only"
+   },
+   "quotes": 1,
+   "state_basis": "nearest land to every area (the quote names no FIR)"
+  },
+  {
    "id": "A5806/19 2019-11-17",
    "number": "A5806/19",
    "type": null,
@@ -41574,6 +42419,59 @@
     "thread_title": "BeiDou-3 M19 & M20 - CZ-3B/YZ-1 - XSLC - December 16, 2019 (07:22 UTC)"
    },
    "quotes": 1
+  },
+  {
+   "id": "A6339/19 2019-12-20",
+   "number": "A6339/19",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2019-12-20T03:13:00Z",
+   "end": "2019-12-20T03:41:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      110.10806,
+      33.34
+     ],
+     [
+      110.53111,
+      33.27306
+     ],
+     [
+      110.33611,
+      32.89111
+     ],
+     [
+      110.02111,
+      32.94111
+     ],
+     [
+      110.10806,
+      33.34
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A6339/19 (Issued for ZLHW ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N332024E1100629-N331623E1103152-N325328E1102010-N325628E1100116 BACK TO START.VERTICAL LIMITS:GND-UNL. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. GND - UNL, 20 DEC 03:13 2019 UNTIL 20 DEC 03:41 2019. CREATED: 16 DEC 01:23 2019",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "37457",
+    "post": "2025591",
+    "posted_utc": "2019-12-16T03:02:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=37457.msg2025591#msg2025591",
+    "archived": "https://web.archive.org/web/20240729010358/http://forum.nasaspaceflight.com/index.php?topic=37457.0;all",
+    "board": "40",
+    "thread_title": "CBERS-4A, ETRSS-1 and others - CZ-4B - Taiyuan - December 20, 2019 (03:22 UTC)"
+   },
+   "quotes": 3
   },
   {
    "id": "A6340/19 2019-12-20",
@@ -44012,6 +44910,59 @@
    "quotes": 1
   },
   {
+   "id": "A1408/20 2020-05-08",
+   "number": "A1408/20",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2020-05-08T05:21:00Z",
+   "end": "2020-05-08T06:01:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      94.12,
+      41.95
+     ],
+     [
+      102.31611,
+      42.10889
+     ],
+     [
+      102.27694,
+      40.31694
+     ],
+     [
+      94.27889,
+      40.15806
+     ],
+     [
+      94.12,
+      41.95
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1408/20 (Issued for ZLHW ZWUQ) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N415700E0940712-N420632E1021858-N401901E1021637-N400929E0941644 BACK TO START. VERTICAL LIMITS:SFC-UNL. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. SFC - UNL, 08 MAY 05:21 2020 UNTIL 08 MAY 06:01 2020. CREATED: 06 MAY 07:51 2020",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "43133",
+    "post": "2078193",
+    "posted_utc": "2020-05-06T08:43:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=43133.msg2078193#msg2078193",
+    "archived": "https://web.archive.org/web/20240728181332/http://forum.nasaspaceflight.com/index.php?topic=43133.160",
+    "board": "40",
+    "thread_title": "New Generation Crew Spacecraft Test - CZ-5B - Wenchang - May 5, 2020 - 1000UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A2521/20 MMFO",
    "number": "A2521/20",
    "type": "new",
@@ -44926,6 +45877,59 @@
    ],
    "ring_basis": "text",
    "text": "A2580/20 - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY:N272159E1083649-N273125E1074312-N271528E1073945-N270603E1083315 BACK TO START. VERTICAL LIMITS:GND-UNL. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. GND - UNL, 09 JUL 12:02 2020 UNTIL 09 JUL 12:39 2020. CREATED: 08 JUL 00:49 2020",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "40865",
+    "post": "2105016",
+    "posted_utc": "2020-07-08T03:02:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=40865.msg2105016#msg2105016",
+    "archived": "https://web.archive.org/web/20240728232329/http://forum.nasaspaceflight.com/index.php?topic=40865.0;all",
+    "board": "40",
+    "thread_title": "APStar-6D - CZ-3B/G2 - XSLC - July 9, 2020 (12:11 UTC)"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A2581/20 2020-07-09",
+   "number": "A2581/20",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2020-07-09T12:03:00Z",
+   "end": "2020-07-09T12:39:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48889,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24528
+     ],
+     [
+      113.93111,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87278
+     ],
+     [
+      114.48889,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2581/20 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY:N260808E1142920-N261443E1140013-N255857E1135552-N255222E1142456 BACK TO START. VERTICAL LIMITS:GND-UNL. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. GND - UNL, 09 JUL 12:03 2020 UNTIL 09 JUL 12:39 2020. CREATED: 08 JUL 00:50 2020",
    "quoted": {
     "forum": "NASASpaceflight forum",
     "thread": "40865",
@@ -54280,6 +55284,59 @@
    "quotes": 1
   },
   {
+   "id": "A1124/21 2021-06-01",
+   "number": "A1124/21",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2021-06-01T16:11:00Z",
+   "end": "2021-06-01T16:51:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1124/21 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS:GND-UNL. GND - UNL, 01 JUN 16:11 2021 UNTIL 01 JUN 16:51 2021. CREATED: 31 MAY 03:30 2021",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "50320",
+    "post": "2245979",
+    "posted_utc": "2021-05-31T03:53:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=50320.msg2245979#msg2245979",
+    "archived": "https://web.archive.org/web/20240728215212/http://forum.nasaspaceflight.com/index.php?topic=50320.0;all",
+    "board": "40",
+    "thread_title": "Fengyun-4B (FY-4B) - CZ-3B/G3 - Xichang - June 2, 2021 (16:17 UTC)"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A1158/21 2021-06-02",
    "number": "A1158/21",
    "type": null,
@@ -55794,6 +56851,59 @@
    "quotes": 1
   },
   {
+   "id": "A1406/21 2021-07-03",
+   "number": "A1406/21",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2021-07-03T02:44:00Z",
+   "end": "2021-07-03T03:05:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      110.67111,
+      33.16306
+     ],
+     [
+      110.45806,
+      33.18806
+     ],
+     [
+      110.51806,
+      33.545
+     ],
+     [
+      110.73111,
+      33.52
+     ],
+     [
+      110.67111,
+      33.16306
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1406/21 (Issued for ZLHW ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N330947E1104016-N331117E1102729-N333242E1103105-N333112E1104352 BACK TO START. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. VERTICAL LIMITS: GND-UNL. GND - UNL, 03 JUL 02:44 2021 UNTIL 03 JUL 03:05 2021. CREATED: 30 JUN 10:13 2021",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "54051",
+    "post": "2258175",
+    "posted_utc": "2021-06-30T13:20:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=54051.msg2258175#msg2258175",
+    "archived": "https://web.archive.org/web/20241204091939/http://forum.nasaspaceflight.com/index.php?topic=54051.0",
+    "board": "40",
+    "thread_title": "Jilin-1: Kuanfu-01B & Gaofen-03D 01-03 - CZ-2D - Taiyuan - 3 Jul 21 (02:51 UTC)"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A1409/21 2021-07-03",
    "number": "A1409/21",
    "type": null,
@@ -56978,6 +58088,59 @@
    "quotes": 2
   },
   {
+   "id": "A1719/21 2021-07-27",
+   "number": "A1719/21",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2021-07-27T00:53:00Z",
+   "end": "2021-07-27T08:43:00Z",
+   "schedule": "0053-0133,0803-0843",
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      110.41833,
+      33.61611
+     ],
+     [
+      110.73861,
+      33.57611
+     ],
+     [
+      110.66639,
+      33.17611
+     ],
+     [
+      110.3475,
+      33.21583
+     ],
+     [
+      110.41833,
+      33.61611
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1719/21 (Issued for ZLHW ZHWH) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N333658E1102506-N333434E1104419-N331034E1103959-N331257E1102051 BACK TO START. ALL ACFT SHALL BE FORBIDDEN TO FLY INTO THE RESTRICTED AREA. VERTICAL LIMITS:GND-UNL. GND - UNL, 0053-0133,0803-0843, 27 JUL 00:53 2021 UNTIL 27 JUL 08:43 2021. CREATED: 26 JUL 05:17 2021",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "55015",
+    "post": "2300975",
+    "posted_utc": "2021-10-16T23:31:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=55015.msg2300975#msg2300975",
+    "archived": "https://web.archive.org/web/20240729005108/http://forum.nasaspaceflight.com/index.php?topic=55015.0;all",
+    "board": "40",
+    "thread_title": "Chinese Fractional Orbit Bombardment Test, 27 July 2021"
+   },
+   "quotes": 2
+  },
+  {
    "id": "A1720/21 2021-07-27",
    "number": "A1720/21",
    "type": null,
@@ -57825,6 +58988,59 @@
    ],
    "ring_basis": "text",
    "text": "A1818/21 - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N272159E1083650-N273125E1074313-N271528E1073946-N270603E1083315 BACK TO START. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS:GND-UNL. GND - UNL, 05 AUG 16:22 2021 UNTIL 05 AUG 16:59 2021. CREATED: 02 AUG 02:14 2021",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "54221",
+    "post": "2271059",
+    "posted_utc": "2021-08-02T07:15:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=54221.msg2271059#msg2271059",
+    "archived": "https://web.archive.org/web/20240728200407/http://forum.nasaspaceflight.com/index.php?topic=54221.0;all",
+    "board": "40",
+    "thread_title": "Zhongxing-2E (Chinasat-2E) - CZ-3B/G3 - Xichang - 5 August 2021 (16:30 UTC)"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1819/21 2021-08-05",
+   "number": "A1819/21",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2021-08-05T16:24:00Z",
+   "end": "2021-08-05T17:05:00Z",
+   "schedule": null,
+   "lower": "GND",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      114.48917,
+      26.13556
+     ],
+     [
+      114.00361,
+      26.24556
+     ],
+     [
+      113.93139,
+      25.9825
+     ],
+     [
+      114.41556,
+      25.87306
+     ],
+     [
+      114.48917,
+      26.13556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1819/21 (Issued for ZGZU ZSHA) - A TEMPORARY RESTRICTED AREA ESTABLISHED BOUNDED BY: N260808E1142921-N261444E1140013-N255857E1135553-N255223E1142456 BACK TO START. ALL ACFT ARE FORBIDDEN TO FLY INTO THE TEMPORARY RESTRICTED AREA. VERTICAL LIMITS:GND-UNL. GND - UNL, 05 AUG 16:24 2021 UNTIL 05 AUG 17:05 2021. CREATED: 02 AUG 02:19 2021",
    "quoted": {
     "forum": "NASASpaceflight forum",
     "thread": "54221",
@@ -190897,6 +192113,59 @@
     "archived": "https://web.archive.org/web/20260218143433/http://forum.nasaspaceflight.com/index.php?phpsessid=icfnbj78p7nul9ga09maeda9p9&topic=61924.20",
     "board": "86",
     "thread_title": "FAIL: Firefly Alpha FLTA006 : LM400 Demo : VSFB SLC-2W : 29 April 2025 13:37 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A0946/25 2025-04-18",
+   "number": "A0946/25",
+   "type": null,
+   "refers_to": null,
+   "fir": null,
+   "locations": [],
+   "q_code": null,
+   "start": "2025-04-18T22:44:00Z",
+   "end": "2025-04-18T23:10:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": null,
+   "named_states": [],
+   "rings": [
+    [
+     [
+      109.18333,
+      29.36667
+     ],
+     [
+      109.6,
+      29.3
+     ],
+     [
+      109.46667,
+      28.66667
+     ],
+     [
+      109.05,
+      28.71667
+     ],
+     [
+      109.18333,
+      29.36667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0946/25 (Issued for ZGZU ZPKM) - A TEMPORARY DANGER AREA ESTABLISHED BOUNDED BY: N292200E1091100-N291800E1093600-N284000E1092800-N284300E1090300,BAC K TO START. VERTICAL LIMITS:SFC-UNL,ALL ACFT ARE PROHIBITED TO FLY INTO THE AREA. SFC - UNL, 18 APR 22:44 2025 UNTIL 18 APR 23:10 2025. CREATED: 15 APR 08:20 2025",
+   "quoted": {
+    "forum": "NASASpaceflight forum",
+    "thread": "57867",
+    "post": "2679670",
+    "posted_utc": "2025-04-15T09:10:00Z",
+    "url": "https://forum.nasaspaceflight.com/index.php?topic=57867.msg2679670#msg2679670",
+    "archived": "https://web.archive.org/web/20251110192543/http://forum.nasaspaceflight.com/index.php?phpsessid=b8gplupei44nv4dkd2l9hgi491&topic=57867.500",
+    "board": "40",
+    "thread_title": "The Chinese NOTAMs thread"
    },
    "quotes": 1
   },

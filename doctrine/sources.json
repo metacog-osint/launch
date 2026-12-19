@@ -164,6 +164,23 @@
       "commercial_ok": true
     },
     {
+      "id": "ru-notices-to-mariners",
+      "name": "Russian Notices to Mariners (Department of Navigation and Oceanography, Russian Ministry of Defence): NAVAREA, NAVIP and coastal (PRIP) warnings that name rockets or missiles, weekly issues of 2014-2022 read from Internet Archive copies",
+      "url": "https://web.archive.org/web/2020/http://structure.mil.ru/structure/forces/hydrographic/info/notices.htm",
+      "publisher": "Ministry of Defence of the Russian Federation, Department of Navigation and Oceanography",
+      "licence": "CC BY 4.0: the portal's footer puts all its materials under Creative Commons Attribution 4.0 (archived copies of 2015-2025; a note is published beside the data as data/RU-NAVWARN-LICENSE.txt). Changes: text read by a script, launch and missile warnings only",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "ru-mod-hydrography",
+      "commercial_ok": true,
+      "vetting": {
+        "read": "18 Dec 2026",
+        "sample": "250 archived issues: most weeks of 2015-2017, some of 2014, 2018 and 2020-2022. Not a complete record.",
+        "lead_time": "Not measured: an issue is dated by its week, not by when the warning went out.",
+        "archive": "Internet Archive copies only; the live site is never read."
+      }
+    },
+    {
       "id": "rocketlaunch-live",
       "name": "RocketLaunch.Live JSON API, free tier: the next 5 launches (the rll lane, a second source for the upcoming store)",
       "url": "https://www.rocketlaunch.live/api",

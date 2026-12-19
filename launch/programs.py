@@ -367,7 +367,7 @@ KIND_NOTES = {
     LOFTED: "a missile test on a lofted, high-apogee path (GCAT code L)",
     COMBAT_LAUNCH: "a missile fired in combat: an attack, or an interception of one (GCAT code M, category Weapon "
                    "or Interceptor Weapon)",
-    NOT_KNOWN: "a charted notice or notice set that no GCAT launch is joined to",
+    NOT_KNOWN: "a notice or notice set that no GCAT launch is joined to",
 }
 # Mission type for a suborbital launch whose payload names give none (GCAT categories of sounding-rocket flights).
 _SUB_TECH = {"Test", "Tech", "Hypersonic", "Aeron", "Target", "Static Fail", "R&D"}

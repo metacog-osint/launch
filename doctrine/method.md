@@ -16,6 +16,20 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    first: an earlier launch of that vehicle with a notice area within 60 NM of one of this notice's areas (a notice
    NotamForChina lists for it, or one a first window pass joins to it). With none, the rule stands. Back-test part B
    (700 notices NotamForChina or the charted notices list): right 612 to 617, wrong 15 to 10.
+   **Sea and coastal warnings** (`launch/seawarn.py`, 18 Dec 2026): NAVAREA, NAVIP and coastal (PRIP) warnings that
+   name rocket launching, missile firing or falling rocket parts, from the Russian weekly Notices to Mariners, and
+   warnings quoted on two forums (NGA's, NAVAREA, NAVTEX). Days and times are read only in listed forms and checked
+   against the warning's own cancel time; one that does not fit has no window and joins nothing. A Russian
+   warning joins the nearest launch in its windows (2 h either side); any other joins by its first window alone, with
+   no allowance, because its later windows are backup days and at a busy range another launch often flies in them. The
+   launch site must be within 1,200 NM for rocket launching and falling parts, with
+   windows of 48 h or less in all (24 h for a launch that is not orbital); farther only for a Russian warning of 6 h
+   or less; a Russian warning joins Russian launches only; missile firing joins Russian missile launches within 300 NM;
+   missile and gunnery firing joins nothing. The same warnings with their windows moved by weeks give what chance
+   would join: about 1 for every 12 ([sea-warnings.md](../docs/validation/sea-warnings.md)). The rest, missile and
+   gunnery firing left out, stand as notices with no identified launch; one with a launch near only in a later window is
+   left out and counted. A warning is a closure, not proof that
+   anything was fired. Their areas are drawn and do not set a flight path.
    **Pads** (`launch/pads.py`): each flown launch carries the pad it left from (`pad_code`) and where that
    reading comes from (`pad_from`). GCAT's launch list names the pad for most launches (2,252 of 2,284 orbital
    ones on 9 Dec 2026); one it gives with a question mark is kept and marked. Where GCAT names none, a

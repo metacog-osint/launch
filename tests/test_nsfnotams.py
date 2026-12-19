@@ -159,6 +159,12 @@ class FaaLayout(unittest.TestCase):
         self.assertEqual((n["number"], n["start"], n["end"]), ("V3120/11", "2011-05-23T07:00:00Z", "2011-05-26T15:00:00Z"))
         self.assertEqual((n["lower"], n["upper"], n["schedule"]), ("SFC", "UNL", "23 0700-1400, 24-26 0800-1500"))
         self.assertEqual([s["kind"] for s in n["shapes"]], ["polygon", "polygon"])
+        for head in ("V3120/11 (Issued for ULMM ULAM) - ", "V3120/11 (Issued for ULMM ULAM)- "):
+            (one,) = N.faa_blocks(N.plain("<p>" + FAA.replace("V3120/11 - ", head) + "</p>"))
+            self.assertEqual((one[0], N.faa_parse(one[1])["shapes"]), ("V3120/11", n["shapes"]))
+        comma = N.faa_parse("A3795/13 - ROCKET TEST FIRINGS. IMPACT AREA: N5218,0 E16410.0 N5120,0 E16411.4 N5043,5 E16130.0 N5054,0 E16045.0 "
+                            "N5218,0 E16410.0 SFC - UNL, 2200-0900 DLY, 10 SEP 22:00 2013 UNTIL 16 SEP 09:00 2013")
+        self.assertEqual([len(s["ring"]) for s in comma["shapes"]], [5])     # closed
         low = N.faa_parse("V6043/12 - TEMPO DANGER AREA ACT WI COORD: 6820N 03950E-7110N 04035E-6945N 04822E-6820N 03950E. "
                           "SFC - 35000M AGL, DAILY 0700-0900, 22 AUG 07:00 2012 UNTIL 24 AUG 09:00 2012. CREATED: 18 AUG 15:10 2012")
         self.assertEqual((low["upper"], low["schedule"]), ("35000M AGL", "DAILY 0700-0900"))

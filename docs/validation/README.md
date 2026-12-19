@@ -15,6 +15,9 @@ orbit's reach, and the node carried back with second-order terms (launch-1.20).
 
 `named.md`: notices tied to a launch by the vehicle's name alone (launch-1.21), from `tools/backtest_named.py`.
 
+`sea-warnings.md`: sea and coastal warnings joined to launches, against the same warnings with their windows moved
+(chance), from `tools/backtest_sea.py`.
+
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 

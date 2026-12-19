@@ -36,7 +36,7 @@ export function centroid(ring) {
 
 const ok = (x) => Array.isArray(x) && x.length >= 3;
 const ringsOf = (n) => (n.ring ? [n.ring] : n.rings || []);
-const KEYS = ["closures", "nfc_notices", "joey_notices", "archive_notices", "forum_notices", "published_notices", "saved_notices"];
+const KEYS = ["closures", "nfc_notices", "joey_notices", "archive_notices", "forum_notices", "sea_notices", "published_notices", "saved_notices"];
 
 export function centres(r, events) {
   const out = [];
@@ -55,7 +55,7 @@ const key = (p) => `${round(p[0])},${round(p[1])}`;
    all of them when every area is at the pad (or the pad is not known). Duplicates folded, at most MAX_POINTS. */
 export function targets(r, events) {
   const cs = centres(r, events);
-  const pad = Array.isArray(r.pad) ? [r.pad[1], r.pad[0]] : null;
+  const pad = Array.isArray(r.pad) && r.pad_basis !== "area" ? [r.pad[1], r.pad[0]] : null;   // "area": a notice's middle, no pad
   const far = pad ? cs.filter((c) => nm(pad, c) > NEAR_PAD_NM) : [];
   const use = far.length ? far : cs;
   const seen = new Map();

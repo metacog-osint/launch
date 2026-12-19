@@ -48,7 +48,8 @@ FURNITURE = re.compile(r"\u00ab|Last Edit\b|\bLogged\b|Quote from:|\blikes? this
 CREATED = re.compile(r"(?m)^\s*CREATED:[^\n]*")     # the last line some NOTAM services print
 PROSE = re.compile(r"(?m)^[^\n]*(?:[\u0430-\u044f\u0451]{2}|(?:\b[a-z']{2,}\b[^\n]*?){3})[^\n]*$|\[/[a-z]+\]")   # a member's sentence or markup
 # The FAA NOTAM search's printed layout: number, dash, text, limits, schedule, window, CREATED.
-FAA_START = re.compile(r"(?<![A-Z0-9/])([A-Z]\d{4}/\d{2})\s*[-\u2013\u2014]\s+(?=[A-Z0-9(])")
+FAA_START = re.compile(r"(?<![A-Z0-9/])([A-Z]\d{4}/\d{2})\s*(?:\(Issued for [A-Z ]{4,80}\)\s*)?[-\u2013\u2014]\s+(?=[A-Z0-9(])")
+FAA_QUOTE = re.compile(r"(?<=:)\s*\u0426\u0438\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c\s+(?=\d{4,6}[NS])")     # a quote box opened inside the notice
 _FAA_DAY = r"(\d{1,2}) ([A-Z]{3}) (\d{2}):?(\d{2}) (\d{4})"
 FAA_WINDOW = re.compile(_FAA_DAY + r" UNTIL " + _FAA_DAY + r"(?: ESTIMATED)?")
 FAA_CREATED = re.compile(r"\s*\.?\s*CREATED: " + _FAA_DAY)
@@ -115,14 +116,13 @@ def faa_blocks(text: str) -> list[tuple[str, str]]:
         starts = list(FAA_START.finditer(box))
         for i, m in enumerate(starts):
             end = min(starts[i + 1].start() if i + 1 < len(starts) else len(box), m.start() + BLOCK_MAX)
-            raw = box[m.start():end]
-            flat = re.sub(r"\s+", " ", raw)
+            flat = FAA_QUOTE.sub(" ", re.sub(r"\s+", " ", box[m.start():end]))
             w = FAA_WINDOW.search(flat)
             if not w:
                 continue
             c = FAA_CREATED.match(flat, w.end())
             chunk = flat[:c.end() if c else w.end()]
-            if re.search(r"[\u0400-\u04ff]|\b[a-z]{2,}\b", chunk) or FURNITURE.search(chunk):
+            if re.search(r"[\u0400-\u04ff]|\b[a-z]{2,}\b", chunk[FAA_START.match(chunk).end():]) or FURNITURE.search(chunk):
                 continue
             out.append((m.group(1), chunk))
     return out
@@ -147,7 +147,7 @@ def faa_parse(chunk: str) -> dict:
         pass          # the limits are the last such pair before the window
     body = (" " + head)[:lim.start()] if lim else head
     sched = (" " + head)[lim.end():].strip(" ,") if lim else ""
-    shapes, _ = notam.shapes_from_text(body)
+    shapes, _ = notam.shapes_from_text(re.sub(r"\b([NSEW]\d{4,5}),(\d)\b", r"\1.\2", body))       # N5218,0: a decimal comma
     return {"number": number, "start": _faa_time(w.groups()[:5]), "end": _faa_time(w.groups()[5:]),
             "schedule": sched or None, "lower": lim.group(1) if lim else None, "upper": lim.group(2) if lim else None,
             "shapes": shapes}
