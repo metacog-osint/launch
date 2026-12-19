@@ -785,6 +785,20 @@ class Suborbital(unittest.TestCase):
         self.assertEqual(out["2025-001"]["inc"], 51.6)
         self.assertNotIn("apogee_km", out["2025-001"])
 
+    def test_missile_tests_go_back_further_than_the_rest(self):
+        cols = ("Launch_Tag", "Launch_Date", "LV_Type", "Launch_Site", "LaunchCode", "Category", "Agency")
+        rows = [dict(zip(cols, x)) for x in (
+            ("2010-S59", "2010 Oct  7 0715", "Bulava", "BELA", "MS", "R&D?", "VMF"), ("2010-S60", "2010 Oct  8", "Scud", "BELA", "MS", "Weapon", "VMF"),
+            ("2010-001", "2010 Oct  9", "Rokot", "BELA", "OS", "Sat", "VMF"), ("2008-S01", "2008 Oct  9", "Bulava", "BELA", "MS", "R&D?", "VMF"),
+            ("2012-S01", "2012 Oct  9", "Black Brant", "BELA", "SS", "Aeron", "VMF"))]
+        sites = {"BELA": {"name": "White Sea", "full_name": "White Sea", "lat": 65.5, "lon": 38.0, "country": "RU"}}
+        tags = lambda **kw: [g["tag"] for g in catalog.from_gcat_tables(rows, [], sites, {}, NOW, **kw)]
+        self.assertEqual(tags(), ["2012-S01"])
+        self.assertEqual(tags(missiles_since="2009-01-01"), ["2010-S59", "2012-S01"])
+        m = catalog.merge({"since": "2012-01-01", "missiles_since": "2009-01-01"}, {"since": "2012-01-01"})
+        self.assertEqual((m["since"], m["missiles_since"]), ("2012-01-01", "2009-01-01"))
+        self.assertNotIn("missiles_since", catalog.merge({"since": "2012-01-01"}))
+
     def test_record_kind_orbit_and_no_borrowed_path(self):
         # An orbital launch from the same site would lend its inclination to an orbital launch; not to a sounding rocket.
         orb = gcat_rec("2026-010", "2026-01-01T00:00:00Z", "Falcon 9", "Starlink Group 1-1", "VSFBS", inc=53.0, country="US")

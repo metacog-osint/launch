@@ -1224,12 +1224,18 @@ function download(kind) {
 
 /* ---------- one update for every change ---------- */
 let fitNext = true;
+/* The years before GCAT's full list starts hold missile tests alone: said when the dates reach back there. */
+function earlyNote() {
+  const full = IX.ledger_since, ms = IX.missiles_since;
+  if (!full || !ms || ms >= full || !((state.from && state.from < full) || (state.to && state.to < full))) return "";
+  return `. Before ${full.slice(0, 4)} GCAT's launches here are missile tests only, from ${ms.slice(0, 4)}`;
+}
 function update(refit) {
   const rows = filtered();
   lastFiltered = rows;
   const total = IX.records.length;
   const up = rows.filter((r) => r.status === "upcoming").length;
-  $("h-count").textContent = `${rows.length} of ${total} shown` + (up ? ` (${up} scheduled)` : "") + (rows.length > state.shown ? `; the list shows ${state.shown}` : "");
+  $("h-count").textContent = `${rows.length} of ${total} shown` + (up ? ` (${up} scheduled)` : "") + (rows.length > state.shown ? `; the list shows ${state.shown}` : "") + earlyNote();
   renderFacets(); rangesShow(); presets(); kindToggles(); chips(); timeline(); chartView(); cmpTray(); list(rows);
   if (map) map.show(rows, state.areas, refit || fitNext);
   fitNext = false;
@@ -1289,7 +1295,7 @@ export async function initHistory(ix, hist) {
   const gk = c.gcat_kinds || {}, gn = (k) => (gk[k] || 0).toLocaleString("en-US");
   const sub = ["Suborbital rocket", "Crewed suborbital", "Atmospheric test"].reduce((n, k) => n + (gk[k] || 0), 0);
   $("h-about").textContent = (c.gcat_kinds
-    ? `${c.gcat.toLocaleString("en-US")} launches GCAT lists since ${IX.ledger_since.slice(0, 4)}: ${gn("Orbital")} orbital, ${sub.toLocaleString("en-US")} suborbital (sounding rockets, crewed flights, atmospheric tests), ${gn("Missile test")} missile tests, ${gn("Lofted missile test")} lofted missile tests and ${gn("Combat launch")} missiles fired in combat`
+    ? `${c.gcat.toLocaleString("en-US")} launches GCAT lists since ${IX.ledger_since.slice(0, 4)}${IX.missiles_since && IX.missiles_since < IX.ledger_since ? ` (missile tests since ${IX.missiles_since.slice(0, 4)})` : ""}: ${gn("Orbital")} orbital, ${sub.toLocaleString("en-US")} suborbital (sounding rockets, crewed flights, atmospheric tests), ${gn("Missile test")} missile tests, ${gn("Lofted missile test")} lofted missile tests and ${gn("Combat launch")} missiles fired in combat`
     : `${c.gcat} orbital launches GCAT lists since ${IX.ledger_since.slice(0, 4)}`)
     + `; ${c.chart} events in Launch's charted notices (on ${c.gcat_joined} GCAT launches; ${c.chart_notice_sets ?? 0} with no identified launch), and Launch Library 2's schedule.`
     + (c.nfc ? ` NotamForChina adds the notices of ${c.nfc.records - c.nfc.own_records} of those launches` + (c.nfc.own_launched ? `, and ${c.nfc.own_launched} Chinese launches from ${FIRST_YEAR} to ${Number((IX.ledger_since || "2012").slice(0, 4)) - 1}.` : ".") : "")

@@ -1,7 +1,7 @@
 """Launch CLI.
 
     python tools/launch.py history [KML]   # the charted notices -> history/history.json and history/patterns.json
-    python tools/launch.py backfill DIR    # GCAT tables in DIR -> history/ledger.json (every launch since 2012)
+    python tools/launch.py backfill DIR    # GCAT tables in DIR -> history/ledger.json (every launch since 2012, missile tests since 2009)
     python tools/launch.py flights DIR     # GCAT's launch.tsv and sites.tsv -> history/missile_flights.json
     python tools/launch.py pads FILE       # GCAT's launch-point table (lp.tsv) -> history/pads.json
     python tools/launch.py collect         # live lanes -> data/snapshot.json; new launches -> data/ledger.json;
@@ -310,9 +310,36 @@ def build_pads(lp_file: Path, root: Path = ROOT) -> dict:
     return {"points": len(points), "codes": len({p["code"] for p in points}), "gcat_updated": stamp}
 
 
+def add_early_missiles(gdir: Path, root: Path = ROOT) -> dict:
+    """GCAT's missile tests from catalog.MISSILES_SINCE up to LEDGER_SINCE, added to history/ledger.json; every record
+    already there stays as it is. Reads the launch, sites and orgs tables only (a missile has no catalogued payload)."""
+    raw = {t: (gdir / f"{t}.tsv").read_bytes() for t in ("launch", "sites", "orgs")}
+    rows = {k: gcat.parse_tsv(v) for k, v in raw.items()}
+    stamp = next(ln[len("# Updated"):].strip() for ln in raw["launch"][:2000].decode("utf-8", "replace").splitlines()[1:3]
+                 if ln.startswith("# Updated"))
+    sites = gcat.sites_table(rows["sites"])
+    found = [g for g in catalog.from_gcat_tables(rows["launch"], [], sites, gcat.orgs_table(rows["orgs"]),
+                                                 gcat.vague_date(stamp)["time"] or fetch.now_utc(),
+                                                 missiles_since=catalog.MISSILES_SINCE)
+             if (g.get("time") or g["date"])[:10] < catalog.LEDGER_SINCE]
+    path = root / "history" / "ledger.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    have = {g["id"] for g in doc["launches"]}
+    new = [g for g in found if g["id"] not in have]
+    doc["launches"] = sorted(doc["launches"] + new, key=lambda r: (r.get("time") or r.get("date") or "", r["id"]))
+    doc["sites"] = dict(sorted({**catalog.site_table(sites, {g["site_code"] for g in new}), **doc["sites"]}.items()))
+    out = {}
+    for k, v in doc.items():
+        out[k] = v
+        if k == "since":
+            out["missiles_since"] = catalog.MISSILES_SINCE
+    path.write_text(dump(out, compact=True), encoding="utf-8", newline="\n")
+    return {"found": len(found), "added": len(new), "launches": len(out["launches"]), "gcat_updated": stamp}
+
+
 def build_backfill(gdir: Path, root: Path = ROOT) -> dict:
-    """Every launch GCAT lists since catalog.LEDGER_SINCE (orbital, suborbital and missiles: programs.GCAT_KIND),
-    from GCAT's own tables -> history/ledger.json."""
+    """Every launch GCAT lists since catalog.LEDGER_SINCE (orbital, suborbital and missiles: programs.GCAT_KIND), and
+    missile tests since catalog.MISSILES_SINCE, from GCAT's own tables -> history/ledger.json."""
     t = gcat.read_dir(gdir)
     rows = {k: gcat.parse_tsv(v) for k, v in t.items()}
     sites = gcat.sites_table(rows["sites"])
@@ -324,13 +351,14 @@ def build_backfill(gdir: Path, root: Path = ROOT) -> dict:
     # (more payloads catalogued since) wins the merge field by field.
     as_of = min((x for x in (gcat.vague_date(stamp.get(k) or "")["time"] for k in ("launch", "satcat")) if x),
                 default=now)
-    launches = catalog.from_gcat_tables(rows["launch"], rows["satcat"] + rows["satcat100k"], sites, orgs, as_of)
+    launches = catalog.from_gcat_tables(rows["launch"], rows["satcat"] + rows["satcat100k"], sites, orgs, as_of,
+                                        missiles_since=catalog.MISSILES_SINCE)
     # Sites: every site with a launch of any kind since the ledger starts or 2015, whichever is earlier (missile
     # ranges too, for the charted notices' tests).
     floor = min(catalog.LEDGER_SINCE, "2015")
     used = {(r.get("Launch_Site") or "").rstrip("?") for r in rows["launch"]
-            if (gcat.vague_date(r.get("Launch_Date", ""))["date"] or "") >= floor}
-    doc = {"version": 1, "since": catalog.LEDGER_SINCE, "built_from": "GCAT tables " + ", ".join(gcat.TABLES),
+            if (gcat.vague_date(r.get("Launch_Date", ""))["date"] or "") >= floor} | {g["site_code"] for g in launches}
+    doc = {"version": 1, "since": catalog.LEDGER_SINCE, "missiles_since": catalog.MISSILES_SINCE, "built_from": "GCAT tables " + ", ".join(gcat.TABLES),
            "gcat_updated": stamp, "citation": gcat.CITATION, "generated_at": now, "launches": launches, "closures": [],
            "sites": catalog.site_table(sites, used)}
     (root / "history" / "ledger.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
@@ -1736,6 +1764,7 @@ def main(argv=None) -> int:
     h.add_argument("kml", nargs="?", default=str(DEFAULT_KML))
     b = sub.add_parser("backfill")
     b.add_argument("gcat_dir", help="folder of GCAT tables (launch, satcat, satcat100k, sites, orgs), or Orbit's data/raw")
+    b.add_argument("--early-missiles", action="store_true", help="only add the missile tests before 2012; needs launch, sites and orgs")
     fl = sub.add_parser("flights", help="GCAT's launch.tsv and sites.tsv -> history/missile_flights.json")
     fl.add_argument("gcat_dir", help="folder holding launch.tsv and sites.tsv")
     pd = sub.add_parser("pads", help="GCAT's launch-point table -> history/pads.json")
@@ -1971,7 +2000,7 @@ def main(argv=None) -> int:
               f"GCAT as of {doc['gcat_updated']}")
         return 0
     if a.cmd == "backfill":
-        print("Backfill:", build_backfill(Path(a.gcat_dir)))
+        print("Backfill:", (add_early_missiles if a.early_missiles else build_backfill)(Path(a.gcat_dir)))
         return 0
     if a.cmd == "collect":
         snap = collect(only=a.only)

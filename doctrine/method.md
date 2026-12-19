@@ -442,7 +442,7 @@ Korea's came 33 minutes after, and Japan filed none.
 
 **Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
 rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History
-record: GCAT's launch list (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's
+record: GCAT's launch list since 2012, and its missile tests since 2009 (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's
 tables) joined with Launch Library 2 and with the closure areas kept with the launch. Id and `subject_id` are
 `launch:flown:ll2:<LL2 id>` when Launch Library 2 holds the launch, else `launch:flown:gcat:<GCAT tag>`, so an item
 keeps its id when GCAT lists a launch Launch Library 2 reported flown first; until then `measures.provisional` is
