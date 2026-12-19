@@ -190,7 +190,8 @@ def run_forums(a) -> int:
     if a.step == "notams":
         archs = [forum_nk.Held(d) if (Path(d) / "fetch_log.tsv").exists() else forums.Archive(Path(d), log=print)
                  for d in [raw] + list(a.also or [])]
-        doc = nsfnotams.build(src, archs, at=fetch.now_utc())
+        doc = nsfnotams.build(src, archs, at=fetch.now_utc(), world=overfly.World(json.loads(
+            (ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))))
         dest = ROOT / "history" / f"{a.source}_notams.json"
         dest.write_text(dump(doc), encoding="utf-8", newline="\n")
         print("Forum NOTAMs:", doc["counts"], "->", dest.relative_to(ROOT))

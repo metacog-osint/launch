@@ -1246,11 +1246,16 @@ def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: se
     """(GCAT tag, join) for a notice by window and place (rule 2 above), or (None, reason). `sig`
     (signature_index): of several launches in the window, those whose vehicle has the closure signature come first.
     `own_state_sub`: a launch that is not orbital qualifies only when the notice's issuing state (its FIR's) is the
-    launch's own, whether or not that state launches to orbit; a state the text names does not count."""
+    launch's own, whether or not that state launches to orbit; a state the text names does not count. With it, a
+    schedule that reads (notam.schedule_windows) is kept to as well: the launch must fall within JOEY_TOL_HOURS of one of the
+    notice's own openings, not only between its first and last."""
     start, end = _dt(n.get("start")), _dt(n.get("end"))
     if not (start and end):
         return None, "no window"
-    lo, hi = start - timedelta(hours=JOEY_TOL_HOURS), end + timedelta(hours=JOEY_TOL_HOURS)
+    tol = timedelta(hours=JOEY_TOL_HOURS)
+    lo, hi = start - tol, end + tol
+    opens = notam.schedule_windows(n.get("schedule"), n["start"], n["end"]) if own_state_sub and n.get("schedule") else None
+    opens = [(_dt(a) - tol, _dt(b) + tol) for a, b in opens or []]
     actor = joey_actor(n, launching)
     own = n.get("issuing_state") if own_state_sub else None
     centres = _ring_centres(n)
@@ -1259,6 +1264,8 @@ def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: se
         gi = g_info[g["id"]]
         t = _dt(gi["time"])
         if not t or not (lo <= t <= hi) or not g.get("time"):
+            continue
+        if opens and not any(a <= t <= b for a, b in opens):
             continue
         if actor and g.get("country") != actor:
             continue
@@ -1357,6 +1364,7 @@ def joey_over_nfc(nfc_nn: list[dict], joey_nn: list[dict]) -> int:
 #   3. else it joins nothing and is counted (`unjoined`, by year and reason).
 
 FORUM_MAX_DAYS = 62    # joey.MAX_DAYS: longer than this is not one launch's notice
+FORUM_NO_FIR_DAYS = 14  # a quote with no FIR joins a record by its number alone only this near the launch's date
 
 
 def forum_kept(n: dict) -> str | None:
@@ -1389,10 +1397,17 @@ def forum_targets(doc: dict | None, gcat_recs: list[dict], g_info: dict, launchi
             xs.append(n)
     wins = signature_joins(xs, gcat_recs, g_info, launching, listed, own_state_sub=True)
     kind_of = {g["tag"]: g_info[g["id"]].get("kind") for g in gcat_recs}
+    time_of = {"gcat:" + g["tag"]: _dt(g_info[g["id"]].get("time")) for g in gcat_recs}
+
+    def near(n, target):      # a quote that names no FIR shares its number with other states' notices: the launch's date decides
+        t, a, b = time_of.get(target), _dt(n.get("start")), _dt(n.get("end"))
+        days = timedelta(days=FORUM_NO_FIR_DAYS)
+        return bool(joey_firs(n)) or not (t and a and b) or a - days <= t <= b + days
+
     for n, (tag, j) in zip(xs, wins):
         key = (n["number"], joey_firs(n))
         for via, idx in held.items():
-            hits = _key_hits(key, idx)
+            hits = {t for t in _key_hits(key, idx) if near(n, t)}
             if hits:
                 out.setdefault(sorted(hits)[0], []).append({**n, "join": {"by": "notam"}, "held_by": via})
                 counts["by_notam"][via] = counts["by_notam"].get(via, 0) + 1
@@ -1421,7 +1436,7 @@ def forum_notices(xs: list[dict]) -> list[dict]:
             continue
         seen.add(n["id"])
         rec = {k: n.get(k) for k in ("id", "number", "fir", "locations", "q_code", "start", "end", "schedule", "lower",
-                                     "upper", "issuing_state", "named_states", "text", "rings", "ring_basis")}
+                                     "upper", "issuing_state", "state_basis", "named_states", "text", "rings", "ring_basis")}
         q = n.get("quoted") or {}
         rec["quoted"] = {k: q[k] for k in ("forum", "url", "archived", "posted_utc", "thread_title") if q.get(k)}
         rec["join"] = n.get("join")

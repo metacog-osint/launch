@@ -813,6 +813,7 @@ function forumSection(box, all) {
     if (n.held) d.appendChild(el("p", "small muted", `Check: ${FORUM_HELD[n.held] || "another source holds it"}; quoted on the forum too.`));
     else if (n.join) d.appendChild(el("p", "small muted", "Its launch: " + joeyJoin(n.join).replace("charted or NotamForChina notices", "charted, Joey0609 or NotamForChina notices") + "."));
     if (n.named_states && n.named_states.length && n.issuing_state && !n.named_states.includes(n.issuing_state)) d.appendChild(el("p", "small badge-warn", `Relayed: issued by ${countryName(n.issuing_state)} for ${n.named_states.map(countryName).join(", ")}.`));
+    if (n.state_basis) d.appendChild(el("p", "small muted", `Issuing state: ${countryName(n.issuing_state)}, from the ${n.state_basis}.`));
     if (n.schedule) d.appendChild(el("p", "small", "Schedule: " + n.schedule));
     if (!n.held && !(n.rings || []).length) d.appendChild(el("p", "small muted", "No area read from its text."));
     else if (n.ring_basis && n.ring_basis !== "text") d.appendChild(el("p", "small muted", "Area: " + n.ring_basis + "."));

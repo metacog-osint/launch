@@ -69,6 +69,22 @@ class ForumJoin(unittest.TestCase):
         named = dict(other, named_states=["RU"])   # naming the launching state is not issuing it
         self.assertEqual(catalog.forum_targets({"notices": [named]}, GCAT, INFO, {"RU"}, {}, {})[0], {})
 
+    def test_a_quote_with_no_fir_matches_a_number_only_near_the_launch(self):
+        held = {"nfc": {"Z0001/25": {frozenset({"ZLHW"}): {"gcat:2025-S50"}}}}
+        near = dict(IMPACT, id="Z0001/25 2025-10-20", number="Z0001/25", fir=None, locations=[], issuing_state=None,
+                    start="2025-10-20T00:00:00Z", end="2025-10-20T02:00:00Z")
+        by, _ = catalog.forum_targets({"notices": [near]}, GCAT, INFO, {"RU"}, {}, held)
+        self.assertEqual(by["gcat:2025-S50"][0]["held_by"], "nfc")
+        far = dict(near, id="Z0001/25 2025-03-01", start="2025-03-01T00:00:00Z", end="2025-03-01T02:00:00Z")
+        self.assertEqual(catalog.forum_targets({"notices": [far]}, GCAT, INFO, {"RU"}, {}, held)[0], {})
+
+    def test_a_daily_schedule_must_be_open_at_the_launch(self):
+        daily = dict(IMPACT, start="2025-10-20T06:00:00Z", end="2025-10-23T09:00:00Z", schedule="DAILY 0600-0900")
+        by, counts = catalog.forum_targets({"notices": [daily]}, GCAT, INFO, {"RU"}, {}, {})   # the launch is at 13:00
+        self.assertEqual((by, counts["unjoined_why"]), ({}, {"no launch in the window": 1}))
+        open_then = dict(daily, schedule="DAILY 1200-1500", end="2025-10-23T15:00:00Z")
+        self.assertIn("gcat:2025-S50", catalog.forum_targets({"notices": [open_then]}, GCAT, INFO, {"RU"}, {}, {})[0])
+
     def test_nfc_copy_of_a_forum_notice_becomes_the_check(self):
         page = catalog.forum_notices([dict(IMPACT, join={"by": "window"})])
         nfc = [{"number": "Y0950/25", "fir": "UHMM", "ring": ring(57.5, 161.0)}]
