@@ -214,6 +214,41 @@ export function causeWords(scores, s) {
   return Object.entries(s.causes || {}).filter(([, n]) => num(n)).map(([id, n]) => `${causeLabel(scores, id)} ${n}`).join("; ");
 }
 
+/* The after-action reviews in one place (launch/digest.py does the same for the private copy): each scored row with a
+   cause, newest first, and the counts by cause, by launch site and by the country of the launch site. The country is
+   the last part of the change log's location for the launch (data/changelog.json); without the change log it reads
+   "not known". Nothing here makes a cause; it only counts what scores.json says. */
+export const NOT_KNOWN = "not known";
+export function reviewCounts(scores, changelog) {
+  const where = new Map();
+  ((changelog && changelog.launches) || []).forEach((e) => { if (e && e.ll2) where.set(e.ll2, e.location); });
+  const country = (id) => {
+    const loc = where.get(String(id || "").replace(/^ll2:/, ""));
+    return (loc && String(loc).split(",").pop().trim()) || NOT_KNOWN;
+  };
+  const fault = new Map(((scores && scores.causes) || []).filter(Boolean).map((c) => [c.id, c.fault]));
+  const rows = [];
+  ((scores && scores.launches) || []).filter(Boolean).forEach((l) => (l.rows || []).forEach((r) => {
+    const c = (r && r.cause) || {};
+    if (!c.id) return;
+    rows.push({ id: l.id, record: l.record || "", launch: l.label || l.id, time: l.time || "", site: l.site || NOT_KNOWN,
+      country: country(l.id), key: r.key, verdict: r.verdict || "", cause: c.id, label: causeLabel(scores, c.id),
+      current: !!c.current, fault: fault.get(c.id) === true });
+  }));
+  rows.sort((a, b) => b.time.localeCompare(a.time) || a.key.localeCompare(b.key));
+  const tally = (xs, f) => {
+    const m = new Map();
+    xs.forEach((x) => { const k = f(x); m.set(k, (m.get(k) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || (a[0] === NOT_KNOWN) - (b[0] === NOT_KNOWN) || String(a[0]).localeCompare(String(b[0])));
+  };
+  const by = (field) => tally(rows, (r) => r[field]).map(([k, n]) =>
+    ({ name: k, n, causes: tally(rows.filter((r) => r[field] === k), (r) => r.cause).map(([id, m]) => ({ id, label: causeLabel(scores, id), n: m })) }));
+  const byCause = tally(rows, (r) => r.cause).map(([id, n]) => ({ id, label: causeLabel(scores, id), n,
+    current: rows.filter((r) => r.cause === id && r.current).length, fault: fault.get(id) === true }));
+  return { launches: ((scores && scores.launches) || []).filter(Boolean).length, rows, byCause,
+    bySite: by("site"), byCountry: by("country"), repeats: ((scores && scores.repeats) || []).filter((r) => r && r.id) };
+}
+
 const withUnit = (x, unit) => {
   const r = Math.abs(x) >= 100 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100;
   if (!unit) return String(r);
@@ -455,6 +490,8 @@ export function render(box, scores, opts = {}) {
   }
   box.appendChild(sc);
 
+  box.appendChild(reviewSection(box, scores, opts.changelog, fmt));
+
   const learn = mk("section", "card m-learn");
   learn.appendChild(mk("h2", "", "How Launch learns"));
   const ol = mk("ol", "small");
@@ -484,6 +521,41 @@ export function render(box, scores, opts = {}) {
     link(REPO + VALID, "back-tests"), ", ", link(REPO + METHOD_MD, "the method in full"), ").");
   learn.appendChild(ol);
   box.appendChild(learn);
+}
+
+/* "Every miss, reviewed": the counts reviewCounts() gives, as tables. */
+function reviewSection(box, scores, changelog, fmt) {
+  const sec = mk("section", "card m-reviews"); sec.id = "m-reviews";
+  sec.appendChild(mk("h2", "", "Every miss, reviewed"));
+  const d = reviewCounts(scores, changelog);
+  const p = mk("p", "small");
+  p.append("After a launch flies, each prediction that missed, and each launch with no closure notice tied to it beforehand, " +
+    "is reviewed for its cause, from the fixed list (", link(REPO + PRED + "causes", "causes"), ", ",
+    link(REPO + PRED + "untied", "launches with no notice tied"), "). ");
+  if (!d.rows.length) { p.append("No review has named a cause yet."); sec.appendChild(p); return sec; }
+  p.append(`${d.launches} launches are scored; ${d.rows.length} of their readings carry a cause. ` +
+    "A cause counts as current when the reading was made by the rules in force now. A cause marked as a fault points at " +
+    "a rule of Launch's to change; the others (a notice that does not exist, a miss within a band's own spread) do not.");
+  sec.appendChild(p);
+  const cs = (xs) => xs.map((c) => `${c.label} ${c.n}`).join("; ");
+  sec.append(mk("h3", "", "By cause"), longTable(["Cause", { label: "Readings", num: true }, { label: "Current", num: true }, "A fault"],
+    d.byCause.map((c) => [c.label, String(c.n), String(c.current), c.fault ? "yes" : "no"])));
+  sec.append(mk("h3", "", "By launch site"), longTable(["Site", { label: "Readings", num: true }, "Causes"],
+    d.bySite.map((s) => [s.name, String(s.n), cs(s.causes)])));
+  sec.append(mk("h3", "", "By country of the launch site"), longTable(["Country", { label: "Readings", num: true }, "Causes"],
+    d.byCountry.map((s) => [s.name, String(s.n), cs(s.causes)])));
+  sec.appendChild(mk("p", "small", d.repeats.length
+    ? "Seen twice under the current rules, so published as a fault: " + d.repeats.map((r) =>
+      `${(ENTRIES.find((e) => e.key === r.key) || {}).title || r.key}, ${causeLabel(scores, r.cause).toLowerCase()} (${r.n})`).join("; ") + "."
+    : "No cause is seen twice under the current rules."));
+  sec.appendChild(mk("h3", "", "Each reading with a cause"));
+  sec.appendChild(longTable(["Flew", "Launch", "Site", "Prediction", "Verdict", "Cause", "Current"],
+    d.rows.map((r) => {
+      const name = mk("span"); name.append(r.record ? link("#history?" + new URLSearchParams({ sel: r.record }), r.launch) : r.launch);
+      const what = mk("span"); what.append(KEYS.includes(r.key) ? entryLink(box, r.key, (ENTRIES.find((e) => e.key === r.key) || {}).title || r.key) : r.key);
+      return [r.time ? fmt(r.time) : "—", name, r.site, what, VERDICTS[r.verdict] || r.verdict, r.label, r.current ? "yes" : "no"];
+    })));
+  return sec;
 }
 
 /* Open one entry and bring it into view. */

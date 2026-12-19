@@ -536,6 +536,8 @@ th a.how { margin-left: 2px; }
 .m-range { color: var(--muted); }
 .m-v-open, .m-v-not-made, .m-v-other { color: var(--muted); font-weight: 400; }
 .m-learn ol { padding-left: 1.3em; max-width: 80ch; }
+.m-reviews h3 { font-size: 0.95rem; margin: 12px 0 4px; }
+.m-reviews > p { max-width: 80ch; }
 .m-learn li + li { margin-top: 4px; }
 .m-card label { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 .m-card select { min-width: 0; max-width: 100%; }
