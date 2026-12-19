@@ -49,6 +49,9 @@ CAUSES = {
                      True),
     "chance": ("Call wrong at its odds", f"A call given under {SURE_P:.0%} named a vehicle or series that did not fly: "
                "the misses its probability allows for, which the Brier score weighs.", False),
+    "past-flights": ("Heading taken from past flights", "No closure area lay on the path and nothing listed gave a "
+                     "heading, so the path was taken from earlier launches: a weak estimate, whose back-test says most "
+                     "such paths miss.", False),
     "unexplained": ("No cause found", "None of the rules above holds: the inputs were in hand and the figure was off.",
                     True),
 }
@@ -59,7 +62,7 @@ RULES = {
     "inclination": ("site-moved", "unexplained"),
     "node_time": ("site-moved", "notice-read-in-part", "window-moved", "liftoff-off", "inclination-off",
                   "unexplained"),
-    "path": ("site-moved", "inclination-off", "orbit-assumed", "unexplained"),
+    "path": ("site-moved", "past-flights", "inclination-off", "orbit-assumed", "unexplained"),
     "vehicle": ("against-odds", "chance"),
     "payload_series": ("against-odds", "chance"),
 }
@@ -182,6 +185,11 @@ def _orbit_assumed(key, w, f):
     return {"inclination_read": False, "basis_names_inclination": True, "flown_inclination": s.get("actual")}
 
 
+def _past_flights(key, w, f):
+    k = f.path.get("fallback")
+    return bool(k) and {"fallback": k, "error": w.get("error")}
+
+
 def _odds(sure):
     def rule(key, w, f):
         p = w.get("p")
@@ -206,7 +214,7 @@ def _unexplained(key, w, f):
 
 TESTS = {"site-moved": _site_moved, "notice-read-in-part": _read_in_part, "window-moved": _window_moved, "listed-time": _listed_time, "spread": _spread,
          "liftoff-off": _sibling_miss("liftoff"), "inclination-off": _sibling_miss("inclination"),
-         "orbit-assumed": _orbit_assumed, "against-odds": _odds(True), "chance": _odds(False),
+         "orbit-assumed": _orbit_assumed, "past-flights": _past_flights, "against-odds": _odds(True), "chance": _odds(False),
          "unexplained": _unexplained}
 
 

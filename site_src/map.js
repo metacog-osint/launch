@@ -243,8 +243,10 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     map.addLayer({ id: "track-line", type: "line", source: "la_tracks", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": actor, "line-width": 1.6, "line-opacity": ["get", "o"] } });
     // Scheduled launches' estimated paths: a wide invisible line takes the click, so a phone can hit it.
     map.addLayer({ id: "path-hit", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 16, "line-opacity": 0.001 } });
-    map.addLayer({ id: "path-casing", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 4.6 } });
-    map.addLayer({ id: "path-line", type: "line", source: "la_paths", layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 2.2, "line-dasharray": [2.4, 1.4] } });
+    map.addLayer({ id: "path-casing", type: "line", source: "la_paths", filter: ["!=", ["get", "est"], 1], layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 4.6 } });
+    map.addLayer({ id: "path-line", type: "line", source: "la_paths", filter: ["!=", ["get", "est"], 1], layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 2.2, "line-dasharray": [2.4, 1.4] } });
+    // An estimate no closure area bears out (livepaths.js hasEstimate): lighter, and dotted.
+    map.addLayer({ id: "path-est", type: "line", source: "la_paths", filter: ["==", ["get", "est"], 1], layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 1.8, "line-opacity": 0.75, "line-dasharray": [0.2, 2.6] } });
     // A path's far point taken from past launches, not from a notice (app.js): a small open circle on the line.
     map.addLayer({ id: "path-far", type: "circle", source: "la_paths", filter: ["==", ["get", "far"], 1], paint: { "circle-radius": 4, "circle-color": panel, "circle-opacity": 0, "circle-stroke-color": actor, "circle-stroke-width": 1.6 } });
     map.addLayer({ id: "paste-fill", type: "fill", source: "la_paste", paint: { "fill-color": accent, "fill-opacity": 0.2 } });

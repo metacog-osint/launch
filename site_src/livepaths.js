@@ -10,6 +10,26 @@
 export const hasLivePath = (r) => !!(r && r.status === "upcoming" && r.pad && r.path && r.path.az !== null
   && r.path.az !== undefined && r.path.nm && ((r.live || {}).closures || []).some((c) => c.role === "path"));
 
+/* A scheduled launch with an estimated path that runs through no live closure area: from the orbit listed, or from
+   flown history (catalog.fill_paths(), `path.fallback`). Drawn apart from a path through closures, and more lightly. */
+export const hasEstimate = (r) => !!(r && r.status === "upcoming" && r.pad && r.path && r.path.az !== null
+  && r.path.az !== undefined && r.path.nm && !hasLivePath(r));
+export const estimateRecords = (records) => (records || []).filter(hasEstimate);
+
+/* A path taken from past flights alone: nothing of the launch's own gives its heading. */
+export const isWeak = (r) => !!(r && r.path && r.path.fallback);
+
+/* The card's "Path" for a scheduled launch: the line and its basis, or the reason there is none. */
+export function pathText(r) {
+  const p = r && r.path;
+  if (!hasLivePath(r) && !hasEstimate(r)) return `None: ${(r && r.path_why) || "nothing gives this launch a heading"}.`;
+  const via = (p.via || []).length;
+  const line = (via ? `through ${via} point${via === 1 ? "" : "s"}, then on ${p.az}°` : `azimuth ${p.az}°`)
+    + `, drawn ${Math.round(p.nm).toLocaleString("en-US")} NM`;
+  const lead = hasLivePath(r) ? "Estimated" : isWeak(r) ? "Weak estimate, from past flights" : "Estimated, with no closure area on it";
+  return `${lead}: ${line}. Basis: ${p.basis}.`;
+}
+
 /* The inclination the onward track (track.js onward) eases to: the payloads' when known, else a live path's reading
    of its closure areas (catalog.live_paths `path.inc_est`). */
 export const trackInc = (r) => (r && typeof r.inc === "number" ? { inc: r.inc, incFrom: "payloads" }

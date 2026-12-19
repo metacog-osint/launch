@@ -642,9 +642,10 @@ function detail(r) {
   fact(dl, "Orbit", r.orbit + (r.inc ? ` · payload inclination ${r.inc}° (GCAT)` : ""));
   if (r.outcome) fact(dl, "Outcome", r.outcome);
   if (r.far_nm !== undefined) fact(dl, "Farthest closure area", `${r.far_nm.toLocaleString("en-US")} NM from the pad`);
-  if (r.path) fact(dl, "Flight path", (r.path.via && r.path.via.length
+  if (r.path) fact(dl, "Flight path", (LP.isWeak(r) ? "weak estimate, from past flights; " : "") + (r.path.via && r.path.via.length
     ? `estimated: through ${r.path.via.length} point${r.path.via.length === 1 ? "" : "s"}, then on ${r.path.az}°, drawn ${r.path.nm} NM in all`
     : `estimated: azimuth ${r.path.az}°, drawn ${r.path.nm} NM`) + ` · ${r.path.basis}`);
+  else if (r.path_why) fact(dl, "Flight path", `none: ${r.path_why}`);
   else if (r.notice_set) fact(dl, "Flight path", "none: a set of notices, not a launch");
   else if (r.kind && r.kind !== "Orbital" && r.kind !== NK) fact(dl, "Flight path", "none: a suborbital flight's path is drawn only towards its closure areas, and this one has none");
   else fact(dl, "Flight path", r.pad ? "none: no closure area, inclination or corridor history to infer an azimuth from" : "none: no pad position");
@@ -980,7 +981,7 @@ const CMP_FIELDS = [
   { label: "Outcome", get: (r) => (r.status === "upcoming" ? "Scheduled" : r.outcome ? r.outcome.replace(/^./, (c) => c.toUpperCase()) : NK) },
   { label: "Charted closure areas", get: (r) => r.areas || 0 },
   { label: "Farthest closure area", get: (r) => (r.far_nm !== undefined ? `${kmNum(r.far_nm)} NM` : "") },
-  { label: "Flight path", get: (r) => (r.path ? `estimated, azimuth ${r.path.az}°` + (r.path.borrowed ? " (from an earlier launch)" : "") : "None") },
+  { label: "Flight path", get: (r) => (r.path ? `estimated, azimuth ${r.path.az}°` + (LP.isWeak(r) ? " (weak, from past flights)" : r.path.borrowed ? " (from an earlier launch)" : "") : "None") },
   { label: "Path crosses", get: (r) => (!r.over ? "" : [...new Set(r.over.flat().map((o) => o.cc))].map(countryName).join(", ") || "No land") },
   { label: "Sources", get: (r) => (r.sources || []).map((x) => SOURCES[x] || x).join(", ") },
 ];

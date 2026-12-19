@@ -58,7 +58,7 @@ _V = [  # (pattern on the upper-cased name, canonical name); the first match win
     (r"^H-?II?A|^H-?2A", "H-IIA"),
     (r"^ARIANE ?6", "Ariane 6"),
     (r"^ARIANE ?5", "Ariane 5"),
-    (r"^VEGA ?C", "Vega C"),
+    (r"^VEGA[ -]?C", "Vega C"),
     (r"^VEGA", "Vega"),
     (r"^PSLV", "PSLV"),
     (r"^GSLV ?MK ?III|^LVM ?3", "LVM3"),

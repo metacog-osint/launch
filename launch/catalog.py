@@ -22,8 +22,10 @@ more than TURN_DEG off it; else the path a launch from the same site to the same
 inclination took through its own areas (borrow_paths()); else the payloads' inclination (GCAT) or the orbit's usual
 one (sun-synchronous, a space station), with the direction (north- or south-going) from the pad's closure history;
 GTO, GEO and deep-space launches go east (a deep-space payload's inclination is its final orbit's, so it sets
-nothing; not from a site in P.NO_EAST, which takes P.DEEP_SPACE_AZ); else the pad's most-used corridor. cos i = cos(latitude) x sin(az) holds
-for a launch without a dog-leg. An estimated path is great circles, not a ground track. A suborbital launch or a missile has no
+nothing; not from a site in P.NO_EAST, which takes P.DEEP_SPACE_AZ); else the pad's most-used corridor. A scheduled
+launch none of these but the corridor serves takes a path from flown history (flown_fallback()): its vehicle's last
+launch from the pad, else the corridor, else the bearing flown most from the pad, else the nearest site's; with none of
+them it says why (`path_why`). cos i = cos(latitude) x sin(az) holds for a launch without a dog-leg. An estimated path is great circles, not a ground track. A suborbital launch or a missile has no
 orbit to infer an azimuth from: its path is the bearing to its farthest closure area (drawn to that area, at any
 distance), else none.
 """
@@ -755,7 +757,7 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
     good = [b for b in bands or [] if b["events"] >= 3]
     if good:
         b = max(good, key=lambda b: b["events"])
-        return {"kind": "estimated", "az": b["from"] + 2.5, "nm": DEFAULT_PATH_NM,
+        return {"kind": "estimated", "az": b["from"] + 2.5, "nm": DEFAULT_PATH_NM, "fallback": "corridor",
                 "basis": f"the site's most-used corridor ({b['events']} charted events)"}
     return None
 
@@ -897,7 +899,7 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
                 row["why"] = f"{nm:,.0f} NM from the pad, farther than an ascent's closure areas are read"
             elif m.get("level") == "time" and m.get("named_by") != "mission" and expected is None:
                 row["why"] = (("the notice names the vehicle" if m.get("named") else "the time fits")
-                              + ", and there is no expected bearing to test the place against")
+                              + ", and nothing listed for the launch gives an expected bearing to test the place against")
             elif m.get("level") == "time" and m.get("named_by") != "mission" and _adiff(az, expected) > LIVE_TIME_DEG:
                 row["why"] = f"{'the notice names the vehicle' if m.get('named') else 'the time fits'}, but it lies {_adiff(az, expected):.0f}\u00b0 off the launch's expected bearing"
             else:
@@ -977,6 +979,161 @@ def launch_reading(pad, used: list[dict]) -> dict | None:
                         "squared over each reading's spread (its past errors and the area's width); the range, "
                         f"{incbias.RANGE_Z:g} times the tightest area's spread, {held}")
     return one
+
+
+# ---------- a path from flown history ----------
+# A scheduled launch with no closure area on its path, and nothing listed that gives a heading, takes one from what has
+# flown. Each is a weak estimate and says so (`path.fallback`, and the basis); the back-test is
+# docs/validation/flown-fallback.md (tools/backtest_fallback.py).
+
+FALLBACK_PAD_NM = 30     # launches from this near count as flown from the same pad
+NEARBY_NM = 1000         # a pad nothing has flown from takes the nearest site's practice within this, the same country's
+SSO_INC = (96.0, 100.0)  # a flight to this inclination is read as sun-synchronous, whatever class GCAT gives it
+NO_LOW_ORBIT = ("GTO / GEO", "Deep space / lunar")   # these go east whatever the site usually does: no guide to another orbit
+WEAK = "a weak estimate from past flights, read from no closure area of this launch"
+
+
+def flown_donors(recs: list[dict]) -> list[dict]:
+    """The flown launches a path can be taken from, in time order: to orbit, not bound for GTO or deep space, with a
+    pad and a path of their own (its closure areas' or its inclination's, not one taken from history)."""
+    return sorted((d for d in recs if d.get("status") == "launched" and d.get("kind") == P.ORBITAL and d.get("pad")
+                   and d.get("time") and d.get("orbit") not in NO_LOW_ORBIT and (d.get("path") or {}).get("az") is not None
+                   and not d["path"].get("fallback")), key=lambda d: d["time"])
+
+
+def _pad_nm(a: dict, b: dict) -> float:
+    return notam.haversine_nm(a["pad"][1], a["pad"][0], b["pad"][1], b["pad"][0])
+
+
+def _flight(d: dict) -> str:
+    return f"the {d.get('vehicle') or 'launch'} of {d['time'][:10]} ({d['id']})"
+
+
+def _sun_sync(d: dict) -> bool:
+    return d.get("orbit") in P.CLASS_INC or SSO_INC[0] <= (d.get("inc") or 0) <= SSO_INC[1]
+
+
+def _usual(flown: list[dict]) -> tuple[dict, int]:
+    """(the latest launch of the largest group of `flown` that left within SPREAD_DEG of one first bearing, the size
+    of the group). Of two groups the same size, the one with the later launch."""
+    az = [_expected_az(d) for d in flown]
+    size = [sum(_adiff(a, b) <= SPREAD_DEG for b in az) for a in az]
+    i = max(range(len(flown)), key=lambda k: (size[k], k))
+    return flown[max(k for k, b in enumerate(az) if _adiff(az[i], b) <= SPREAD_DEG)], size[i]
+
+
+def flown_fallback(r: dict, donors: list[dict], corridor: dict | None = None) -> tuple[dict | None, str | None]:
+    """(path, None) for the record `r` from launches flown before it, or (None, why there is none). In order:
+      vehicle   the path of the same vehicle's most recent launch from within FALLBACK_PAD_NM of the pad;
+      corridor  the site's most-used corridor of charted closures (`corridor`, infer_path()'s), where there is one;
+      site      the most common first bearing flown from there (SPREAD_DEG either side), drawn as the latest launch on it;
+      nearby    for a pad nothing has flown from: that bearing at the nearest site the same country has flown from,
+                within NEARBY_NM, as one straight line from this pad.
+    `path.fallback` names which; `path.borrowed` is the launch the line is taken from. `donors`: flown_donors().
+    A listing that names an orbit and not a sun-synchronous one is taken at its word: earlier sun-synchronous flights
+    (_sun_sync()) are left out, and come back only when nothing is found without them."""
+    if not r.get("pad"):
+        return None, "no pad position is listed"
+    before = [d for d in donors if d["time"] < (r.get("time") or "9999") and d is not r]
+    if r.get("orbit") and r["orbit"] != P.NOT_KNOWN:
+        other = [d for d in before if not _sun_sync(d)]
+        if len(other) < len(before):
+            p, why = _from_flown(r, other, corridor, "; sun-synchronous flights left out, since the listing gives another orbit")
+            if p:
+                return p, why
+    return _from_flown(r, before, corridor)
+
+
+def _from_flown(r: dict, before: list[dict], corridor: dict | None, note: str = "") -> tuple[dict | None, str | None]:
+    """flown_fallback() from the launches `before` alone; `note` goes into the basis of a path taken from one."""
+    here = [d for d in before if _pad_nm(d, r) <= FALLBACK_PAD_NM]
+    veh = r.get("vehicle")
+    same = [d for d in here if veh and veh != P.NOT_KNOWN and d.get("vehicle") == veh]
+
+    def line(d: dict, kind: str, basis: str, straight: bool = False) -> tuple[dict, None]:
+        p = ({"kind": "estimated", "az": round(_expected_az(d), 1), "nm": DEFAULT_PATH_NM} if straight else
+             {**{k: v for k, v in d["path"].items() if k in ("kind", "az", "nm", "via")},
+              "nm": max(d["path"]["nm"], DEFAULT_PATH_NM)})
+        return {**p, "basis": f"{basis}{note}: {WEAK}", "fallback": kind, "borrowed": d["id"]}, None
+
+    def share(flown: list[dict], d: dict) -> str:
+        n = sum(_adiff(_expected_az(x), _expected_az(d)) <= SPREAD_DEG for x in flown)
+        return f"{n} of {len(flown)}"
+
+    if same:
+        d = same[-1]
+        return line(d, "vehicle", f"the path of the last {veh} launch from this pad, {_flight(d)}; "
+                    + (f"{share(same, d)} {veh} launches from here left within {SPREAD_DEG}° of that bearing"
+                       if len(same) > 1 else "its only one from here"))
+    if corridor:
+        return {**corridor, "basis": f"{corridor['basis']}: {WEAK}"}, None
+    if here:
+        d, n = _usual(here)
+        return line(d, "site", (f"the most common bearing flown from this pad ({n} of {len(here)} launches to orbit since "
+                                f"{LEDGER_SINCE[:4]} left within {SPREAD_DEG}° of it), drawn as {_flight(d)}"
+                                if len(here) > 1 else f"the path of the only launch to orbit flown from this pad, {_flight(d)}")
+                    + f"; no {veh if veh and veh != P.NOT_KNOWN else 'launch of its vehicle'} has flown from it")
+    home = [d for d in before if r.get("actor") and d.get("actor") == r["actor"] and _pad_nm(d, r) <= NEARBY_NM]
+    if home:
+        near = min(home, key=lambda d: _pad_nm(d, r))
+        there = [d for d in home if _pad_nm(d, near) <= FALLBACK_PAD_NM]
+        d, n = _usual(there)
+        return line(d, "nearby", f"nothing has flown to orbit from this pad: the most common bearing from the nearest site "
+                    f"the same country has flown from, {near.get('site') or 'unnamed'}, {_pad_nm(near, r):,.0f} NM away ({n} of "
+                    f"{len(there)} launches, the latest {_flight(d)})", straight=True)
+    return None, ("no closure area lies on its path, the listing gives no orbit that sets a heading, and nothing has flown to "
+                  f"orbit from this pad or from a site of the same country within {NEARBY_NM:,} NM")
+
+
+def _loose_areas(r: dict) -> str:
+    """What the basis says of closure areas that fit the launch's time, near enough to be its own, and that the path
+    does not run through: a path from past flights must not read as if they were not there."""
+    rows = [c for c in (r.get("live") or {}).get("closures") or []
+            if c.get("role") == "coincidence" and MIN_AREA_NM <= c["nm"] <= DEFAULT_PATH_NM] \
+        if r.get("net_precision") in LIVE_NET_PRECISE else []
+    if not rows:
+        return ""
+    c = next((c for c in rows if c.get("named")), rows[0])
+    where = f". {c['area']}, {c['nm']:,} NM from the pad on {c['azimuth']:g}°, "
+    if c.get("named"):
+        return (where + "names the vehicle and fits the launch's time, and the path does not run through it: a first drop "
+                "area can lie off the orbit's bearing. The launch may fly nearer that bearing")
+    return (where + "fits the launch's time, and nothing ties it to the launch by place, so the path does not run through it. "
+            "If it is this launch's, the path is wrong")
+
+
+def fill_paths(recs: list[dict], world=None) -> dict[str, int]:
+    """Every scheduled launch, and every one flown that GCAT does not list yet, ends with a path or with `path_why`,
+    the reason it has none. Runs after live_paths(), so a path from history never ties a closure area to a launch. A
+    path through closure areas or from an orbit is left alone; the site's charted corridor gives way to the vehicle's
+    own last flight (flown_fallback()). Returns the paths from history by kind, and the launches left without one."""
+    donors, n = flown_donors(recs), Counter()
+    for r in recs:
+        if r.get("status") != "upcoming" and not r.get("provisional"):
+            continue
+        p = r.get("path")
+        if p and p.get("fallback") != "corridor":
+            continue
+        if r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN):
+            r["path_why"] = ("no pad position is listed" if not r.get("pad") else "a suborbital flight's path is drawn only "
+                             "towards its closure areas, and this one has none")
+            n["none"] += 1
+            continue
+        p, why = flown_fallback(r, donors, p)
+        if not p:
+            r["path_why"] = why
+            n["none"] += 1
+            continue
+        p["basis"] += _loose_areas(r)
+        r["path"] = p
+        n[p["fallback"]] += 1
+        if world is not None:
+            over = overfly.overflight(world, r)
+            if over is not None:
+                r["over"] = over
+            else:
+                r.pop("over", None)
+    return dict(n)
 
 
 # ---------- NotamForChina ----------
@@ -2441,6 +2598,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
 
     borrow_paths(recs, world)
     live_n = live_paths(recs, (live or {}).get("matches") or [], (live or {}).get("areas") or [], bands_by_site, world)
+    from_history = fill_paths(recs, world)
     recs.sort(key=lambda r: (r.get("time") or "0000", r["id"]))
     kinds = {k: sum(1 for r in recs if r.get("kind") == k) for k in P.KINDS}
     gcat_kinds = {k: sum(1 for gi in g_info.values() if gi["kind"] == k) for k in P.KINDS if k != P.NOT_KNOWN}
@@ -2449,7 +2607,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
               "chart_notice_sets": notice_sets, "gcat_joined": len(g_to_chart),
               "provisional": sum(1 for r in recs if r.get("provisional")),
               "upcoming": sum(1 for r in recs if r["status"] == "upcoming"),
-              "paths": {"estimated": sum(1 for r in recs if r.get("path")), "live": live_n}}
+              "paths": {"estimated": sum(1 for r in recs if r.get("path")), "live": live_n,
+                        "from_history": from_history}}
     if nfc_doc:
         nn = [n for r in recs for n in r.get("nfc_notices") or []]
         counts["nfc"] = {**nfc_counts, "own_records": len(nfc_loose),

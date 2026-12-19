@@ -128,7 +128,8 @@
           <li><span class="k k-tied"></span>Closure on a launch's path</li>
           <li><span class="k k-area"></span>Closure on no path</li>
           <li><span class="k k-test"></span>Closure in a missile test area</li>
-          <li><span class="k k-path"></span>Estimated launch path</li>
+          <li><span class="k k-path"></span>Estimated launch path, through closures</li>
+          <li><span class="k k-est"></span>Estimate with no closure on it</li>
           <li><span class="k k-track"></span>Onward ground track, modelled</li>
           <li><span class="k k-pad"></span>Pad, launch in 14 days</li>
           <li><span class="k k-recent"></span>Launched, past 7 days</li>
@@ -145,7 +146,10 @@
         <details class="small map-how">
           <summary>How to read the map</summary>
           <p class="muted">Dashed lines are estimated paths of scheduled launches through the live closure areas that
-            coincide with them; those areas take the launch's country colour. Grey areas are closures on no launch's
+            coincide with them; those areas take the launch's country colour. Dotted lines are weaker
+            estimates for scheduled launches with no closure area on their path: from the orbit listed, or, where the
+            listing gives none, from where earlier launches of the vehicle or from the site went. The launch's card says
+            which, and says why when a launch has no line. Grey areas are closures on no launch's
             path. A small open circle on a path is a far point taken from earlier launches from the same site with
             areas like these, not from any notice. The thinner line that fades on from a path is the modelled ground track of the launch's first orbit:
             a circular orbit at a usual height for its orbit class, with the Earth turning under it, so it bends away
@@ -394,7 +398,11 @@
         <p class="small muted">How a flight path is estimated: from the bearing to the launch's closure areas; else
           from the payloads' inclination (GCAT), the orbit's usual inclination, or the last launch of the same
           programme from the same site, with cos i = cos(latitude) &times; sin(azimuth) and the direction (north- or
-          south-going) from the site's closure history; else the site's most-used corridor. It is a great circle
+          south-going) from the site's closure history; else the site's most-used corridor. A scheduled launch with
+          nothing of its own to give a heading takes a weak estimate from past flights: its vehicle's last launch from
+          the pad, else that corridor, else the bearing flown most from the pad, else the nearest site's in the same
+          country. In a back-test about one in four of these ended within 5° of the heading flown. A launch with no
+          path says why. It is a great circle
           from the pad, drawn to the farthest closure area or 1,500 NM; it ignores dog-legs. The thinner line that fades
           on from it is a modelled ground track of the first orbit: a circular orbit at a usual height for the orbit
           class (400 km for low orbits, 600 km for sun-synchronous and polar ones, a 250 km parking orbit drawn for a

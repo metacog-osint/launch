@@ -5,7 +5,7 @@ import * as ml from "./vendor/maplibre-gl/maplibre-gl.mjs";
 import { buildStyle, addProjectionToggle, collapseAttribution, fitCoords, worldZoom, hasWebGL2, NO_WEBGL2 } from "./map.js";
 import { estimatedLine, geodesic } from "./notam.js";
 import * as TK from "./track.js";
-import { trackInc } from "./livepaths.js";
+import { isWeak, trackInc } from "./livepaths.js";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const EMPTY = { type: "FeatureCollection", features: [] };
@@ -40,7 +40,7 @@ function pathLines(r) {
    A set of launches draws them only when it is small (TRACKS_MAX), so a year of launches stays readable. */
 const TRACKS_MAX = 60;
 function trackParts(r, turns) {
-  const lines = pathLines(r);
+  const lines = isWeak(r) ? [] : pathLines(r); // a path from past flights alone is too weak to run on round the world
   const t = lines.length ? TK.onward(lines[0], { orbit: r.orbit, ...trackInc(r), turns }) : null;
   return t ? TK.fade(t.coords) : [];
 }
@@ -86,7 +86,9 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
     map.addLayer({ id: "h-sel-track", type: "line", source: "h_seltrack", layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": actor, "line-width": 2, "line-opacity": ["get", "o"] } });
     map.addLayer({ id: "h-sel-casing", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 6 } });
-    map.addLayer({ id: "h-sel-path", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 3 } });
+    map.addLayer({ id: "h-sel-path", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, filter: ["!=", ["get", "weak"], 1], paint: { "line-color": actor, "line-width": 3 } });
+    map.addLayer({ id: "h-sel-weak", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, filter: ["==", ["get", "weak"], 1],
+      paint: { "line-color": actor, "line-width": 3, "line-dasharray": [0.2, 2.2] } });
     map.addLayer({ id: "h-loose", type: "circle", source: "h_loose", paint: { "circle-radius": 3, "circle-color": actor, "circle-stroke-color": panel, "circle-stroke-width": 1 } });
     map.addLayer({ id: "h-sites", type: "circle", source: "h_sites", paint: {
       "circle-radius": ["case", ["==", ["get", "n"], 0], 3, ["min", 16, ["+", 4, ["*", 1.6, ["sqrt", ["get", "n"]]]]]],
@@ -100,7 +102,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   dark.addEventListener("change", async () => { const n = await buildStyle(); map.setStyle(n.style, { diff: false }); });
   await new Promise((res) => (map.loaded() ? res() : map.once("load", res)));
 
-  const PATHS = ["h-paths-est", "h-paths-up", "h-sel-path"];
+  const PATHS = ["h-paths-est", "h-paths-up", "h-sel-path", "h-sel-weak"];
   const near = (pt, layers, px = 5) => map.queryRenderedFeatures([[pt.x - px, pt.y - px], [pt.x + px, pt.y + px]], { layers: layers.filter((l) => map.getLayer(l)) });
   map.on("mousemove", (e) => {
     const s = near(e.point, ["h-sites"], 4);
@@ -211,7 +213,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
     if (!r) { set("selpath", null); set("seltrack", null); set("selarea", null); set("selpad", null); return; }
     const gp = group(r.actor);
     const lines = pathLines(r, evs);
-    set("selpath", { type: "FeatureCollection", features: lines.map((l) => ({ type: "Feature", properties: { group: gp }, geometry: { type: "LineString", coordinates: l } })) });
+    set("selpath", { type: "FeatureCollection", features: lines.map((l) => ({ type: "Feature", properties: { group: gp, weak: isWeak(r) ? 1 : 0 }, geometry: { type: "LineString", coordinates: l } })) });
     set("seltrack", { type: "FeatureCollection", features: trackParts(r, 2).map((p) => ({ type: "Feature", properties: { group: gp, o: p.o }, geometry: { type: "LineString", coordinates: p.coords } })) });
     const rings = evs.flatMap((e) => e.areas.map((a) => a.ring)).concat((r.closures || []).map((c) => c.ring), nfcRings(r)).map(curved);
     set("selarea", { type: "FeatureCollection", features: rings.map((ring) => ({ type: "Feature", properties: { group: gp }, geometry: { type: "Polygon", coordinates: [ring] } })) });
