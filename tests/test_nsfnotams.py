@@ -134,5 +134,56 @@ class Build(unittest.TestCase):
         self.assertEqual(doc["notices"], [])
 
 
+FAA = ("V3120/11 - TEMPO DANGER AREA ACT WI: 1. 7115N 03707E-7031N 03635E-7042N 03427E- 7114N 03454E-7127N 03515E-7115N 03707E. "
+       "2. 8153N 10506E-8128N 08713E-8236N 08448E- 8259N 10510E-8153N 10506E . SFC - UNL, 23 0700-1400, 24-26 0800-1500, "
+       "23 MAY 07:00 2011 UNTIL 26 MAY 15:00 2011 . CREATED: 19 MAY 06:36 2011")
+ROUTE = ("V3118/11 - ATS RTE B240 SEGMENT TILICHIKI NDB(TK)-OKLED CLSD . SFC - UNL, 23 0700-1400, "
+         "23 MAY 07:00 2011 UNTIL 26 MAY 15:00 2011 . CREATED: 19 MAY 06:23 2011")
+
+
+class Land:
+    """A world with one country: Russia east of 33 E, south of 69.5 N."""
+    def at(self, lon, lat):
+        return "RU" if lon > 33 and lat < 69.5 else None
+
+
+class FaaLayout(unittest.TestCase):
+    def test_notices_split_and_end_at_created(self):
+        page = f"<p>what is this?</p><blockquote>{FAA}</blockquote><blockquote>{ROUTE}</blockquote><p>and more words</p>"
+        got = N.faa_blocks(N.plain(page))
+        self.assertEqual([b[0] for b in got], ["V3120/11", "V3118/11"])
+        self.assertTrue(got[0][1].endswith("CREATED: 19 MAY 06:36 2011"))
+
+    def test_fields(self):
+        n = N.faa_parse(FAA)
+        self.assertEqual((n["number"], n["start"], n["end"]), ("V3120/11", "2011-05-23T07:00:00Z", "2011-05-26T15:00:00Z"))
+        self.assertEqual((n["lower"], n["upper"], n["schedule"]), ("SFC", "UNL", "23 0700-1400, 24-26 0800-1500"))
+        self.assertEqual([s["kind"] for s in n["shapes"]], ["polygon", "polygon"])
+        low = N.faa_parse("V6043/12 - TEMPO DANGER AREA ACT WI COORD: 6820N 03950E-7110N 04035E-6945N 04822E-6820N 03950E. "
+                          "SFC - 35000M AGL, DAILY 0700-0900, 22 AUG 07:00 2012 UNTIL 24 AUG 09:00 2012. CREATED: 18 AUG 15:10 2012")
+        self.assertEqual((low["upper"], low["schedule"]), ("35000M AGL", "DAILY 0700-0900"))
+
+    def test_a_members_words_inside_drop_the_notice(self):
+        self.assertEqual(N.faa_blocks(N.plain("<p>" + FAA.replace("SFC -", "so it is SFC -") + "</p>")), [])
+        self.assertEqual(N.faa_blocks(N.plain("<p>V3120/11 - seen. Closed UNTIL Monday</p>")), [])
+
+    def test_near_state(self):
+        self.assertEqual(N.near_state(Land(), [[36, 70], [37, 70], [37, 71], [36, 71]]), "RU")
+        self.assertIsNone(N.near_state(Land(), [[36, 80], [37, 80], [37, 81], [36, 81]]))
+
+    def test_build_keeps_areas_only_and_prefers_the_full_copy(self):
+        key = "org,example,forum)/index.php?topic=66644.0"
+        near = FAA.replace(" 2. 8153N 10506E-8128N 08713E-8236N 08448E- 8259N 10510E-8153N 10506E", "")
+        full = near.replace("V3120/11", "Q2994/26").replace("23 MAY 07:00 2011", "02 DEC 21:00 2026").replace("26 MAY 15:00 2011", "07 DEC 20:59 2026")
+        post = f"<blockquote>{near}</blockquote><blockquote>{ROUTE}</blockquote><blockquote>{full}</blockquote>" + Q1
+        page = smf_page("66644", "18", TITLE, [("3001", 0, "12/02/2026 01:59 pm", TITLE, post)])
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = N.build(SRC, [held(tmp, [("20261210000000", key, page)])], at="2026-12-18T00:00:00Z", world=Land())
+        self.assertEqual([n["id"] for n in doc["notices"]], ["V3120/11 2011-05-23", "Q2994/26 ULLL"])
+        self.assertEqual(doc["notices"][0]["issuing_state"], "RU")
+        self.assertIn("nearest land", doc["notices"][0]["state_basis"])
+        self.assertEqual((doc["counts"]["faa_no_area"], doc["counts"]["faa_same_as_icao"]), (1, 1))
+
+
 if __name__ == "__main__":
     unittest.main()
