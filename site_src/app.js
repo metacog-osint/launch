@@ -163,7 +163,7 @@ function nextCard() {
 }
 function nextOpen(r) {
   launchCard(r);
-  if (map && !LP.hasLivePath(r)) {   // no path drawn: fit the pad and the closures that coincide with it
+  if (map && !LP.hasLivePath(r) && !LP.hasEstimate(r)) {   // no path drawn: fit the pad and the closures that coincide with it
     const feats = Array.isArray(r.pad) ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: r.pad } }] : [];
     ((r.live || {}).closures || []).forEach((c) => { const a = (snap.areas || [])[c.i]; if (a && (c.role === "path" || c.role === "pad")) feats.push(poly(a.ring, {})); });
     if (feats.length) map.fit({ type: "FeatureCollection", features: feats });
@@ -225,6 +225,14 @@ function liveModel() {
     }
     // The modelled ground track of the first orbit (track.js), fading as it goes on.
     if (on) TK.fade(on.coords).forEach((p) => tracks.features.push({ type: "Feature", properties: { key, group: group(r.actor), o: p.o }, geometry: { type: "LineString", coordinates: p.coords } }));
+  });
+  // The other scheduled launches' estimates, from a listed orbit or from past flights: lighter dotted lines with no
+  // ground track, since no closure area bears them out.
+  LP.estimateRecords(upcomingRecs()).forEach((r) => {
+    const key = "path:" + r.id;
+    byKey.set(key, { kind: "launch", r });
+    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision)) return;
+    paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), est: 1 }, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } });
   });
   const ups = upcomingRows();
   let launchesShown = 0;
@@ -662,8 +670,7 @@ function launchCard(r, fit = true) {
   const cl = (r.live || {}).closures || [];
   const sourceNames = [...new Set(cl.map((c) => SRC_LABEL[c.source] || c.source))];
   fact("Sources", ["Schedule: Launch Library 2", ...(sourceNames.length ? ["closures: " + sourceNames.join(", ")] : [])].join("; "));
-  fact("Path", !LP.hasLivePath(r) ? "None drawn on this map: no live closure area lies on this launch's expected ascent."
-    : `Estimated: ${r.path.via && r.path.via.length ? `through ${r.path.via.length} point${r.path.via.length === 1 ? "" : "s"}, then on ${r.path.az}°` : `azimuth ${r.path.az}°`}, drawn ${whole(r.path.nm)} NM. Basis: ${r.path.basis}.`, "path");
+  fact("Path", LP.pathText(r), "path");
   if (cl.length) {
     const ul = el("ul", "plain lc-areas");
     cl.forEach((c) => {
@@ -692,7 +699,7 @@ function launchCard(r, fit = true) {
   // Its change log (changelog.js), read on the first card that shows one; the review list comes first.
   CL.load(getJSON).then((doc) => { if (openCard === r && card.isConnected) CL.render(card, CL.entryFor(doc, r), fmt); }).catch(() => {});
   box.textContent = ""; box.appendChild(card);
-  if (fit && map && LP.hasLivePath(r)) {
+  if (fit && map && (LP.hasLivePath(r) || LP.hasEstimate(r))) {
     const onPath = cl.filter((c) => c.role === "path" && (snap.areas || [])[c.i]).map((c) => poly(snap.areas[c.i].ring, {}));
     map.fit({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } }, ...onPath] });
   }

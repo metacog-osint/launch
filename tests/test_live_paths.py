@@ -74,7 +74,7 @@ class LivePathsTest(unittest.TestCase):
         r.pop("path")
         self.assertEqual(self.run_one(r, [area(VANDENBERG, 155, 400, "a")]), 0)
         self.assertNotIn("path", r)
-        self.assertIn("no expected bearing", r["live"]["closures"][0]["why"])
+        self.assertIn("nothing listed for the launch gives an expected bearing", r["live"]["closures"][0]["why"])
 
     def test_time_and_place_sets_the_path_off_the_site_estimate(self):
         # Taiyuan's 255-degree drop zone (the Yaogan-50 launches) against a corridor estimate of 172.5

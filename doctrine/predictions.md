@@ -105,6 +105,14 @@ launch. With none of those it reads Unknown and no more.
 
 - **Inputs:** the areas on the launch's path in order of distance, then the orbit's heading; with no areas, an earlier
   launch's path or the listed orbit (`through_areas` says which).
+- **With no closure area on it and no orbit listed that gives a heading** (launch-1.44, 19 Dec 2026): a path from flown
+  history, marked `fallback` in the reading and in its row of the scores. First the path of the same vehicle's last
+  launch from within 30 NM of the pad (`vehicle`); else the site's most-used charted corridor (`corridor`); else the
+  bearing flown most from the pad (`site`); else, for a pad nothing has flown from, that of the nearest site the same
+  country has flown from within 1,000 NM (`nearby`). Where the listing names an orbit other than a sun-synchronous one,
+  earlier sun-synchronous flights are left out while any other is left. These are weak: in the
+  [back-test](../docs/validation/flown-fallback.md) 27% ended within the 5 degrees, so expect most to miss. Read their
+  rows apart from those with `through_areas`. With none of the four the launch has no path and says why (`path_why`).
 - **Hit:** the path's heading at its end within 5 degrees of the heading over the ground that the flown inclination
   gives at that place, going the way the element set shows (north or south; before there is one, the nearer).
 - **What it does not show:** how far to one side the track lay, or where a stage fell.
@@ -204,6 +212,7 @@ a fixed order for each prediction, and the first that holds is the cause. The ro
 | `listed-time` | The listing gave the time to the minute or second, the launch flew within a minute of it, and the band from the window did not hold it. | liftoff |
 | `spread` | Liftoff outside the band by no more than the band is wide. | liftoff |
 | `liftoff-off` | The same launch's expected liftoff was a miss, and the plane follows the liftoff time. | plane |
+| `past-flights` | The path was taken from past flights (`fallback`): no closure area lay on it and nothing listed gave a heading. | path |
 | `inclination-off` | The same launch's inclination was a miss. | plane, path |
 | `orbit-assumed` | No inclination was read, and the path's last leg follows one taken from the kind of orbit, which was not the one flown. | path |
 | `against-odds` | A call given 90% or more named a vehicle or series that did not fly. | vehicle, payload series |
@@ -218,8 +227,9 @@ rules.
 and the launches as fixtures. Launch publishes each one in `data/faults.json` (kind `repeat-miss`, `launch/faults.py`)
 for the suite watchdog, to be looked into as its own piece of work. Its deadline is the listed time of the next
 launch whose figure the cause could touch (for the vehicle, the next closure's opening), or the time of the run where
-there is none. Two causes open no fault: `spread` and `chance` are the misses that the hit rule's own share and the
-call's own probability allow for, and the hit rate and Brier score already weigh them. A miss made before its method
+there is none. Three causes open no fault: `spread` and `chance` are the misses that the hit rule's own share and the
+call's own probability allow for, and the hit rate and Brier score already weigh them; `past-flights` are the misses
+its back-test says to expect. A miss made before its method
 changed keeps its cause but counts toward no repeat, because the change was made for it. A repeat closes when the
 method changes or the misses are no longer current.
 

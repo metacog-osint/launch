@@ -128,7 +128,16 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on
-   its ascent has no line on the Live map.
+   its ascent had no line on the Live map until launch-1.44.
+   **launch-1.44** (19 Dec 2026): every scheduled launch has a path or says why not (`catalog.fill_paths()`). One with no
+   closure area on its path, and nothing listed that gives a heading, takes a path from flown history: its vehicle's last
+   launch from the pad, else the site's most-used charted corridor, else the bearing flown most from the pad, else that
+   of the nearest site of the same country within 1,000 NM. `path.fallback` says which (`vehicle`, `corridor`, `site`,
+   `nearby`), `path.borrowed` the launch it is taken from, and the basis calls it a weak estimate. It is worked out after
+   the closure areas are read, so it never ties an area to a launch; the basis names an area that fits the launch's time
+   and lies off the path. A launch with none has `path_why`. The Live map draws estimates with no closure area on them as
+   lighter dotted lines, without an onward ground track where they come from past flights. Vega-C is now read as one
+   vehicle in both spellings ("Vega-C", "Vega C"). Back-test: `docs/validation/flown-fallback.md`.
    **launch-1.5** (10 Dec 2026): a path that bends through its areas runs on from the farthest one. When the launch
    has no payload, station or orbit-class inclination, the heading there is that of the farthest area's own
    inclination reading (`inclination_est`), used only where past launches from the site corrected it

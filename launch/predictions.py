@@ -90,7 +90,7 @@ KEYS = {
     "node_time": ("Orbit plane (node)", "min", f"Flown orbit's node at liftoff inside the band given, or within "
                   f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.20"),
     "path": ("Flight path", "deg", f"Path's heading at its end within {PATH_DEG:g} degrees of the heading the flown "
-             "inclination gives there.", None, "launch-1.14"),
+             "inclination gives there.", None, "launch-1.44"),
     "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made only for a closure with no listed launch, "
                 "from closure areas earlier launches used; for a listed launch Launch shows the listing's.", None,
                 "launch-1.22"),
@@ -178,11 +178,12 @@ def _path(r: dict) -> dict:
     if not r.get("pad"):
         return nocall.none(nocall.UNKNOWN, nocall.NO_PAD)
     if p.get("az") is None or not p.get("nm"):
-        return nocall.none(nocall.UNKNOWN, "neither its closure areas nor its orbit give a heading")
+        return nocall.none(nocall.UNKNOWN, r.get("path_why") or "neither its closure areas nor its orbit give a heading")
     return {"made": True, **end_heading(r["pad"], p), "az": p["az"], "nm": p["nm"], "basis": p.get("basis"),
             "far_nm": max((c["nm"] for c in (r.get("live") or {}).get("closures") or [] if c.get("role") == "path"),
                           default=None),
-            "through_areas": any(c.get("role") == "path" for c in (r.get("live") or {}).get("closures") or [])}
+            "through_areas": any(c.get("role") == "path" for c in (r.get("live") or {}).get("closures") or []),
+            **({"fallback": p["fallback"]} if p.get("fallback") else {})}
 
 
 def end_heading(pad: list, p: dict) -> dict:
@@ -555,6 +556,8 @@ def score_row(key: str, x: dict, act: dict, entry: dict | None = None) -> dict:
             row["predicted_text"] = _local(x, act, x["lo"], x["hi"])
     if key == "path":
         row["through_areas"] = x.get("through_areas")
+        if x.get("fallback"):
+            row["fallback"] = x["fallback"]   # taken from flown history (catalog.fill_paths), a weak estimate
     if not got:
         return row
     if key == "liftoff":
