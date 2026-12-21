@@ -1509,7 +1509,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     charted = {e["id"]: e for e in catalog.chart_events(hist)}
     repeats.attach(index["records"], charted, snap.get("areas") or [], rep_cal)
     # Where the repeat areas give no payload call, public claims posted before lift-off may (launch/claimcall.py).
-    claimcall.attach(index["records"], claimcall.load(root / "history" / "claims_live.json"))
+    live_claims = claimcall.load(root / "history" / "claims_live.json")
+    claimcall.attach(index["records"], live_claims)
+    # Every claim on file is listed on its launch's card, unconfirmed, beside whatever made the call.
+    claimcall.show(index["records"], live_claims)
     # A launch whose listing names its payload says so in place of "no call" (repeats.attach_listed).
     repeats.attach_listed(index["records"])
     # Base rates of the vehicle and site: every call's alternatives, and the call where nothing else gives one.

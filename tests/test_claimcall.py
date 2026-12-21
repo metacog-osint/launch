@@ -41,6 +41,19 @@ class ClaimCall(unittest.TestCase):
         self.assertFalse(rs[2]["call"]["payload_series"]["made"])
         self.assertFalse(rs[3]["call"]["payload_series"]["made"])              # suborbital
 
+    def test_show_lists_every_claim_before_lift_off(self):
+        made = {"made": True, "value": "Gaofen", "p": 0.87, "inputs": [repeats.INPUT]}
+        rs = [rec(made), rec(id="ll2:y")]
+        cs = [claim(posted_utc="2026-12-16T00:00:00Z", series="Gaofen", rested_on="announced"), claim(),
+              claim(posted_utc="2026-12-19T00:00:00Z"), claim(launch="ll2:z")]
+        self.assertEqual(CC.show(rs, cs), 1)
+        got = rs[0]["public_claims"]
+        self.assertEqual([(c["series"], c["posted_utc"]) for c in got],
+                         [("Yaogan", "2026-12-15T00:00:00Z"), ("Gaofen", "2026-12-16T00:00:00Z")])   # after lift-off left out
+        self.assertEqual(set(got[0]), set(CC.SHOWN))
+        self.assertNotIn("public_claims", rs[1])
+        self.assertEqual(rs[0]["call"]["payload_series"]["value"], "Gaofen")   # the call is untouched
+
     def test_words(self):
         r = rec()
         CC.attach([r], [claim()])
