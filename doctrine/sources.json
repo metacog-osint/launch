@@ -118,8 +118,8 @@
         "read": "10 Dec 2026",
         "terms": "None stated on the forum.",
         "robots": "User-agent: * / Disallow: / on the live forum; not crawled.",
-        "lead_time": "Since 2020, threads open a median 13 days before launch; the first post carrying a closure notice number comes a median 73 hours before launch (112 launches). Of 558 notice numbers posted, 339 are also in Launch's own notice sources.",
-        "sample": "Yearly launch index threads list 703 of 725 non-US orbital launches since 2020 (Rocket Lab's New Zealand launches left out); 254 have an archived thread copy read so far. No missile-test threads are in the index.",
+        "lead_time": "Since 2020, threads open a median 16 days before launch; the first post carrying a closure notice number comes a median 70 hours before launch (236 launches). Of 1,592 notice numbers posted, 460 are also in Launch's own notice sources; none of those carries an issue time there yet, so the delay from issue to post is not measured. A thread title is given a time only where the thread's replies since June 2020 show a change of title: older replies, and some renamed threads, show the final title on every reply.",
+        "sample": "Yearly launch index threads list 704 of 725 non-US orbital launches since 2020 (Rocket Lab's New Zealand launches left out); 562 have an archived thread copy, all read (1,163 threads from 2006 on). No missile-test threads are in the index.",
         "archive": "Internet Archive copies, mostly captured 2025 and 2026, read one request at a time with a 5-minute wait after a refusal."
       }
     },
