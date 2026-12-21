@@ -71,6 +71,9 @@ launch. With none of those it reads Unknown and no more.
   area lies then says nothing of the orbit. From launch-1.50 (21 Dec 2026) the orbits flown from a site that open
   an azimuth count launches within 1 degree of each other together, not in half-degree bins
   ([validation](../docs/validation/flown-near.md)): on stored notices, 12 ties gained, 10 right and 2 wrong, none lost.
+  From launch-1.51 (21 Dec 2026) an area whose notice names another listed launch (its mission designator, or a
+  Starlink group number after SPACEX) and not this one is not tied to this one by place or by the vehicle's name
+  ([validation](../docs/validation/names-other.md)): on stored notices, 2 wrong ties taken out, none gained, no right one lost.
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
   with no tie has no figure, and those are the launches to look into: a notice Launch missed, or none published.

@@ -475,6 +475,33 @@ class PlaceOnThinPads(unittest.TestCase):
         self.assertEqual(live.flown_inclinations(flown, 34.6, -120.6, near=0.0), [])
         self.assertEqual(live.flown_inclinations(flown[:4], 34.6, -120.6), [])   # four are still too few
 
+    def test_area_naming_another_launch_is_not_placed(self):
+        a = {**self.area(46, 251), "text": "DANGEROUS AREA FOR REENTRY OF ROCKET SPACEX 15-21 STAGE 1"}
+        other = {"id": "u2", "name": "Falcon 9 Block 5 | Starlink Group 15-21", "lat": 34.632, "lon": -120.611,
+                 "net": "2026-12-23T20:02:00Z", "mission": "Starlink Group 15-21"}
+        up = [{"id": "u1", "name": "Falcon 9 | NG-25", "net": "2026-11-29T15:47:00Z", **self.CAPE}, other]
+        r = next(x for x in live.match(up, [a], self.corr(2), [], self.ISS) if x["launch"] == "u1")
+        self.assertEqual((r["level"], r["names_other"]), ("time", "SPACEX 15-21"))
+        self.assertIn("names another listed launch", r["place_basis"])
+        # Unlisted, the other launch cannot be named: the area places as before.
+        self.assertEqual(live.match(up[:1], [a], self.corr(2), [], self.ISS)[0]["level"], "time and place")
+
+    def test_area_naming_both_launches_still_places(self):
+        a = {**self.area(46, 251), "text": "SPACE DEBRIS OF NG-25 AND NROL-136"}
+        up = [{"id": "u1", "name": "Falcon 9 | Cygnus NG-25", "mission": "Cygnus NG-25",
+               "net": "2026-11-29T15:47:00Z", **self.CAPE},
+              {"id": "u2", "name": "Falcon 9 | NROL-136", "mission": "NROL-136", "lat": 34.6, "lon": -120.6,
+               "net": "2026-11-21T12:30:00Z"}]
+        r = next(x for x in live.match(up, [a], self.corr(2), [], self.ISS) if x["launch"] == "u1")
+        self.assertEqual(r["level"], "time and place")
+        self.assertNotIn("names_other", r)
+
+    def test_designators(self):
+        ps = live.designators({"name": "Falcon 9 Block 5 | Starlink Group 15-21", "mission": "Starlink Group 15-21"})
+        self.assertTrue(any(p.search("ROCKET SPACEX 15-21 STAGE 1") for p in ps))
+        self.assertFalse(any(p.search("POINTS 15-21 NM") for p in ps))   # a bare number pair is not a name
+        self.assertTrue(any(p.search("SPACEX NROL136") for p in live.designators({"name": "F9 | NROL-136"})))
+
     def test_one_off_inclination_does_not_count(self):
         self.assertEqual(self.run_it([self.area(46, 251)], flown=self.ISS[:4])[0]["level"], "time")
 
