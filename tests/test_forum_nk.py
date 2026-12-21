@@ -150,6 +150,40 @@ class TestForumNk(unittest.TestCase):
         ids = [r["id"] for r in F.thread_records(F.parse_thread(page, CAP), "20261205120000", "")]
         self.assertEqual(ids, ["nk:26300@31"])   # T1 shown after 2 Dec, T3 set after its 09:05 launch time
 
+    def test_replies_before_the_subject_date_do_not_date_a_title(self):
+        old = "Чанъэ-5 – CZ-5 – Вэньчан – 23.11.2020 20:30 UTC"   # the final title, shown on every old reply
+        page = ('<span id="top_subject">' + old + '</span>'
+                + post(40, "02.11.2006 05:31:22", old, SECRET)
+                + post(41, "02.11.2006 10:31:54", old, "Q1234/06 " + SECRET)
+                + post(42, "05.03.2019 10:00:00", old, SECRET)
+                + '<a href="https://forum.novosti-kosmonavtiki.ru/index.php?topic=4220.0">x</a>')
+        th = F.parse_thread(page, CAP)
+        self.assertEqual(F.title_history(th["posts"]), [])
+        recs = F.thread_records(th, "20261205120000", "")
+        self.assertEqual([(r["id"], r["claim"]) for r in recs], [("nk:4220.41", "notice")])   # the post time stands
+        late = page.replace("05.03.2019 10:00:00", "11.06.2020 10:00:00")   # a reply after the date does date it
+        h = F.title_history(F.parse_thread(late, CAP)["posts"])
+        self.assertEqual([(x["msg"], x["first_utc"]) for x in h], [("42", "2020-06-11T07:00:00Z")])
+        # one title on every reply is not dated by them: a rename can be shown on all replies
+        recs = F.thread_records(F.parse_thread(late, CAP), "20261205120000", "")
+        self.assertEqual([r["claim"] for r in recs], ["notice"])
+        # nor is the current title dated by a first-post edit made before the date
+        aged = page.replace(post(40, "02.11.2006 05:31:22", old, SECRET),
+                            post(40, "02.11.2006 05:31:22", old, SECRET, edited="03.11.2006 05:00:00"))
+        self.assertEqual([r["claim"] for r in F.thread_records(F.parse_thread(aged, CAP), "20261205120000", "")],
+                         ["notice"])
+
+    def test_a_record_no_longer_made_is_kept_and_marked(self):
+        th = F.parse_thread(PAGE, CAP)
+        recs = F.thread_records(th, "20261205120000", "")
+        old = [dict(recs[0]), {**recs[0], "id": "nk:1@2", "check": {"state": "unchecked"}}]
+        gone = F.carry_withdrawn(old, recs, "2026-12-21T00:00:00Z")
+        self.assertEqual([(r["id"], r["check"]["state"], r["check"]["at"]) for r in gone],
+                         [("nk:1@2", "contradicted", "2026-12-21T00:00:00Z")])
+        self.assertEqual(reports.check_records(recs + gone), [])
+        again = F.carry_withdrawn(gone, recs, "2027-01-01T00:00:00Z")   # a later build keeps the first mark
+        self.assertEqual(again[0]["check"]["at"], "2026-12-21T00:00:00Z")
+
     def test_join(self):
         g, how = F.join(F.read_title(T3), LAUNCHES)
         self.assertEqual((g["tag"], how), ("2026-300", "timed"))
