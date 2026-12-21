@@ -67,6 +67,11 @@ console.log(JSON.stringify({
     called({ made: true, value: "Yaogan", p: 0.72, lo: 0.51, hi: 0.88, right: 18, cases: 25, confidence: "low",
       why_confidence: "the rate comes from forum thread titles", inputs: ["public claims"], rested_on: "worked out",
       claims: [{ rested_on: "worked out", firmness: "guessed", posted_utc: "2026-12-15T00:00:00Z", source_kind: "member", link: null }] }, "Payload not known")],
+  said: [L.claimsNote({ public_claims: [
+      { series: "Yaogan", rested_on: "worked out", firmness: "guessed", posted_utc: "2026-12-15T00:00:00Z", source_kind: "member", link: "https://forum.example/t/1" },
+      { series: "Gaofen", rested_on: "reported", firmness: "stated", posted_utc: "2026-12-16T00:00:00Z", source_kind: "watcher", link: null },
+      { series: "Gaofen", rested_on: "announced", firmness: "stated", posted_utc: "2026-12-17T00:00:00Z", source_kind: "outlet", link: "javascript:x" }] }, fmt),
+    L.claimsNote({ public_claims: [] }, fmt), L.claimsNote({}, fmt)],
   planes: [{ ll2: "a" }, { ll2: "b" }, { ll2: "c", kind: "Orbital" }, { ll2: "d" }, { ll2: "e" }, { ll2: "c", kind: "Suborbital rocket" }]
     .map((r) => L.planeNote(r, { planes: [
       { launch: "a", node_band: [205.71, 208.36], calibration: { vehicle: "LM-6A", count: 4 } },
@@ -186,6 +191,17 @@ class LiveCard(unittest.TestCase):
                          "no closure area gives a call. The 72% is how often a claim worked out or guessed was right when tested "
                          "on past launches: 18 of 25 (allowing for that number of cases, the true rate could be 51 to 88%). "
                          "Confidence: low, because the rate comes from forum thread titles.")
+
+    def test_public_claims_all_listed_unconfirmed(self):
+        said, empty, none = self.r["said"]
+        self.assertTrue(said["differ"])
+        self.assertEqual([x["text"] for x in said["lines"]], [
+            "Yaogan: guessed, worked out; a forum member, posted <2026-12-15T00:00:00Z>. Unconfirmed.",
+            "Gaofen: stated, reported by others; a launch watcher, posted <2026-12-16T00:00:00Z>. Unconfirmed.",
+            "Gaofen: stated, says it was announced; a news outlet, posted <2026-12-17T00:00:00Z>. Unconfirmed."])
+        self.assertEqual([x["href"] for x in said["lines"]], ["https://forum.example/t/1", None, None])   # http(s) only
+        self.assertIsNone(empty)
+        self.assertIsNone(none)
 
     def test_lane_notes(self):
         self.assertEqual(self.r["fresh"], {"lanes": [], "reading_h": 2, "old": False})

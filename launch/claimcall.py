@@ -125,6 +125,27 @@ def attach(records: list[dict], claims: list[dict]) -> int:
     return done
 
 
+SHOWN = ("series", "rested_on", "firmness", "posted_utc", "source_kind", "link")
+
+
+def show(records: list[dict], claims: list[dict]) -> int:
+    """Every launch with a claim on file gains `public_claims`: each claim posted before its lift-off, oldest first,
+    whatever made the call and whether or not a claim made it. Announced and unsourced claims and claims that name
+    different series are all listed: the card shows them beside Launch's own call, marked unconfirmed. Returns how
+    many launches gained a list."""
+    by: dict[str, list[dict]] = {}
+    for c in claims:
+        by.setdefault(c["launch"], []).append(c)
+    done = 0
+    for r in records:
+        use = [c for c in by.get(r["id"], []) if not r.get("time") or c["posted_utc"] < r["time"]]
+        if not use:
+            continue
+        r["public_claims"] = [{k: c[k] for k in SHOWN} for c in sorted(use, key=lambda c: c["posted_utc"])]
+        done += 1
+    return done
+
+
 def words(c: dict) -> str:
     """A claims call as sentences, the same as site_src/livecard.js payloadCall()."""
     pct = f"{round(100 * c['p'])}%"

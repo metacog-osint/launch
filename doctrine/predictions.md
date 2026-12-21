@@ -172,6 +172,11 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   naming different series make none (Unclear). Confidence is low, because the rates come from forum titles and other
   kinds of source have no record yet. The call names `public claims` in `inputs` and lists the claims, so its scores
   can be read apart. A claim never ties a notice to a launch.
+- **Every claim on the card** (launch-1.49, 21 Dec 2026): each claim on file posted before lift-off is listed on its
+  launch's card under Public claims, oldest first, whatever made the call (`claimcall.show`, the record's
+  `public_claims`): the series, stated or guessed, what it rested on, the kind of source, when it was posted and its
+  link where it has one, each marked unconfirmed. Announced and unsourced claims are listed too, and claims naming
+  different series are all shown, with a line saying they differ. The list changes no call.
 - **From the schedule** (launch-1.38, 18 Dec 2026): a launch with no call whose listing names what it carries reads
   From the schedule, with the listing's series (Starlink, Amazon Leo (Kuiper), Guowang (SatNet)) or, where it gives
   none, its payload's name (Metop-SG B1) in `listed`, in place of Unknown or No notice found. A listing that names no

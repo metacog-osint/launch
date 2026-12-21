@@ -160,6 +160,21 @@ export function payloadCall(r) {
   return { made: true, text: `${odds(c)}. ${earlier(c)} of this vehicle on this closure area ` +
     `with a known payload carried ${c.value}. ${basis(c)}` + (alt ? " " + alt : "") };
 }
+/* The public claims on file for a launch (launch/claimcall.py show()), each posted before lift-off, oldest first:
+   { lines: [{ text, href }], differ } or null where there are none. All are listed, conflicting ones included, and every
+   one is marked unconfirmed. `differ` says the claims name more than one series. */
+const RESTED = { reported: "reported by others", "worked out": "worked out", announced: "says it was announced",
+  "not stated": "does not say what it rests on" };
+const KIND = { watcher: "a launch watcher", member: "a forum member", outlet: "a news outlet", agency: "an agency",
+  operator: "the operator" };
+export function claimsNote(r, fmt) {
+  const cs = (r && r.public_claims) || [];
+  if (!cs.length) return null;
+  return { differ: new Set(cs.map((c) => c.series)).size > 1,
+    lines: cs.map((c) => ({ href: safeUrl(c.link),
+      text: `${c.series}: ${c.firmness === "guessed" ? "guessed" : "stated"}, ${RESTED[c.rested_on] || c.rested_on}; ` +
+        `${KIND[c.source_kind] || c.source_kind}, posted ${fmt(c.posted_utc)}. Unconfirmed.` })) };
+}
 export const BASE_RATES = "base rates";   // launch/baserates.py INPUT
 export const NEAR_REPEATS = "near-repeat areas";   // launch/repeats.py NEAR_INPUT
 

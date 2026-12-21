@@ -686,6 +686,17 @@ function launchCard(r, fit = true) {
   const again = LC.repeatNote(r), call = LC.payloadCall(r);
   if (again) fact("Area used before", usedBefore(again));
   if (call) fact("Payload call", call.text, "payload_series");
+  const said = LC.claimsNote(r, fmt);
+  if (said) {   // every public claim on file, beside Launch's own call (launch/claimcall.py show())
+    const ul = el("ul", "plain");
+    said.lines.forEach((x) => {
+      const li = el("li", "", x.text);
+      if (x.href) { const a = el("a", "", "source"); a.href = x.href; a.rel = "noopener"; li.append(" ", a); }
+      ul.appendChild(li);
+    });
+    if (said.differ) ul.appendChild(el("li", "small muted", "The claims name different series; all are listed."));
+    fact("Public claims", ul, "payload_series");
+  }
   fact("NET", netText(r.time, r.net_precision) + (r.ll2_status ? ` · ${r.ll2_status}` : ""));
   if (u.window_start && u.window_end) fact("Window", span(u.window_start, u.window_end));
   fact("Pad", [r.pad_name, r.site].filter(Boolean).join(", "));
