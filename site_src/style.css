@@ -493,6 +493,41 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
 @media (max-width: 640px) { .qf-find, .qf-find input { width: 100%; } .qf select { max-width: 100%; } .qf-gap { display: none; } }
 body[data-tab="patterns"] #qf { display: none; }
 
+/* The map's filter chips (21 Dec 2026, menu.js): the body hides or shows, "only" shows that alone. Shown: tinted;
+   hidden: plain and struck through; only: the accent filled in. */
+.qf-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qf-row > .qf-chips { display: contents; }
+.tri { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+  background: var(--badge); font-size: 0.85rem; }
+.tri button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 30px; }
+.tri-main { display: inline-flex; align-items: center; gap: 5px; padding: 1px 6px 1px 9px; }
+.tri-only { padding: 1px 9px; border-left: 1px solid var(--border) !important; font-size: 0.75rem; color: var(--muted) !important; }
+.tri-mark { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--accent); flex: none; }
+.tri .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tri[data-state="show"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.tri[data-state="show"] .tri-mark { background: var(--accent); }
+.tri[data-state="hide"] .tri-main { color: var(--muted); text-decoration: line-through; }
+.tri[data-state="only"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+.tri[data-state="only"] .tri-mark { background: var(--accent); box-shadow: 0 0 0 2px var(--panel) inset; }
+.tri[data-state="only"] .tri-only { background: var(--accent); color: var(--panel) !important; font-weight: 600; }
+.tri button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tri button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qf-help > summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); margin: 2px 0; }
+.qf-help p { margin: 4px 0; }
+.qf-help .terms { margin: 4px 0; }
+#layers-active { color: var(--muted); }
+.map-key li[hidden] { display: none; }
+@media (max-width: 640px) {
+  .qf { padding: 5px 6px; }
+  .qf-row { gap: 4px 4px; margin: 3px 0; }
+  .qf-row > .qf-k { font-size: 0.75rem; margin-right: 2px; }
+  .tri { font-size: 0.76rem; }
+  .tri button { min-height: 28px; }
+  .tri-main { gap: 4px; padding: 0 4px 0 7px; }
+  .tri-only { padding: 0 6px; font-size: 0.7rem; }
+  .tri-mark { width: 7px; height: 7px; }
+}
+
 /* Paste tab on a phone: the map's layer controls and long notes fold away (they stay on the Live tab) so the text
    box comes sooner; the key stays. */
 @media (max-width: 599px) {

@@ -1,15 +1,30 @@
 /* The Live map's layers and filters (25 Nov 2026): which layers show, which sources' areas, which countries,
    how far ahead, one pad site or one scheduled launch, and whether time-only coincidences count. The choice lives in
-   the Live tab's address (#live?show=...&src=...&cc=...&within=...&site=...&launch=...&match=place), so a view can be
+   the Live tab's address (#live?show=...&src=...&cc=...&open=...&site=...&launch=...&match=place), so a view can be
    shared; only what differs from the default is written. Pure functions: app.js draws, tests/test_layers.py checks
    these in Node. The lists below the map stay complete whatever is chosen here, except that match=place leaves the
    time-only rows out of the coincidence list. */
 
-export const SHOW = ["areas", "tests", "paths", "pads", "recent", "zones", "off"];
+export const SHOW = ["areas", "paths", "pads", "recent", "zones", "off"];
 export const SRC = ["notam", "nga", "tfr"];
 export const CC = ["us", "cn", "ru", "other"];
-export const WITHIN = [0, 1, 3, 7, 14];   // days ahead; 0 is any time (an area can be announced weeks ahead)
+/* How soon a closure is open (21 Dec 2026): open now, within 6, 24 or 72 hours, 7 or 14 days, or any time (""). A
+   launch is kept when its NET falls before the same horizon; "now" keeps launches due within the hour. */
+export const OPEN = ["", "now", "6h", "24h", "72h", "7d", "14d"];
+export const OPEN_H = { now: 0, "6h": 6, "24h": 24, "72h": 72, "7d": 168, "14d": 336 };
+const LEGACY_WITHIN = { 1: "24h", 3: "72h", 7: "7d", 14: "14d" };   // the older address's days ahead
 export const MATCH = ["all", "place"];   // place: time-only coincidences left out
+/* Kinds of closure and launch (21 Dec 2026), each shown, hidden or shown alone ("only"); several "only" choices
+   keep what is in any of them. re: the notice's own text names a reentry (`reentry`, launch/live.py names_reentry);
+   mt: a missile test: a closure in a missile test area (isTest), or a launch GCAT or Launch Library 2 lists as a
+   missile test; mf: a NOTAM that says missile firing outside the known test areas, which does not say whether it is
+   a test, training or an exercise (hidden at first, as the other non-launch NOTAMs are); mc: a launch GCAT lists as
+   fired in combat. No notice marks a combat launch ahead of time, so no closure is "mc". */
+export const KINDS = ["re", "mt", "mf", "mc"];
+export const TRI = ["show", "hide", "only"];
+/* Stage roles (launch/stages.py) of a closure on a launch's path, read from where the same vehicle's past launches
+   from the site dropped parts; "none" is a closure with no role. */
+export const STAGE = { first: "first stage", middle: "fairing or middle stage", upper: "upper stage", none: "" };
 /* How a closure stands to the schedule: "tied" lies on a scheduled launch's estimated path or at its pad;
    "unlisted" is near a launch site while the schedule lists nothing from it (snapshot `unlisted`); "other" the rest. */
 export const REL = ["tied", "unlisted", "other"];
@@ -18,12 +33,18 @@ export const REL = ["tied", "unlisted", "other"];
    hazard or state). Scheduled launches: veh (Launch Library 2's vehicle name, so a variant), orb (orbit class) and
    pad (padOf: the site and GCAT's pad code, else the site and Launch Library 2's pad name, the same key as
    History's pad filter); like site and launch, each keeps those launches and the closures that coincide with them. */
-export const DEFAULT = Object.freeze({ show: ["areas", "tests", "paths", "pads"], src: [...SRC], cc: [...CC], within: 0,
-  site: "", launch: "", match: "all", rel: [...REL], iss: "", q: "", veh: "", orb: "", pad: "" });
-const TEXT = ["site", "launch", "match", "iss", "q", "veh", "orb", "pad"];
+export const DEFAULT = Object.freeze({ show: ["areas", "paths", "pads"], src: [...SRC], cc: [...CC], open: "",
+  site: "", launch: "", match: "all", rel: [...REL], iss: "", q: "", veh: "", orb: "", pad: "", stage: "",
+  re: "show", mt: "show", mf: "hide", mc: "show" });
+const TEXT = ["site", "launch", "match", "iss", "q", "veh", "orb", "pad", "stage"];
 export const vehOf = (r) => (r && (r.ll2_vehicle || r.vehicle)) || "";
 export const padOf = (r) => { const p = r && (r.pad_code || r.pad_name); return p ? (r.site ? `${r.site} · ${p}` : p) : ""; };
 export const issuer = (a) => a.state || (a.source === "faa-tfr" ? "US" : a.source === "cordon-navwarn" ? "nav" : "none");
+/* A NOTAM's flight information region: the four letters after its number ("A6576/26 ZLHW"). TFRs and navigational
+   warnings carry none. */
+export const firOf = (a) => { const m = a && a.source === "faa-nms" && /^\S+\s+([A-Z]{4})\b/.exec(a.id || ""); return m ? m[1] : ""; };
+/* Does a closure answer the "Issued by" choice: a state's code, "nav", "none", or "fir:" and a FIR? */
+export const issuedBy = (a, iss) => (!iss ? true : iss.startsWith("fir:") ? firOf(a) === iss.slice(4) : issuer(a) === iss);
 /* Is one of the launch choices set? */
 export const narrowed = (s) => !!(s.site || s.launch || s.veh || s.orb || s.pad);
 
@@ -43,11 +64,13 @@ export function parse(query) {
     const v = list(p.get(k), allowed);
     return v.length ? v : [...DEFAULT[k]];
   };
-  const w = p.has("within") ? Number(p.get("within")) : NaN;
+  const open = p.has("open") ? p.get("open") : LEGACY_WITHIN[p.get("within")] || "";
   const text = (k) => (p.get(k) || "").trim().slice(0, 120);
-  return { show: pick("show", SHOW), src: pick("src", SRC), cc: pick("cc", CC), within: WITHIN.includes(w) ? w : DEFAULT.within,
+  const tri = (k) => (TRI.includes(p.get(k)) ? p.get(k) : DEFAULT[k]);
+  return { show: pick("show", SHOW), src: pick("src", SRC), cc: pick("cc", CC), open: OPEN.includes(open) ? open : DEFAULT.open,
     site: p.get("site") || "", launch: p.get("launch") || "", match: MATCH.includes(p.get("match")) ? p.get("match") : DEFAULT.match,
-    rel: pick("rel", REL), iss: text("iss"), q: text("q"), veh: text("veh"), orb: text("orb"), pad: text("pad") };
+    rel: pick("rel", REL), iss: text("iss"), q: text("q"), veh: text("veh"), orb: text("orb"), pad: text("pad"),
+    stage: Object.keys(STAGE).includes(p.get("stage")) ? p.get("stage") : "", re: tri("re"), mt: tri("mt"), mf: tri("mf"), mc: tri("mc") };
 }
 
 /* The address query for a state: "" when it is the default. Lists keep their canonical order. */
@@ -58,9 +81,10 @@ export function query(s) {
     p.set(k, s[k].length ? allowed.filter((x) => s[k].includes(x)).join(",") : "none");
   };
   put("show", SHOW); put("src", SRC); put("cc", CC); put("rel", REL);
-  if (s.within !== DEFAULT.within) p.set("within", String(s.within));
+  KINDS.forEach((k) => { if (s[k] && s[k] !== DEFAULT[k]) p.set(k, s[k]); });
+  if (s.open) p.set("open", s.open);
   TEXT.forEach((k) => { if (s[k] && s[k] !== DEFAULT[k]) p.set(k, s[k]); });
-  return p.toString().replace(/%2C/g, ",");
+  return p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":");
 }
 
 /* A site or launch the page's data no longer has (a launch that has flown, a mistyped name) is dropped, so an old
@@ -68,7 +92,7 @@ export function query(s) {
    does the same for those choices; one left out is not checked. */
 export const settle = (s, sites, launches, lists = {}) => {
   const out = { ...s, site: sites.includes(s.site) ? s.site : "", launch: launches.includes(s.launch) ? s.launch : "" };
-  ["veh", "orb", "pad", "iss"].forEach((k) => { if (lists[k] && !lists[k].includes(out[k])) out[k] = ""; });
+  ["veh", "orb", "pad", "iss"].forEach((k) => { if (lists[k] && !lists[k].includes(out[k]) && !(k === "iss" && out[k].startsWith("fir:") && lists.fir && lists.fir.includes(out[k].slice(4)))) out[k] = ""; });
   return out;
 };
 
@@ -119,27 +143,64 @@ export const areaText = (a) => [a.key, a.id, a.label, a.hazard, a.state, a.off_l
 const found = (a, q) => { const t = areaText(a); return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => t.includes(w)); };
 
 /* A closure in a missile test area (launch/testareas.py): not one a listed launch fits, nor one whose text says it is
-   something other than missile firing. Its own layer, "tests": a notice of missile firing shows with it, whatever the
-   "off" layer says. */
+   something other than missile firing. A notice of missile firing in one is a missile test closure ("mt"), whatever
+   the "off" layer says. */
 export const isTest = (a) => !!a.test_area && !a.test_area.listed && (!a.off_live || a.off_live === "missile firing");
-const testOn = (a, s) => isTest(a) && s.show.includes("tests");
 
-/* The closure choices alone (source, country, standing, issuer, words, how far ahead), without the layer switch:
-   the area list under the map follows these too. */
-export function areaKept(a, launches, s, now, unlisted) {
-  if (a.off_live && !s.show.includes("off") && !testOn(a, s)) return false;
+/* Does a closure name a reentry? The snapshot's `reentry` (the notice's full text, launch-1.46), else its label or
+   hazard, for a snapshot written before that. */
+const REENTRY = /\bRE-?\s?ENTRY\b/i;
+export const isReentry = (a) => !!a && (!!a.reentry || [a.label, a.hazard].some((x) => typeof x === "string" && REENTRY.test(x)));
+/* The kinds (KINDS) a closure or a launch is of. */
+export function areaKinds(a) {
+  const out = [];
+  if (isReentry(a)) out.push("re");
+  if (isTest(a)) out.push("mt");
+  else if (a.off_live === "missile firing") out.push("mf");
+  return out;
+}
+const MISSILE_TEST = ["Missile test", "Lofted missile test"];   // launch/programs.py KINDS
+export const launchKinds = (r) => (!r ? [] : MISSILE_TEST.includes(r.kind) ? ["mt"] : r.kind === "Combat launch" ? ["mc"] : []);
+/* Do the kind choices keep a thing of these kinds? One hidden kind hides it; with any kind "only", it must be one of them. */
+export function kindKept(kinds, s) {
+  if (kinds.some((k) => (s[k] || DEFAULT[k]) === "hide")) return false;
+  const only = KINDS.filter((k) => s[k] === "only");
+  return !only.length || kinds.some((k) => only.includes(k));
+}
+/* The stage roles (STAGE keys) the launches a closure lies on give it (area index i), or ["none"]. */
+export function stagesOf(i, launches) {
+  const out = new Set();
+  (launches || []).forEach((r) => (((r.live || {}).closures) || []).forEach((c) => {
+    if (c.i === i && c.stage && c.stage.role) { const k = Object.keys(STAGE).find((x) => STAGE[x] === c.stage.role); if (k) out.add(k); }
+  }));
+  return out.size ? [...out] : ["none"];
+}
+/* Is a closure open before the horizon (OPEN) and not yet closed? One with no readable window is kept. */
+export function openBy(a, open, now) {
+  if (!open) return true;
+  const t0 = ms(now), t1 = t0 === null ? null : t0 + OPEN_H[open] * 3600000;
+  const ws = (a.windows || []).filter((w) => ms(w.start) !== null && ms(w.end) !== null);
+  return !ws.length || t0 === null || ws.some((w) => ms(w.start) <= t1 && ms(w.end) >= t0);
+}
+
+/* The closure choices alone (source, country, standing, issuer, words, how soon, kind, stage role), without the layer
+   switch: the area list under the map follows these too. `i` is the closure's index in the live areas (for its stage
+   roles). A non-launch NOTAM shows only with the "off" layer, except the missile firings, which their own kind
+   choice governs. */
+export function areaKept(a, launches, s, now, unlisted, i) {
+  if (a.off_live && a.off_live !== "missile firing" && !isTest(a) && !s.show.includes("off")) return false;
+  if (!kindKept(areaKinds(a), s)) return false;
   if (!s.src.includes(srcKind(a))) return false;
   if (!s.cc.includes(areaGroup(a, launches))) return false;
   if (s.rel && !s.rel.includes(relOf(a, launches, unlisted))) return false;
-  if (s.iss && issuer(a) !== s.iss) return false;
+  if (s.iss && !issuedBy(a, s.iss)) return false;
   if (s.q && !found(a, s.q)) return false;
-  if (!s.within) return true;
-  const t0 = ms(now), t1 = horizon(now, s.within), ws = (a.windows || []).filter((w) => ms(w.start) !== null && ms(w.end) !== null);
-  return !ws.length || t0 === null || ws.some((w) => ms(w.start) <= t1 && ms(w.end) >= t0);
+  if (s.stage && !stagesOf(i, launches).includes(s.stage)) return false;
+  return openBy(a, s.open, now);
 }
 /* Has the viewer narrowed the closures (anything but the layer switches)? */
 export const closuresNarrowed = (s) => !same(s.src, DEFAULT.src) || !same(s.cc, DEFAULT.cc) || !same(s.rel || REL, DEFAULT.rel)
-  || !!s.iss || !!s.q || !!s.within || narrowed(s);
+  || !!s.iss || !!s.q || !!s.open || !!s.stage || KINDS.some((k) => (s[k] || DEFAULT[k]) !== DEFAULT[k]) || narrowed(s);
 
 /* Which source filter an area answers to: FAA NOTAMs (NMS), FAA space-operations TFRs, or a navigational warning
    (NGA's via Cordon, or the ones Orbit reads). */
@@ -154,14 +215,13 @@ export function areaGroup(a, launches) {
 }
 
 const ms = (iso) => { const t = Date.parse(iso || ""); return Number.isFinite(t) ? t : null; };
-const horizon = (now, days) => (days ? ms(now) + days * 86400000 : Infinity);
+const horizon = (now, open) => (open ? ms(now) + Math.max(1, OPEN_H[open]) * 3600000 : Infinity);
 
-/* An area shows when its layer, source and country are on and, with a horizon chosen, one of its windows is open
-   before the horizon and has not closed. With "any time" every live area shows, as the map drew them before the
-   filters. One with no readable window shows (the list says "see the notice"). */
-export function areaShown(a, launches, s, now, unlisted) {
-  const on = isTest(a) ? testOn(a, s) || (s.show.includes("areas") && !!(launches || []).length) : s.show.includes("areas");
-  return on && areaKept(a, launches, s, now, unlisted);
+/* An area shows when the closure layer is on and the closure choices keep it (areaKept). With "any time" every live
+   area shows, as the map drew them before the filters. One with no readable window shows (the list says "see the
+   notice"). */
+export function areaShown(a, launches, s, now, unlisted, i) {
+  return s.show.includes("areas") && areaKept(a, launches, s, now, unlisted, i);
 }
 
 /* NET precisions finer than a week: the how-far-ahead choice can test these against the horizon. A coarser NET (a
@@ -171,10 +231,11 @@ export const coarseNet = (precision) => !FINE.includes(String(precision || "").t
 
 /* A scheduled launch shows when its country is on and its NET is before the horizon. A NET already passed (a launch
    that slipped without word) still shows, as the schedule does, until the schedule drops it. */
-export function launchShown(actor, net, s, now, precision) {
+export function launchShown(actor, net, s, now, precision, kinds = []) {
   if (!s.cc.includes(group(actor))) return false;
-  if (s.within && coarseNet(precision)) return false;
-  const t = ms(net), t1 = horizon(now, s.within);
+  if (!kindKept(kinds, s)) return false;
+  if (s.open && coarseNet(precision)) return false;
+  const t = ms(net), t1 = horizon(now, s.open);
   return t === null || ms(now) === null || t <= t1;
 }
 
@@ -192,7 +253,7 @@ export function stacks(marks, km) {
 
 /* A launch of the past seven days shows on the map when that layer and its country are on. */
 export const recentShown = (r, s) => s.show.includes("recent") && s.cc.includes(group(r.actor))
-  && !s.launch && launchPicked(r, s);
+  && !s.launch && launchPicked(r, s) && kindKept(launchKinds(r), s);
 
 /* "Showing 12 of 65 areas and 4 of 10 scheduled launches" for the line under the controls. */
 export function summary(nAreas, ofAreas, nLaunches, ofLaunches) {

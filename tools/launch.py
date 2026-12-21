@@ -1268,7 +1268,9 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     areas = (list(nav) + live.tfr_areas(snap.get("tfr") or [], {})
              + nms.areas(snap.get("nms") or {}, {t["id"] for t in snap.get("tfr") or []}, tim))
     # An area's text is read for live.match (named_in) and left out of the snapshot: each notice links its source.
-    snap["areas"] = [{k: v for k, v in a.items() if k not in ("detail", "text")} for a in areas]
+    # `reentry`: the text names a reentry (live.names_reentry), for the Live map's filter.
+    snap["areas"] = [{k: v for k, v in a.items() if k not in ("detail", "text")}
+                     | ({"reentry": True} if live.names_reentry(a) else {}) for a in areas]
     led_path = root / "history" / "ledger.json"
     led_rows = json.loads(led_path.read_text(encoding="utf-8")).get("launches") or [] if led_path.exists() else []
     flown = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]} for x in led_rows

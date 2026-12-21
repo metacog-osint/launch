@@ -449,6 +449,19 @@ the first launch time a report gives, else the first notice's issue time, the la
 9 and 10 Dec 2026 the first notice was issued 4 and 5 minutes after the first launch time Japan gave; on 16 Dec South
 Korea's came 33 minutes after, and Japan filed none.
 
+**Reentry closures and the Live map's kinds** (**launch-1.46**, 21 Dec 2026): a live area carries `reentry: true` when its
+notice's own words name a reentry ("REENTRY", "RE-ENTRY" or "RE ENTRY" in the full text, label or hazard;
+`live.names_reentry`): a returning stage, a spacecraft coming home or debris falling from orbit. NGA's "SPACE DEBRIS"
+warnings mostly do not say whether the debris is a stage falling during a launch or something reentering, so one counts
+only when its text says so. Measured on the live set of 21 Dec 2026: 25 of the 101 NOTAM areas name a reentry in their
+full text (their labels alone show 11), most of them Starship Flight 16's return and splashdown areas; none of the 18
+NGA "space debris" areas does. The Live map shows, hides or shows alone four kinds: Reentry; Missile tests (a closure in a missile test area,
+as above, and a launch whose kind is Missile test or Lofted missile test); Missile firings, purpose not said (a NOTAM
+`off_live` "missile firing" outside the test areas, which does not say whether it is a test, training or an exercise;
+hidden at first); and Missiles fired in combat (a launch of the past 7 days whose kind is Combat launch). No notice
+announces a combat launch ahead of time, so no closure is of that kind. These are filters on what is shown; the feed
+and the matching are unchanged.
+
 **Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
 rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History
 record: GCAT's launch list since 2012, and its missile tests since 2009 (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's
