@@ -105,9 +105,11 @@
             The number on each is how many closures (and scheduled launches) it would show with your other choices as
             they are.</p>
           <dl class="terms">
-            <dt>Reentry</dt><dd>Closures whose notice says reentry: a rocket stage coming back, a spacecraft returning, or
-              debris falling from orbit. Navigational warnings for "space debris" mostly do not say whether the debris
-              falls during a launch or comes back from orbit, so they count here only when their text says reentry.</dd>
+            <dt>Reentry and space debris</dt><dd>Two kinds of closure, counted apart (hold the pointer on the filter to
+              see each count). Reentry: the notice says reentry, for a rocket stage coming back, a spacecraft returning,
+              or debris falling from orbit. Space debris: the notice says space debris or that debris will fall. Those
+              cover a spent stage falling during a launch and something coming back from orbit alike, and mostly do not
+              say which. A "debris response area", held only in case a rocket breaks up, is not counted.</dd>
             <dt>Missile tests</dt><dd>Closures in a known missile test range (one listed for its past missile flights;
               the closure alone does not show a test will happen), and launches listed as missile tests.</dd>
             <dt>Missile firings, purpose not said</dt><dd>NOTAMs that say missile firing outside the known test ranges.
@@ -118,7 +120,9 @@
               no closure is counted here. Missile launches reported after the fact are listed under the map.</dd>
             <dt>Standing</dt><dd>On a launch's path: on a scheduled launch's estimated path or at its pad. No listed
               launch: near a launch site while the schedule lists nothing from it in the closure's windows. On no path:
-              every other closure.</dd>
+              every other closure. Flown, notice still open: tied to a launch that has since flown, while the notice's
+              window or its backup days are still open. Hidden at first; the closure is kept, and the launch's marker
+              under "Launches of the past 7 days" lists it.</dd>
             <dt>Stage role</dt><dd>For a closure on a launch's path: which part of the rocket most likely falls there,
               from where the same rocket's earlier launches from that site had their closures. History, not a finding
               that the closure is for that launch.</dd>

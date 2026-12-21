@@ -87,7 +87,7 @@ class MenuJsTest(unittest.TestCase):
         self.assertEqual(d["src-notam"], [3, 0])          # the missile firing is hidden at first
         self.assertEqual(d["src-nga"], [1, 0])
         self.assertEqual(d["src-tfr"], [0, 0])
-        self.assertEqual(d["kind-re"], [1, 0])
+        self.assertEqual(d["kind-re"], [2, 0])             # the reentry NOTAM and the space debris warning (launch-1.53)
         self.assertEqual(d["kind-mt"], [1, 1])            # the test area and the Minuteman III
         self.assertEqual(d["kind-mf"], [1, 0])            # what "only" would show, though hidden now
         self.assertEqual(d["kind-mc"], [0, 0])            # the past week's layer is off
@@ -101,12 +101,12 @@ class MenuJsTest(unittest.TestCase):
 
     def test_counts_follow_the_other_choices(self):
         r = self.o["reOnly"]
-        self.assertEqual((r["src-notam"], r["src-nga"]), ([1, 0], [0, 0]))
-        self.assertEqual((r["kind-re"], r["kind-mt"]), ([1, 0], [1, 1]))   # adding "only" missile tests keeps both kinds
-        self.assertEqual((r["open-now"], r["iss-MX"], r["launch-"]), ([0, 0], [1, 0], [1, 0]))
+        self.assertEqual((r["src-notam"], r["src-nga"]), ([1, 0], [1, 0]))
+        self.assertEqual((r["kind-re"], r["kind-mt"]), ([2, 0], [1, 1]))   # adding "only" missile tests keeps both kinds
+        self.assertEqual((r["open-now"], r["iss-MX"], r["launch-"]), ([1, 0], [1, 0], [2, 0]))   # the warning is open now
         n = self.o["nga"]
         self.assertEqual((n["src-notam"], n["src-nga"]), ([3, 0], [1, 0]))  # a chip counts as if its own row were open
-        self.assertEqual((n["kind-re"], n["open-now"], n["iss-nav"]), ([0, 0], [1, 0], [1, 3]))   # open now: no launch due within the hour
+        self.assertEqual((n["kind-re"], n["open-now"], n["iss-nav"]), ([1, 0], [1, 0], [1, 3]))   # open now: no launch due within the hour
         self.assertEqual(self.o["recent"], {"kind-mc": [0, 1], "cc-ru": [0, 1]})
 
     def test_count_words(self):
@@ -123,7 +123,7 @@ class MenuJsTest(unittest.TestCase):
         none, many = self.o["active"]
         self.assertEqual(none, [])
         self.assertEqual(many, [
-            "Closures: NOTAMs, FAA TFRs", "Reentry: only these", "Missile firings, purpose not said: shown",
+            "Closures: NOTAMs, FAA TFRs", "Reentry and space debris: only these", "Missile firings, purpose not said: shown",
             "Open: open now", "Issued by: FIR MMFR", "Stage role: first stage", 'Words: "starship"', "Site: Vandenberg",
             "Launch: Falcon 9 | Starlink", "Countries: only United States", "Time-only coincidences hidden",
             "Non-launch NOTAMs shown"])
@@ -131,7 +131,7 @@ class MenuJsTest(unittest.TestCase):
     def test_every_chip_row(self):
         self.assertEqual(self.o["chips"], {
             "src": ["src:notam", "src:nga", "src:tfr"], "kind": ["re:re", "mt:mt", "mf:mf", "mc:mc"],
-            "rel": ["rel:tied", "rel:unlisted", "rel:other"], "cc": ["cc:us", "cc:cn", "cc:ru", "cc:other"]})
+            "rel": ["rel:tied", "rel:unlisted", "rel:other", "rel:flown"], "cc": ["cc:us", "cc:cn", "cc:ru", "cc:other"]})
 
 
 if __name__ == "__main__":

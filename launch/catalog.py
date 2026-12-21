@@ -65,7 +65,9 @@ NOPAD_HOURS = 72      # a charted event with no pad: a GCAT launch of its vehicl
 NOPAD_EARLY_HOURS = 3  # ... or this long before it opens
 REGION_RE = re.compile(r"\?$|\bVarious\b|\bMobile\b|(?<!On-)\bSea\b|\bOcean\b|launch location|Launch Area|Barentsovo",
                        re.I)  # a GCAT site that is a region, not a pad ("Mobile launchers in Iran?")
-LL2_FLOWN = {"Success", "Failure", "Partial Failure"}
+# Launch Library 2's statuses for a launch that has lifted off. "In Flight" and "Deployed" (Payload Deployed) come
+# before the final Success: Starship Flight 16 read "Deployed" for hours after its launch on 21 Dec 2026.
+LL2_FLOWN = {"Success", "Failure", "Partial Failure", "In Flight", "Deployed"}
 
 
 def _dt(s: str | None) -> datetime | None:
