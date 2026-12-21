@@ -44,7 +44,8 @@ Such a row stays at the level "time": the name says whose notice it is, and noth
 inclination, the path, the orbit plane) uses it. A mission
 designator also lets a window up to NAMED_MAX_DAYS match, since a debris area that names its launch often stays
 open for the backup days (Tahiti's A1508/26 for NROL-136, five days). Still a coincidence of words: it is shown as
-such.
+such. An area whose text names another listed launch (designators(), names_other(), launch-1.51) and not this one
+stays at "time" for this one, and no ground track lifts it: Tahiti's NROL-136 areas had placed for a Long March 6A.
 """
 from __future__ import annotations
 
@@ -390,6 +391,26 @@ def named_in(u: dict, text: str | None) -> tuple[str, str] | None:
     return (m.group(0), "vehicle") if m else None
 
 
+def designators(u: dict) -> list[re.Pattern]:
+    """How a notice names `u` alone: its mission designators (mission_words), and a group number of its name
+    ("Starlink Group 15-21") where the text writes it after SPACEX, STARLINK or GROUP ("SPACEX 15-21 STAGE 1")."""
+    pats = [re.compile(r"\b" + "-?".join(re.escape(c) for c in w) + r"\b") for w in mission_words(u)]
+    for g in re.findall(r"(?i)\bGROUP\s+(\d{1,2}-\d{1,2})\b", " ".join([u.get("mission") or "", u.get("name") or ""])):
+        p = re.compile(rf"\b(?:SPACEX|STARLINK|GROUP)[\s(]+{re.escape(g)}\b")
+        if p.pattern not in (x.pattern for x in pats):
+            pats.append(p)
+    return pats
+
+
+def names_other(u: dict, named: dict[str, str]) -> str | None:
+    """The words naming another listed launch, when a notice's text names one (`named`: launch id -> the words, from
+    designators()) and not `u` itself. Such an area is that launch's: its place is not read for `u` (launch-1.51: the
+    Starlink 15-21 booster's landing area off Baja, B5691/26, lay under Starship Flight 16's ground track)."""
+    if not named or u.get("id") in named:
+        return None
+    return next(iter(named.values()))
+
+
 def only_one(u: dict, upcoming: list[dict], text: str | None, windows: list[tuple[datetime, datetime]]) -> bool:
     """Whether `u` is the one listed launch that a notice naming its vehicle can be for: its NET, known to the hour or
     better, lies inside a window of WINDOW_MAX_H or less, and no other listed launch of a vehicle the text names falls in
@@ -550,6 +571,22 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
     `inclination_sd` the spread of their errors. `area_bias`: incbias.area_samples, for areas nearer than
     incbias.LIKE_NM (a like distance)."""
     rows = []
+    pats = [(x.get("id"), designators(x)) for x in upcoming]
+    named_cache: dict[int, dict[str, str]] = {}
+
+    def named_by_text(i: int) -> dict[str, str]:
+        if i not in named_cache:
+            up, found = (areas[i].get("text") or "").upper(), {}
+            if up:
+                for lid, ps in pats:
+                    for p in ps:
+                        m = p.search(up)
+                        if m:
+                            found[lid] = m.group(0)
+                            break
+            named_cache[i] = found
+        return named_cache[i]
+
     for u in upcoming:
         if u.get("lat") is None or not u.get("net"):
             continue
@@ -583,6 +620,10 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             rd = incbias.reading(u["lat"], u["lon"], az, bias, dist, area_bias)
             inc_est, inc_n = rd["inc"], rd["n"]
             place, place_basis = place_test(corridor, incs, u["lat"], az, dist)
+            other = None if name and name[1] == "mission" else names_other(u, named_by_text(i))
+            if other:
+                place, name = False, None
+                place_basis = f"the notice names another listed launch ({other}), so its place is not read for this one"
             if long:
                 hours = (hit[1] - hit[0]).total_seconds() / 3600
                 if place and NO_HISTORY in place_basis:
@@ -618,7 +659,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                          "inclination_est": inc_est, "inclination_n": inc_n, "inclination_sd": rd["sd"],
                          "inclination_basis": incbias.basis(inc_n, rd["like"]), "grouped_with": grouped,
                          "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None,
-                         **({"long_window": True} if long else {}), **({"day_listing": True} if long and day else {})})
+                         **({"long_window": True} if long else {}), **({"day_listing": True} if long and day else {}),
+                         **({"names_other": other} if other else {})})
         rows += [r for r in on_track(u, net, mine, areas, incs, day) if not (r.get("long_window") and r["level"] == "time")]
     return rows
 
@@ -637,7 +679,7 @@ def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: 
         net = _dt(far["window"][0])
     orbits = track_orbits(u["lat"], far["azimuth"], incs, far.get("inclination_est"))
     for r in mine:
-        if r["level"] != "time":
+        if r["level"] != "time" or r.get("names_other"):
             continue
         fit = track_fit(u["lat"], u["lon"], net, orbits, areas[r["area_i"]]["ring"], _windows_of(areas[r["area_i"]]))
         if fit:

@@ -63,7 +63,7 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    charted history has; where that history rests on under 10 events, as at most US pads, also on the launch azimuth,
    +-5 degrees, of an inclination GCAT shows flown five or more times from the site, within 1,500 NM, added 24 Nov
    2026 after NG-25's and USSF-380's own areas read time only (from launch-1.50, 21 Dec 2026, launches within 1 degree
-   of the inclination count together, not in half-degree bins: [validation](../docs/validation/flown-near.md)); within 1,500 NM where the pad has neither; or, for a far area, under the launch's own ground
+   of the inclination count together, not in half-degree bins: [validation](../docs/validation/flown-near.md); from launch-1.51, 21 Dec 2026, an area whose notice names another listed launch and not this one is not placed for this one, by any of these: [validation](../docs/validation/names-other.md)); within 1,500 NM where the pad has neither; or, for a far area, under the launch's own ground
    track, on the orbit its farthest place-matched area implies, within 150 NM of the area at a time its window allows,
    10 to 110 minutes after NET, over a rotating earth: an upper stage's disposal area, added 24 Nov 2026 after
    NG-25's South Pacific areas read time only; a launch with no place match has no direction and gets none); grouped (GCAT has since dated a launch from that site inside the window).
