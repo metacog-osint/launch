@@ -263,6 +263,19 @@ class Matching(unittest.TestCase):
         m = live.match(up, got["areas"], [], [])
         self.assertEqual({r["area"] for r in m}, {"hydropac-3352-26"})
 
+    def test_a_reentry_is_one_the_notice_names(self):
+        """launch-1.46: the Live map's Reentry filter takes a closure whose own words name a reentry, in its text,
+        label or hazard; NGA's bare SPACE DEBRIS (a stage falling or something reentering, not said) is not one."""
+        cases = [({"text": "DANGEROUS AREA FOR REENTRY OF ROCKET SPACEX STAGE 1"}, True),
+                 ({"text": "STARSHIP FLT 16 STNR ALT RESERVATION RE-ENTRY LATE"}, True),
+                 ({"label": "TEMPORARY DANGER AREA DUE TO SPACE DEBRIS RE ENTRY OF VEGAC"}, True),
+                 ({"hazard": "reentry"}, True),
+                 ({"hazard": "space debris", "text": "1. HAZARDOUS OPERATIONS, SPACE DEBRIS 201000Z TO 201600Z NOV"}, False),
+                 ({"text": "ROCKET LAUNCHING. ENTRY PROHIBITED"}, False),
+                 ({"text": None, "label": None}, False)]
+        for area, want in cases:
+            self.assertEqual(live.names_reentry(area), want, area)
+
     def test_tfr_space_ops_only_and_stale_shapes_dropped(self):
         lst = json.dumps([{"notam_id": "6/7131", "type": "SPACE OPERATIONS", "facility": "ZHU", "state": "TX",
                            "description": "STARBASE", "creation_date": "11/12/2026"},

@@ -668,6 +668,18 @@ def tfr_areas(tfrs: list[dict], details: dict) -> list[dict]:
     return out
 
 
+# A closure whose own words name a reentry (launch-1.46): "REENTRY", "RE-ENTRY" or "RE ENTRY" in the notice's text,
+# its label or its hazard. A returning stage, a spacecraft coming home and falling debris all count. NGA's "SPACE DEBRIS"
+# warnings mostly do not say whether the debris is a stage falling during a launch or something reentering, so one is a
+# reentry only when its text says so. The Live map's "Reentry" filter reads the area's `reentry` flag.
+REENTRY = re.compile(r"\bRE-?\s?ENTRY\b", re.I)
+
+
+def names_reentry(area: dict) -> bool:
+    """Does the area's notice name a reentry (REENTRY)?"""
+    return any(isinstance(area.get(k), str) and REENTRY.search(area[k]) for k in ("text", "label", "hazard"))
+
+
 TFR_ID = re.compile(r"^(\d)/(\d{4})$")
 
 
