@@ -200,6 +200,13 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   launches are in `live.near`. Back-test: [near-repeat.md](../docs/validation/near-repeat.md).
 - **Alternatives** (launch-1.45): every upcoming launch with an earlier known launch of its vehicle carries `ranked`,
   the top three series from base rates with their chances, and `other`, beside its call or its reason for none.
+- **In the feed** (launch-1.48): every scheduled launch's feed item carries `measures.payload_call`, which is the call
+  (`value`, `p`, `inputs`, `ranked`, `other`) or, where none is made, `state`, `why` and any `listed` payload.
+  Before launch-1.48 it was left out where the launch had no sentence to show.
+- **Orbit plane, not adopted** (21 Dec 2026): we tested whether the launches already in the plane a payload reached
+  name its series. This was an upper bound, using each payload's own plane. Leaving out series the listings name,
+  no region's calls before 2023 were right twice as often as wrong. China inland came closest: 9 right and 7 wrong,
+  then 5 right and 8 wrong since 2023. No plane call is made. Back-test: [plane.md](../docs/validation/plane.md).
 - **Hit:** the launch's own series is the one named. GCAT's payload settles it. Before GCAT lists the launch, Launch
   Library 2's payload does if it names a series, and the row stays open if it does not.
 - **Brier score:** the square of `p` less 1 for a hit, or less 0 for a miss: 0 is perfect, 1 the worst. At 87% a hit
