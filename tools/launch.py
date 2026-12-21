@@ -9,7 +9,7 @@
     python tools/launch.py build           # site/ from history/ and data/snapshot.json
     python tools/launch.py check           # registers + feed lint + public gate + privacy check
     python tools/launch.py reports add FILE --name NAME   # a research run's report records -> history/reports/
-    python tools/launch.py social faa|spacex|rocketlab|when   # hand-run readers of posts and pages (launch/social.py)
+    python tools/launch.py social faa|spacex|rocketlab|casc|cnsa|isro|when   # hand-run readers of posts and pages (launch/social.py)
     python tools/launch.py social bsky --picks FILE --out run.json   # picked Bluesky posts of known watchers
     python tools/launch.py forums fetch|build --source nsf --src DIR   # archived forum launch threads (launch/forums.py)
     python tools/launch.py seawarn --mil DIR --forum nk=DIR --forum nsf=DIR   # sea and coastal warnings (launch/seawarn.py)
@@ -875,7 +875,7 @@ def run_social(source: str, ties: list[str], first: str | None = None, last: str
                urls: list[str] | None = None, getter=None, pause: float = 1.0, raw_dir: Path | None = None) -> dict:
     """One hand-run reader of launch/social.py -> {"source_note", "reports"} for `reports add`. Never called by
     collect. `faa` reads one advisory list a day from `first` to `last` and each operations plan on it, a request
-    a second; `spacex` and `rocketlab` make one request; `when` makes none."""
+    a second; `spacex`, `rocketlab`, `casc`, `cnsa` and `isro` make one request; `when` makes none."""
     import time
     if source == "when":
         return {"source_note": "post times read from the ids in the links; no request made",
@@ -890,6 +890,15 @@ def run_social(source: str, ties: list[str], first: str | None = None, last: str
         body, _ = fetch.fetch("rocketlab-news", social.ROCKETLAB_NEWS, raw, "html", getter=getter)
         return {"source_note": "Rocket Lab's news list, read once; the page gives a day for each item",
                 "reports": social.rocketlab_records(social.rocketlab_news(body), tie)}
+    if source in social.AGENCIES:
+        url = {"casc": social.CASC_NEWS, "cnsa": social.CNSA_NEWS, "isro": social.ISRO_PRESS}[source]
+        body, rec = fetch.fetch(f"{source}-news", url, raw, "html", getter=getter)
+        items = {"casc": lambda b: social.casc_news(b, rec["fetched_at"]), "cnsa": social.cnsa_news,
+                 "isro": social.isro_press}[source](body)
+        short = social.AGENCIES[source][4]
+        return {"source_note": f"{short}'s news list, read once ({len(items)} items); each item carries the "
+                               "publisher's own calendar day, not a UTC day",
+                "reports": social.agency_records(source, items, tie)}
     day, end, plans = datetime.strptime(first, "%Y-%m-%d"), datetime.strptime(last or first, "%Y-%m-%d"), []
     while day <= end:
         body, _ = fetch.fetch("faa-atcscc-list", social.FAA_LIST.format(day=day.strftime("%Y-%m-%d")), raw, "html",
@@ -1845,7 +1854,7 @@ def main(argv=None) -> int:
     rp.add_argument("--name", required=True, help="the record file's name: one per research run or source")
     rp.add_argument("--note", help="one line on where the records came from and how they were dated")
     so = sub.add_parser("social", help="hand-run readers of posts and pages about a launch (launch/social.py)")
-    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "when", "bsky"])
+    so.add_argument("source", choices=["faa", "spacex", "rocketlab", "casc", "cnsa", "isro", "when", "bsky"])
     so.add_argument("--picks", help="bsky: the picks file (accounts and picked posts)")
     so.add_argument("--cache", help="bsky: folder for the feed pages read (default data/raw/bluesky)")
     so.add_argument("args", nargs="*", help="faa: FIRST_DAY [LAST_DAY] (YYYY-MM-DD, UTC); when: post links")

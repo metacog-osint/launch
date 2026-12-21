@@ -149,6 +149,62 @@ class TestOperatorPages(unittest.TestCase):
                          ("outcome", "2026-11-27T00:00:00Z", "day", "source"))
         self.assertEqual(reports.check_records([reports.normalize(r)]), [])
 
+    def test_casc_list_takes_its_year_from_the_read(self):
+        page = ('<ul class="olist_list"><li>\n<a href="../../n2/n3/c11/content.html" target="_blank">'
+                '\u7532\u706b\u7bad\u6210\u529f\u53d1\u5c04\u6d4b\u8bd5\u4e5d\u53f7</a>\n<span>01-03</span>\n</li>'
+                '<li><a href="../../n2/n3/c10/content.html">\u5176\u4ed6\u65b0\u95fb</a><span>12-30</span></li>'
+                '<li><a href="../../n2/n3/c09/content.html">\u65e0\u65e5\u671f</a><span>13-40</span></li>'
+                '<li><a href="../../n2/index.html">\u6808\u76ee</a><span>12-01</span></li></ul>')
+        items = social.casc_news(page, "2027-01-04T02:00:00Z")
+        self.assertEqual([(i["date"], i["url"]) for i in items],
+                         [("2027-01-03", "https://www.spacechina.com/n25/n2/n3/c11/content.html"),
+                          ("2026-12-30", "https://www.spacechina.com/n25/n2/n3/c10/content.html")])
+        self.assertEqual(social.casc_news(page, "2027-01-01T23:00:00Z")[0]["date"], "2027-01-03")
+        self.assertEqual(social.casc_news(page, "2026-12-31T23:00:00Z")[0]["date"], "2026-01-03")
+        self.assertEqual(social.casc_news(page, "2027-06-01T00:00:00Z")[1]["date"], "2026-12-30")
+        (r,) = social.agency_records("casc", items, {"\u6d4b\u8bd5\u4e5d\u53f7": LL2})
+        self.assertEqual((r["claim"], r["posted_utc"], r["posted_precision"], r["title_kind"], r["author_kind"]),
+                         ("outcome", "2027-01-03T00:00:00Z", "day", "ours", "operator"))
+        self.assertNotIn("\u7532\u706b\u7bad", r["title"])          # the headline is never written
+        self.assertIn("CASC reports the launch: \u6d4b\u8bd5\u4e5d\u53f7", r["title"])
+        self.assertEqual(reports.check_records([reports.normalize(r)]), [])
+
+    def test_cnsa_list_items_carry_their_own_date(self):
+        li = ('<li class="cont_list_li clearfloat"><a href="../../n1/n2/c{n}/content.html" target="_blank"  '
+              'title="{t}"><div class="ejlist_cont_tit pc">{t}<span class="ejlist_cont_tit_rq">{d}</span> </div>'
+              '<div class="ejlist_cont_wz pc">summary text</div></a></li>')
+        page = ('<a href="https://www.cnsa.gov.cn/" title="logo">x</a>'
+                + li.format(n=5, t="\u6d4b\u8bd5\u4e5d\u53f7\u53d1\u5c04\u5931\u5229", d="2026-12-10")
+                + li.format(n=4, t="\u4f1a\u8bae\u6d88\u606f \u6d4b\u8bd5\u4e5d\u53f7", d="2026-12-06")
+                + li.format(n=4, t="repeat", d="2026-12-06") + li.format(n=3, t="bad day", d="2026-13-45"))
+        items = social.cnsa_news(page)
+        self.assertEqual([(i["date"], i["url"]) for i in items],
+                         [("2026-12-10", "https://www.cnsa.gov.cn/n1/n2/c5/content.html"),
+                          ("2026-12-06", "https://www.cnsa.gov.cn/n1/n2/c4/content.html")])
+        a, b = social.agency_records("cnsa", items, {"\u6d4b\u8bd5\u4e5d\u53f7": LL2})
+        self.assertEqual((a["claim"], b["claim"], a["author_kind"]), ("outcome", "announcement", "agency"))
+        self.assertIn("CNSA reports a launch failure", a["title"])
+        self.assertIn("CNSA carries a news item", b["title"])
+        self.assertNotIn("summary", json.dumps([a, b]))
+        self.assertEqual(reports.check_records([reports.normalize(a), reports.normalize(b)]), [])
+
+    def test_isro_press_rows_in_every_date_form(self):
+        row = ('<tr><td>{n}</td><td class="title2026"><span class="pageContent"><a href="{h}" target="_blank" '
+               'title="x">\n {t}\n</a></span></td><td class="date2026"> <span class="pageContent">\n{d} </span>'
+               '</td></tr>')
+        page = ('<table><thead><tr><th>SN</th><th>Title</th><th>Date</th></tr></thead>'
+                + row.format(n=1, h="Testsat9_mission.html", t="TLV-C9 / Testsat-9 mission\n accomplished", d="August 12, 2026")
+                + row.format(n=2, h="b.html", t="Second", d="Mar 26, 2023") + row.format(n=3, h="c.html", t="Third", d="Nov, 23, 2022")
+                + row.format(n=4, h="d.html", t="Fourth", d="Feb,14,2022") + row.format(n=5, h="e.html", t="No date", d="soon")
+                + row.format(n=6, h="b.html", t="Second again", d="Mar 26, 2023") + '</table>')
+        items = social.isro_press(page)
+        self.assertEqual([i["date"] for i in items], ["2026-08-12", "2023-03-26", "2022-11-23", "2022-02-14"])
+        self.assertEqual(items[0]["url"], "https://www.isro.gov.in/Testsat9_mission.html")
+        (r,) = social.agency_records("isro", items, {"Testsat-9": LL2})
+        self.assertEqual((r["title"], r["title_kind"], r["claim"], r["lang"]),
+                         ("TLV-C9 / Testsat-9 mission accomplished", "source", "outcome", "en"))
+        self.assertEqual(reports.check_records([reports.normalize(r)]), [])
+
     def test_ties(self):
         self.assertEqual(social.parse_ties(["NROL-1 = abc", "B=def"]), {"NROL-1": "abc", "B": "def"})
         with self.assertRaises(ValueError):
@@ -266,6 +322,16 @@ class TestCommands(unittest.TestCase):
         self.assertIn("date=2026-12-02", asked[0])
         self.assertEqual([r["claim"] for r in res["reports"]], ["announcement", "slip"])
         self.assertIn("2 plans read", res["source_note"])
+
+    def test_agency_readers_make_one_request_each(self):
+        for source, host in (("casc", "www.spacechina.com"), ("cnsa", "www.cnsa.gov.cn"), ("isro", "www.isro.gov.in")):
+            asked = []
+            res = self.mod["run_social"](source, [f"TESTSAT-9={LL2}"], getter=lambda u, timeout=0: asked.append(u) or b"",
+                                         raw_dir=None)
+            self.assertEqual(len(asked), 1)
+            self.assertIn(host, asked[0])
+            self.assertEqual(res["reports"], [])
+            self.assertIn("0 items", res["source_note"])
 
     def test_when_makes_no_request(self):
         res = self.mod["run_social"]("when", [], urls=["https://x.com/a/status/2129320147798397082", "https://example.org"])

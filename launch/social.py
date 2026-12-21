@@ -31,6 +31,17 @@ the facts taken from the source in Launch's words. No post text is kept.
    time of its own change, so a record is dated by the read, `time_basis` "capture") and Rocket Lab's news list
    (headline, day and link).
 
+5. Three agency and operator news lists: the China Aerospace Science and Technology Corporation's group news
+   (CASC, spacechina.com), the China National Space Administration's news (CNSA, cnsa.gov.cn) and the Indian Space
+   Research Organisation's press releases (ISRO, isro.gov.in). Each list gives a headline, a link and a day, the
+   day being the publisher's own calendar day (Beijing or India time), not a UTC day. CASC's list prints month and
+   day only: the year is taken from the day of the read, stepping back a year where the list crosses a new year.
+   ISRO's copyright policy lets its material be reproduced with the source acknowledged, so an ISRO record keeps
+   the headline. CASC's legal statement asks for written permission before its text is used, and CNSA's pages
+   state its copyright with no licence, so for those two a record keeps the link and the day and describes the item
+   in Launch's words (`title_kind` "ours"): the headline is read to find the tied launch and is never written.
+   All three publish after a launch far more often than before one, so most records are outcomes.
+
 Which launch a record belongs to is given by the person running the reader (`--tie "NROL-132=<Launch Library 2
 id>"`): a name in the source is matched as written, and a line that matches no tie is left out. A report never
 sets a match, a vehicle or a join.
@@ -44,7 +55,7 @@ import html
 import json
 import re
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 FAA_BASE = "https://www.fly.faa.gov"
 FAA_LIST = (FAA_BASE + "/adv/adv_list?whichAdvisories=ATCSCC&advisoryCategory=NotAll&date={day}&_airflow=on"
@@ -54,6 +65,19 @@ SPACEX_UPCOMING = "https://content.spacex.com/api/spacex-website/launches-page-t
 SPACEX_PAGE = "https://www.spacex.com/launches/{slug}"
 ROCKETLAB_NEWS = "https://rocketlabcorp.com/updates/"
 ROCKETLAB_BASE = "https://rocketlabcorp.com"
+CASC_NEWS = "https://www.spacechina.com/n25/n2014789/n2014804/index.html"
+CNSA_NEWS = "https://www.cnsa.gov.cn/n6758823/n6758838/index.html"
+ISRO_PRESS = "https://www.isro.gov.in/Press.html"
+# publisher, author kind, language, whether a record may carry the source's own headline, the source's short name
+AGENCIES = {
+    "casc": ("China Aerospace Science and Technology Corporation", "operator", "zh", False, "CASC"),
+    "cnsa": ("China National Space Administration", "agency", "zh", False, "CNSA"),
+    "isro": ("Indian Space Research Organisation", "agency", "en", True, "ISRO"),
+}
+_OUTCOME = re.compile(r"成功发射|发射成功|圆满成功|发射任务|失利|失败|successful|accomplished|launches|launched|"
+                      r"anomaly|fail|could not be", re.I)
+_FAILED = re.compile(r"失利|失败|anomaly|fail|could not be|unsuccessful", re.I)
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 FMT = "%Y-%m-%dT%H:%M:%SZ"
 X_EPOCH_MS = 1288834974657          # X (Twitter) snowflake ids count milliseconds from 4 Nov 2010
 WEIBO_EPOCH_S = 515483463           # Weibo post ids count seconds from this offset
@@ -289,6 +313,108 @@ def rocketlab_records(items: list[dict], ties: dict[str, str]) -> list[dict]:
                     "title": it["title"], "title_kind": "source", "claim": claim,
                     "posted_utc": f"{it['date']}T00:00:00Z", "posted_precision": "day", "time_basis": "source",
                     "lang": "en", "launch_hint": {"ll2": [ll2], "tie": "named"}, "via": "feed"})
+    return out
+
+
+def casc_news(body: bytes | str, read_at: str) -> list[dict]:
+    """CASC's group news list: [{"date", "title", "url"}], newest first as the page has it. The page prints
+    month and day only. The newest item takes the latest year that puts its day no more than two days after the
+    read (`read_at`, UTC; Beijing's day runs ahead of UTC), and the year steps back where the next item down the
+    list is more than a month later in the calendar than the one above it."""
+    t = body.decode("utf-8", "replace") if isinstance(body, bytes) else body
+    read = datetime.strptime(read_at[:10], "%Y-%m-%d")
+    out, year, prev = [], read.year + 1, None
+    for href, inner, md in re.findall(r'<li>\s*<a[^>]+href="([^"]+/content\.html)"[^>]*>(.*?)</a>\s*'
+                                      r'<span>\s*(\d\d-\d\d)\s*</span>', t, re.S):
+        month, dom = int(md[:2]), int(md[3:])
+        try:
+            day = datetime(year, month, dom)
+            while day > (read + timedelta(days=2) if prev is None else prev + timedelta(days=31)):
+                year -= 1
+                day = datetime(year, month, dom)
+        except ValueError:
+            continue
+        prev = day
+        title = " ".join(_text(inner).split())
+        if title:
+            out.append({"date": day.strftime("%Y-%m-%d"), "title": title[:200], "url": urljoin(CASC_NEWS, href)})
+    return out
+
+
+def cnsa_news(body: bytes | str) -> list[dict]:
+    """CNSA's news list: [{"date", "title", "url"}], in the page's order. Each item carries its full date."""
+    t = body.decode("utf-8", "replace") if isinstance(body, bytes) else body
+    out, seen = [], set()
+    for li in re.findall(r'<li class="cont_list_li[^"]*">(.*?)</li>', t, re.S):
+        a = re.search(r'<a[^>]+href="([^"]+/content\.html)"[^>]*title="([^"]*)"', li)
+        d = re.search(r'ejlist_cont_tit_rq">\s*(\d{4}-\d\d-\d\d)\s*<', li)
+        if not a or not d or a.group(1) in seen:
+            continue
+        try:
+            datetime.strptime(d.group(1), "%Y-%m-%d")
+        except ValueError:
+            continue
+        seen.add(a.group(1))
+        title = " ".join(html.unescape(a.group(2)).split())
+        if title:
+            out.append({"date": d.group(1), "title": title[:200], "url": urljoin(CNSA_NEWS, a.group(1))})
+    return out
+
+
+def _isro_day(s: str) -> str | None:
+    """"August 12, 2026", "Mar 26, 2023", "Nov, 23, 2022", "Feb,14,2022" -> "2026-08-12"; else None."""
+    parts = [p for p in re.split(r"[,\s]+", s.strip()) if p]
+    if len(parts) != 3 or parts[0][:3].lower() not in _MONTHS:
+        return None
+    try:
+        return datetime(int(parts[2]), _MONTHS.index(parts[0][:3].lower()) + 1, int(parts[1])).strftime("%Y-%m-%d")
+    except ValueError:
+        return None
+
+
+def isro_press(body: bytes | str) -> list[dict]:
+    """ISRO's press release table, every year's tab: [{"date", "title", "url"}], in the page's order. A row whose
+    date does not parse is left out, not guessed."""
+    t = body.decode("utf-8", "replace") if isinstance(body, bytes) else body
+    out, seen = [], set()
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if len(cells) < 3:
+            continue
+        a = re.search(r'<a[^>]+href="([^"#]+)"[^>]*>(.*?)</a>', cells[1], re.S)
+        day = _isro_day(" ".join(_text(cells[2]).split()))
+        if not a or not day:
+            continue
+        url = urljoin(ISRO_PRESS, a.group(1).strip())
+        title = " ".join(_text(a.group(2)).split())
+        if title and url not in seen:
+            seen.add(url)
+            out.append({"date": day, "title": title[:200], "url": url})
+    return out
+
+
+def agency_records(source: str, items: list[dict], ties: dict[str, str]) -> list[dict]:
+    """One record per list item whose headline names a tied launch (`source`: a key of AGENCIES). The day is the
+    publisher's own calendar day. Where the source's terms do not allow its text to be reused the title is
+    Launch's own line, built from the tie's name and the kind of item, and the headline is not kept."""
+    publisher, author_kind, lang, keep_headline, short = AGENCIES[source]
+    out = []
+    for it in items:
+        name = next((k for k in ties if k.upper() in it["title"].upper()), None)
+        if not name:
+            continue
+        outcome = bool(_OUTCOME.search(it["title"]))
+        if keep_headline:
+            title, title_kind = it["title"], "source"
+        else:
+            what = ("reports a launch failure" if _FAILED.search(it["title"]) else "reports the launch") \
+                if outcome else "carries a news item"
+            title, title_kind = f"{short} {what}: {name} (news list, dated {it['date']} local)", "ours"
+        out.append({"id": "web:" + hashlib.sha256(it["url"].encode()).hexdigest()[:16], "kind": "release",
+                    "platform": "web", "publisher": publisher, "author_kind": author_kind, "url": it["url"],
+                    "title": title, "title_kind": title_kind, "claim": "outcome" if outcome else "announcement",
+                    "posted_utc": f"{it['date']}T00:00:00Z", "posted_precision": "day", "time_basis": "source",
+                    "lang": lang, "launch_hint": {"ll2": [ties[name]], "tie": "named"}, "via": "feed"})
     return out
 
 
