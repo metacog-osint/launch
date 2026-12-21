@@ -463,6 +463,29 @@ hidden at first); and Missiles fired in combat (a launch of the past 7 days whos
 announces a combat launch ahead of time, so no closure is of that kind. These are filters on what is shown; the feed
 and the matching are unchanged.
 
+**Reentry and space debris** (**launch-1.53**, 21 Dec 2026): the Reentry kind becomes "Reentry and space debris" and takes
+two parts, counted apart. Reentry, as above: the notice says reentry. Space debris: a live area carries `debris: true`
+when its notice says "SPACE DEBRIS", "UNBURNED DEBRIS", "DEBRIS RETURN", a space return with debris, or debris and
+falling in one sentence (`live.names_debris`). NGA's "space debris" warnings and such NOTAMs cover a spent stage falling
+during a launch and something reentering alike, and mostly do not say which, so the filter's help and each count keep
+them apart from the notices that say reentry. A "debris response area" is not counted: it is held in case a vehicle
+breaks up, not where debris is expected. Measured on the NOTAMs kept to 21 Dec 2026 (777): 110 say reentry, 128 more say
+space debris or falling debris, and the 3 debris response areas are left out; all 18 live NGA "space debris" warnings
+count.
+
+**Flown, notice still open** (**launch-1.53**, 21 Dec 2026): a live area tied to a launch while it was scheduled (the launch
+ledger's `closures`: time and place, grouped, or named by its mission) gains `flown` at build when that launch has
+flown (`live.mark_flown`), and the Live map leaves it out by default under the standing "Flown, notice still open",
+though its window or its backup days are still open. The closure is kept in the snapshot, its card says which launch
+flew, and the launch's marker under "Launches of the past 7 days" lists it. Left alone: an area a scheduled launch still
+places, so a notice shared with a launch still to fly stays with that launch, and a launch that scrubbed is still
+scheduled; and, while Launch Library 2 lists the flight as under way ("In Flight" or "Payload Deployed"), an area whose
+notice says reentry or space debris with a window still ahead, since the vehicle's own return may be to come. "In
+Flight" and "Payload Deployed" now count as flown (`catalog.LL2_FLOWN`): Starship Flight 16 read "Payload Deployed"
+for hours after its launch and was neither scheduled nor flown in History until then. On 21 Dec 2026 at 22:46 UTC this
+left out 11 of the 124 live areas: Kuaizhou-1A's five (NOTAMs D9067/26 YBBB and A6576/26 ZLHW, NGA HYDROPAC 3752, 3754
+and 3767/26) and Starship Flight 16's six ascent and debris response areas; the ship's return areas for 22 Dec stayed.
+
 **Flown launches** (**launch-1.4**, 9 Dec 2026; LA-PIR-4): each launch of a launch vehicle (kinds Orbital, Suborbital
 rocket, Crewed suborbital) whose time falls in the 7 days before the run is a feed item, from Launch's own History
 record: GCAT's launch list since 2012, and its missile tests since 2009 (recent orbital launches read through Orbit's published snapshot, the rest from GCAT's

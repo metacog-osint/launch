@@ -15,7 +15,8 @@ export const OPEN_H = { now: 0, "6h": 6, "24h": 24, "72h": 72, "7d": 168, "14d":
 const LEGACY_WITHIN = { 1: "24h", 3: "72h", 7: "7d", 14: "14d" };   // the older address's days ahead
 export const MATCH = ["all", "place"];   // place: time-only coincidences left out
 /* Kinds of closure and launch (21 Dec 2026), each shown, hidden or shown alone ("only"); several "only" choices
-   keep what is in any of them. re: the notice's own text names a reentry (`reentry`, launch/live.py names_reentry);
+   keep what is in any of them. re: reentry and space debris: the notice's own text names a reentry (`reentry`,
+   launch/live.py names_reentry) or says space debris or falling debris (`debris`, names_debris; launch-1.53);
    mt: a missile test: a closure in a missile test area (isTest), or a launch GCAT or Launch Library 2 lists as a
    missile test; mf: a NOTAM that says missile firing outside the known test areas, which does not say whether it is
    a test, training or an exercise (hidden at first, as the other non-launch NOTAMs are); mc: a launch GCAT lists as
@@ -26,15 +27,17 @@ export const TRI = ["show", "hide", "only"];
    from the site dropped parts; "none" is a closure with no role. */
 export const STAGE = { first: "first stage", middle: "fairing or middle stage", upper: "upper stage", none: "" };
 /* How a closure stands to the schedule: "tied" lies on a scheduled launch's estimated path or at its pad;
-   "unlisted" is near a launch site while the schedule lists nothing from it (snapshot `unlisted`); "other" the rest. */
-export const REL = ["tied", "unlisted", "other"];
+   "flown" was tied to a launch that has since flown while its notice is still open (snapshot area `flown`,
+   launch/live.py mark_flown; launch-1.53), left out by default; "unlisted" is near a launch site while the schedule
+   lists nothing from it (snapshot `unlisted`); "other" the rest. */
+export const REL = ["tied", "unlisted", "other", "flown"];
 /* More to narrow by (9 Dec 2026). Closures: rel (above), iss (the issuing state's code, "nav" for a navigational
    warning, "none" when the notice gives no state) and q (words that must all be in the notice's id, place names,
    hazard or state). Scheduled launches: veh (Launch Library 2's vehicle name, so a variant), orb (orbit class) and
    pad (padOf: the site and GCAT's pad code, else the site and Launch Library 2's pad name, the same key as
    History's pad filter); like site and launch, each keeps those launches and the closures that coincide with them. */
 export const DEFAULT = Object.freeze({ show: ["areas", "paths", "pads"], src: [...SRC], cc: [...CC], open: "",
-  site: "", launch: "", match: "all", rel: [...REL], iss: "", q: "", veh: "", orb: "", pad: "", stage: "",
+  site: "", launch: "", match: "all", rel: ["tied", "unlisted", "other"], iss: "", q: "", veh: "", orb: "", pad: "", stage: "",
   re: "show", mt: "show", mf: "hide", mc: "show" });
 const TEXT = ["site", "launch", "match", "iss", "q", "veh", "orb", "pad", "stage"];
 export const vehOf = (r) => (r && (r.ll2_vehicle || r.vehicle)) || "";
@@ -133,8 +136,9 @@ export function launchPicked(r, s) {
 }
 
 /* A closure's standing (REL): `launches` are the scheduled launches it is tied to, `unlisted` the keys of the notices
-   near a site with nothing listed. */
+   near a site with nothing listed. A scheduled launch's tie wins over a flown one's. */
 export const relOf = (a, launches, unlisted) => (launches && launches.length ? "tied"
+  : a && (a.flown || []).length ? "flown"
   : unlisted && unlisted.has(a.key || a.id) ? "unlisted" : "other");
 
 /* The words a search reads on a closure, lower case. */
@@ -151,10 +155,16 @@ export const isTest = (a) => !!a.test_area && !a.test_area.listed && (!a.off_liv
    hazard, for a snapshot written before that. */
 const REENTRY = /\bRE-?\s?ENTRY\b/i;
 export const isReentry = (a) => !!a && (!!a.reentry || [a.label, a.hazard].some((x) => typeof x === "string" && REENTRY.test(x)));
+/* Does a closure say space debris or falling debris? The snapshot's `debris` (the full text, launch-1.53), else an NGA
+   warning's hazard "space debris". Such a notice covers a stage falling during a launch and a reentry alike. */
+export const isDebris = (a) => !!a && (!!a.debris || (typeof a.hazard === "string" && /\bspace debris\b/i.test(a.hazard)));
+/* Which part of the "Reentry and space debris" kind a closure is in: "reentry" (its text says reentry), "debris" (it
+   says space debris or falling debris, and not reentry), or "". */
+export const reentryPart = (a) => (isReentry(a) ? "reentry" : isDebris(a) ? "debris" : "");
 /* The kinds (KINDS) a closure or a launch is of. */
 export function areaKinds(a) {
   const out = [];
-  if (isReentry(a)) out.push("re");
+  if (reentryPart(a)) out.push("re");
   if (isTest(a)) out.push("mt");
   else if (a.off_live === "missile firing") out.push("mf");
   return out;
@@ -199,7 +209,7 @@ export function areaKept(a, launches, s, now, unlisted, i) {
   return openBy(a, s.open, now);
 }
 /* Has the viewer narrowed the closures (anything but the layer switches)? */
-export const closuresNarrowed = (s) => !same(s.src, DEFAULT.src) || !same(s.cc, DEFAULT.cc) || !same(s.rel || REL, DEFAULT.rel)
+export const closuresNarrowed = (s) => !same(s.src, DEFAULT.src) || !same(s.cc, DEFAULT.cc) || !same(s.rel || DEFAULT.rel, DEFAULT.rel)
   || !!s.iss || !!s.q || !!s.open || !!s.stage || KINDS.some((k) => (s[k] || DEFAULT[k]) !== DEFAULT[k]) || narrowed(s);
 
 /* Which source filter an area answers to: FAA NOTAMs (NMS), FAA space-operations TFRs, or a navigational warning

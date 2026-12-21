@@ -583,6 +583,16 @@ function pickLive(key) {
     const r = x.r, a = el("a", "", "Open in History"); a.href = LP.historyHref(r);
     box.append(el("b", "", r.label || r.payload || r.id), document.createTextNode(` · launched ${fmt(r.time)} · ${[r.pad_name, r.site].filter(Boolean).join(", ")} · `),
       mark(r.actor), document.createTextNode(" · "), a);
+    // Its closures whose notices are still open (live.mark_flown), each opening its card, drawn or not.
+    const still = (snap.areas || []).map((y, i) => [y, i]).filter(([y]) => (y.flown || []).some((f) => f.ll2 && f.ll2 === r.ll2));
+    if (still.length) {
+      box.append(el("br"), document.createTextNode(`Closures still open from this launch (${still.length}): `));
+      still.forEach(([y, i], n) => {
+        const b = el("button", "linkish", y.key || y.id); b.type = "button";
+        b.addEventListener("click", () => pickLive("live:" + (y.key || y.id) + ":" + i));
+        box.append(...(n ? [document.createTextNode(", "), b] : [b]));
+      });
+    }
     return;
   }
   if (x.kind === "stack") {
@@ -624,6 +634,14 @@ function areaCard(key, x, full) {
   // notam.schedule_faults: the notice's times were not read in full (a period may be missing above).
   if ((a.read_faults || []).length) fact("Times read", "Not in full: " + a.read_faults.map((f) => f.why).join("; ") + ". See the notice's text.");
   c.facts.forEach(([k, v]) => fact(k, v));
+  // Reentry and space debris (layers.js reentryPart): which of the two the notice's words say.
+  const part = LY.reentryPart(a);
+  if (part) fact("Reentry or debris", part === "reentry" ? "The notice says reentry."
+    : "The notice says space debris or falling debris: a stage falling during a launch or something reentering (it mostly does not say which).");
+  // Tied to a launch while it was scheduled, and that launch has flown (live.mark_flown).
+  (a.flown || []).forEach((f) => fact("Launch flown", `${f.name || f.ll2} launched ${fmt(f.time)}. This closure was tied to it `
+    + "while it was scheduled. Its notice is still open (backup days or a long window), so the map leaves it out unless "
+    + "Standing \u201cFlown, notice still open\u201d is on."));
   const row = (snap.unlisted || []).find((u) => (u.notices || []).some((n) => n.key === (a.key || a.id)));
   if (row) {
     fact("Launch listed", row.site ? `${listedNote(row)} (${row.site})` : listedNote(row));
@@ -868,7 +886,7 @@ function chipsShow() {
     c.querySelector(".tri-main").setAttribute("aria-pressed", st === "hide" ? "false" : "true");
     c.querySelector(".tri-only").setAttribute("aria-pressed", st === "only" ? "true" : "false");
     c.querySelector(".n").textContent = String(MN.chipCount(c.dataset.row, cnt));
-    c.querySelector(".tri-main").title = [label, MN.countWords(cnt) || "none"].filter(Boolean).join(" · ");
+    c.querySelector(".tri-main").title = MN.chipTitle(c.dataset.dim, label, cnt, facetN);
   });
 }
 function layersUi() {

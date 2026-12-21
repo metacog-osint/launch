@@ -746,6 +746,73 @@ def names_reentry(area: dict) -> bool:
     return any(isinstance(area.get(k), str) and REENTRY.search(area[k]) for k in ("text", "label", "hazard"))
 
 
+# A closure whose own words say space debris or falling debris (launch-1.53): "SPACE DEBRIS" (NGA's hazard and some
+# NOTAMs), "UNBURNED DEBRIS", "DEBRIS RETURN" (New Zealand's Rocket Lab areas), a space return with debris, or "DEBRIS"
+# and "FALL" in one sentence ("DEBRIS FM THIS LAUNCH WILL FALL WI ...", "EST
+# FALL AREA OF UNBURNED DEBRIS", "DEBRIS FALLING AREA"). Such a notice covers a stage falling during a launch and
+# something reentering alike, and mostly does not say which. A "DEBRIS RESPONSE AREA" is left out: it is held in case
+# a vehicle breaks up, not an area where debris is expected. The Live map's "Reentry and space debris" filter takes a
+# closure that names a reentry (`reentry`) or, failing that, debris (`debris`), and keeps the two apart.
+DEBRIS = re.compile(r"\bSPACE\s+DEBRIS\b|\bUNBURNED\s+DEBRIS\b|\bDEBRIS\s+RETURN\b"
+                    r"|\bSPACE\s+(?:RTN|RETURN)\b[^.]{0,40}?\bDEBRIS\b"
+                    r"|\bDEBRIS\b(?!\s+RESPONSE)[^.]{0,60}?\bFALL|\bFALL\w*[^.]{0,40}?\bDEBRIS\b(?!\s+RESPONSE)", re.I)
+
+
+def names_debris(area: dict) -> bool:
+    """Does the area's notice say space debris or falling debris (DEBRIS)?"""
+    return any(isinstance(area.get(k), str) and DEBRIS.search(area[k]) for k in ("text", "label", "hazard"))
+
+
+# The levels at which a match ties a closure to a launch for the ledger (catalog.closures_from_matches): time and
+# place, grouped, or the notice naming the mission.
+def placed(m: dict) -> bool:
+    return m.get("level") in ("time and place", "grouped") or m.get("named_by") == "mission"
+
+
+# Launch Library 2's statuses for a flight still under way: lifted off, but the mission (a returning stage or ship)
+# not over. Starship Flight 16 read "Deployed" on 21 Dec 2026 with its ship's return areas open for the next day.
+STILL_FLYING = {"In Flight", "Deployed"}
+
+
+def mark_flown(areas: list[dict], closures: list[dict], records: list[dict], matches: list[dict],
+               now: str | None = None) -> int:
+    """A live area that was tied to a launch while it was scheduled (the launch ledger's `closures`, written from
+    placed matches each run) and whose launch has flown (a History record with status "launched": GCAT, or Launch
+    Library 2's flown statuses, catalog.LL2_FLOWN) gains `flown`, [{ll2, id, name, time}], soonest first, even when the
+    notice's windows or backup days are still open. Left alone:
+      - an area a scheduled launch still places (`matches`), so a notice shared with a launch still to fly stays with
+        it; a launch that scrubbed is still scheduled, so its notice stays too;
+      - while Launch Library 2 lists the flight as still under way (STILL_FLYING), an area whose notice says reentry or
+        space debris and has a window ending after `now`: the vehicle's own return may still be to come.
+    Nothing is removed: the Live map hides these by default (standing "Flown, notice still open"). Returns how many
+    areas were marked."""
+    flew = {r["ll2"]: r for r in records or [] if r.get("status") == "launched" and r.get("ll2") and r.get("time")}
+    still = {m.get("area") for m in matches or [] if placed(m)}
+    by_area: dict[str, dict[str, dict]] = {}
+    for c in closures or []:
+        r = flew.get(c.get("ll2"))
+        if r and c.get("area"):
+            by_area.setdefault(c["area"], {})[r["ll2"]] = r
+
+    def returning(a: dict) -> bool:
+        ahead = any((w.get("end") or "") > now for w in a.get("windows") or []) if now else True
+        return ahead and bool(a.get("reentry") or a.get("debris") or names_reentry(a) or names_debris(a))
+
+    n = 0
+    for a in areas or []:
+        a.pop("flown", None)
+        k = a.get("key") or a.get("id")
+        if k not in by_area or k in still:
+            continue
+        rs = [r for r in by_area[k].values() if not (r.get("ll2_status") in STILL_FLYING and returning(a))]
+        if rs:
+            a["flown"] = sorted(({"ll2": r["ll2"], "id": r.get("id"), "time": r["time"],
+                                  "name": r.get("label") or r.get("name") or r.get("payload")} for r in rs),
+                                key=lambda x: x["time"])
+            n += 1
+    return n
+
+
 TFR_ID = re.compile(r"^(\d)/(\d{4})$")
 
 

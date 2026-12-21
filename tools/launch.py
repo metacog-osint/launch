@@ -1277,9 +1277,11 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     areas = (list(nav) + live.tfr_areas(snap.get("tfr") or [], {})
              + nms.areas(snap.get("nms") or {}, {t["id"] for t in snap.get("tfr") or []}, tim))
     # An area's text is read for live.match (named_in) and left out of the snapshot: each notice links its source.
-    # `reentry`: the text names a reentry (live.names_reentry), for the Live map's filter.
+    # `reentry`: the text names a reentry (live.names_reentry); `debris`: it says space debris or falling debris
+    # (live.names_debris). Both for the Live map's "Reentry and space debris" filter.
     snap["areas"] = [{k: v for k, v in a.items() if k not in ("detail", "text")}
-                     | ({"reentry": True} if live.names_reentry(a) else {}) for a in areas]
+                     | ({"reentry": True} if live.names_reentry(a) else {})
+                     | ({"debris": True} if live.names_debris(a) else {}) for a in areas]
     led_path = root / "history" / "ledger.json"
     led_rows = json.loads(led_path.read_text(encoding="utf-8")).get("launches") or [] if led_path.exists() else []
     flown = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]} for x in led_rows
@@ -1535,6 +1537,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     rep_all = reported.events(rep_doc, json.loads(nl_path.read_text(encoding="utf-8")) if nl_path.exists() else None)
     snap["reported"] = {"note": reported.NOTE, "days": reported.LIVE_DAYS, "events": reported.rows(reported.recent(
         rep_all, datetime.fromisoformat(snap["generated_at"].replace("Z", "+00:00")), reported.LIVE_DAYS))}
+    # A live area tied to a launch while it was scheduled, whose launch has since flown (launch-1.53): `flown`, so the
+    # Live map can leave it out by default while its notice is still open. Nothing is dropped from the snapshot.
+    live.mark_flown(snap.get("areas") or [], ledger.get("closures") or [], index["records"], snap.get("matches") or [],
+                    snap["generated_at"])
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
