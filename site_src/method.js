@@ -67,7 +67,7 @@ export const ENTRIES = [
     calibrated: "Rules are replayed on stored notices and the launches that flew. The closures recorded on a " +
       "scheduled launch are checked against what flew: on 10 Dec 2026, of 79, 57 flew in their window, 2 outside it, " +
       "20 still pending. The vehicle's name alone tied 18 stored notices to 9 past launches, none to the wrong one.",
-    changed: "launch-1.51", doc: PRED + "notice-tie",
+    changed: "launch-1.52", doc: PRED + "notice-tie",
     reading: "A hit says the launch flew inside the window, not that the notice was issued for it. A notice tied by the vehicle's name alone says nothing of the orbit, so its area feeds no other figure here but the liftoff time. A launch with no notice tied is counted apart, not as a miss. For launches of 20 to 27 Nov 2026 only tied ones were kept, so the rate looks better than it was.",
   },
   {
