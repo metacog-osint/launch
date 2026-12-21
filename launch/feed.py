@@ -336,8 +336,10 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                      "schedule_sources": r.get("sources") or [],
                      **({"aliases": r["aliases"]} if r.get("aliases") else {}),
                      **({"net_changes": r["net_changes"]} if r.get("net_changes") else {}),
-                     **({"repeat_areas": _areas_used(rec["live"]["repeats"]),
-                         "payload_call": rec["call"]["payload_series"]} if again else {}),
+                     # A launch with no repeated area can still have words: its base-rate call or alternatives.
+                     **({k: v for k, v in (("repeat_areas", _areas_used((rec.get("live") or {}).get("repeats") or [])),
+                                           ("payload_call", (rec.get("call") or {}).get("payload_series"))) if v}
+                        if again else {}),
                      **({"repeat_areas": _areas_used(row["repeats"])} if row and row.get("repeats") else {}),
                      **({"vehicle_call": row["call"]["vehicle"]} if row and row.get("call") else {})},
     }

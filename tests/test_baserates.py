@@ -97,3 +97,19 @@ class Attach(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FeedItem(unittest.TestCase):
+    def test_alternatives_with_no_repeated_area(self):
+        """A launch with base-rate alternatives and no repeated closure area builds its feed item."""
+        from launch import feed
+        c = nocall.none(nocall.WAITING, nocall.NO_NOTICE)
+        c.update({"ranked": [{"series": "Yaogan", "p": 0.5}], "other": 0.5})
+        rec = upcoming(call=c)
+        self.assertTrue(repeats.words(rec))
+        r = {"id": "ll2:x", "net": "2026-12-30T00:00:00Z", "name": "Long March 2D | Unknown Payload",
+             "listed_by": ["ll2"], "sources": ["ll2"]}
+        item = feed._upcoming_item(r, "2026-12-21T00:00:00Z", "2026-12-21T00:00:00Z", {}, rec=rec)
+        m = item["properties"]["measures"]
+        self.assertNotIn("repeat_areas", m)
+        self.assertEqual(m["payload_call"]["ranked"][0]["series"], "Yaogan")
