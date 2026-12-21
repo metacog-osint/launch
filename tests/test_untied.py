@@ -123,7 +123,7 @@ class OnTheScores(unittest.TestCase):
     def test_record_carries_reviews_and_scores_name_the_cause(self):
         e = {"id": "ll2:x", "label": "Soyuz", "site": "Plesetsk", "pad": PAD, "net": NET, "net_precision": "Hour",
              "read_at": "2026-12-03T02:00:00Z", "frozen": "2026-12-03T04:00:00Z", "liftoff": T,
-             "readings": {"notice_tie": {"made": False, "predicted_at": "2026-12-03T02:00:00Z", "method": "launch-1.51",
+             "readings": {"notice_tie": {"made": False, "predicted_at": "2026-12-03T02:00:00Z", "method": "launch-1.52",
                                          "state": "unknown"}}}
         rv = {"id": "ll2:x", "label": "Soyuz", "liftoff": T, "reviewed_at": "2026-12-03T05:00:00Z",
               "cause": "tie-window-long", "inputs": {"kept": []}}
@@ -131,7 +131,7 @@ class OnTheScores(unittest.TestCase):
         self.assertEqual(doc["reviews"], [rv])
         rec = {"id": "gcat:x", "ll2": "x", "status": "launched", "time": T, "pad": PAD, "site": "Plesetsk",
                "kind": "Orbital", "sources": ["gcat"]}
-        sc = pr.score(doc, [rec], [], None, "launch-1.51", "2026-12-04T00:00:00Z")
+        sc = pr.score(doc, [rec], [], None, "launch-1.52", "2026-12-04T00:00:00Z")
         w = next(w for w in sc["launches"][0]["rows"] if w["key"] == "notice_tie")
         self.assertEqual((w["verdict"], w["cause"]["id"], w["cause"]["current"]), ("not made", "tie-window-long", True))
         tie = next(p for p in sc["predictions"] if p["key"] == "notice_tie")

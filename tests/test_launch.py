@@ -496,6 +496,16 @@ class PlaceOnThinPads(unittest.TestCase):
         self.assertEqual(r["level"], "time and place")
         self.assertNotIn("names_other", r)
 
+    def test_several_day_window_opening_before_net_ties_with_place(self):
+        win = [{"start": "2026-11-29T09:00:00Z", "end": "2026-12-04T08:59:00Z"}]
+        near = {**self.area(46, 251), "windows": win}
+        r = self.run_it([near], flown=self.ISS)
+        self.assertEqual(r[0]["level"], "time and place")
+        self.assertIn("opened 6.8 h before NET", r[0]["place_basis"])
+        self.assertEqual(self.run_it([{**self.area(200, 251), "windows": win}], flown=self.ISS), [])  # off the orbit
+        late = [{"start": "2026-11-28T15:00:00Z", "end": "2026-12-03T14:59:00Z"}]            # opened 24.8 h before
+        self.assertEqual(self.run_it([{**self.area(46, 251), "windows": late}], flown=self.ISS), [])
+
     def test_designators(self):
         ps = live.designators({"name": "Falcon 9 Block 5 | Starlink Group 15-21", "mission": "Starlink Group 15-21"})
         self.assertTrue(any(p.search("ROCKET SPACEX 15-21 STAGE 1") for p in ps))

@@ -46,6 +46,9 @@ designator also lets a window up to NAMED_MAX_DAYS match, since a debris area th
 open for the backup days (Tahiti's A1508/26 for NROL-136, five days). Still a coincidence of words: it is shown as
 such. An area whose text names another listed launch (designators(), names_other(), launch-1.51) and not this one
 stays at "time" for this one, and no ground track lifts it: Tahiti's NROL-136 areas had placed for a Long March 6A.
+A window over LONG_WINDOW_MAX_H, up to NAMED_MAX_DAYS, that opened at most OPENING_H before NET (opening_match,
+launch-1.52) counts by the long-window rule, with the place: Russia's five-day Q2994/26 and Q2996/26 opened 6.5 h
+before Rassvet-3 flew from Plesetsk.
 """
 from __future__ import annotations
 
@@ -73,6 +76,7 @@ DAY_PRECISION = {"Day"}  # a NET known only to its UTC day: any window opening t
 FINE_PRECISION = {None, "Second", "Minute", "Hour"}   # a NET with a time of day to test against a window
 NO_HISTORY = "(no history for this pad)"
 NAMED_MAX_DAYS = 7
+OPENING_H = 12         # hours after a several-day window opens that a launch in it may tie with the place (opening_match)
 BEFORE_H = 1
 PLACE_NM = 1500
 NEAR_PAD_NM = 30       # an area this near the pad is the pad's own hazard area: place, whatever the bands say
@@ -320,6 +324,20 @@ def _windows_of(area: dict) -> list[tuple[datetime, datetime]]:
 def time_match(net: datetime, windows, max_h: float = WINDOW_MAX_H) -> tuple[datetime, datetime] | None:
     for s, e in windows:
         if e - s <= timedelta(hours=max_h) and s - timedelta(hours=BEFORE_H) <= net <= e:
+            return s, e
+    return None
+
+
+def opening_match(net: datetime, windows, within_h: float | None = None,
+                  max_days: float = NAMED_MAX_DAYS) -> tuple[datetime, datetime] | None:
+    """A window over LONG_WINDOW_MAX_H, up to `max_days`, that opened at most `within_h` (OPENING_H) before `net`
+    (or up to BEFORE_H after it): a several-day notice that opens for the launch and stays open for the backup days."""
+    within_h = OPENING_H if within_h is None else within_h
+    if within_h <= 0:
+        return None
+    for s, e in sorted(windows):
+        if (timedelta(hours=LONG_WINDOW_MAX_H) < e - s <= timedelta(days=max_days)
+                and s - timedelta(hours=BEFORE_H) <= net <= s + timedelta(hours=within_h)):
             return s, e
     return None
 
@@ -611,6 +629,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                 # A window over WINDOW_MAX_H: kept only if the place (or, in on_track, the ground track) also fits.
                 # A NET known only to the day: any window up to a day long that opens on that UTC day, the same way.
                 hit = day_match(net, wins) if day else time_match(net, wins, LONG_WINDOW_MAX_H)
+                if not hit and not day:
+                    hit = opening_match(net, wins)
                 long = bool(hit)
             if not hit:
                 continue
@@ -639,7 +659,11 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                     place_basis += (f"; the listing gives only the day and the window opens that UTC day ({round(hours, 1):g} h), "
                                     f"so it counts only because the place fits")
                 else:
-                    place_basis += f"; the window runs {hours:g} h, so it counts only because the place fits"
+                    place_basis += f"; the window runs {round(hours, 1):g} h, so it counts only because the place fits"
+                    if hours > LONG_WINDOW_MAX_H:
+                        opened = (net - hit[0]).total_seconds() / 3600
+                        place_basis += (f" and it opened {round(opened, 1):g} h before NET (a notice held open for the "
+                                        f"backup days)")
             level = "time and place" if place else "time"
             if name and name[1] == "vehicle" and not place and not only_one(u, upcoming, a.get("text"), wins):
                 name = None   # many launches share a vehicle: its name alone counts only where one listed launch fits
