@@ -79,11 +79,11 @@ const ORBIT = {
   launchRow: (tag) => ORBIT.site + "launches.html#launch-" + encodeURIComponent(String(tag).replace(/ /g, "-")),
   objects: (tag) => ORBIT.site + "?q=" + encodeURIComponent(tag) + "#obj-search",
 };
-// Long tables fold with the hub's tic-fold.js at every width: the first 10 rows on a phone and 15 wider (each table
-// lists the soonest or largest first), then "Show all"; a find box over 25 or more. It re-applies when a table is
-// redrawn. The History tab's list has its own paging and is left.
+// Long tables open in a window with the hub's tic-fold.js: about 10 rows tall, and 5 on a phone, where each row
+// stands as a card of its own (each table lists the soonest or largest first), then "Show all"; a find box over 25
+// or more. It re-applies when a table is redrawn. The History tab's list has its own paging and is left.
 const folds = (panel) => $(panel).querySelectorAll(".tbl-wrap > table").forEach((t) => {
-  t.setAttribute("data-tic-fold", "");
+  t.setAttribute("data-tic-fold", "5 10");
   t.setAttribute("data-tic-fold-find", "");
 });
 const poly = (ring, props) => ({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [N.geodesic(ring)] } }); // edges as great circles
@@ -807,6 +807,7 @@ function board() {
     (row) => { launchCard(row.x.r); const c = $("map-card"); if (c.scrollIntoView) c.scrollIntoView({ block: "start" }); })
     : muted(all.length ? "No scheduled launch matches the map's filters." : "No launch is scheduled in the next 14 days."));
   if (rows.length && rows.length < all.length) $("board-table").append(muted(`${all.length - rows.length} more hidden by the map's filters.`));
+  folds("board-card");
 }
 
 /* Layers and filters (layers.js, menu.js): the controls show `lay`; a change redraws the map and the board and
@@ -899,8 +900,8 @@ function layersUi() {
   const box = $("map-card");
   box.querySelectorAll("[data-layer]").forEach((i) => { i.checked = lay.show.includes(i.dataset.layer); });
   if ($("layers-q").value.trim() !== lay.q) $("layers-q").value = lay.q;
-  // The quick filters' lower rows fold on a phone, where they would push the map off the screen, unless one is set.
-  if (matchMedia("(min-width: 641px)").matches || lay.open || lay.iss || lay.q || lay.stage || LY.narrowed(lay)) $("qf-more").open = true;
+  // The full filter menu folds at every width (folds.js keeps the reader's choice), and opens when one of its filters is set.
+  if (lay.open || lay.iss || lay.q || lay.stage || LY.narrowed(lay)) $("qf-more").open = true;
   // The layer switches and the country and time-only choices sit in the folded panel: open it when one is set.
   const d = LY.DEFAULT, eq = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
   if (!eq(lay.show, d.show) || !eq(lay.cc, d.cc) || lay.match !== d.match) $("layers").open = true;
@@ -1192,8 +1193,9 @@ function unplaced() {
 }
 
 function sourcesBox() {
+  // Each source is an item of the folded list (index.html #f-sources); the credits under it stay in view.
   const box = $("source-list"); box.textContent = "";
-  const ul = el("ul", "plain");
+  const ul = $("source-items"); ul.textContent = "";
   (srcs.sources || []).forEach((s) => {
     const li = el("li");
     const href = LC.safeUrl(s.url), a = href ? el("a", "", s.name) : el("span", "", s.name);
@@ -1201,7 +1203,6 @@ function sourcesBox() {
     li.append(a, document.createTextNode(` · ${s.use === "ingest" ? "read" : s.use === "link" ? "linked, not collected" : "not read yet"}` + (s.grade ? ` · grade ${s.grade} (${s.reliability}; ${s.credibility})` : "") + ` · ${s.licence}`));
     ul.appendChild(li);
   });
-  box.appendChild(ul);
   // NotamForChina's credit, from the data it came in (data/launches.json, from history/nfc.json), with its licence.
   const n = ix && ix.nfc;
   if (n) {
