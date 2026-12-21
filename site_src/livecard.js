@@ -152,10 +152,16 @@ export function payloadCall(r) {
       `(${c.region}) were right ${c.right} of ${c.cases}.` : "") + ` Confidence: ${c.confidence}, because ${c.why_confidence}.` +
       (alt ? " " + alt : "") };
   }
+  if ((c.inputs || []).includes(NEAR_REPEATS)) {   // launch/repeats.py call_near()
+    return { made: true, text: `${odds(c)}. No earlier launch of this vehicle used the same area; ${earlier(c).toLowerCase()} ` +
+      `of it on an area overlapping this one by up to ${pc(c.iou)}% (intersection over union) carried ${c.value}. ${basis(c)}` +
+      (alt ? " " + alt : "") };
+  }
   return { made: true, text: `${odds(c)}. ${earlier(c)} of this vehicle on this closure area ` +
     `with a known payload carried ${c.value}. ${basis(c)}` + (alt ? " " + alt : "") };
 }
 export const BASE_RATES = "base rates";   // launch/baserates.py INPUT
+export const NEAR_REPEATS = "near-repeat areas";   // launch/repeats.py NEAR_INPUT
 
 /* A call's ranked alternatives from base rates (launch/baserates.py alternatives()): "" where it carries none. */
 export function alternatives(c) {

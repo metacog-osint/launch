@@ -32,6 +32,9 @@ farthest area point (launch-1.9).
 `flown-fallback.md`: a path from past flights for a scheduled launch with no closure area and no orbit that gives a
 heading (launch-1.44), from `tools/backtest_fallback.py`.
 
+`near-repeat.md`: the payload call from closure areas that overlap earlier launches' areas but are not the same
+(launch-1.47), from `tools/backtest_near.py`.
+
 `base-rates.md`: the base-rate payload call and its settings, fixed on launches before 2023 and tested on those since
 (launch-1.45), from `tools/backtest_baserates.py`.
 

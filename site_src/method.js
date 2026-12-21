@@ -160,8 +160,13 @@ export const ENTRIES = [
       "toward the vehicle's rate from any site and leaving a share for a series new to it; its settings were fixed on " +
       "launches before 2023 and tested on the 1,069 since: where it said 94% the series flew 91% of the time, against " +
       "99% and 69% for plain shares. It is made only at China coastal (60% or more), China inland (70%) and Russian " +
-      "sites (50%), where such calls since 2023 were right 14 of 15, 4 of 7 and 25 of 39 times.",
-    changed: "launch-1.45", doc: PRED + "payload-series",
+      "sites (50%), where such calls since 2023 were right 14 of 15, 4 of 7 and 25 of 39 times. " +
+      "Where no earlier launch of the vehicle used the same area, one whose area overlaps it by 70% or more " +
+      "(intersection over union) stands in, by the same rule (launch-1.47). The 70% was set on launches before 2023. " +
+      "Launch makes no such call at China's coastal sites, where they added more wrong calls than right; elsewhere, on " +
+      "launches since 2023, they were right 22 of 31 times and, against base rates on the same launches, added 18 right " +
+      "calls and 7 wrong. They carry their own rate, 70% (31 of 44 on all past launches).",
+    changed: "launch-1.47", doc: PRED + "payload-series",
     reading: "Of calls given 87%, about one in eight should miss. The chances are pooled over all sites, and 125 of the 148 past calls were Chinese launches. The same area can serve another payload on the same corridor, and that is how a call misses.",
   },
   {

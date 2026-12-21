@@ -39,7 +39,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import repeats, reported, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.46"
+METHOD = "launch-1.47"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -338,6 +338,8 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                      **({"net_changes": r["net_changes"]} if r.get("net_changes") else {}),
                      # A launch with no repeated area can still have words: its base-rate call or alternatives.
                      **({k: v for k, v in (("repeat_areas", _areas_used((rec.get("live") or {}).get("repeats") or [])),
+                                           ("near_areas", [{**u, "iou": x["iou"]} for x in (rec.get("live") or {}).get("near") or []
+                                                           for u in _areas_used([x])]),
                                            ("payload_call", (rec.get("call") or {}).get("payload_series"))) if v}
                         if again else {}),
                      **({"repeat_areas": _areas_used(row["repeats"])} if row and row.get("repeats") else {}),
