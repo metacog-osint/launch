@@ -155,8 +155,13 @@ export const ENTRIES = [
       "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.067, not yet " +
       "settled: its 95% range, -0.007 to +0.130, includes no gain. A call from public claims carries the rate of " +
       "claims resting on the same thing in forum thread titles before lift-off: 90% for one reported by others (45 of " +
-      "50) and 72% for one worked out or guessed (18 of 25). Claims from other kinds of source have no record of their own yet.",
-    changed: "launch-1.32", doc: PRED + "payload-series",
+      "50) and 72% for one worked out or guessed (18 of 25). Claims from other kinds of source have no record of their own yet. " +
+      "A call from base rates (launch-1.45), where nothing else gives one, carries the vehicle and site's rate, pulled " +
+      "toward the vehicle's rate from any site and leaving a share for a series new to it; its settings were fixed on " +
+      "launches before 2023 and tested on the 1,069 since: where it said 94% the series flew 91% of the time, against " +
+      "99% and 69% for plain shares. It is made only at China coastal (60% or more), China inland (70%) and Russian " +
+      "sites (50%), where such calls since 2023 were right 14 of 15, 4 of 7 and 25 of 39 times.",
+    changed: "launch-1.45", doc: PRED + "payload-series",
     reading: "Of calls given 87%, about one in eight should miss. The chances are pooled over all sites, and 125 of the 148 past calls were Chinese launches. The same area can serve another payload on the same corridor, and that is how a call misses.",
   },
   {
