@@ -535,7 +535,7 @@ LEVEL_RANK = {"grouped": 0, "time and place": 1, "time": 2}
 
 
 # The lanes that read a source (tools/launch.py LANES); the others in snapshot lanes are Launch's own ledgers.
-SOURCE_LANES = ("tfr", "orbit", "cordon", "nms", "schedule", "news", "rll")
+SOURCE_LANES = ("tfr", "orbit", "cordon", "nms", "schedule", "news", "rll", "faa_plan")
 
 
 def feed_health(lanes: dict, generated: str) -> dict:
