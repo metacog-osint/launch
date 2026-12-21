@@ -551,6 +551,16 @@ function related() {
   window.TicRelated.render(box, { countries: ranked, here: "launch", names, level: 2 });
 }
 
+/* After a click on the map, bring the card it opened (#map-info, under the map) into view when it starts below the
+   window, so the click visibly opens the card and does not only zoom the map. The card's top goes to 40% of the
+   window's height, which keeps the lower part of the map, now fitted to the pick, in view above it. */
+function cardInView() {
+  const info = $("map-info");
+  if (!info || !info.firstChild) return;
+  const top = info.getBoundingClientRect().top;
+  if (top > innerHeight - 80) scrollBy({ top: top - innerHeight * 0.4, behavior: "smooth" });
+}
+
 function pickLive(key) {
   const x = byKey.get(key);
   if (!x) return;
@@ -1213,7 +1223,7 @@ async function main() {
   const shown = showTab();
   const model = liveM = liveModel();
   try {
-    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack):/.test(k)) pickLive(k); },
+    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack):/.test(k)) { pickLive(k); cardInView(); } },
       onHover: (k) => (/^(live|pad|path|recent|stack):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints });
   } catch (err) { // no map (no WebGL 2, or the map failed): every tab still works, and every area is in the tables
     $("map").textContent = "The map could not load: " + err.message + ". Every area and launch is listed on this page.";

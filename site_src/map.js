@@ -277,15 +277,18 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     if (armed) { const f = armed; armed = null; map.getCanvas().style.cursor = ""; f([e.lngLat.wrap().lng, e.lngLat.lat]); return; }
     const k = pick(e.point); if (k) onPick(k);
   });
-  // A label for the shape under the pointer (onHover gives its text), on screens with a pointer that hovers.
-  const hovers = matchMedia("(hover: hover)").matches && onHover;
-  const tip = hovers ? new ml.Popup({ closeButton: false, closeOnClick: false, className: "la-hover", offset: 12, maxWidth: "320px" }) : null;
-  let tipKey = null;
+  // A label for the shape under the pointer (onHover gives its text), whenever the pointer is a mouse or a pen.
+  // The pointer's own type decides, not the (hover: hover) media query: Chrome on a touch-screen laptop, or with
+  // a touch device attached, reports no hover for its primary pointer while a mouse is in use. A finger's tap
+  // sends a mousemove too, and its pointerType keeps the label off a phone.
+  const tip = onHover ? new ml.Popup({ closeButton: false, closeOnClick: false, className: "la-hover", offset: 12, maxWidth: "320px" }) : null;
+  let tipKey = null, mouse = matchMedia("(any-hover: hover)").matches;
+  map.getCanvasContainer().addEventListener("pointermove", (e) => { mouse = e.pointerType === "mouse" || e.pointerType === "pen"; }, { passive: true });
   const hideTip = () => { if (tip) tip.remove(); tipKey = null; };
   map.on("mousemove", (e) => {
     const k = armed ? null : pick(e.point);
     map.getCanvas().style.cursor = armed ? "crosshair" : k ? "pointer" : "";
-    if (!tip) return;
+    if (!tip || !mouse) { hideTip(); return; }
     const text = k ? onHover(k) : "";
     if (!text) { hideTip(); return; }
     if (k !== tipKey) { tip.setText(text); tipKey = k; if (!tip.isOpen()) tip.addTo(map); }
