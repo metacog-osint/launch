@@ -39,7 +39,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import repeats, reported, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.47"
+METHOD = "launch-1.48"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -246,6 +246,8 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
     item_id = _subject(f"launch:{r['id']}")
     lat, lon = r.get("lat"), r.get("lon")
     again = repeats.words(rec) if rec and not closure else ""
+    # Every scheduled launch carries its payload call, or why none is made, whether or not it has words.
+    pcall = ((rec.get("call") or {}).get("payload_series") or None) if rec and not closure else None
     row = None
     if closure:
         cl = r.get("closure") or {}
@@ -339,9 +341,9 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                      # A launch with no repeated area can still have words: its base-rate call or alternatives.
                      **({k: v for k, v in (("repeat_areas", _areas_used((rec.get("live") or {}).get("repeats") or [])),
                                            ("near_areas", [{**u, "iou": x["iou"]} for x in (rec.get("live") or {}).get("near") or []
-                                                           for u in _areas_used([x])]),
-                                           ("payload_call", (rec.get("call") or {}).get("payload_series"))) if v}
+                                                           for u in _areas_used([x])])) if v}
                         if again else {}),
+                     **({"payload_call": pcall} if pcall else {}),
                      **({"repeat_areas": _areas_used(row["repeats"])} if row and row.get("repeats") else {}),
                      **({"vehicle_call": row["call"]["vehicle"]} if row and row.get("call") else {})},
     }

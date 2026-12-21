@@ -113,3 +113,14 @@ class FeedItem(unittest.TestCase):
         m = item["properties"]["measures"]
         self.assertNotIn("repeat_areas", m)
         self.assertEqual(m["payload_call"]["ranked"][0]["series"], "Yaogan")
+
+    def test_call_carried_without_words(self):
+        """A launch whose call has no sentence (no alternatives, no area) still carries it, with its reason."""
+        from launch import feed
+        rec = upcoming()
+        self.assertFalse(repeats.words(rec))
+        r = {"id": "ll2:x", "net": "2026-12-30T00:00:00Z", "name": "Long March 2D | Unknown Payload",
+             "listed_by": ["ll2"], "sources": ["ll2"]}
+        m = feed._upcoming_item(r, "2026-12-21T00:00:00Z", "2026-12-21T00:00:00Z", {}, rec=rec)["properties"]["measures"]
+        self.assertFalse(m["payload_call"]["made"])
+        self.assertEqual(m["payload_call"]["state"], nocall.WAITING)
