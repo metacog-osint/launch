@@ -68,7 +68,9 @@ launch. With none of those it reads Unknown and no more.
 - **The call:** a notice fits the launch by time and place, by group, or by name. An area that only shares the hours
   is shown as a coincidence and is not a call. From launch-1.21 (14 Dec 2026) the vehicle's name is enough where only one
   listed launch of that vehicle falls in the notice's windows ([validation](../docs/validation/named.md)); where the
-  area lies then says nothing of the orbit.
+  area lies then says nothing of the orbit. From launch-1.50 (21 Dec 2026) the orbits flown from a site that open
+  an azimuth count launches within 1 degree of each other together, not in half-degree bins
+  ([validation](../docs/validation/flown-near.md)): on stored notices, 12 ties gained, 10 right and 2 wrong, none lost.
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
   with no tie has no figure, and those are the launches to look into: a notice Launch missed, or none published.

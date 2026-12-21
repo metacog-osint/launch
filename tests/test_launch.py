@@ -468,6 +468,13 @@ class PlaceOnThinPads(unittest.TestCase):
     def test_rich_pad_bands_still_rule(self):
         self.assertEqual(self.run_it([self.area(46, 251)], events=20, flown=self.ISS)[0]["level"], "time")
 
+    def test_orbits_within_a_degree_count_together(self):
+        flown = [{"lat": 34.6, "lon": -120.6, "inc": i} for i in (80.0, 80.0, 80.5, 80.5, 80.6, 81.0, 81.4, 81.5, 81.5, 81.5)]
+        incs = live.flown_inclinations(flown, 34.6, -120.6)
+        self.assertIn(80.5, incs)                       # ten launches at 80 to 81.5 deg: half-degree bins held 2 to 4
+        self.assertEqual(live.flown_inclinations(flown, 34.6, -120.6, near=0.0), [])
+        self.assertEqual(live.flown_inclinations(flown[:4], 34.6, -120.6), [])   # four are still too few
+
     def test_one_off_inclination_does_not_count(self):
         self.assertEqual(self.run_it([self.area(46, 251)], flown=self.ISS[:4])[0]["level"], "time")
 
