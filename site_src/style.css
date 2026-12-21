@@ -391,12 +391,27 @@ details.layers select { min-width: 0; max-width: 100%; margin-left: 6px; }
 .map-how p { margin: 4px 0 8px; }
 .lane-note { border-left: 3px solid var(--warn); padding: 4px 10px; margin: 8px 0; }
 .lane-note[hidden] { display: none; }
-/* Map controls: the "Whole map" button, and the hover label. */
+/* Map controls: the "Reset map" button, and the hover label. */
 .la-home button { width: auto !important; padding: 0 8px; font: inherit; font-size: 12px; color: #333; }
 .la-hover .maplibregl-popup-content { background: var(--panel); color: var(--text); border: 1px solid var(--border);
   padding: 5px 8px; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .la-hover .maplibregl-popup-tip { display: none; }
 .la-hover { pointer-events: none; }
+/* The map's menu (mapmenu.js): a right click, a long press or the context-menu key; and its overlay's card. */
+.la-ctx { position: absolute; z-index: 3; min-width: 220px; max-width: min(320px, calc(100% - 8px)); background: var(--panel);
+  color: var(--text); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  padding: 4px 0; font-size: 13px; }
+.la-ctx-head { margin: 2px 10px 4px; color: var(--muted); font-size: 12px; }
+.la-ctx-item { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text);
+  font: inherit; padding: 8px 10px; min-height: 36px; cursor: pointer; }
+.la-ctx-item:hover, .la-ctx-item:focus { background: color-mix(in srgb, var(--text) 9%, transparent); outline: none; }
+.la-ctx-item:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.maplibregl-canvas-container { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ov-list { margin: 6px 0; max-height: 22em; overflow-y: auto; }
+.ov-list li { margin: 3px 0; }
+.ov-form { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }
+.ov-form select { max-width: 15em; }
+.ov-actions { margin: 8px 0 0; }
 
 /* Live tab, map first: a one-line caution (the rest folds), the reading, "What is this?", then the map with the
    Next launch card over it, and the reading's figures in one row under the map. */

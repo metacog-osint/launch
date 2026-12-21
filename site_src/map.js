@@ -171,14 +171,16 @@ export function addProjectionToggle(map) {
   });
 }
 
-/* The "Whole map" button: back to the map's home view (home(), below) after a click has zoomed in on one area. */
+/* The "Reset map" button: clears the selection, its card and any overlay the map's menu drew, and goes back to the
+   map's home view (home(), below). The filters stay as they are ("Reset filters" in the menu clears those). */
 class HomeControl {
   constructor(go) { this._go = go; }
   onAdd() {
     this._el = document.createElement("div");
     this._el.className = "maplibregl-ctrl maplibregl-ctrl-group la-home";
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = "Whole map"; b.title = "Back to the whole map"; b.setAttribute("aria-label", "Back to the whole map");
+    const t = "Clear the selection and any overlay, and go back to the whole map";
+    b.type = "button"; b.textContent = "Reset map"; b.title = t; b.setAttribute("aria-label", t);
     b.addEventListener("click", () => this._go());
     this._el.appendChild(b);
     return this._el;
@@ -200,7 +202,21 @@ export function homeView(map, { core = [], all = [] } = {}, duration = 600) {
   map.easeTo({ center: [((((west + east) / 2) + 540) % 360) - 180, f.lat], zoom: f.zoom, duration });
 }
 
-export async function createMap(container, model, { onPick, onHover, home }) {
+/* A selection's look: the picked item and what is tied to it keep their opacity, everything else on these layers
+   is drawn at DIM of it. [layer, paint property, its own value]. */
+const DIM = 0.28;
+const tiedExpr = ["==", ["get", "tied"], 1];
+const DIMMED = [
+  ["live-fill", "fill-opacity", ["case", tiedExpr, 0.24, 0.07]], ["live-line", "line-opacity", 0.85],
+  ["test-fill", "fill-opacity", 0.2], ["test-line", "line-opacity", 1], ["track-line", "line-opacity", ["get", "o"]],
+  ["path-casing", "line-opacity", 1], ["path-line", "line-opacity", 1], ["path-est", "line-opacity", 0.75],
+  ["path-far", "circle-stroke-opacity", 1], ["recent", "circle-opacity", 0.9], ["recent", "circle-stroke-opacity", 1],
+  ["pads", "circle-opacity", 1], ["pads", "circle-stroke-opacity", 1], ["pads-recent", "circle-opacity", 1],
+];
+const keyIn = (keys) => ["in", ["get", "key"], ["literal", keys]];
+export const LONG_PRESS_MS = 500;
+
+export async function createMap(container, model, { onPick, onHover, home, onReset, onEmpty, onContext }) {
   if (!hasWebGL2()) throw new Error(NO_WEBGL2);
   const first = await buildStyle();
   const map = new ml.Map({
@@ -212,10 +228,11 @@ export async function createMap(container, model, { onPick, onHover, home }) {
   map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
   addProjectionToggle(map);
   const goHome = () => homeView(map, (home && home()) || {});
-  map.addControl(new HomeControl(goHome), "top-right");
+  map.addControl(new HomeControl(() => { if (onReset) onReset(); goHome(); }), "top-right");
   collapseAttribution(map);
   map.getCanvas().setAttribute("aria-label", "Map of launch and reentry closure areas. Every item on it is also listed on this page.");
-  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY };
+  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
+    ova: EMPTY, ovp: EMPTY, ovx: EMPTY };   // the menu's overlay (mapmenu.js): past areas, past paths, its points
   const note = (on) => {
     container.parentElement.querySelectorAll(".fallback-note").forEach((e) => e.remove());
     if (on) { const p = document.createElement("p"); p.className = "fallback-note small muted"; p.textContent = "Detailed base map unavailable: showing outline land."; container.parentElement.append(p); }
@@ -237,6 +254,9 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     const test = ["all", ["==", ["get", "test"], 1], ["!=", ["get", "tied"], 1]], tc = css("--test");
     map.addLayer({ id: "test-fill", type: "fill", source: "la_live", filter: test, paint: { "fill-color": tc, "fill-opacity": 0.2 } });
     map.addLayer({ id: "test-line", type: "line", source: "la_live", filter: test, paint: { "line-color": tc, "line-width": 2 } });
+    // The selected area (ink) and the areas tied to a selected launch (their own colour), outlined over the rest.
+    map.addLayer({ id: "hl-live-glow", type: "line", source: "la_live", filter: keyIn([]), paint: { "line-color": actor, "line-width": 9, "line-blur": 5, "line-opacity": 0.45 } });
+    map.addLayer({ id: "hl-live", type: "line", source: "la_live", filter: keyIn([]), paint: { "line-color": actor, "line-width": 3.2 } });
     // The modelled ground track of each launch's first orbit (track.js): thinner than the path, fading as it goes
     // on (`o`), under the path so the two read as one line. A wide invisible line takes the click.
     map.addLayer({ id: "track-hit", type: "line", source: "la_tracks", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 14, "line-opacity": 0.001 } });
@@ -248,6 +268,10 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     // An estimate no closure area bears out (livepaths.js hasEstimate): lighter, and dotted.
     map.addLayer({ id: "path-est", type: "line", source: "la_paths", filter: ["==", ["get", "est"], 1], layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 1.8, "line-opacity": 0.75, "line-dasharray": [0.2, 2.6] } });
     // A path's far point taken from past launches, not from a notice (app.js): a small open circle on the line.
+    // The selected launch's path (and the paths of the launches tied to a selected area): a glow under a solid line.
+    const isLine = ["==", ["geometry-type"], "LineString"];
+    map.addLayer({ id: "hl-path-glow", type: "line", source: "la_paths", filter: ["all", isLine, keyIn([])], layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 11, "line-blur": 5, "line-opacity": 0.45 } });
+    map.addLayer({ id: "hl-path", type: "line", source: "la_paths", filter: ["all", isLine, keyIn([])], layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 3.4 } });
     map.addLayer({ id: "path-far", type: "circle", source: "la_paths", filter: ["==", ["get", "far"], 1], paint: { "circle-radius": 4, "circle-color": panel, "circle-opacity": 0, "circle-stroke-color": actor, "circle-stroke-width": 1.6 } });
     map.addLayer({ id: "paste-fill", type: "fill", source: "la_paste", paint: { "fill-color": accent, "fill-opacity": 0.2 } });
     map.addLayer({ id: "paste-line", type: "line", source: "la_paste", paint: { "line-color": accent, "line-width": 2 } });
@@ -256,26 +280,57 @@ export async function createMap(container, model, { onPick, onHover, home }) {
     map.addLayer({ id: "pads", type: "circle", source: "la_pads", paint: { "circle-radius": 5.5, "circle-color": panel, "circle-stroke-color": actor, "circle-stroke-width": 2.6 } });
     // A scheduled pad that also launched in the past seven days (one marker, app.js stacks): a dot inside the ring.
     map.addLayer({ id: "pads-recent", type: "circle", source: "la_pads", filter: ["==", ["get", "recent"], 1], paint: { "circle-radius": 2.2, "circle-color": actor } });
+    // A selected pad or past-week launch: a ring around its marker.
+    for (const s of ["pads", "recent"]) map.addLayer({ id: "hl-" + s, type: "circle", source: "la_" + s, filter: keyIn([]), paint: { "circle-radius": 10.5, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ink, "circle-stroke-width": 2.2 } });
     // The Paste tab's trajectory: the great circle from the chosen pad through the pasted areas, and the pad.
     map.addLayer({ id: "traj-casing", type: "line", source: "la_traj", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 5 } });
     map.addLayer({ id: "traj-line", type: "line", source: "la_traj", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 2, "line-dasharray": [2, 1.5] } });
     map.addLayer({ id: "traj-pad", type: "circle", source: "la_trajpad", paint: { "circle-radius": 6.5, "circle-color": panel, "circle-stroke-color": accent, "circle-stroke-width": 3.5 } });
+    // The menu's overlay, on top: past closure areas and paths in their country's colour, the query's own line
+    // (`main`) in ink, and the point or pad asked about.
+    map.addLayer({ id: "ov-area-fill", type: "fill", source: "la_ova", paint: { "fill-color": actor, "fill-opacity": 0.1 } });
+    map.addLayer({ id: "ov-area-line", type: "line", source: "la_ova", paint: { "line-color": actor, "line-width": 1.5, "line-opacity": 0.9 } });
+    map.addLayer({ id: "ov-path-casing", type: "line", source: "la_ovp", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": ["case", ["==", ["get", "main"], 1], 6, 3.6], "line-opacity": 0.8 } });
+    map.addLayer({ id: "ov-path", type: "line", source: "la_ovp", layout: { "line-cap": "round" }, paint: { "line-color": ["case", ["==", ["get", "main"], 1], ink, actor], "line-width": ["case", ["==", ["get", "main"], 1], 3, 1.6], "line-opacity": 0.9 } });
+    map.addLayer({ id: "ov-point", type: "circle", source: "la_ovx", paint: { "circle-radius": 6, "circle-color": panel, "circle-stroke-color": ink, "circle-stroke-width": 2.5 } });
+    paintSel();
+  }
+  /* The selection (select()): { main, tied } map keys, or null; `dimAll` dims every item (an overlay is shown). */
+  let sel = null;
+  function paintSel() {
+    if (!map.getLayer("live-fill")) return;
+    const keep = sel ? [...sel.main, ...sel.tied] : [];
+    DIMMED.forEach(([id, prop, base]) => { if (map.getLayer(id)) map.setPaintProperty(id, prop, sel ? ["case", keyIn(keep), base, ["*", DIM, base]] : base); });
+    const main = sel ? sel.main : [], ink = css("--text");
+    map.setFilter("hl-live-glow", keyIn(keep)); map.setFilter("hl-live", keyIn(keep));
+    map.setPaintProperty("hl-live", "line-color", ["case", keyIn(main), ink, ["match", ["get", "group"], "us", css("--g-us"), "cn", css("--g-cn"), "ru", css("--g-ru"), css("--g-other")]]);
+    const isLine = ["==", ["geometry-type"], "LineString"];
+    map.setFilter("hl-path-glow", ["all", isLine, keyIn(keep)]); map.setFilter("hl-path", ["all", isLine, keyIn(keep)]);
+    map.setFilter("hl-pads", keyIn(keep)); map.setFilter("hl-recent", keyIn(keep));
+  }
+  function select(s) {
+    sel = s && (s.main.length || s.tied.length || s.dimAll) ? { main: s.main || [], tied: s.tied || [] } : null;
+    paintSel();
   }
   map.on("style.load", addLayers);
   dark.addEventListener("change", async () => { const n = await buildStyle(); note(n.fellBack); map.setStyle(n.style, { diff: false }); });
   const CLICK = ["pads", "recent", "path-far", "path-hit", "live-fill", "zones-fill", "paste-fill", "track-hit"]; // in the order a click prefers them
-  const pick = (pt) => {
-    const f = map.queryRenderedFeatures([[pt.x - 6, pt.y - 6], [pt.x + 6, pt.y + 6]], { layers: CLICK.filter((l) => map.getLayer(l)) });
-    if (!f.length) return null;
+  // Every key within px of the point, in the order a click prefers them.
+  const pickAll = (pt, px = 6) => {
+    const f = map.queryRenderedFeatures([[pt.x - px, pt.y - px], [pt.x + px, pt.y + px]], { layers: CLICK.filter((l) => map.getLayer(l)) });
     const rank = (x) => CLICK.indexOf(x.layer.id);
-    return f.reduce((best, x) => (rank(x) < rank(best) ? x : best)).properties.key;
+    return [...new Set(f.sort((a, b) => rank(a) - rank(b)).map((x) => x.properties.key))];
   };
+  const pick = (pt) => pickAll(pt)[0] || null;
   // pickPoint(): the next click on the map gives its position (the Paste tab's "click the map" for a pad) instead
   // of picking an item; pickPoint(null) cancels.
-  let armed = null;
+  // A click on empty map clears the selection (onEmpty).
+  let armed = null, pressed = 0;
   map.on("click", (e) => {
+    if (Date.now() - pressed < 700) return;   // the finger lifting after a long press
     if (armed) { const f = armed; armed = null; map.getCanvas().style.cursor = ""; f([e.lngLat.wrap().lng, e.lngLat.lat]); return; }
-    const k = pick(e.point); if (k) onPick(k);
+    const k = pick(e.point);
+    if (k) onPick(k); else if (onEmpty) onEmpty();
   });
   // A label for the shape under the pointer (onHover gives its text), whenever the pointer is a mouse or a pen.
   // The pointer's own type decides, not the (hover: hover) media query: Chrome on a touch-screen laptop, or with
@@ -296,6 +351,38 @@ export async function createMap(container, model, { onPick, onHover, home }) {
   });
   map.on("mouseout", hideTip);
   map.on("movestart", hideTip);
+
+  /* The map's menu (onContext, mapmenu.js): a right click; a long press (LONG_PRESS_MS) of one finger that stays
+     within 10 px, on a touch screen; or the context-menu key or Shift+F10 while the map has the keyboard focus,
+     at the map's centre. A browser that also sends its own contextmenu event for the long press or the key opens
+     the menu once. */
+  let opened = 0;
+  const open = (point, how) => {
+    if (!onContext || armed || Date.now() - opened < 800) return;
+    opened = Date.now(); hideTip();
+    const ll = map.unproject([point.x, point.y]).wrap();
+    onContext({ at: [ll.lng, ll.lat], point: { x: point.x, y: point.y }, keys: pickAll(point, 10), how });
+  };
+  map.on("contextmenu", (e) => { if (e.originalEvent) e.originalEvent.preventDefault(); open(e.point, "pointer"); });
+  const cc = map.getCanvasContainer();
+  let hold = null;
+  const drop = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+  const local = (e) => { const r = cc.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cc.addEventListener("pointerdown", (e) => {
+    drop();
+    if (e.pointerType !== "touch" || !e.isPrimary) return;
+    const p = local(e);
+    hold = { p, t: setTimeout(() => { hold = null; pressed = Date.now(); open(p, "touch"); }, LONG_PRESS_MS) };
+  }, { passive: true });
+  cc.addEventListener("pointermove", (e) => { if (hold && (!e.isPrimary || Math.hypot(local(e).x - hold.p.x, local(e).y - hold.p.y) > 10)) drop(); }, { passive: true });
+  ["pointerup", "pointercancel"].forEach((t) => cc.addEventListener(t, drop, { passive: true }));
+  cc.addEventListener("touchstart", (e) => { if (e.touches.length > 1) drop(); }, { passive: true });
+  map.getCanvas().addEventListener("keydown", (e) => {
+    if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+    e.preventDefault();
+    const c = map.getCanvas();
+    open({ x: c.clientWidth / 2, y: c.clientHeight / 2 }, "key");
+  });
   const pickPoint = (cb) => { armed = cb; map.getCanvas().style.cursor = cb ? "crosshair" : ""; };
 
   function set(name, fc) {
@@ -315,5 +402,11 @@ export async function createMap(container, model, { onPick, onHover, home }) {
   let placed = false;
   map.on("movestart", (e) => { if (e.originalEvent) placed = true; });
   map.once("load", () => { if (!placed) homeView(map, (home && home()) || {}, 0); });
-  return { set, fit, pickPoint, home: goHome, resize: () => map.resize() };
+  /* The overlay: { areas, paths, points } FeatureCollections, or null to clear it. */
+  function overlay(o) { set("ova", o && o.areas); set("ovp", o && o.paths); set("ovx", o && o.points); }
+  // Nautical miles across one pixel at latitude `lat` (MapLibre's 512 px world at zoom 0).
+  const nmPerPx = (lat = map.getCenter().lat) => (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom()) / 1852;
+  return { set, fit, pickPoint, home: goHome, resize: () => map.resize(), select, overlay, nmPerPx,
+    fitCoords: (coords) => fitCoords(map, coords, { padding: 40, maxZoom: 7, duration: 700 }),
+    container: () => map.getContainer(), focus: () => map.getCanvas().focus() };
 }
