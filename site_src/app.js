@@ -19,6 +19,8 @@ import * as PF from "./prefs.js";
 import * as CL from "./changelog.js";
 import * as EX from "./examples.js";
 import * as MV from "./method.js";
+import * as MC from "./mapctx.js";
+import { setupMapMenu } from "./mapmenu.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -573,10 +575,25 @@ function cardInView() {
   if (top > innerHeight - 80) scrollBy({ top: top - innerHeight * 0.4, behavior: "smooth" });
 }
 
+/* The selection on the map (mapctx.js relatedKeys): the picked item, and the closures tied to a launch or the
+   launches tied to a closure, drawn over the rest, which dims. clearPick() takes it away with its card. */
+const areaKeyOf = (i) => { const a = (snap.areas || [])[i]; return a ? "live:" + (a.key || a.id) + ":" + i : null; };
+function highlight(key) {
+  if (menu) menu.clear();
+  if (map && map.select) map.select(MC.relatedKeys(key, byKey, areaKeyOf));
+}
+function clearPick() {
+  openCard = null; openArea = null;
+  $("map-info").textContent = "";
+  if (map && map.select) map.select(null);
+}
+let menu = null;
+
 function pickLive(key) {
   const x = byKey.get(key);
   if (!x) return;
   if (x.kind === "launch" || (x.kind === "pad" && x.r)) { launchCard(x.r); return; }
+  highlight(key);
   openCard = null; openArea = null;
   const box = $("map-info"); box.textContent = "";
   if (x.kind === "recent") {
@@ -623,6 +640,7 @@ const nmsNotices = () => (nmsLoad = nmsLoad || getJSON("data/nms-closures.json")
    on, and the notice's own text when it has been read. */
 function areaCard(key, x, full) {
   openArea = key;
+  if (!full) highlight(key);
   const a = x.a, c = LC.areaCard(a, full || null, srcLabel(a)), box = $("map-info"), card = el("div", "launch-card"), dl = el("dl", "facts");
   const head = el("h3", "", c.title);
   card.appendChild(head);
@@ -694,6 +712,7 @@ function usedBefore(again) {
 
 /* The card for a scheduled launch: what is scheduled, how the path was estimated, and each closure that coincides. */
 function launchCard(r, fit = true) {
+  highlight(byKey.has("path:" + r.id) ? "path:" + r.id : "pad:" + r.ll2);
   openCard = r; openArea = null;
   const box = $("map-info"), u = scheduled(r) || {}, card = el("div", "launch-card"), dl = el("dl");
   const fact = (k, v, how) => { if (v === null || v === undefined || v === "") return; const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; const t = el("dt", "", k); if (how) t.append(" ", MV.howLink(how)); dl.append(t, d); };
@@ -1310,6 +1329,40 @@ async function showTab() {
   }
 }
 
+/* The map's menu (mapmenu.js) on History's data: the records, their charted events, their path lines. */
+const lineCache = new Map();
+const lineOf = (r) => {
+  if (!r || !Array.isArray(r.pad) || !r.path || r.path.az === null || r.path.az === undefined || !r.path.nm) return null;
+  if (!lineCache.has(r.id)) lineCache.set(r.id, N.estimatedLine(r.pad, r.path));
+  return lineCache.get(r.id);
+};
+let chartIx = null;
+const eventsOf = (r) => {
+  if (!chartIx) { chartIx = new Map(); (hist.events || []).forEach((e) => { if (!chartIx.has(e.id)) chartIx.set(e.id, []); chartIx.get(e.id).push(e); }); }
+  return (r.chart || []).flatMap((id) => chartIx.get(id) || []);
+};
+let dayFmt = null;
+const dayOf = (iso) => {
+  if (!iso) return "";
+  try { return (dayFmt = dayFmt || new Intl.DateTimeFormat("en-CA", { timeZone: T ? T.zone() : "UTC", year: "numeric", month: "2-digit", day: "2-digit" })).format(new Date(iso)); }
+  catch { return iso.slice(0, 10); }
+};
+function mapMenu() {
+  const recOf = (key) => { const x = byKey.get(key); return x && (x.kind === "launch" || x.kind === "pad") ? x.r || null : null; };
+  return setupMapMenu({
+    map, records: () => ix.records, sites: () => ix.sites || [], eventsOf, lineOf, dayOf, fmt,
+    lines: () => ((liveM && liveM.paths.features) || []).filter((f) => f.geometry.type === "LineString").map((f) => ({ key: f.properties.key, line: f.geometry.coordinates })),
+    recordOf: recOf,
+    siteOfKey: (key) => {
+      const x = byKey.get(key), k = x && x.kind === "stack" ? x.keys[0] : key, y = byKey.get(k);
+      return (y && y.r && y.r.site) || null;
+    },
+    compareRow, historyHref: LP.historyHref, box: () => $("map-info"),
+    zoneLabel: () => (T && T.zoneLabel ? T.zoneLabel() : "UTC"),
+    before: () => { openCard = null; openArea = null; },
+  });
+}
+
 async function main() {
   // data/upcoming.json is the schedule's own record, for the board's NET moves. Without it the board still lists
   // every launch.
@@ -1331,11 +1384,22 @@ async function main() {
   const model = liveM = liveModel();
   try {
     map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack):/.test(k)) { pickLive(k); cardInView(); } },
-      onHover: (k) => (/^(live|pad|path|recent|stack):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints });
+      onHover: (k) => (/^(live|pad|path|recent|stack):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints,
+      onReset: () => { if (menu) { menu.close(); menu.clear(); } clearPick(); },
+      onEmpty: () => { if (menu && (menu.active() || menu.justClosed())) return; clearPick(); },
+      onContext: (info) => menu && menu.open(info) });
+    menu = mapMenu();
   } catch (err) { // no map (no WebGL 2, or the map failed): every tab still works, and every area is in the tables
     $("map").textContent = "The map could not load: " + err.message + ". Every area and launch is listed on this page.";
     map = { set() {}, fit() {}, pickPoint() {}, home() {}, resize() {} };
   }
+  // Escape: closes the map's menu (mapmenu.js), else clears the selection, else the menu's overlay.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !menu || !$("map").offsetParent || e.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || "")) return;
+    if (menu.menuOpen()) menu.close();
+    else if (openCard || openArea || ($("map-info").firstChild && !menu.active())) clearPick();
+    else if (menu.active()) menu.clear();
+  });
   if (document.body.dataset.tab !== "live") { map.set("paths", null); map.set("tracks", null); }
   patterns(); paste(); trajSetup(); savedSetup();
   layersUi(); redraw(); mapTab = "live"; tabLayers(document.body.dataset.tab);
@@ -1368,6 +1432,6 @@ async function main() {
   });
   map.resize();
   await shown;
-  if (T && T.onChange) T.onChange(() => { tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (document.body.dataset.tab === "sources") unplaced(); if (methodLoad) methodLoad.then(drawMethod); if (openCard) launchCard(openCard, false); });
+  if (T && T.onChange) T.onChange(() => { dayFmt = null; tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (document.body.dataset.tab === "sources") unplaced(); if (methodLoad) methodLoad.then(drawMethod); if (openCard) launchCard(openCard, false); });
 }
 main().catch((err) => { document.querySelector("main").prepend(el("p", "notice", "Launch could not load its data: " + err.message)); });
