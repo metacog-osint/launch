@@ -189,6 +189,15 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   of 7 and 25 of 39 times, and the call quotes that record. US and other sites get no call: their listings mostly
   name the payload, and calls there before 2023 were wrong more often than right. Confidence is low. The call names
   `base rates` in `inputs`, so its scores can be read apart.
+- **Near repeats** (launch-1.47, 21 Dec 2026; `launch/repeats.py` `near`, `launch/overlap.py`): where no earlier
+  launch of the vehicle with a known payload used the same area, earlier launches whose area overlaps a live one by
+  70% or more (intersection over union: the shared area over the area either covers) stand in, by the same rule: all
+  flew one series with a name of its own. The 70% was the lowest share whose calls on launches before 2023 were right at
+  least twice as often as wrong, counted against what base rates would have said there. None is made at China's
+  coastal sites, where they added 1 right and 2 wrong since 2023 (chosen after seeing those launches). Elsewhere, since
+  2023, such calls were right 22 of 31 times and, against base rates on the same launches, added 18 right calls and 7
+  wrong. The call carries the rate of all such calls on past launches: **70%** (31 of 44). Confidence is low. The call names `near-repeat areas` in `inputs`, with the overlap (`iou`); the areas and the earlier
+  launches are in `live.near`. Back-test: [near-repeat.md](../docs/validation/near-repeat.md).
 - **Alternatives** (launch-1.45): every upcoming launch with an earlier known launch of its vehicle carries `ranked`,
   the top three series from base rates with their chances, and `other`, beside its call or its reason for none.
 - **Hit:** the launch's own series is the one named. GCAT's payload settles it. Before GCAT lists the launch, Launch

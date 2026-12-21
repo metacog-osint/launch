@@ -160,6 +160,66 @@ class Call(unittest.TestCase):
         self.assertIn("different vehicles: LM-6A 2, LM-4B 1", R.call_vehicle(past, CAL)["why"])
 
 
+NEAR_CAL = {"iou": 0.7, "all": {"k": 31, "n": 44, "rate": 0.7, "lo": 0.55, "hi": 0.83}}
+
+
+class Near(unittest.TestCase):
+    """An area that overlaps an earlier launch's by NEAR_IOU or more, where none is the same (launch-1.47)."""
+    def attach(self, past, ring=BOX, cal=NEAR_CAL, **kw):
+        r = due(**kw)
+        R.attach([*past, r], {}, [{"ring": ring}], {"payload_series": CAL, "near_series": cal})
+        return r, r["call"]["payload_series"]
+
+    def test_overlapping_area_names_the_series(self):
+        # BOX is a degree of latitude tall: 6 NM north, it overlaps by 0.9 / 1.1.
+        r, c = self.attach([flown(1, "2026-01-01T00:00:00Z", rings=(moved(BOX, 6),))])
+        self.assertTrue(c["made"])
+        self.assertEqual((c["value"], c["p"], c["right"], c["cases"], c["inputs"], c["confidence"]),
+                         ("Yaogan", 0.7, 31, 44, [R.NEAR_INPUT], "low"))
+        self.assertAlmostEqual(c["iou"], 0.82, delta=0.01)
+        self.assertEqual(r["live"]["near"][0]["n"], 1)
+        self.assertNotIn("repeats", r["live"])
+        w = R.words(r)
+        self.assertIn("No earlier launch of this vehicle used the same area", w)
+        self.assertIn("by up to 82% (intersection over union)", w)
+        self.assertIn("From that alone, payload series Yaogan is likely (70% chance)", w)
+        self.assertIn("are not the same", w)
+
+    def test_too_little_overlap(self):
+        r, c = self.attach([flown(1, "2026-01-01T00:00:00Z", rings=(moved(BOX, 24),))])   # 0.6 / 1.4
+        self.assertFalse(c["made"])
+        self.assertEqual(c["why"], R.NOT_USED)
+        self.assertNotIn("near", r.get("live") or {})
+
+    def test_exact_repeat_comes_first(self):
+        _, c = self.attach([flown(1, "2026-01-01T00:00:00Z", "Gaofen", rings=(moved(BOX, 6),)),
+                            flown(2, "2026-02-01T00:00:00Z")])
+        self.assertEqual((c["value"], c["inputs"]), ("Yaogan", [R.INPUT]))
+
+    def test_disagree(self):
+        r, c = self.attach([flown(1, "2026-01-01T00:00:00Z", rings=(moved(BOX, 6),)),
+                            flown(2, "2026-02-01T00:00:00Z", "Gaofen", rings=(moved(BOX, -6),))])
+        self.assertFalse(c["made"])
+        self.assertIn("areas overlapping this one flew different series", c["why"])
+        self.assertIn("Payload series unclear", R.words(r))
+
+    def test_coastal_china_left_out_and_cal_needed(self):
+        past = [flown(1, "2026-01-01T00:00:00Z", rings=(moved(BOX, 6),))]
+        _, c = self.attach(past, actor="CN", site="Wenchang")
+        self.assertIn("China coastal", c["why"])
+        _, c = self.attach(past, cal=None)
+        self.assertIn("too few past cases", c["why"])
+
+    def test_calibration_rows(self):
+        past = [flown(1, "2026-01-01T00:00:00Z", rings=(moved(BOX, 6),)), flown(2, "2026-02-01T00:00:00Z"),
+                flown(3, "2026-03-01T00:00:00Z", "Gaofen", rings=(moved(BOX, -6),))]
+        rows = {x["id"]: x["series"] for x in R.cases_near(past, {})}
+        self.assertNotIn("gcat:1", rows)
+        self.assertEqual((rows["gcat:2"]["said"], rows["gcat:2"]["right"]), ("Yaogan", True))
+        self.assertFalse(rows["gcat:3"]["right"])       # 1 and 2 overlap it, both Yaogan; it flew Gaofen
+        self.assertEqual(R.calibrate(past, {})["near_series"]["all"]["n"], 2)
+
+
 class Calibration(unittest.TestCase):
     def test_each_launch_from_those_before_it(self):
         past = [flown(1, "2026-01-01T00:00:00Z"), flown(2, "2026-02-01T00:00:00Z"), flown(3, "2026-03-01T00:00:00Z", "Gaofen"),
