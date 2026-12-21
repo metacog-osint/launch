@@ -110,6 +110,11 @@ const num = (v) => (v === "" || v === null || v === undefined || !Number.isFinit
 const rangeText = (g, [lo, hi]) => (lo !== null && hi !== null ? `${lo} to ${hi}` : lo !== null ? `${lo} or more` : `up to ${hi}`) + (g.unit === "°" ? "°" : " " + g.unit);
 const DEFAULT = { st: ["launched"] };
 const PAGE = 100;
+// On a phone each launch is a card about 130 px tall, so the list opens on its first 10 (the suite's rule for long
+// lists); "Show more" then lists the first page of 100 and pages on as on a wider screen. A new filter starts over.
+const PHONE_FIRST = 10;
+let phoneMore = false;
+const listed = () => (!phoneMore && state.shown === PAGE && window.matchMedia("(max-width: 599px)").matches ? PHONE_FIRST : state.shown);
 
 let IX, HIST, map, byId = new Map(), chartById = new Map(), FIRST_YEAR = 2012;
 let state = { f: {}, r: {}, q: "", from: "", to: "", sel: "", sort: "time", dir: -1, shown: PAGE, areas: true, cmp: [], chart: null, near: [] };
@@ -561,7 +566,7 @@ function list(rows) {
   const ch = el("th", "h-cmp-col"); ch.appendChild(el("span", "th-plain", "Compare")); tr.appendChild(ch);
   th.appendChild(tr); t.appendChild(th);
   const tb = el("tbody");
-  rows.slice(0, state.shown).forEach((r) => {
+  rows.slice(0, listed()).forEach((r) => {
     const row = el("tr", "pickable" + (r.id === state.sel ? " sel" : "") + (r.status === "upcoming" ? " up" : ""));
     row.tabIndex = 0; row.dataset.id = r.id;
     const w = el("td"); w.appendChild(document.createTextNode(when(r)));
@@ -582,8 +587,8 @@ function list(rows) {
     tb.appendChild(row);
   });
   t.appendChild(tb); box.appendChild(t);
-  const more = $("h-more"); more.hidden = rows.length <= state.shown;
-  more.textContent = `Show ${Math.min(PAGE, rows.length - state.shown)} more of ${rows.length - state.shown}`;
+  const n = listed(), more = $("h-more"); more.hidden = rows.length <= n;
+  more.textContent = `Show ${Math.min(PAGE - (n % PAGE), rows.length - n)} more of ${rows.length - n}`;
 }
 
 /* ---------- the detail card ---------- */
@@ -1234,9 +1239,10 @@ function earlyNote() {
 function update(refit) {
   const rows = filtered();
   lastFiltered = rows;
+  if (refit && state.shown === PAGE) phoneMore = false;
   const total = IX.records.length;
   const up = rows.filter((r) => r.status === "upcoming").length;
-  $("h-count").textContent = `${rows.length} of ${total} shown` + (up ? ` (${up} scheduled)` : "") + (rows.length > state.shown ? `; the list shows ${state.shown}` : "") + earlyNote();
+  $("h-count").textContent = `${rows.length} of ${total} shown` + (up ? ` (${up} scheduled)` : "") + (rows.length > listed() ? `; the list shows ${listed()}` : "") + earlyNote();
   renderFacets(); rangesShow(); presets(); kindToggles(); chips(); timeline(); chartView(); cmpTray(); list(rows);
   if (map) map.show(rows, state.areas, refit || fitNext);
   fitNext = false;
@@ -1278,7 +1284,7 @@ export async function initHistory(ix, hist) {
   $("h-from").addEventListener("change", () => setDates($("h-from").value, $("h-to").value));
   $("h-to").addEventListener("change", () => setDates($("h-from").value, $("h-to").value));
   $("h-areas").addEventListener("change", () => { state.areas = $("h-areas").checked; update(false); });
-  $("h-more").addEventListener("click", () => { state.shown += PAGE; list(lastFiltered); });
+  $("h-more").addEventListener("click", () => { if (listed() < state.shown) phoneMore = true; else state.shown += PAGE; list(lastFiltered); });
   chartSetup();
   $("h-fit").addEventListener("click", () => map && map.show(lastFiltered, state.areas, true));
   $("h-copy").addEventListener("click", async () => {

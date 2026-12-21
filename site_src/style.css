@@ -483,7 +483,6 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
 .chip .n, .chip-link .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .qf-sum { margin: 4px 0 0; }
 .qf-more > summary { cursor: pointer; font-size: 0.85rem; margin: 4px 0; }
-@media (min-width: 641px) { .qf-more > summary { display: none; } }
 .cmp-row { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; margin: 6px 0 2px; }
 .chip-link { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--border); border-radius: 999px;
   padding: 1px 10px; background: var(--badge); color: var(--text); text-decoration: none; min-height: 24px; }
@@ -590,3 +589,34 @@ th a.how { margin-left: 2px; }
 .est-note { border-left: 3px solid var(--warn, #b26b00); padding: 4px 8px; font-size: 0.85rem; }
 .est-card { border: 1px dashed var(--line, #999); padding: 6px 8px; margin: 6px 0; }
 .est-card h4 { margin: 0 0 4px; font-size: 0.9rem; }
+
+/* Folded sections (folds.js): a summary line with the section's name and a count of what it holds; the heading
+   inside a summary keeps its id and level and sits on the summary's line. Closed cards are slimmer. */
+details.fold > summary { cursor: pointer; min-height: 28px; padding: 4px 0; }
+details.fold > summary > h2, details.fold > summary > h3 { display: inline; margin: 0; }
+details.fold > summary > h2 { font-size: 1.1rem; }
+details.fold > summary > h3 { font-size: 1rem; }
+details.fold > summary:hover > h2, details.fold > summary:hover > h3 { text-decoration: underline; text-underline-offset: 3px; }
+details.fold > summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.fold-n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+details.fold[open] > summary { margin-bottom: 6px; }
+.card.fold-card { padding-top: 10px; padding-bottom: 10px; margin-bottom: 10px; }
+.card.fold-card details.fold + details.fold { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 4px; }
+.card.fold-card > .card-head + details.fold { border-top: 1px solid var(--border); padding-top: 4px; }
+.card.fold-card .card-head h2 { margin-bottom: 2px; }
+.card.fold-card .card-head p { margin-bottom: 6px; }
+.about details.fold { margin-top: 8px; }
+.about details.fold > summary > h2 { font-size: 0.95rem; }
+.key-fold > ul { margin-top: 4px; }
+/* "Elsewhere today": the fold's summary names it, so the card's own heading is kept for screen readers only. */
+#f-related .tic-rel-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#f-related .rel-wait { margin: 4px 0; }
+#f-related #tic-related:not([hidden]) + .rel-wait { display: none; }
+/* On a phone the filter chips and the next launch's comparisons stand one row each, scrolled sideways, so they do
+   not push the map a screen down; a chip cut at the edge shows the row goes on. */
+@media (max-width: 640px) {
+  .qf > .qf-row[role="group"], .next-launch .cmp-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: thin; }
+  .qf > .qf-row[role="group"] .tri, .qf > .qf-row[role="group"] .qf-k, .next-launch .cmp-row > * { flex: none; }
+  .qf > .qf-row[role="group"] .qf-k { max-width: 6.5em; white-space: normal; line-height: 1.15; }
+}
