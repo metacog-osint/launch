@@ -1240,16 +1240,17 @@ function howExample(key) {
   }
   return null;
 }
-let methodLoad = null, methodScores = null;
+let methodLoad = null, methodScores = null, methodLead = null;
 // Drawn again when the viewer changes the time zone or clock, with the same entries open and the same launch picked.
 function drawMethod() {
   const box = $("method-box"), was = [...box.querySelectorAll("details[open]")].map((d) => d.id), pick = ($("m-launch") || {}).value;
-  MV.render(box, methodScores, { fmt, span, example: howExample, method: snap.method_version, launch: pick });
+  MV.render(box, methodScores, { fmt, span, example: howExample, method: snap.method_version, launch: pick, lead: methodLead });
   was.forEach((id) => { if ($(id)) $(id).open = true; });
 }
 async function methodTab(key) {
   const box = $("method-box");
-  if (!methodLoad) methodLoad = getJSON("data/scores.json").catch(() => null).then((scores) => { methodScores = scores; drawMethod(); });
+  if (!methodLoad) methodLoad = Promise.all([getJSON("data/scores.json").catch(() => null), getJSON("data/leadtime.json").catch(() => null)])
+    .then(([scores, lead]) => { methodScores = scores; methodLead = lead; drawMethod(); });
   await methodLoad;
   if (key) MV.open(box, key);
 }

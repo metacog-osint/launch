@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
+from launch import (atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
@@ -1584,6 +1584,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     if cl_doc:
         recent, older = changelog.split(cl_doc)
         files[changelog.PATH], files[changelog.OLDER_PATH] = dump(recent, compact=True), dump(older, compact=True)
+        # How far ahead of the forum, watchers and Launch Library 2 Launch showed each launch (launch/leadtime.py).
+        nl = root / "data" / "nms-closures.json"
+        files[leadtime.PATH] = dump(leadtime.build(cl_doc, json.loads(nl.read_text(encoding="utf-8")) if nl.exists() else None,
+                                                   json.loads(files[predictions.PATH]) if predictions.PATH in files else None), compact=True)
     files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on

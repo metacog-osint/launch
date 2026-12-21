@@ -373,6 +373,50 @@ function longTable(head, rows) {
   return box;
 }
 
+/* Lead over the community (data/leadtime.json, launch/leadtime.py): how far ahead of the NASASpaceflight forum, known
+   watchers and Launch Library 2 Launch first showed each launch or closure. Lead is the source's time less Launch's,
+   positive when Launch was first. */
+export const LEAD_SOURCES = [["forum", "NASASpaceflight forum"], ["watchers", "Known watchers"], ["ll2", "Launch Library 2"]];
+const hrs = (h) => (h === null || h === undefined ? "—" : (h > 0 ? "+" : h < 0 ? "−" : "") + Math.abs(h).toFixed(1) + " h");
+export function leadLine(lead) {
+  if (!lead || !lead.flag) return "No lead times are published yet.";
+  const parts = LEAD_SOURCES.map(([k, name]) => {
+    const s = lead.flag[k] || {};
+    return `${name}: ahead on ${s.ahead || 0} of ${s.n || 0}` + (s.measured ? `, median lead ${hrs(s.median_h)}` : ", no lead measured");
+  });
+  return `Since ${String(lead.since || "").slice(0, 10)}, ${lead.n} launches and closures. ` + parts.join("; ") +
+    `. ${lead.open_rows} row${lead.open_rows === 1 ? " is" : "s are"} still open, waiting for an archived copy of the forum.`;
+}
+export function leadCell(j) {
+  if (!j) return "—";
+  if ("lead_h" in j) return `${j.status}, ${hrs(j.lead_h)}`;
+  if ("at_most_h" in j) return `behind, at least ${hrs(-j.at_most_h).replace("+", "")} (${j.basis})`;
+  return j.status;
+}
+export function leadSection(lead, fmt = (t) => t) {
+  const sec = mk("section", "card m-lead");
+  sec.append(mk("h2", "", "Ahead of the community?"), mk("p", "small", leadLine(lead)));
+  if (!lead || !lead.flag) return sec;
+  const c = (s, k) => String((s || {})[k] || 0);
+  sec.appendChild(longTable(["Source", { label: "Counted", num: true }, { label: "Ahead", num: true }, { label: "Behind", num: true },
+    { label: "Same run", num: true }, { label: "Missed", num: true }, { label: "Nothing flew", num: true }, { label: "Median lead", num: true },
+    { label: "Range", num: true }, { label: "Open or none", num: true }],
+    LEAD_SOURCES.map(([k, name]) => { const s = lead.flag[k] || {};
+      return [name, c(s, "n"), c(s, "ahead"), c(s, "behind"), c(s, "same run"), c(s, "missed"), c(s, "nothing flew"), hrs(s.median_h),
+        s.measured ? `${hrs(s.min_h)} to ${hrs(s.max_h)}` : "—", String((s.open || 0) + (s.none || 0))]; })));
+  const nm = lead.named || {}, named = LEAD_SOURCES.reduce((a, [k]) => a + ((nm[k] || {}).n || 0), 0);
+  sec.appendChild(mk("p", "small muted", "Flagging a closure counts as first notice. Naming the vehicle is scored apart: " +
+    (named ? LEAD_SOURCES.map(([k, name]) => `${name} ahead on ${(nm[k] || {}).ahead || 0} of ${(nm[k] || {}).n || 0}`).join("; ") + "."
+      : "no vehicle call has been made for a closure yet.") + " Closures where nothing flew count against the share ahead. " +
+    "A forum post is known only from an archived copy: with none the row is open, never ahead. Behind \"at least\" is a bound " +
+    "from a capture or from a Launch Library 2 note citing the post. Lead is the source's time less Launch's first showing."));
+  const rows = (lead.rows || []).filter((r) => r.outcome !== "pending").map((r) => [r.name || r.id, r.outcome,
+    r.shown ? fmt(r.shown) : "never", ...LEAD_SOURCES.map(([k]) => leadCell((r.flag || {})[k]))]);
+  sec.appendChild(longTable(["Launch or closure", "Outcome", "Launch first showed", ...LEAD_SOURCES.map(([, n]) => n)], rows));
+  sec.appendChild(mk("p", "small muted", "")).append(link("data/leadtime.json", "Every row, with each time kept"), ".");
+  return sec;
+}
+
 /* Render the Method tab into `box`. opts: fmt (UTC -> viewer's zone, zone named), example(key) -> Node or null (a
    worked example from the live data), span (two UTC times), method (the feed's method version), launch (the id of the launch to show). */
 export function render(box, scores, opts = {}) {
@@ -496,6 +540,7 @@ export function render(box, scores, opts = {}) {
     link(REPO + VALID, "back-tests"), ", ", link(REPO + METHOD_MD, "the method in full"), ").");
   learn.appendChild(ol);
   box.appendChild(learn);
+  if (opts.lead !== undefined) box.appendChild(leadSection(opts.lead, fmt));
 }
 
 /* Open one entry and bring it into view. */
