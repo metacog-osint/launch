@@ -77,7 +77,8 @@ PLACE_NM = 1500
 NEAR_PAD_NM = 30       # an area this near the pad is the pad's own hazard area: place, whatever the bands say
 MIN_BAND_EVENTS = 10   # a pad with fewer charted events has bands too thin to rule an area out (most US pads)
 AZ_TOL = 5             # degrees either side of a launch azimuth for an inclination flown from the site
-MIN_FLOWN = 5          # launches GCAT shows at an inclination (to 0.5 degree) before it counts as the site's
+MIN_FLOWN = 5          # launches GCAT shows within FLOWN_NEAR of an inclination before it counts as the site's
+FLOWN_NEAR = 1.0       # degrees: orbits this close count together (ten Vandenberg launches at 80 to 81.5 deg)
 SITE_NM = 30           # a GCAT launch this near the pad counts as flown from its site
 # Ground track (track_fit): a far area that fails the place test fits when it lies under the launch's own ground track
 # at the time the track passes, on the orbit its nearer matched areas imply (an upper stage's disposal area, say).
@@ -427,16 +428,15 @@ def corridor_bands(corridors: list[dict], lat: float, lon: float, within_nm: flo
 
 
 def flown_inclinations(flown: list[dict] | None, lat: float, lon: float, within_nm: float = SITE_NM,
-                       min_n: int = MIN_FLOWN) -> list[float]:
-    """Inclinations (to 0.5 degree) GCAT shows flown at least `min_n` times from within `within_nm` of the pad, so a
-    one-off orbit does not open its azimuth (24 Nov 2026: about 80 of 360 degrees pass at Vandenberg and the Cape)."""
-    n: dict[float, int] = {}
-    for f in flown or []:
-        if f.get("inc") is not None and f.get("lat") is not None and notam.haversine_nm(
-                lat, lon, f["lat"], f["lon"]) <= within_nm:
-            k = round(f["inc"] * 2) / 2
-            n[k] = n.get(k, 0) + 1
-    return sorted(k for k, c in n.items() if c >= min_n)
+                       min_n: int = MIN_FLOWN, near: float = FLOWN_NEAR) -> list[float]:
+    """Inclinations (to 0.5 degree) flown from within `within_nm` of the pad, each where GCAT shows at least `min_n`
+    launches within `near` degrees of it, so a one-off orbit does not open its azimuth (24 Nov 2026: about 80 of 360
+    degrees pass at Vandenberg and the Cape). Orbits a little apart count together: in half-degree bins, ten launches
+    at 80 to 81.5 degrees from Vandenberg had counted as none (docs/validation/flown-near.md)."""
+    incs = [f["inc"] for f in flown or [] if f.get("inc") is not None and f.get("lat") is not None
+            and notam.haversine_nm(lat, lon, f["lat"], f["lon"]) <= within_nm]
+    keys = sorted({round(i * 2) / 2 for i in incs})
+    return [k for k in keys if sum(1 for i in incs if abs(i - k) <= near + 1e-9) >= min_n]
 
 
 def launch_azimuths(lat: float, inc: float) -> list[float]:
