@@ -38,6 +38,9 @@ heading (launch-1.44), from `tools/backtest_fallback.py`.
 `base-rates.md`: the base-rate payload call and its settings, fixed on launches before 2023 and tested on those since
 (launch-1.45), from `tools/backtest_baserates.py`.
 
+`plane.md`: whether the launches already in the orbit plane a launch reached name its series. Not adopted: no region
+qualified. From `tools/backtest_plane.py`.
+
 `backtest.md` and `backtest.json` come from `tools/backtest.py`, which reads stored copies only (the site's
 `data/launches.json`, release `ledger`'s `launch-ledger.json`, `ll2-ledger.json` and `nms-closures.json`, and the
 committed `history/` files) and makes no request. Its docstring says what each part measures and what it cannot show.
