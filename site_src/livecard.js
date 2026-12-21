@@ -137,14 +137,32 @@ export const PAYLOAD_NOT_KNOWN = "Payload not known";   // launch/payloads.py UN
 export function payloadCall(r) {
   const c = ((r && r.call) || {}).payload_series;
   if (!c) return null;
-  if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: noCall(c) + "." } : null;
+  const alt = alternatives(c);
+  if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: noCall(c) + "." + (alt ? " " + alt : "") } : null;
   if (c.claims) {   // from public claims (launch/claimcall.py words())
     const n = c.claims.length;
     return { made: true, claims: c.claims, text: `${odds(c)}, from ${n} unconfirmed public claim${n === 1 ? "" : "s"} posted ` +
-      `before lift-off; no closure area gives a call. ${basis(c).replace("this rule was right", `a claim ${c.rested_on === "reported" ? "reported by others" : "worked out or guessed"} was right`)}` };
+      `before lift-off; no closure area gives a call. ${basis(c).replace("this rule was right", `a claim ${c.rested_on === "reported" ? "reported by others" : "worked out or guessed"} was right`)}` + (alt ? " " + alt : "") };
+  }
+  if ((c.inputs || []).includes(BASE_RATES)) {   // launch/baserates.py words()
+    const from = c.n_site ? `what the vehicle's ${c.n_site} earlier launches from this site carried`
+      : `what the vehicle's ${c.n_vehicle} earlier launches carried (none from this site)`;
+    return { made: true, text: `${odds(c)}, from base rates: ${from}, recent ones counting more; no closure area or ` +
+      `public claim gives a call.` + (c.cases ? ` Tested on launches since 2023, such calls at sites in this region ` +
+      `(${c.region}) were right ${c.right} of ${c.cases}.` : "") + ` Confidence: ${c.confidence}, because ${c.why_confidence}.` +
+      (alt ? " " + alt : "") };
   }
   return { made: true, text: `${odds(c)}. ${earlier(c)} of this vehicle on this closure area ` +
-    `with a known payload carried ${c.value}. ${basis(c)}` };
+    `with a known payload carried ${c.value}. ${basis(c)}` + (alt ? " " + alt : "") };
+}
+export const BASE_RATES = "base rates";   // launch/baserates.py INPUT
+
+/* A call's ranked alternatives from base rates (launch/baserates.py alternatives()): "" where it carries none. */
+export function alternatives(c) {
+  const rest = (c.ranked || []).filter((x) => x.series !== c.value);
+  if (!rest.length && !c.other) return "";
+  const parts = rest.map((x) => `${x.series} ${pc(x.p)}%`).join(", ");
+  return `${c.made ? "Next most likely from base rates" : "Base rates for this vehicle and site"}: ${parts}${parts ? "; " : ""}other ${pc(c.other || 0)}%.`;
 }
 const pc = (x) => Math.round(100 * x);
 const odds = (c) => `${c.value} is ${term(c.p).toLowerCase()} (${pc(c.p)}% chance)`;

@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
+from launch import (atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
@@ -1501,6 +1501,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     claimcall.attach(index["records"], claimcall.load(root / "history" / "claims_live.json"))
     # A launch whose listing names its payload says so in place of "no call" (repeats.attach_listed).
     repeats.attach_listed(index["records"])
+    # Base rates of the vehicle and site: every call's alternatives, and the call where nothing else gives one.
+    baserates.attach(index["records"])
     # The same for a closure with no listed launch, whose call is the vehicle: into the snapshot's `unlisted` rows.
     tim_path = root / "history" / "timing.json"
     if snap.get("unlisted"):

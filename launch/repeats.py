@@ -381,18 +381,22 @@ def words(r: dict) -> str:
     """The launch's repeated areas and its call as sentences, "" where no area repeats."""
     reps = (r.get("live") or {}).get("repeats") or []
     c = (r.get("call") or {}).get("payload_series") or {}
+    from . import baserates
+    alt = baserates.alternatives(c)
+    if c.get("made") and baserates.INPUT in (c.get("inputs") or []):   # from base rates (launch/baserates.py)
+        return " ".join(x for x in ((_said(reps, "Its closure area") if reps else ""), baserates.words(c), alt) if x)
     if c.get("made") and INPUT not in (c.get("inputs") or []):   # from public claims (launch/claimcall.py)
         from . import claimcall
-        return ((_said(reps, "Its closure area") + " ") if reps else "") + claimcall.words(c)
+        return " ".join(x for x in ((_said(reps, "Its closure area") if reps else ""), claimcall.words(c), alt) if x)
     if not reps:
-        return ""
+        return alt
     out = _said(reps, "Its closure area")
     if c.get("made"):
         call, basis = _odds(c)
         out += f" From that alone, payload series {call}.{basis}"
     elif c.get("why"):
         out += " " + nocall.say("Payload series", c)
-    return out
+    return out + (" " + alt if alt else "")
 
 
 def words_unlisted(u: dict) -> str:

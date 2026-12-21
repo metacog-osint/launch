@@ -178,6 +178,19 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   payload (Unknown Payload, a test flight, a military launch named by its mission such as USSF-xxx) is left as it was;
   a listing's own question mark is kept ("with a question mark in the listing"). A call made from the areas or from
   claims stands: the listing does not replace it (`repeats.attach_listed`).
+- **From base rates** (launch-1.45, 21 Dec 2026; `launch/baserates.py`): where the areas, claims and listing give
+  nothing, what the vehicle's earlier launches from the site carried, each counting exp(-age / 3 years), pulled toward
+  the vehicle's rates from any site (weight 1) and leaving a share for a series new to the vehicle (weight 2). The two
+  weights were fixed on launches before 2023 alone, and tested on the 1,069 since: where the top series was given 90%
+  or more it flew 91% of the time (35 launches; plain shares said 99% and were right 69%), and every band of 30 or
+  more launches was within 7 points. The call is made only where the top series has a name of its own and reaches
+  the region's threshold: China coastal sites 60%, China inland 70%, Russian sites 50%. Those were set on launches
+  before 2023, where such calls were right at least twice as often as wrong; since 2023 they were right 14 of 15, 4
+  of 7 and 25 of 39 times, and the call quotes that record. US and other sites get no call: their listings mostly
+  name the payload, and calls there before 2023 were wrong more often than right. Confidence is low. The call names
+  `base rates` in `inputs`, so its scores can be read apart.
+- **Alternatives** (launch-1.45): every upcoming launch with an earlier known launch of its vehicle carries `ranked`,
+  the top three series from base rates with their chances, and `other`, beside its call or its reason for none.
 - **Hit:** the launch's own series is the one named. GCAT's payload settles it. Before GCAT lists the launch, Launch
   Library 2's payload does if it names a series, and the row stays open if it does not.
 - **Brier score:** the square of `p` less 1 for a hit, or less 0 for a miss: 0 is perfect, 1 the worst. At 87% a hit

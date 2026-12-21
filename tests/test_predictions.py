@@ -102,7 +102,7 @@ class Scores(unittest.TestCase):
         self.assertEqual((x["value"], x["p"], x["inputs"], x["predicted_at"]),
                          ("Gaofen", 0.87, ["repeat areas"], "2026-12-11T02:49:34Z"))
         self.assertEqual((w["predicted"], w["actual"], w["verdict"], w["p"], w["brier"]), ("Gaofen", "Gaofen", "hit", 0.87, 0.017))
-        self.assertEqual((p["n"], p["hits"], p["brier"], p["expected_rate"], p["last_changed"]), (1, 1, 0.017, 0.87, "launch-1.38"))
+        self.assertEqual((p["n"], p["hits"], p["brier"], p["expected_rate"], p["last_changed"]), (1, 1, 0.017, 0.87, "launch-1.45"))
         _, w, p = self.series({**self.CALL, "value": "Yaogan"})
         self.assertEqual((w["verdict"], w["brier"], p["misses"], p["brier"]), ("miss", 0.757, 1, 0.757))
 
