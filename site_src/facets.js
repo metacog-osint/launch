@@ -4,7 +4,8 @@
    notices (`events`, the record's charted events from data/history.json), NotamForChina, Joey0609/notams, stored live
    closures (the code after the NOTAM number), reviewed published notices ("Philippines (RPHI)") and notices saved in
    this browser. Navigational warnings and FAA TFRs carry no FIR.
-   joinedBy(r): how notices were tied to the launch, one value per way, worded for the filter panel. */
+   joinedBy(r): how notices were tied to the launch, one value per way, worded for the filter panel.
+   asat*(r): the reviewed ASAT test list's facts on a record (launch/asat.py; none on a record it does not list). */
 
 const FIR = /^[A-Z]{4}$/;
 const firOf = (s) => (typeof s === "string" && FIR.test(s.trim()) ? s.trim() : null);
@@ -82,4 +83,31 @@ export function joinedBy(r) {
   if ((r.published_notices || []).length) out.add("Published notice (reviewed copy)");
   if ((r.saved_notices || []).length) out.add("Notice saved in this browser");
   return out.size ? [...out] : [NO_JOIN];
+}
+
+/* ---------- ASAT tests (launch/asat.py, history/asat_tests.json) ---------- */
+export const ASAT_GRADES = { confirmed: "Confirmed", reported: "Reported or alleged" };
+export const ASAT_GRADE_NOTES = {
+  Confirmed: "The testing state acknowledged the test or the programme it belonged to, or the target was hit and the test left catalogued debris.",
+  "Reported or alleged": "Known only from other governments' statements, analysts' lists or the press.",
+};
+export const ASAT_DEBRIS = { yes: "Left catalogued debris", no: "No catalogued debris" };
+export const asatTarget = (t) => (!t ? "None" : t.name + (t.cospar ? ` (${t.cospar})` : ""));
+const ax = (r, f) => (r.asat ? [f(r.asat)].flat().filter(Boolean) : []);
+export const asatGrade = (r) => ax(r, (a) => ASAT_GRADES[a.grade] || a.grade);
+export const asatSystem = (r) => ax(r, (a) => a.system);
+export const asatDebris = (r) => ax(r, (a) => ASAT_DEBRIS[a.debris] || a.debris);
+export const asatTargets = (r) => ax(r, (a) => asatTarget(a.target));
+export const asatState = (r) => ax(r, (a) => a.state);
+/* The publishers of a test's sources, by the list's source keys (`sources`: launches.json asat.sources). */
+export const asatSources = (r, sources) => ax(r, (a) => [...new Set((a.sources || []).map((k) => ((sources || {})[k] || {}).publisher || k))]);
+/* One line for the detail card and the side-by-side table. */
+export function asatLine(a) {
+  if (!a) return "";
+  const hit = a.hit === "yes" ? "hit" : a.hit === "no" ? "not hit" : "";
+  return [`${ASAT_GRADES[a.grade] || a.grade}: ${a.system}, ${a.trajectory}`,
+    `${a.state}`,
+    `target ${asatTarget(a.target)}${hit ? ` (${hit})` : ""}`,
+    a.debris === "yes" ? `${(a.debris_pieces || 0).toLocaleString("en-US")} catalogued debris pieces (SWF)` : "no catalogued debris",
+  ].join(" · ");
 }

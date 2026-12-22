@@ -61,7 +61,8 @@ CONFIDENCE = {"1": "low", "2+": "moderate"}   # one earlier launch is one exampl
 WHY_CONFIDENCE = {"low": "it rests on a single earlier launch", "moderate": "two or more earlier launches agree"}
 # Programmes (programs.PROGRAMMES) that gather unrelated payloads under a state, a customer or a kind of mission.
 HEADINGS = frozenset({
-    "Reentry or landing", "Rideshare", "Test flight", "Missile test", "ASAT test (possible)", "Hypersonic test (HASTE)",
+    "Reentry or landing", "Rideshare", "Test flight", "Missile test", P.ASAT_NAMED, P.ASAT_CONFIRMED,
+    P.ASAT_REPORTED, "Hypersonic test (HASTE)",
     "Chinese commercial", "Chinese technology", "Chinese science", "Russian Earth observation", "Russian communications",
     "Russian science", "Other military", "NRO / US national security", "US Space Force", "Crewed (US)",
     "Station cargo (US, Japan)", "Weather (other)", "Earth observation (other)", "Communications (other)",

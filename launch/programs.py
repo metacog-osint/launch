@@ -164,6 +164,10 @@ def payload_unknown(payload: str | None) -> bool:
     """True when the payload field names nothing ("Unk Payload", "Payload", "???", blank)."""
     return bool(_NO_PAYLOAD.search((payload or "").strip().upper()))
 
+ASAT_NAMED = "ASAT test (named, unconfirmed)"
+# The grades of history/asat_tests.json (launch/asat.py, doctrine/method.md).
+ASAT_CONFIRMED, ASAT_REPORTED = "ASAT test (confirmed)", "ASAT test (reported or alleged)"
+
 # (pattern on the upper-cased text, programme, mission type, note). Ordered: the first programme found gives the
 # mission type; every programme found is listed. Patterns need word starts so "SY" does not match inside words.
 PROGRAMMES = [
@@ -271,7 +275,9 @@ PROGRAMMES = [
      r"\bMEHDA|\bKAIHAN|\bNEXTSAT|\bNEXSAT|\bTECH DEMO|\bTANTRUM\b|\bSAHMAN|\bSWIFT REBOOST|\bMRV\b|\bMEPS?\b|"
      r"\bISTD-\d|\bJIGUANG ZUANSHI", "Technology (other)", TECH, ""),
     (r"\bMACH-TB|\bHASTE\b", "Hypersonic test (HASTE)", MSL, "suborbital"),
-    (r"\bASAT\b|\bNUDOL", "ASAT test (possible)", MSL, ""),
+    # A name that says ASAT or Nudol is no test: the reviewed list (history/asat_tests.json, launch/asat.py) grades
+    # the tests and takes this programme off the records it lists.
+    (r"\bASAT\b|\bNUDOL", ASAT_NAMED, MSL, "a name that says ASAT or Nudol; not a graded test"),
     (r"\bYARS|\bBULAVA|\bSARMAT|\bSINEVA|\bICBM|\bSLBM|\bMISSILE|\bAVANGARD|\bMINUTEMAN|\bTRIDENT|\bJULANG|"
      r"\bJL-[23]\b|\bDF-\d|\bFOBS\b", "Missile test", MSL, ""),
     (r"\bMAIDEN|\bINAUGURAL|\bTEST FLIGHT|\bDEMO FLIGHT|\bFIRST FLIGHT|\bDUMMY|\bMASS SIMULATOR|"
@@ -298,6 +304,8 @@ PLA_OWNED = "PLA owner (GCAT)"
 PROGRAMMES = [(re.compile(p), name, mt, note) for p, name, mt, note in PROGRAMMES]
 NOTES = {name: note for _, name, _, note in PROGRAMMES if note}
 NOTES[PLA_OWNED] = "a payload GCAT files under a PLA body"
+NOTES[ASAT_CONFIRMED] = "the testing state acknowledged the test or its programme, or the target was hit and left catalogued debris"
+NOTES[ASAT_REPORTED] = "known from other governments' statements, analysts' lists or the press"
 MTYPE_OF = {name: mt for _, name, mt, _ in PROGRAMMES}
 MTYPE_OF[PLA_OWNED] = MIL
 

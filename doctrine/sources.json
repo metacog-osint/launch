@@ -546,6 +546,21 @@
         "terms": "Read through the outlet named with each report; no text copied.",
         "robots": "Read by hand, by no lane."
       }
+    },
+    {
+      "id": "swf-asat-tests",
+      "name": "Secure World Foundation: History of Anti-Satellite Tests in Space (spreadsheet)",
+      "url": "https://docs.google.com/spreadsheets/d/1e5GtZEzdo6xk41i2_ei3c8jRZDjvP4Xwz3BVsUHwi48/",
+      "licence": "CC BY-NC 4.0; facts cited (test dates, targets, debris counts), the sheet not republished",
+      "use": "link",
+      "grade": "B2",
+      "independence_group": "swf",
+      "commercial_ok": true,
+      "vetting": {
+        "read": "22 Dec 2026",
+        "terms": "Each ASAT test row in history/asat_tests.json is entered by hand in Launch's words, matched to GCAT's launch tag; no text copied.",
+        "robots": "Read by hand (the sheet's CSV export), by no lane."
+      }
     }
   ]
 }

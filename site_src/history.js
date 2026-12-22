@@ -46,7 +46,7 @@ function mark(cc) {
 }
 
 const STATUS = { launched: "Launched", upcoming: "Scheduled (next 14 days)", notice: "Notices with no identified launch" };
-const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", sea: "Sea and coastal warnings", forum: "NOTAMs quoted on forums (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
+const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", sea: "Sea and coastal warnings", forum: "NOTAMs quoted on forums (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser", asat: "ASAT test list (reviewed)" };
 const OUTCOME = { success: "Success", failure: "Failure", "": "Not known" };
 const NK = "Not known";
 /* Launch kinds (catalog.py, from GCAT's launch code): the page's own list until data/launches.json gives its own. */
@@ -85,6 +85,14 @@ const FACETS = [
   { k: "pd", label: "Launch pad", get: (r) => padKey(r) || NK, search: true },
   { k: "prog", label: "Programme", get: (r) => (r.programmes && r.programmes.length ? r.programmes : ["None found"]), search: true },
   { k: "mt", label: "Mission type", get: (r) => r.mtype },
+  // facets.js, from the reviewed ASAT test list (launch/asat.py): a record the list does not name has no value here, so
+  // these filters keep only its tests. The country filter above reads the launching state (the USSR's under Russia).
+  { k: "asat", label: "ASAT test", get: (r) => FX.asatGrade(r), fixed: Object.values(FX.ASAT_GRADES), note: (v) => FX.ASAT_GRADE_NOTES[v] },
+  { k: "asys", label: "ASAT system", get: (r) => FX.asatSystem(r), search: true },
+  { k: "ast", label: "ASAT testing state", get: (r) => FX.asatState(r) },
+  { k: "adeb", label: "ASAT test debris", get: (r) => FX.asatDebris(r), fixed: Object.values(FX.ASAT_DEBRIS) },
+  { k: "atgt", label: "ASAT target", get: (r) => FX.asatTargets(r), search: true },
+  { k: "asrc", label: "ASAT source", get: (r) => FX.asatSources(r, (IX.asat || {}).sources), search: true },
   { k: "own", label: "Payload owner", get: (r) => cached(r, "own", () => FX.owners(r)), name: (v) => (IX.owners || {})[v] || v, search: true },
   { k: "orb", label: "Orbit", get: (r) => r.orbit || NK },
   { k: "out", label: "Outcome", get: (r) => (r.status === "upcoming" ? "Scheduled" : r.outcome === "success" ? "Success" : r.outcome ? "Failure or partial" : NK) },
@@ -148,7 +156,9 @@ const NAMES_VIEW = ["from", "to", "sel", "cmp", "near"];
 const strHash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 0);
 const LEGACY = { src: { 115026: "chart" }, path: { "-1763747857": "Estimated from an azimuth" } };
 const OLD_PATH = { "As charted": "Estimated from an azimuth" };
-const legacy = (k, v) => (LEGACY[k] || {})[strHash(v)] || (k === "path" && OLD_PATH[v]) || v;
+// Programme names since renamed: "ASAT test (possible)" became "ASAT test (named, unconfirmed)" (22 Dec 2026).
+const OLD_PROG = { "ASAT test (possible)": "ASAT test (named, unconfirmed)" };
+const legacy = (k, v) => (LEGACY[k] || {})[strHash(v)] || (k === "path" && OLD_PATH[v]) || (k === "prog" && OLD_PROG[v]) || v;
 /* `kept`: the filters this browser saved on an earlier visit (prefs.js), used when the address carries none. */
 function readHash(kept) {
   const h = location.hash.replace(/^#/, "");
@@ -248,9 +258,30 @@ const centresOf = (r) => r._cent || (r._cent = SM.centres(r, (r.chart || []).fla
 const filtered = (skip) => IX.records.filter((r) => passes(r, skip));
 
 /* ---------- the filter panel ---------- */
+/* Views: a set of filters at any date, one click (the reviewed ASAT test list, launch/asat.py). */
+const VIEWS = [
+  ["ASAT tests, all nations", { st: ["launched"], asat: Object.values(FX.ASAT_GRADES) }],
+  ["Nudol", { st: ["launched"], asys: ["Nudol (14A042)"] }],
+];
+const sameF = (a, b) => JSON.stringify(Object.entries(a).filter(([, v]) => v && v.length).sort()) === JSON.stringify(Object.entries(b).filter(([, v]) => v && v.length).sort());
+function views(box) {
+  if (!IX.asat) return;
+  const p = el("p", "presets h-views"); p.appendChild(el("span", "small muted", "Views: "));
+  VIEWS.forEach(([t, f]) => {
+    const b = el("button", "chip-btn" + (sameF(state.f, f) && !state.from && !state.to ? " on" : ""), t); b.type = "button";
+    b.title = "These filters at any date";
+    b.addEventListener("click", () => {
+      state.f = JSON.parse(JSON.stringify(f)); state.from = state.to = ""; $("h-from").value = $("h-to").value = "";
+      state.shown = PAGE; update(true);
+    });
+    p.appendChild(b);
+  });
+  box.appendChild(p);
+}
 const facetOpen = {};
 function renderFacets() {
   const box = $("h-facets"); box.textContent = "";
+  views(box);
   FACETS.forEach((f) => {
     if (f.k === "kind") return; // launch kinds are the chips over the map (kindToggles)
     const counts = new Map();
@@ -626,6 +657,23 @@ function flownFact(dl, r) {
     if (map) map.flown(FL.features(c));
   });
 }
+/* The reviewed ASAT test list's facts on a record (launch/asat.py): grade, system, target, debris, why the grade,
+   the row's note and its sources as links. */
+function asatFact(dl, a) {
+  const dd = el("span");
+  dd.appendChild(document.createTextNode(FX.asatLine(a) + "."));
+  if (a.basis) dd.append(el("br"), document.createTextNode(`Confirmed because ${a.basis}.`));
+  if (a.note) dd.append(el("br"), document.createTextNode(a.note));
+  const srcs = (IX.asat || {}).sources || {};
+  dd.append(el("br"), document.createTextNode("Sources: "));
+  (a.sources || []).forEach((k, i) => {
+    const s = srcs[k] || {}, u = safeUrl(s.url);
+    if (i) dd.appendChild(document.createTextNode(" · "));
+    const name = `${s.publisher || k}${s.title ? `, ${s.title}` : ""}${s.date ? ` (${s.date})` : ""}`;
+    if (u) { const x = el("a", "", name); x.href = u; x.rel = "noopener"; dd.appendChild(x); } else dd.appendChild(document.createTextNode(name));
+  });
+  fact(dl, "ASAT test", dd);
+}
 function detail(r) {
   const box = $("h-detail"); box.textContent = "";
   if (!r) { box.hidden = true; return; }
@@ -681,6 +729,7 @@ function detail(r) {
   }
   if (r.chart_joins) fact(dl, "Charted notices joined", r.chart.map((id, i) => `${(chartById.get(id) || [{}])[0].label || id}: ${joinText(r.chart_joins[i])}`).join("; "));
   else if (r.join && r.gcat) fact(dl, "Charted notices joined", joinText(r.join));
+  if (r.asat) asatFact(dl, r.asat);
   if (r.gcat) fact(dl, "GCAT", r.gcat);
   if (safeUrl(r.ll2_url)) { const a = el("a", "", "Launch Library 2 record (JSON)"); a.href = safeUrl(r.ll2_url); a.rel = "noopener"; fact(dl, "Schedule", a); }
   fact(dl, "Sources", r.sources.map((s) => SOURCES[s] || s).join(" · "));
@@ -999,6 +1048,7 @@ const CMP_FIELDS = [
   { label: "Payloads (GCAT)", get: (r) => (r.payloads && r.payloads.count ? r.payloads.count : "") },
   { label: "Mission type", get: (r) => r.mtype },
   { label: "Programme", get: (r) => (r.programmes || []).join(", ") },
+  { label: "ASAT test", get: (r) => FX.asatLine(r.asat) },
   { label: "Site", get: (r) => [r.site, r.pad_code || r.pad_name].filter(Boolean).join(" · ") },
   { label: "Orbit", get: (r) => r.orbit },
   { label: "Inclination (GCAT)", get: (r) => (r.inc !== null && r.inc !== undefined ? `${r.inc}°` : "") },
@@ -1286,6 +1336,8 @@ function watchWidth(id, draw) {
 
 export async function initHistory(ix, hist) {
   IX = ix; HIST = hist;
+  // Tests in the reviewed ASAT list that GCAT's list here does not reach (launch/asat.py) are records of their own.
+  if (IX.asat && (IX.asat.records || []).length && !IX.records.some((r) => r.id.startsWith("asat:"))) IX.records = IX.records.concat(IX.asat.records);
   watchWidth("h-timeline", () => timeline());
   watchWidth("h-chart-out", () => chartView());
   if (Array.isArray(IX.kinds) && IX.kinds.length) KINDS.splice(0, KINDS.length, ...IX.kinds);
@@ -1318,7 +1370,8 @@ export async function initHistory(ix, hist) {
     $("h-toggle").setAttribute("aria-expanded", side.classList.contains("open") ? "true" : "false");
   });
   const c = IX.counts;
-  FIRST_YEAR = Math.min(Number((IX.ledger_since || "2012").slice(0, 4)), ...IX.records.filter((r) => r.time).map((r) => Number(r.time.slice(0, 4))));
+  // The year chips start where History's own list does; the older ASAT tests (asat: records) are reached by "Any date".
+  FIRST_YEAR = Math.min(Number((IX.ledger_since || "2012").slice(0, 4)), ...IX.records.filter((r) => r.time && !r.id.startsWith("asat:")).map((r) => Number(r.time.slice(0, 4))));
   const gk = c.gcat_kinds || {}, gn = (k) => (gk[k] || 0).toLocaleString("en-US");
   const sub = ["Suborbital rocket", "Crewed suborbital", "Atmospheric test"].reduce((n, k) => n + (gk[k] || 0), 0);
   $("h-about").textContent = (c.gcat_kinds
@@ -1329,6 +1382,7 @@ export async function initHistory(ix, hist) {
     + (c.joey ? ` Joey0609/notams adds NOTAM texts to ${c.joey.records} launches (${c.joey.notices - c.joey.unjoined} of its ${c.joey.notices} launch-related notices; the rest match no launch here).` : "")
     + (c.forum ? ` NOTAM texts quoted on the NASASpaceflight and Novosti Kosmonavtiki forums (Internet Archive copies) add notices to ${c.forum.records} launches (${c.forum.on_records} of ${c.forum.notices} quoted notices).` : "")
     + (c.sea ? ` Sea and coastal warnings that name rockets or missiles (the Russian Notices to Mariners, mostly 2015-2017, and copies quoted on the forums) are on ${c.sea.records} launches, and ${c.sea.in_sets} more stand as ${c.sea.sets} notices with no identified launch. ${c.sea.later} with a launch nearby only on a backup day are left out.` : "")
+    + (IX.asat ? ` A reviewed list of anti-satellite (ASAT) test launches, every nation's since 1959, marks ${IX.asat.on_records + IX.asat.records.length} launches (${IX.asat.records.length} of them older than this list, added from GCAT): see the ASAT filters and views.` : "")
     + ` Updated ${fmt(IX.generated_at)}.`;
   update(true); // filters and list first; the map follows when its base has loaded
   createHistoryMap($("hmap"), IX, { onPick: (id) => select(id, false), onSite: (name) => { state.f.site = [name]; update(true); } })
