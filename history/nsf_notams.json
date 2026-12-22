@@ -2,10 +2,10 @@
  "schema": "nsf_notams/1",
  "source": "NASASpaceflight forum",
  "host": "forum.nasaspaceflight.com",
- "generated_at": "2026-12-19T05:09:55Z",
+ "generated_at": "2026-12-22T10:02:32Z",
  "note": "NOTAM texts that members of the forum quoted in their posts, read by a script from web.archive.org copies of the forum's pages: the notice text only, with where and when it was first quoted. No other post text and no member's name. A quoted text is a copy, not the issuing state's record; the post time is when it was quoted, not when it was issued.",
  "counts": {
-  "pages": 25039,
+  "pages": 29648,
   "pages_with_notices": 1057,
   "quoted": 3764,
   "unparsed": 3,
