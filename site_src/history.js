@@ -603,6 +603,7 @@ function quick(label, k, v) {
 function joinText(j) {
   if (!j) return "joined";
   const off = j.hours > 1 ? `; the charted time is ${j.hours >= 8000 ? "about a year" : j.hours + " h"} out` : "";
+  if (j.pass === "review") return "reviewed by hand" + (j.note ? `: ${j.note}` : "");
   if (j.pass === 0) return (j.via === "nfc" ? "by a NOTAM NotamForChina lists for this launch" : "by a NOTAM Joey0609/notams' copy places in this launch's window") + " (same number and FIR)" + off;
   if (j.pass === 4) return `no pad was charted: the same ${j.by === "programme" ? "programme" : "vehicle"}, nearest in time (${j.hours} h from the charted window)`;
   return `${j.hours} h apart` + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM apart` : "") + (j.same ? ", same vehicle or programme" : "")
