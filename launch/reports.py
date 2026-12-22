@@ -87,7 +87,7 @@ CHECKS = ("unchecked", "confirmed", "contradicted", UNCONFIRMED)
 VIA = ("feed", "api", "archive", "browser", "search", "relay")
 EXTRACT_KEYS = ("net_utc", "net_precision", "prev_net_utc", "window_end_utc", "backup_utc", "reason", "reason_kind",
                 "notices", "outcome")
-HINT_KEYS = ("ll2", "gcat", "date", "time", "vehicle", "site", "payload", "tie")
+HINT_KEYS = ("ll2", "ll2_seen", "gcat", "date", "time", "vehicle", "site", "payload", "tie")
 FIELDS = ("id", "kind", "platform", "publisher", "author_kind", "grade", "url", "archive_url", "title", "title_kind",
           "claim", "extract", "posted_utc", "posted_precision", "time_basis", "captured_utc", "first_seen_utc",
           "published_utc", "retro", "lang", "launch_hint", "check", "run", "via", "watcher")
@@ -137,7 +137,8 @@ def from_news(news: dict, seen_at: str) -> list[dict]:
         out.append({"id": _id("snapi", a["url"]), "kind": "news", "publisher": pub, "url": a["url"],
                     "title": a["title"], "first_seen_utc": seen_at, "published_utc": a.get("published_at"),
                     "grade": grade(pub, "news"), "retro": False,
-                    "launch_hint": {"ll2": sorted(set(a.get("launches") or []))}})
+                    "launch_hint": {"ll2": sorted(set(a.get("launches") or [])),
+                                    "ll2_seen": {i: seen_at for i in sorted(set(a.get("launches") or []))}}})
     return out
 
 
@@ -158,6 +159,25 @@ def _earliest(a, b):
     return min(xs) if xs else None
 
 
+def _tie_times(r: dict) -> dict:
+    """Each Launch Library 2 id a report names, with the time Launch first saw the report carry it. A copy written
+    before per-id times (or a record with no `ll2_seen`) gives None for its ids: the tie is on the report, but when
+    it was first read there is not known to that precision."""
+    hint = r.get("launch_hint") or {}
+    seen = hint.get("ll2_seen") if isinstance(hint.get("ll2_seen"), dict) else {}
+    return {i: seen.get(i) for i in hint.get("ll2") or []}
+
+
+def _merge_ties(old: dict, new: dict) -> dict:
+    """The union of two copies' ties, the earliest time per id. An id one copy lists with no time stays unknown: a
+    later copy's time for it is only when it was read again, not when the tie began."""
+    out = {}
+    for i in sorted(set(old) | set(new)):
+        times = [d[i] for d in (old, new) if i in d]
+        out[i] = None if (None in times) else min(times)
+    return out
+
+
 def log(docs: list, fresh: list[dict], at: str) -> dict:
     """The union of earlier logs (the published copy, the release copy) and this run's reports, one per id. The
     earliest `first_seen_utc` stands; a report's Launch Library 2 ids are the union of every copy's; for the other
@@ -171,10 +191,17 @@ def log(docs: list, fresh: list[dict], at: str) -> dict:
         if old:
             hint = {**(old.get("launch_hint") or {}), **(r.get("launch_hint") or {})}
             if "ll2" in hint:
-                hint["ll2"] = sorted(set((old.get("launch_hint") or {}).get("ll2") or [])
-                                     | set((r.get("launch_hint") or {}).get("ll2") or []))
+                ties = _merge_ties(_tie_times(old), _tie_times(r))
+                hint["ll2"] = sorted(ties)
+                hint["ll2_seen"] = ties
             r = {**old, **r, "first_seen_utc": _earliest(old.get("first_seen_utc"), r.get("first_seen_utc")),
                  "launch_hint": hint}
+            if not unconfirmed_form(r):
+                # The first title and publication time stay; a changed one is kept beside them.
+                r["first_title"] = old.get("first_title") or old.get("title")
+                r["first_published_utc"] = old.get("first_published_utc") or old.get("published_utc")
+        elif "ll2" in (r.get("launch_hint") or {}) and not isinstance((r["launch_hint"]).get("ll2_seen"), dict):
+            r = {**r, "launch_hint": {**r["launch_hint"], "ll2_seen": _tie_times(r)}}
         out[r["id"]] = r
 
     for d in docs:
