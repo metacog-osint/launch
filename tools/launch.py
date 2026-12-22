@@ -3,6 +3,7 @@
     python tools/launch.py history [KML]   # the charted notices -> history/history.json and history/patterns.json
     python tools/launch.py backfill DIR    # GCAT tables in DIR -> history/ledger.json (every launch since 2012, missile tests since 2009)
     python tools/launch.py flights DIR     # GCAT's launch.tsv and sites.tsv -> history/missile_flights.json
+                                           # (collect also refreshes data/missile-flights.json once a day)
     python tools/launch.py pads FILE       # GCAT's launch-point table (lp.tsv) -> history/pads.json
     python tools/launch.py collect         # live lanes -> data/snapshot.json; new launches -> data/ledger.json;
                                            # schedule, LL2 ledger, comparison -> data/*.json for the release
@@ -1346,6 +1347,11 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
             snap["lanes"]["reports"] = update_reports(snap, data_dir, root, getter)
         except Exception as exc:  # noqa: BLE001  the log never fails the run
             snap["lanes"]["reports"] = {"status": "failed", "error": _err(exc)}
+    if not only:   # GCAT's missile flights for the test-area precedent, at most once a day (launch/testareas.py)
+        try:
+            snap["lanes"]["gcat_flights"] = update_flights(data_dir, root, getter, now)
+        except Exception as exc:  # noqa: BLE001  the precedent never fails the run
+            snap["lanes"]["gcat_flights"] = {"status": "failed", "error": _err(exc)}
     snap["lanes"]["predictions"] = update_predictions(snap, data_dir, getter)
     # GPS/GNSS NOTAMs from the nms lane's pulls, for Noisefloor: data/gnss/ -> site/data/gnss-notams/.
     if not only or "nms" in only:
@@ -1359,6 +1365,53 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
             snap["lanes"]["nms"]["gnss"] = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"[:200]}
     snap_path.write_text(dump(snap), encoding="utf-8", newline="\n")
     return snap
+
+
+def update_flights(data_dir: Path, root: Path = ROOT, getter=None, now: str | None = None) -> dict:
+    """GCAT's missile and suborbital flights for the test-area precedent (launch/testareas.py), refreshed at most once
+    in testareas.REFRESH_H hours into data/missile-flights.json, which release `ledger` keeps. The copy held is the one
+    GCAT dated latest of this checkout's, the release's and the committed history file. A read that fails, or that
+    testareas.take_new refuses, keeps that copy and is tried again after the same wait; nothing is ever shrunk."""
+    T = testareas
+    now = now or fetch.now_utc()
+    path = data_dir / Path(T.LIVE_FLIGHTS).name
+    released, rel_exc = release_copy(path.name, data_dir, getter)
+    held = T.newest(T._read(path), released if isinstance(released, dict) and isinstance(released.get("flights"), list)
+                    else None, T._read(root / T.FLIGHTS))
+    tried = max((d.get("tried_at") or "" for d in (T._read(path), released) if isinstance(d, dict)), default="")
+    lane = {"release": "unreadable" if rel_exc is not None and getattr(rel_exc, "code", None) != 404 else
+            ("read" if released is not None else "none")}
+    when = datetime.fromisoformat(now.replace("Z", "+00:00"))
+    if tried and when - datetime.fromisoformat(tried.replace("Z", "+00:00")) < timedelta(hours=T.REFRESH_H):
+        status, why, fresh = "ok", None, None
+        lane["note"] = f"GCAT last read {tried}; read again after {T.REFRESH_H} h"
+    else:
+        fresh, why = None, None
+        try:
+            lt, _ = fetch.fetch("gcat-launch", T.GCAT_LAUNCH, data_dir / "raw", "tsv", getter=getter, gz=True)
+            st, _ = fetch.fetch("gcat-sites", T.GCAT_SITES, data_dir / "raw", "tsv", getter=getter, gz=True)
+            fresh = T.flights_doc(lt, st)
+            why = T.take_new(fresh, held)
+        except Exception as exc:  # noqa: BLE001  a failed read keeps the copy held
+            why = _err(exc)
+        status = "held" if why else "ok"
+        if why:
+            fresh = None
+        tried = now
+        lane["read_at"] = now
+    out = dict(fresh if fresh is not None else (held or {}))
+    if not isinstance(out.get("flights"), list):
+        return {**lane, "status": "failed", "error": why or "no flights copy to keep"}
+    if fresh is not None:
+        out["checked_at"] = now
+    out["tried_at"] = tried
+    data_dir.mkdir(parents=True, exist_ok=True)
+    path.write_text(T.dump_flights(out), encoding="utf-8", newline="\n")
+    lane.update({"status": status, "gcat_updated": out.get("gcat_updated"), "flights": len(out["flights"]),
+                 "replaced": fresh is not None})
+    if why:
+        lane["error"] = why[:300]
+    return lane
 
 
 def sources_doc(root: Path = ROOT) -> dict:

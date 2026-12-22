@@ -16,10 +16,13 @@ The areas are history/test_areas.json's and the label is nms.test_area()'s. This
 Each is an observation of where a closure lies and what flew there before. None says a test will occur.
 
 The flights are in history/missile_flights.json (`python tools/launch.py flights DIR`, from GCAT's launch.tsv and
-sites.tsv), as of the date GCAT gives in `gcat_updated`. Precedent is worked out at each build, so an area added to the
-file has its counts in the next one.
+sites.tsv), as of the date GCAT gives in `gcat_updated`. The collect run refreshes them at most once in REFRESH_H hours
+(tools/launch.py update_flights) into data/missile-flights.json, kept on release `ledger`; load_flights takes whichever
+copy GCAT dated later. A new read replaces the copy only when GCAT dates it no earlier and it holds at least MIN_SHARE
+of the copy's flights, so a short or broken table never shrinks the precedent. Precedent is worked out at each build,
+so an area added to the file has its counts in the next one.
 
-Standard library only; no request.
+Standard library only; no request (the refresh's requests are made in tools/launch.py).
 """
 from __future__ import annotations
 
@@ -32,6 +35,11 @@ from . import gcat, nms, notam
 from . import programs as P
 
 FLIGHTS = "history/missile_flights.json"
+LIVE_FLIGHTS = "data/missile-flights.json"   # the collect run's refresh (release `ledger` keeps it)
+GCAT_LAUNCH = "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+GCAT_SITES = "https://planet4589.org/space/gcat/tsv/tables/sites.tsv"
+REFRESH_H = 24        # at most one GCAT read a day
+MIN_SHARE = 0.95      # a new read with fewer flights than this share of the copy it would replace is held
 CLAIMS = "history/test_claims.json"
 CLAIM_DAYS, CLAIM_MAX = 7, 300
 CLAIM_FIELDS = {"id", "analyst", "platform", "url", "posted_utc", "posted_by_utc", "claim", "state", "area", "notices",
@@ -84,7 +92,7 @@ def flights_doc(launch_tsv: bytes, sites_tsv: bytes, since: str = SINCE) -> dict
                      dash(r.get("Dest"))])
     stamp = next((ln[len("# Updated"):].strip() for ln in launch_tsv[:4000].decode("utf-8", "replace").splitlines()
                   if ln.startswith("# Updated")), None)
-    return {"version": 1, "about": ABOUT, "source": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv",
+    return {"version": 1, "about": ABOUT, "source": GCAT_LAUNCH,
             "citation": gcat.CITATION, "gcat_updated": stamp, "since": since, "fields": FIELDS,
             "sites": dict(sorted(used.items())), "flights": sorted(rows, key=lambda x: (x[1], x[0]))}
 
@@ -98,9 +106,42 @@ def dump_flights(doc: dict) -> str:
             + '\n },\n "flights": [\n' + ",\n".join("  " + one(x) for x in doc["flights"]) + "\n ]\n}\n")
 
 
+def _read(p: Path) -> dict | None:
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    except ValueError:
+        return None
+    return doc if isinstance(doc, dict) and isinstance(doc.get("flights"), list) else None
+
+
+def newest(*docs: dict | None) -> dict | None:
+    """The copy GCAT dated latest; on a tie the earlier argument. A copy with no readable date loses to one with."""
+    best = None
+    for d in docs:
+        if d is None:
+            continue
+        if best is None or (gcat_stamp(d) or "") > (gcat_stamp(best) or ""):
+            best = d
+    return best
+
+
 def load_flights(root: Path) -> dict | None:
-    p = root / FLIGHTS
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    """The committed flights file, or the collect run's refresh when GCAT dated it later."""
+    return newest(_read(root / FLIGHTS), _read(root / LIVE_FLIGHTS))
+
+
+def take_new(new: dict, old: dict | None) -> str | None:
+    """Why a fresh read must not replace `old`, or None when it may."""
+    if not gcat_stamp(new):
+        return "GCAT's launch table gave no readable '# Updated' date"
+    if old is None:
+        return None
+    if gcat_stamp(new) < (gcat_stamp(old) or ""):
+        return f"GCAT's table is dated {new.get('gcat_updated')}, before the copy held ({old.get('gcat_updated')})"
+    n, m = len(new.get("flights") or []), len(old.get("flights") or [])
+    if n < MIN_SHARE * m:
+        return f"{n} flights read against {m} held (under {MIN_SHARE:.0%})"
+    return None
 
 
 def gcat_stamp(doc: dict | None) -> str | None:
