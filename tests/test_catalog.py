@@ -63,6 +63,11 @@ class Names(unittest.TestCase):
 
     def test_programmes(self):
         self.assertEqual(P.programmes("Yaogan-40 04A-C")[0], ["Yaogan"])
+        # A drag sail carried by the stage is not a reentry mission.
+        self.assertEqual(P.programmes("YG-35 02", "Yaogan 35 02 zu 01 xing", "CZ-2D Deorbit Sail 1"),
+                         (["Yaogan"], P.MIL_A))
+        self.assertEqual(P.programmes("DeOrbitSail")[0], [])
+        self.assertEqual(P.programmes("Deorbit burn")[0], ["Reentry or landing"])
         self.assertEqual(P.programmes("Rassvet-3 G1")[1], "LEO broadband constellation")
         self.assertEqual(P.programmes("Tongxin Jishu Shiyan 24")[0], ["TJS"])  # not also Shiyan
         self.assertEqual(P.programmes("Xingwang Digui 27A-I")[0], ["Guowang (SatNet)"])
