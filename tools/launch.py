@@ -1493,23 +1493,15 @@ def world_shapes(countries: dict, step: float = 0.1) -> dict:
     return {"type": "FeatureCollection", "source": countries["source"], "features": feats}
 
 
-def build_site(root: Path = ROOT) -> dict[str, str]:
-    snap_path = root / "data" / "snapshot.json"
-    if not snap_path.exists():
-        raise SystemExit("No data/snapshot.json. Run `python tools/launch.py collect` first.")
-    hist_path = root / "history" / "history.json"
-    if not hist_path.exists():
-        raise SystemExit("No history/history.json. Run `python tools/launch.py history` first.")
-    snap = json.loads(snap_path.read_text(encoding="utf-8"))
+def index_from(root: Path, snap: dict, ledger: dict) -> tuple[dict, dict]:
+    """(the site index, what else build_site reads from the files: hist, pat, the source documents, countries,
+    published, pad_fixes and the licence paths) built from one run's snapshot and launch ledger with the history files
+    under `root`: build_site's first half, and what tools/backtest_paths.py replays stored runs through."""
     # The committed files go through the public gate again here, so a history file written by older code
     # cannot publish a site or a note the allow-list does not clear.
     allow = public.allowlist(root / "history" / "public_sites.json")
-    hist = public.history(json.loads(hist_path.read_text(encoding="utf-8")), allow)
+    hist = public.history(json.loads((root / "history" / "history.json").read_text(encoding="utf-8")), allow)
     pat = public.patterns(json.loads((root / "history" / "patterns.json").read_text(encoding="utf-8")), hist)
-    led_path = root / "data" / "ledger.json"
-    if not led_path.exists():
-        led_path = root / "history" / "ledger.json"
-    ledger = json.loads(led_path.read_text(encoding="utf-8")) if led_path.exists() else {"launches": [], "sites": {}}
     # NotamForChina (history/nfc.json, `launch.py nfc build`): Chinese launches and their notices, with its licence.
     nfc_path, lic_path = root / "history" / "nfc.json", root / "history" / "NOTAMFORCHINA-LICENSE.txt"
     nfc_doc = json.loads(nfc_path.read_text(encoding="utf-8")) if nfc_path.exists() else None
@@ -1554,6 +1546,27 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
                                 nsf_doc=nsf_doc, forum_doc=forum_doc, site_fixes=fixes, published=published, owner_names=owners,
                                 pad_points=pad_points, pad_fixes=pad_fixes, sea_doc=sea_doc,
                                 live={"matches": snap.get("matches") or [], "areas": snap.get("areas") or []})
+    return index, {"hist": hist, "pat": pat, "nfc_doc": nfc_doc, "joey_doc": joey_doc, "sea_doc": sea_doc,
+                   "countries": countries, "published": published, "pad_fixes": pad_fixes, "lic_path": lic_path,
+                   "jlic_path": jlic_path, "slic_path": slic_path}
+
+
+def build_site(root: Path = ROOT) -> dict[str, str]:
+    snap_path = root / "data" / "snapshot.json"
+    if not snap_path.exists():
+        raise SystemExit("No data/snapshot.json. Run `python tools/launch.py collect` first.")
+    hist_path = root / "history" / "history.json"
+    if not hist_path.exists():
+        raise SystemExit("No history/history.json. Run `python tools/launch.py history` first.")
+    snap = json.loads(snap_path.read_text(encoding="utf-8"))
+    led_path = root / "data" / "ledger.json"
+    if not led_path.exists():
+        led_path = root / "history" / "ledger.json"
+    ledger = json.loads(led_path.read_text(encoding="utf-8")) if led_path.exists() else {"launches": [], "sites": {}}
+    index, ctx = index_from(root, snap, ledger)
+    hist, pat, nfc_doc, joey_doc, sea_doc = ctx["hist"], ctx["pat"], ctx["nfc_doc"], ctx["joey_doc"], ctx["sea_doc"]
+    countries, published, pad_fixes = ctx["countries"], ctx["published"], ctx["pad_fixes"]
+    lic_path, jlic_path, slic_path = ctx["lic_path"], ctx["jlic_path"], ctx["slic_path"]
     for tag in (index.get("pad_fixes") or {}).get("stale") or []:
         print(f"pad_fixes.json: GCAT now names a pad for {tag}; review and drop the fix")
     for tag in (index.get("site_fixes") or {}).get("stale") or []:
