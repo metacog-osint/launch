@@ -190,6 +190,36 @@ def pair_candidate(n: dict, rings: list) -> dict | None:
     return t
 
 
+def companion_candidate(n: dict, rings: list) -> bool:
+    """A notice keep() passed over that may be kept as a companion (companions()): an area (Q-code subject R.. or W..)
+    bounded in its text, from the surface to unlimited, open at most RECUR_MAX_DAYS, with no NOT_LAUNCH words."""
+    if n.get("type") == "cancel" or n.get("permanent") or not rings or not n.get("start") or not n.get("end"):
+        return False
+    span = _span_h(n)
+    code = (n.get("q") or {}).get("code") or ""
+    return (span is not None and span <= RECUR_MAX_DAYS * 24 and code[1:2] in AREA_SUBJECTS and _unl(n)
+            and not NOT_LAUNCH.search(n.get("e_text") or ""))
+
+
+def _sig(n: dict) -> tuple:
+    return (n.get("issuing_state"), n.get("start"), n.get("end"), " ".join((n.get("schedule") or "").split()))
+
+
+def companions(cands: list[tuple[dict, dict]], kept: list[dict]) -> list[tuple[dict, list[str]]]:
+    """Companion areas (launch-1.56): each candidate (feature, parsed notice; companion_candidate()) that one state
+    issued with the same B), C) and D) as a notice kept by another rule. A state files the areas of one launch as
+    separate notices with one schedule, and the far ones lie near nothing in Launch's history: Russia's E1093/26 USTV
+    (Western Siberia, 907 NM east of Plesetsk) beside Q4578/26 and Q4579/26 ULLL, 22-27 Dec 2026, daily 2100-0900. On
+    Cordon's set of 22 Dec 2026 this kept E1093/26 alone. Four more had the schedule of a kept notice, Kourou's pad
+    danger areas for Ariane 6 VA272 and Vega VV31, but name the area (SO-D1) without bounding it, and a Q-line circle
+    is not kept by this rule. -> (feature, the kept notices it goes with)."""
+    by: dict[tuple, list[str]] = {}
+    for k in kept:
+        if k.get("start") and k.get("issuing_state"):
+            by.setdefault(_sig(k), []).append(f"{k.get('number')} {k.get('fir') or ''}".strip())
+    return [(f, sorted(by[_sig(n)])) for f, n in cands if n.get("issuing_state") and _sig(n) in by]
+
+
 def pair_tests(cands: list[tuple[dict, dict]]) -> list[tuple[dict, dict]]:
     """Test pairs among the candidates, each (feature, notice): two closures in paired test areas (pairs_with) whose
     windows overlap. Measured on Cordon's NMS archive, 19 Nov to 18 Dec 2026: one pair, N1723/26 UWWW (Dombarovsky)
@@ -330,7 +360,8 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict
       test-window       a restricted, danger or prohibited area or a warning from the surface to unlimited, centred in
                         any missile test area, open at most TEST_WINDOW_DAYS in periods of at most TEST_WINDOW_HOURS;
       recurring-area    the same kind of area from the surface, open at most RECUR_MAX_DAYS, centred within RECUR_NM of a closure
-                        area in Launch's history (charted, NotamForChina, Joey0609/notams)."""
+                        area in Launch's history (charted, NotamForChina, Joey0609/notams).
+    Two more are given over the whole set by apply(): test-pair (pair_tests()) and companion (companions())."""
     if n.get("type") == "cancel" or n.get("permanent"):
         return None
     span = _span_h(n)
@@ -644,6 +675,7 @@ def apply(store: dict, feats: list[dict], past, now: datetime, replace_all: bool
     out = {} if replace_all else dict(store)
     counts = {"features": len(feats), "kept_new": 0, "removed": 0}
     cands: list[tuple[dict, dict]] = []   # pair_candidate()s, paired after the loop
+    comps: list[tuple[dict, dict]] = []   # companion_candidate()s, matched to the kept notices after the loop
     for f in feats:
         raw = icao_text(f)
         try:
@@ -664,10 +696,17 @@ def apply(store: dict, feats: list[dict], past, now: datetime, replace_all: bool
             t = pair_candidate(n, rings)
             if t and n.get("start") and n.get("end"):
                 cands.append((f, {**n, "fir": (n.get("q") or {}).get("fir"), "test_area": t}))
+            elif companion_candidate(n, rings):
+                comps.append((f, n))
     for f, pair in pair_tests(cands):
         k = notice(f, past, force="test-pair")
         if k:
             out[_key(k)] = k | {"pair": pair}
+            counts["kept_new"] += 1
+    for f, with_ in companions(comps, list(out.values())):
+        k = notice(f, past, force="companion")
+        if k and _key(k) not in out:
+            out[_key(k)] = k | {"companion": with_}
             counts["kept_new"] += 1
     cut = now - timedelta(days=1)
     for key in [k for k, v in out.items() if (_dt(v.get("end")) or now) < cut]:

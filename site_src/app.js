@@ -295,7 +295,8 @@ const KEPT = { words: "launch words in the text", "cn-area": "China's surface-to
   "unl-area": "surface-to-unlimited area, short window", "recurring-area": "near a closure area in Launch's history",
   "test-area": "in a missile test area, any heights",
   "test-window": "in a missile test area, surface to unlimited, a few hours a day",
-  "test-pair": "closed together with a paired missile test area" };
+  "test-pair": "closed together with a paired missile test area",
+  companion: "filed by the same state with the same dates and hours as a notice kept for its own reasons" };
 // "If a launch from <site>, around <time>": the site's median minutes from closure opening to launch (history/timing.json).
 const expectText = (x) => x ? `if a launch from ${x.site}, around ${fmt(x.at, { date: false })} (median ${x.median_min} min after opening, ${x.launches} launches; middle half ${x.q1_min}-${x.q3_min} min)` : "";
 
