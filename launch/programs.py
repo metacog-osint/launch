@@ -167,7 +167,8 @@ def payload_unknown(payload: str | None) -> bool:
 # (pattern on the upper-cased text, programme, mission type, note). Ordered: the first programme found gives the
 # mission type; every programme found is listed. Patterns need word starts so "SY" does not match inside words.
 PROGRAMMES = [
-    (r"RE-?ENTRY|\bLANDING\b|\bSPLASHDOWN|\bDEORBIT|\bRETURN\b", "Reentry or landing", REENTRY, ""),
+    # A "Deorbit Sail" is a drag sail a stage carries (CZ-2D, PSLV DMC3), not a reentry mission.
+    (r"RE-?ENTRY|\bLANDING\b|\bSPLASHDOWN|\bDEORBIT(?! ?SAIL)|\bRETURN\b", "Reentry or landing", REENTRY, ""),
     # China
     # "Yaogan" is the Chinese word for remote sensing: after a word of three or more letters it names a customer's
     # satellite ("Aerjiliya Yaogan-3A" is Algeria's Alsat-3A, "Bajistan Yaogan" Pakistan's), not the series.
