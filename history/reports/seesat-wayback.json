@@ -1,0 +1,3969 @@
+{
+ "schema": "reports/2",
+ "run": "seesat-wayback",
+ "generated_at": "2026-12-22T07:03:10Z",
+ "source_note": "SeeSat-L list messages from archive.org copies of the list archive at satobs.org. Times are the senders' own message times, in UTC. Senders are not named; no message text is kept.",
+ "n": 114,
+ "reports": [
+  {
+   "id": "seesat:Jan-2020.0071",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2020/0071.html",
+   "archive_url": "https://web.archive.org/web/20200201012951/http://www.satobs.org/seesat/Jan-2020/0071.html",
+   "title": "Florida launch track 11-13th",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 17/20"
+    ]
+   },
+   "posted_utc": "2020-01-09T06:07:51Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-02-01T01:29:51Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-01-09T06:07:51Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2020.0084",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2020/0084.html",
+   "archive_url": "https://web.archive.org/web/20200201013316/http://www.satobs.org/seesat/Jan-2020/0084.html",
+   "title": "Advaced MOTAMN re India \"LAUNCH OF EXPERIMENTAL VEHICLE\" 19-21 Jan",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "F0092/20"
+    ]
+   },
+   "posted_utc": "2020-01-11T13:15:54Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-02-01T01:33:16Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-01-11T13:15:54Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2020.0096",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2020/0096.html",
+   "archive_url": "https://web.archive.org/web/20200117195335/http://www.satobs.org/seesat/Jan-2020/0096.html",
+   "title": "India launch Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "F0092/20"
+    ]
+   },
+   "posted_utc": "2020-01-15T15:28:23Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-01-17T19:53:35Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-01-15T15:28:23Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2020.0161",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2020/0161.html",
+   "archive_url": "https://web.archive.org/web/20200126180716/http://www.satobs.org/seesat/Jan-2020/0161.html",
+   "title": "Latest Starlink 3 Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 67/20",
+     "NAVAREA IV 49/20"
+    ]
+   },
+   "posted_utc": "2020-01-23T05:55:07Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-01-26T18:07:16Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-01-23T05:55:07Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2020.0183",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2020/0183.html",
+   "archive_url": "https://web.archive.org/web/20200219231829/http://www.satobs.org/seesat/Jan-2020/0183.html",
+   "title": "Re: Starlink 3 new launch date, estimated elset",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 90/20",
+     "NAVAREA IV 75/20"
+    ]
+   },
+   "posted_utc": "2020-01-27T19:41:55Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-02-19T23:18:29Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-01-27T19:41:55Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-006"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2020.0188",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2020/0188.html",
+   "archive_url": "https://web.archive.org/web/20200219233524/http://www.satobs.org/seesat/Jan-2020/0188.html",
+   "title": "Re: Starlink 3 new launch date, estimated elset",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 90/20",
+     "NAVAREA IV 75/20"
+    ]
+   },
+   "posted_utc": "2020-01-28T11:39:26Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-02-19T23:35:24Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-01-28T11:39:26Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-006"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2020.0193",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2020/0193.html",
+   "archive_url": "https://web.archive.org/web/20200219232204/http://www.satobs.org/seesat/Jan-2020/0193.html",
+   "title": "Re: Starlink 3 new launch date, estimated elset , , , , Nav warn extended to 3th",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 95/20",
+     "NAVAREA IV 93/20"
+    ]
+   },
+   "posted_utc": "2020-01-29T06:42:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-02-19T23:22:04Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-01-29T06:42:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-006"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Feb-2020.0112",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Feb-2020/0112.html",
+   "archive_url": "https://web.archive.org/web/20240523104315/http://www.satobs.org/seesat/Feb-2020/0112.html",
+   "title": "SpaceX Falcon 9 Starlink 5th Mission Nav warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 163/20",
+     "NAVAREA IV 151/20"
+    ]
+   },
+   "posted_utc": "2020-02-16T12:25:38Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-05-23T10:43:15Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-02-16T12:25:38Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-012"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Feb-2020.0137",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Feb-2020/0137.html",
+   "archive_url": "https://web.archive.org/web/20260510173845/http://www.satobs.org/seesat/Feb-2020/0137.html",
+   "title": "Astra launch Nav warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 67/20"
+    ]
+   },
+   "posted_utc": "2020-02-20T12:33:21Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-05-10T17:38:45Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-02-20T12:33:21Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2020.0004",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2020/0004.html",
+   "archive_url": "https://web.archive.org/web/20201029081926/http://www.satobs.org/seesat/Mar-2020/0004.html",
+   "title": "N Atlantic Launch notice",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 196/20"
+    ]
+   },
+   "posted_utc": "2020-03-01T13:21:43Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-10-29T08:19:26Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-03-01T13:21:43Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2020.0005",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2020/0005.html",
+   "archive_url": "https://web.archive.org/web/20200701210105/http://www.satobs.org/seesat/Mar-2020/0005.html",
+   "title": "Re: N Atlantic Launch notice",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "F0384/20"
+    ]
+   },
+   "posted_utc": "2020-03-01T16:20:24Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-07-01T21:01:05Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-03-01T16:20:24Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2020.0018",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2020/0018.html",
+   "archive_url": "https://web.archive.org/web/20200702014520/http://www.satobs.org/seesat/Mar-2020/0018.html",
+   "title": "Re: N Atlantic Launch notice",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 200/20"
+    ]
+   },
+   "posted_utc": "2020-03-03T06:40:36Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-07-02T01:45:20Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-03-03T06:40:36Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2020.0065",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2020/0065.html",
+   "archive_url": "https://web.archive.org/web/20200922183641/http://www.satobs.org/seesat/Mar-2020/0065.html",
+   "title": "Pacific Missile Range Facility Barking Sands Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 105/20"
+    ]
+   },
+   "posted_utc": "2020-03-12T16:33:48Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-09-22T18:36:41Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-03-12T16:33:48Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-S17"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2020.0133",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2020/0133.html",
+   "archive_url": "https://web.archive.org/web/20200619175812/http://www.satobs.org/seesat/Mar-2020/0133.html",
+   "title": "Atlas V launch zone alert",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 267/20"
+    ]
+   },
+   "posted_utc": "2020-03-21T06:50:00Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-06-19T17:58:12Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-03-21T06:50:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-022"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2020.0173",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2020/0173.html",
+   "archive_url": "https://web.archive.org/web/20200619180037/http://www.satobs.org/seesat/Mar-2020/0173.html",
+   "title": "AEHF-6 launch track....change",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 267/20"
+    ]
+   },
+   "posted_utc": "2020-03-24T17:21:48Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-06-19T18:00:37Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-03-24T17:21:48Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-022"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2020.0063",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2020/0063.html",
+   "archive_url": "https://web.archive.org/web/20221001021751/http://www.satobs.org/seesat/Apr-2020/0063.html",
+   "title": "Russian launch [ from submarine? ] April 15",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROARC 49/20",
+     "NAVAREA XX 36/20"
+    ]
+   },
+   "posted_utc": "2020-04-09T18:05:59Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-10-01T02:17:51Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-04-09T18:05:59Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2020.0073",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2020/0073.html",
+   "archive_url": "https://web.archive.org/web/20230205053425/http://www.satobs.org/seesat/Apr-2020/0073.html",
+   "title": "Re: Russian launch [ from submarine? ] April 15",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROARC 51/20"
+    ]
+   },
+   "posted_utc": "2020-04-10T08:15:23Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-02-05T05:34:25Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-04-10T08:15:23Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-S20"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2020.0082",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2020/0082.html",
+   "archive_url": "https://web.archive.org/web/20221001024341/http://www.satobs.org/seesat/Apr-2020/0082.html",
+   "title": "Falcon 9 Block 5 rocket Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 317/20"
+    ]
+   },
+   "posted_utc": "2020-04-12T06:51:01Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-10-01T02:43:41Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-04-12T06:51:01Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2020.0085",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2020/0085.html",
+   "archive_url": "https://web.archive.org/web/20221001031015/http://www.satobs.org/seesat/Apr-2020/0085.html",
+   "title": "Re: Falcon 9 Block 5 rocket Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "A0156/20"
+    ]
+   },
+   "posted_utc": "2020-04-12T08:38:59Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-10-01T03:10:15Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-04-12T08:38:59Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2020.0151",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2020/0151.html",
+   "archive_url": "https://web.archive.org/web/20221001004551/http://www.satobs.org/seesat/Apr-2020/0151.html",
+   "title": "Starlink 6 launch on the 22nd?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 334/20"
+    ]
+   },
+   "posted_utc": "2020-04-20T12:16:27Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-10-01T00:45:51Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-04-20T12:16:27Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-025"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2020.0059",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2020/0059.html",
+   "archive_url": "https://web.archive.org/web/20200531174926/http://www.satobs.org/seesat/May-2020/0059.html",
+   "title": "Andoya launch ...",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIX 45/20"
+    ]
+   },
+   "posted_utc": "2020-05-10T07:34:29Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-05-31T17:49:26Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-05-10T07:34:29Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2020.0074",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2020/0074.html",
+   "archive_url": "https://web.archive.org/web/20200531175042/http://www.satobs.org/seesat/May-2020/0074.html",
+   "title": "Re: X 37B launch",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 388/20",
+     "HYDROPAC 1415/20"
+    ]
+   },
+   "posted_utc": "2020-05-12T06:16:03Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-05-31T17:50:42Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-05-12T06:16:03Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-029"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2020.0080",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2020/0080.html",
+   "archive_url": "https://web.archive.org/web/20210117201352/http://www.satobs.org/seesat/May-2020/0080.html",
+   "title": "Next Starlink launch and debris zones....",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 389/20",
+     "NAVAREA XII 205/20"
+    ]
+   },
+   "posted_utc": "2020-05-12T11:23:30Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-17T20:13:52Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-05-12T11:23:30Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2020.0116",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2020/0116.html",
+   "archive_url": "https://web.archive.org/web/20200531175412/http://www.satobs.org/seesat/May-2020/0116.html",
+   "title": "Russian launch debris NOTAM",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "F1453/20"
+    ]
+   },
+   "posted_utc": "2020-05-15T06:58:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-05-31T17:54:12Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-05-15T06:58:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2020.0199",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2020/0199.html",
+   "archive_url": "https://web.archive.org/web/20210125212336/http://www.satobs.org/seesat/May-2020/0199.html",
+   "title": "Crew Dragon launch track ......",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 424/20"
+    ]
+   },
+   "posted_utc": "2020-05-22T05:17:44Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-25T21:23:36Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-05-22T05:17:44Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-033"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2020.0267",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2020/0267.html",
+   "archive_url": "https://web.archive.org/web/20200601014122/http://www.satobs.org/seesat/May-2020/0267.html",
+   "title": "Next Starlink launch ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 451/20"
+    ]
+   },
+   "posted_utc": "2020-05-28T11:13:47Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-06-01T01:41:22Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-05-28T11:13:47Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2020.0268",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2020/0268.html",
+   "archive_url": "https://web.archive.org/web/20210117184353/http://www.satobs.org/seesat/May-2020/0268.html",
+   "title": "Re: Next Starlink launch ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 223/20"
+    ]
+   },
+   "posted_utc": "2020-05-28T12:00:26Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-17T18:43:53Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-05-28T12:00:26Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jun-2020.0074",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jun-2020/0074.html",
+   "archive_url": "https://web.archive.org/web/20230402023532/http://www.satobs.org/seesat/Jun-2020/0074.html",
+   "title": "Next Starlink launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 484/20"
+    ]
+   },
+   "posted_utc": "2020-06-07T12:18:02Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-04-02T02:35:32Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-06-07T12:18:02Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-038"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jun-2020.0075",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jun-2020/0075.html",
+   "archive_url": "https://web.archive.org/web/20230402024432/http://www.satobs.org/seesat/Jun-2020/0075.html",
+   "title": "Re: Next Starlink launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 241/20"
+    ]
+   },
+   "posted_utc": "2020-06-07T12:20:44Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-04-02T02:44:32Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-06-07T12:20:44Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-038"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jun-2020.0118",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jun-2020/0118.html",
+   "archive_url": "https://web.archive.org/web/20230324033013/http://www.satobs.org/seesat/Jun-2020/0118.html",
+   "title": "Are these debris areas all related to the same launch ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 514/20",
+     "NAVAREA IV 513/20",
+     "HYDROARC 86/20"
+    ]
+   },
+   "posted_utc": "2020-06-14T11:28:42Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-03-24T03:30:13Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-06-14T11:28:42Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jun-2020.0184",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jun-2020/0184.html",
+   "archive_url": "https://web.archive.org/web/20230324022059/http://www.satobs.org/seesat/Jun-2020/0184.html",
+   "title": "Upcoming Andoya launch",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIX 58/20"
+    ]
+   },
+   "posted_utc": "2020-06-20T19:11:52Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-03-24T02:20:59Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-06-20T19:11:52Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2020.0035",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2020/0035.html",
+   "archive_url": "https://web.archive.org/web/20200706191228/http://www.satobs.org/seesat/Jul-2020/0035.html",
+   "title": "Starlink 9 launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 583/20"
+    ]
+   },
+   "posted_utc": "2020-07-04T07:58:25Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2020-07-06T19:12:28Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-07-04T07:58:25Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2020.0057",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2020/0057.html",
+   "archive_url": "https://web.archive.org/web/20260118055946/http://www.satobs.org/seesat/Jul-2020/0057.html",
+   "title": "Revised Florida launch notifications for 8-11th July",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 595/20",
+     "NAVAREA IV 583/20",
+     "NAVAREA IV 602/20",
+     "NAVAREA IV 600/20"
+    ]
+   },
+   "posted_utc": "2020-07-09T05:01:13Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-01-18T05:59:46Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-07-09T05:01:13Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2020.0062",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2020/0062.html",
+   "archive_url": "https://web.archive.org/web/20250814173713/http://www.satobs.org/seesat/Jul-2020/0062.html",
+   "title": "NROL 129 Wallops launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 605/20"
+    ]
+   },
+   "posted_utc": "2020-07-10T06:27:49Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-14T17:37:13Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-07-10T06:27:49Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-046"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2020.0135",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2020/0135.html",
+   "archive_url": "https://web.archive.org/web/20250813202458/http://www.satobs.org/seesat/Jul-2020/0135.html",
+   "title": "Upcoming Atlas V launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 652/20"
+    ]
+   },
+   "posted_utc": "2020-07-26T11:00:59Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-13T20:24:58Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-07-26T11:00:59Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-052"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Sep-2020.0157",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Sep-2020/0157.html",
+   "archive_url": "https://web.archive.org/web/20260611131650/http://www.satobs.org/seesat/Sep-2020/0157.html",
+   "title": "NROL44 launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 898/20"
+    ]
+   },
+   "posted_utc": "2020-09-23T18:13:46Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-06-11T13:16:50Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-09-23T18:13:46Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Sep-2020.0169",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Sep-2020/0169.html",
+   "archive_url": "https://web.archive.org/web/20260611001019/http://www.satobs.org/seesat/Sep-2020/0169.html",
+   "title": "CRS2 NG-14 launch alert",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 920/20"
+    ]
+   },
+   "posted_utc": "2020-09-27T05:27:46Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-06-11T00:10:19Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-09-27T05:27:46Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-069"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2020.0055",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2020/0055.html",
+   "archive_url": "https://web.archive.org/web/20241202141008/http://www.satobs.org/seesat/Oct-2020/0055.html",
+   "title": "Starlink V1.0-L13 Launch alert",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 985/20"
+    ]
+   },
+   "posted_utc": "2020-10-13T16:25:33Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-12-02T14:10:08Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-10-13T16:25:33Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-073"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2020.0075",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2020/0075.html",
+   "archive_url": "https://web.archive.org/web/20241203105512/http://www.satobs.org/seesat/Oct-2020/0075.html",
+   "title": "Launch Alert : Pacific",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 458/20"
+    ]
+   },
+   "posted_utc": "2020-10-17T11:25:17Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-12-03T10:55:12Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-10-17T11:25:17Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2020.0105",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2020/0105.html",
+   "archive_url": "https://web.archive.org/web/20241202150005/http://www.satobs.org/seesat/Oct-2020/0105.html",
+   "title": "Re: Vandenburg Launch Alert ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 478/20"
+    ]
+   },
+   "posted_utc": "2020-10-27T06:48:25Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-12-02T15:00:05Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-10-27T06:48:25Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-S36"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2020.0000",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2020/0000.html",
+   "archive_url": "https://web.archive.org/web/20210119044839/http://www.satobs.org/seesat/Nov-2020/0000.html",
+   "title": "Re: Next Florida launch alert",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 1051/20",
+     "NAVAREA IV 1047/20"
+    ]
+   },
+   "posted_utc": "2020-11-01T06:51:04Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-19T04:48:39Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-11-01T06:51:04Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2020.0027",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2020/0027.html",
+   "archive_url": "https://web.archive.org/web/20210228132605/http://www.satobs.org/seesat/Nov-2020/0027.html",
+   "title": "Anyone an idea what launch?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 1066/20"
+    ]
+   },
+   "posted_utc": "2020-11-05T16:25:57Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-02-28T13:26:05Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-11-05T16:25:57Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2020.0035",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2020/0035.html",
+   "archive_url": "https://web.archive.org/web/20210119055620/http://www.satobs.org/seesat/Nov-2020/0035.html",
+   "title": "Vandenburg launch alert",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 502/20"
+    ]
+   },
+   "posted_utc": "2020-11-06T07:31:16Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-19T05:56:20Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-11-06T07:31:16Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2020.0062",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2020/0062.html",
+   "archive_url": "https://web.archive.org/web/20210125211931/http://www.satobs.org/seesat/Nov-2020/0062.html",
+   "title": "Re: Anyone an idea what launch?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 1080/20",
+     "NAVAREA IV 1066/20",
+     "NAVAREA IV 1081/20"
+    ]
+   },
+   "posted_utc": "2020-11-09T12:17:53Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-25T21:19:31Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-11-09T12:17:53Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-084"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2020.0134",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2020/0134.html",
+   "archive_url": "https://web.archive.org/web/20210119063001/http://www.satobs.org/seesat/Nov-2020/0134.html",
+   "title": "New Nav warn for Sentinel launch",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 515/20"
+    ]
+   },
+   "posted_utc": "2020-11-17T08:58:50Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-19T06:30:01Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-11-17T08:58:50Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2020-086"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2020.0180",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2020/0180.html",
+   "archive_url": "https://web.archive.org/web/20210119052640/http://www.satobs.org/seesat/Nov-2020/0180.html",
+   "title": "Re: Barents Sea rocket launching",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "R0081/20"
+    ]
+   },
+   "posted_utc": "2020-11-22T15:33:24Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2021-01-19T05:26:40Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-11-22T15:33:24Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2020.0183",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2020/0183.html",
+   "archive_url": "https://web.archive.org/web/20230108101325/http://www.satobs.org/seesat/Nov-2020/0183.html",
+   "title": "Re: Barents Sea rocket launching",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "B6515/20"
+    ]
+   },
+   "posted_utc": "2020-11-22T17:05:26Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-01-08T10:13:25Z",
+   "first_seen_utc": null,
+   "published_utc": "2020-11-22T17:05:26Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2021.0025",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2021/0025.html",
+   "archive_url": "https://web.archive.org/web/20250211042109/http://www.satobs.org/seesat/Mar-2021/0025.html",
+   "title": "Re: Florida launch azimuth",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 189/21"
+    ]
+   },
+   "posted_utc": "2021-03-04T07:11:22Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-02-11T04:21:09Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-03-04T07:11:22Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2021.0067",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2021/0067.html",
+   "archive_url": "https://web.archive.org/web/20250421175711/http://www.satobs.org/seesat/Apr-2021/0067.html",
+   "title": "Crew 2 preps hazard area",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 300/21"
+    ]
+   },
+   "posted_utc": "2021-04-13T12:13:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-04-21T17:57:11Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-04-13T12:13:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2021.0073",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2021/0073.html",
+   "archive_url": "https://web.archive.org/web/20250513015132/http://www.satobs.org/seesat/Apr-2021/0073.html",
+   "title": "San Nicolas missile test ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 158/21"
+    ]
+   },
+   "posted_utc": "2021-04-14T18:28:56Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-05-13T01:51:32Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-04-14T18:28:56Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jun-2021.0048",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jun-2021/0048.html",
+   "archive_url": "https://web.archive.org/web/20260119115306/http://www.satobs.org/seesat/Jun-2021/0048.html",
+   "title": "TacRL-2 launch on June 13-14?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 257/21"
+    ]
+   },
+   "posted_utc": "2021-06-09T15:39:19Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-01-19T11:53:06Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-06-09T15:39:19Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2021-051"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2021.0030",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2021/0030.html",
+   "archive_url": "https://web.archive.org/web/20240228134714/http://www.satobs.org/seesat/Jul-2021/0030.html",
+   "title": "Revised splashdown Nav Warn.....",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 569/21",
+     "NAVAREA IV 555/21"
+    ]
+   },
+   "posted_utc": "2021-07-07T05:53:23Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-02-28T13:47:14Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-07-07T05:53:23Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2021.0035",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2021/0035.html",
+   "archive_url": "https://web.archive.org/web/20240228132037/http://www.satobs.org/seesat/Jul-2021/0035.html",
+   "title": "Further Florida Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 582/21",
+     "NAVAREA IV 573/21"
+    ]
+   },
+   "posted_utc": "2021-07-09T06:23:05Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-02-28T13:20:37Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-07-09T06:23:05Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2021.0061",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2021/0061.html",
+   "archive_url": "https://web.archive.org/web/20240221051406/http://www.satobs.org/seesat/Jul-2021/0061.html",
+   "title": "NavWarning ISS PIRS module deorbit",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 2078/21"
+    ]
+   },
+   "posted_utc": "2021-07-19T12:23:20Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-02-21T05:14:06Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-07-19T12:23:20Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Aug-2021.0016",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Aug-2021/0016.html",
+   "archive_url": "https://web.archive.org/web/20241112192609/http://www.satobs.org/seesat/Aug-2021/0016.html",
+   "title": "Re: Cygnus launch alert....amended details",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 668/21"
+    ]
+   },
+   "posted_utc": "2021-08-05T07:03:44Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-11-12T19:26:09Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-08-05T07:03:44Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Aug-2021.0019",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Aug-2021/0019.html",
+   "archive_url": "https://web.archive.org/web/20241112194637/http://www.satobs.org/seesat/Aug-2021/0019.html",
+   "title": "Very odd \"Space Debris\" NavWarning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 384/21"
+    ]
+   },
+   "posted_utc": "2021-08-06T11:03:40Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-11-12T19:46:37Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-08-06T11:03:40Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Aug-2021.0031",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Aug-2021/0031.html",
+   "archive_url": "https://web.archive.org/web/20241112191715/http://www.satobs.org/seesat/Aug-2021/0031.html",
+   "title": "Re: Very odd \"Space Debris\" NavWarning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 656/2019",
+     "NAVAREA XII 657/2019"
+    ]
+   },
+   "posted_utc": "2021-08-07T09:01:04Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-11-12T19:17:15Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-08-07T09:01:04Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "date": "2021-12-18"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2021.0056",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2021/0056.html",
+   "archive_url": "https://web.archive.org/web/20260616005339/http://www.satobs.org/seesat/Oct-2021/0056.html",
+   "title": "Re: Kodiak launch alert",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 2936/2021"
+    ]
+   },
+   "posted_utc": "2021-10-19T10:32:49Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-06-16T00:53:39Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-10-19T10:32:49Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2021.0063",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2021/0063.html",
+   "archive_url": "https://web.archive.org/web/20260616005840/http://www.satobs.org/seesat/Oct-2021/0063.html",
+   "title": "Long range missile test...Bay of Biscay",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA II 394/21"
+    ]
+   },
+   "posted_utc": "2021-10-21T17:16:46Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-06-16T00:58:40Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-10-21T17:16:46Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2021.0070",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2021/0070.html",
+   "archive_url": "https://web.archive.org/web/20260616010702/http://www.satobs.org/seesat/Oct-2021/0070.html",
+   "title": "Bay of Bengal Nav warn....these are always interesting !",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 879/21"
+    ]
+   },
+   "posted_utc": "2021-10-22T13:18:00Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-06-16T01:07:02Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-10-22T13:18:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2021.0094",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2021/0094.html",
+   "archive_url": "https://web.archive.org/web/20260616003515/http://www.satobs.org/seesat/Oct-2021/0094.html",
+   "title": "Return Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 973/21"
+    ]
+   },
+   "posted_utc": "2021-10-27T14:50:06Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-06-16T00:35:15Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-10-27T14:50:06Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Dec-2021.0000",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Dec-2021/0000.html",
+   "archive_url": "https://web.archive.org/web/20240618154649/http://www.satobs.org/seesat/Dec-2021/0000.html",
+   "title": "ATLAS V launch warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 1079/21"
+    ]
+   },
+   "posted_utc": "2021-12-01T21:10:07Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-06-18T15:46:49Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-12-01T21:10:07Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2021-118"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Dec-2021.0064",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Dec-2021/0064.html",
+   "archive_url": "https://web.archive.org/web/20220809170755/http://www.satobs.org/seesat/Dec-2021/0064.html",
+   "title": "Falcon 9 launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 705/21",
+     "NAVAREA XII 696/21"
+    ]
+   },
+   "posted_utc": "2021-12-17T10:43:48Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-08-09T17:07:55Z",
+   "first_seen_utc": null,
+   "published_utc": "2021-12-17T10:43:48Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2021-125"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Feb-2022.0065",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Feb-2022/0065.html",
+   "archive_url": "https://web.archive.org/web/20250320111509/http://www.satobs.org/seesat/Feb-2022/0065.html",
+   "title": "More rocket launch warnings from Barents/White Sea Chyoshskaya Guba region",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIX 11/22",
+     "NAVAREA XIX 12/22",
+     "NAVAREA XIX 13/22",
+     "NAVAREA 1 2/22"
+    ]
+   },
+   "posted_utc": "2022-02-12T19:34:24Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-03-20T11:15:09Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-02-12T19:34:24Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Feb-2022.0103",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Feb-2022/0103.html",
+   "archive_url": "https://web.archive.org/web/20250320110720/http://www.satobs.org/seesat/Feb-2022/0103.html",
+   "title": "GOES - T nav warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 195/22"
+    ]
+   },
+   "posted_utc": "2022-02-24T18:54:23Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-03-20T11:07:20Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-02-24T18:54:23Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-021"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Feb-2022.0120",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Feb-2022/0120.html",
+   "archive_url": "https://web.archive.org/web/20250320111257/http://www.satobs.org/seesat/Feb-2022/0120.html",
+   "title": "Re: Vandenburg Nav Warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 506/22"
+    ]
+   },
+   "posted_utc": "2022-02-26T14:59:20Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-03-20T11:12:57Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-02-26T14:59:20Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2022.0110",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2022/0110.html",
+   "archive_url": "https://web.archive.org/web/20221006184906/http://www.satobs.org/seesat/Mar-2022/0110.html",
+   "title": "Wallops Nav warning.....",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 264/22"
+    ]
+   },
+   "posted_utc": "2022-03-16T20:14:06Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-10-06T18:49:06Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-03-16T20:14:06Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-S19"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2022.0141",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2022/0141.html",
+   "archive_url": "https://web.archive.org/web/20220815080825/http://www.satobs.org/seesat/Mar-2022/0141.html",
+   "title": "Re: MERIDIAN launch?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "B1385/22",
+     "F0675/22"
+    ]
+   },
+   "posted_utc": "2022-03-20T18:43:33Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-08-15T08:08:25Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-03-20T18:43:33Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2022.0146",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2022/0146.html",
+   "archive_url": "https://web.archive.org/web/20221006173305/http://www.satobs.org/seesat/Mar-2022/0146.html",
+   "title": "NOTAM Russian rocket test firing ...",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "Z0155/22"
+    ]
+   },
+   "posted_utc": "2022-03-21T08:14:06Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-10-06T17:33:05Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-03-21T08:14:06Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2022.0194",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2022/0194.html",
+   "archive_url": "https://web.archive.org/web/20220813130519/http://www.satobs.org/seesat/Mar-2022/0194.html",
+   "title": "Transporter 4 Nav warnings ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 303/22",
+     "HYDROPAC 806/22"
+    ]
+   },
+   "posted_utc": "2022-03-27T13:29:44Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-08-13T13:05:19Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-03-27T13:29:44Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-033"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2022.0040",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2022/0040.html",
+   "archive_url": "https://web.archive.org/web/20220819052827/http://www.satobs.org/seesat/Apr-2022/0040.html",
+   "title": "Re: NROL85[?] launch track / Nav Warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 987/22"
+    ]
+   },
+   "posted_utc": "2022-04-10T18:30:48Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-08-19T05:28:27Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-04-10T18:30:48Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2022.0081",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2022/0081.html",
+   "archive_url": "https://web.archive.org/web/20220926065054/http://www.satobs.org/seesat/Apr-2022/0081.html",
+   "title": "Re: Crew 4 launch preps nav Warn?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 370/22"
+    ]
+   },
+   "posted_utc": "2022-04-16T18:45:38Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-09-26T06:50:54Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-04-16T18:45:38Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-041"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2022.0138",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2022/0138.html",
+   "archive_url": "https://web.archive.org/web/20220819053507/http://www.satobs.org/seesat/Apr-2022/0138.html",
+   "title": "Re: Barents Nav warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "A1511/22"
+    ]
+   },
+   "posted_utc": "2022-04-22T08:58:22Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-08-19T05:35:07Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-04-22T08:58:22Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2022.0176",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2022/0176.html",
+   "archive_url": "https://web.archive.org/web/20220818122423/http://www.satobs.org/seesat/Apr-2022/0176.html",
+   "title": "Re: Pacific Navigational warning ...Missile test?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 1148/22"
+    ]
+   },
+   "posted_utc": "2022-04-28T07:36:41Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-08-18T12:24:23Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-04-28T07:36:41Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2022.0057",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2022/0057.html",
+   "archive_url": "https://web.archive.org/web/20250512072625/http://www.satobs.org/seesat/May-2022/0057.html",
+   "title": "Starliner OFT launch track Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 460/22"
+    ]
+   },
+   "posted_utc": "2022-05-14T19:44:05Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-05-12T07:26:25Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-05-14T19:44:05Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-055"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2022.0075",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2022/0075.html",
+   "archive_url": "https://web.archive.org/web/20241202131220/http://www.satobs.org/seesat/May-2022/0075.html",
+   "title": "Barents ...... launch and debris",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROARC 89/22",
+     "HYDROARC 88/22"
+    ]
+   },
+   "posted_utc": "2022-05-18T11:09:14Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-12-02T13:12:20Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-05-18T11:09:14Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-054"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2022.0097",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2022/0097.html",
+   "archive_url": "https://web.archive.org/web/20241202141652/http://www.satobs.org/seesat/May-2022/0097.html",
+   "title": "Transporter 5 launch track",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 486/22"
+    ]
+   },
+   "posted_utc": "2022-05-21T06:22:10Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-12-02T14:16:52Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-05-21T06:22:10Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-057"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2022.0124",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2022/0124.html",
+   "archive_url": "https://web.archive.org/web/20241202143016/http://www.satobs.org/seesat/May-2022/0124.html",
+   "title": "Upcoming KARA Sea Nav warning.....",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XX 83/22"
+    ]
+   },
+   "posted_utc": "2022-05-31T17:04:59Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-12-02T14:30:16Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-05-31T17:04:59Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2022.0023",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2022/0023.html",
+   "archive_url": "https://web.archive.org/web/20241015123633/http://www.satobs.org/seesat/Jul-2022/0023.html",
+   "title": "Re: Upcoming Vandenburg launch track....pt 2",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 431/22"
+    ]
+   },
+   "posted_utc": "2022-07-06T09:45:22Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-10-15T12:36:33Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-07-06T09:45:22Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-A17"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2022.0045",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2022/0045.html",
+   "archive_url": "https://web.archive.org/web/20241015121107/http://www.satobs.org/seesat/Jul-2022/0045.html",
+   "title": "SpaceX Falcon 9 CRS-25 launch track.",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 660/22"
+    ]
+   },
+   "posted_utc": "2022-07-11T06:02:56Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-10-15T12:11:07Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-07-11T06:02:56Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-081"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2022.0119",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2022/0119.html",
+   "archive_url": "https://web.archive.org/web/20260206145026/http://www.satobs.org/seesat/Jul-2022/0119.html",
+   "title": "Barents Sea Nav warn....upcoming launch",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XX 118/22",
+     "HYDROARC 176/22"
+    ]
+   },
+   "posted_utc": "2022-07-28T06:33:43Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-02-06T14:50:26Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-07-28T06:33:43Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-089"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jul-2022.0132",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jul-2022/0132.html",
+   "archive_url": "https://web.archive.org/web/20250814061128/http://www.satobs.org/seesat/Jul-2022/0132.html",
+   "title": "Re: Pacific launch track.",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 518/22",
+     "HYDROPAC 2073/22",
+     "HYDROPAC 2072/22"
+    ]
+   },
+   "posted_utc": "2022-07-30T09:33:16Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-14T06:11:28Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-07-30T09:33:16Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Aug-2022.0008",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Aug-2022/0008.html",
+   "archive_url": "https://web.archive.org/web/20260206145229/http://www.satobs.org/seesat/Aug-2022/0008.html",
+   "title": "Re: Russian Launch - Aug 1",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 2063/22"
+    ]
+   },
+   "posted_utc": "2022-08-01T15:18:21Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-02-06T14:52:29Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-08-01T15:18:21Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2022-091"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Aug-2022.0019",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Aug-2022/0019.html",
+   "archive_url": "https://web.archive.org/web/20220925153452/http://www.satobs.org/seesat/Aug-2022/0019.html",
+   "title": "Re: NROL-199 estimated elset (Re: New launch attempt NROL-199 starting August 2)",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "B4338/22"
+    ]
+   },
+   "posted_utc": "2022-08-02T10:37:32Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-09-25T15:34:52Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-08-02T10:37:32Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Aug-2022.0106",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Aug-2022/0106.html",
+   "archive_url": "https://web.archive.org/web/20220925141022/http://www.satobs.org/seesat/Aug-2022/0106.html",
+   "title": "Launch warning East Siberian Sea",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROARC 197/22"
+    ]
+   },
+   "posted_utc": "2022-08-11T05:45:08Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2022-09-25T14:10:22Z",
+   "first_seen_utc": null,
+   "published_utc": "2022-08-11T05:45:08Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2023.0021",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2023/0021.html",
+   "archive_url": "https://web.archive.org/web/20230923153032/http://www.satobs.org/seesat/Jan-2023/0021.html",
+   "title": "VirginOrbit LauncherOne launch from Cornwall/Ireland on Jan 9th?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROLANT 33/23"
+    ]
+   },
+   "posted_utc": "2023-01-04T16:23:02Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-09-23T15:30:32Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-01-04T16:23:02Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2023-F01"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2023.0029",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2023/0029.html",
+   "archive_url": "https://web.archive.org/web/20230603074506/http://www.satobs.org/seesat/Jan-2023/0029.html",
+   "title": "Re: VirginOrbit LauncherOne launch from Cornwall/Ireland on Jan 9th?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA II 008/23"
+    ]
+   },
+   "posted_utc": "2023-01-07T06:20:07Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-06-03T07:45:06Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-01-07T06:20:07Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2023-F01"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Jan-2023.0030",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Jan-2023/0030.html",
+   "archive_url": "https://web.archive.org/web/20230530061714/http://www.satobs.org/seesat/Jan-2023/0030.html",
+   "title": "Re: VirginOrbit LauncherOne launch from Cornwall/Ireland on Jan 9th?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA I 001/23"
+    ]
+   },
+   "posted_utc": "2023-01-07T06:46:01Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2023-05-30T06:17:14Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-01-07T06:46:01Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2023-F01"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2023.0043",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2023/0043.html",
+   "archive_url": "https://web.archive.org/web/20260812163749/http://www.satobs.org/seesat/Mar-2023/0043.html",
+   "title": "Crew return Nav warning ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 260/23",
+     "NAVAREA IV 238/23"
+    ]
+   },
+   "posted_utc": "2023-03-09T13:31:39Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-08-12T16:37:49Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-03-09T13:31:39Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2023-033"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2023.0093",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2023/0093.html",
+   "archive_url": "https://web.archive.org/web/20260809204519/http://www.satobs.org/seesat/Mar-2023/0093.html",
+   "title": "Rocket nav warns Norwegian and Barents sea.",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROARC 27/23",
+     "HYDROARC 28/23"
+    ]
+   },
+   "posted_utc": "2023-03-18T08:44:34Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-08-09T20:45:19Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-03-18T08:44:34Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2023-S08"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2023.0148",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2023/0148.html",
+   "archive_url": "https://web.archive.org/web/20260809211345/http://www.satobs.org/seesat/Mar-2023/0148.html",
+   "title": "SDA Tranche 0 launch",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 149/23",
+     "HYDROLANT 673/23"
+    ]
+   },
+   "posted_utc": "2023-03-29T19:53:44Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-08-09T21:13:45Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-03-29T19:53:44Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2023.0050",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2023/0050.html",
+   "archive_url": "https://web.archive.org/web/20250811103028/http://www.satobs.org/seesat/Apr-2023/0050.html",
+   "title": "Starship launch date pushed to second part of April.",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 387/23",
+     "NAVAREA XII 189/23"
+    ]
+   },
+   "posted_utc": "2023-04-07T14:40:00Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-11T10:30:28Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-04-07T14:40:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2023-F05"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2023.0152",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2023/0152.html",
+   "archive_url": "https://web.archive.org/web/20260611011403/http://www.satobs.org/seesat/May-2023/0152.html",
+   "title": "AX-2 return Nav Warn",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 571/23"
+    ]
+   },
+   "posted_utc": "2023-05-26T17:41:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-06-11T01:14:03Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-05-26T17:41:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2023.0166",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2023/0166.html",
+   "archive_url": "https://web.archive.org/web/20250815200600/http://www.satobs.org/seesat/May-2023/0166.html",
+   "title": "North Korea announces satellite launch May 31-June 11",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 1779/23"
+    ]
+   },
+   "posted_utc": "2023-05-29T00:50:13Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-15T20:06:00Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-05-29T00:50:13Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2023.0198",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2023/0198.html",
+   "archive_url": "https://web.archive.org/web/20250815094643/http://www.satobs.org/seesat/May-2023/0198.html",
+   "title": "failed launch due to 2nd stage malfunction (Re: North Korea announces satellite launch May 31-June 11)",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 1779/23"
+    ]
+   },
+   "posted_utc": "2023-05-31T10:04:36Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-15T09:46:43Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-05-31T10:04:36Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Oct-2023.0080",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Oct-2023/0080.html",
+   "archive_url": "https://web.archive.org/web/20260819180937/http://www.satobs.org/seesat/Oct-2023/0080.html",
+   "title": "Vandenberg Launch warning.",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 749/23"
+    ]
+   },
+   "posted_utc": "2023-10-26T15:29:31Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-08-19T18:09:37Z",
+   "first_seen_utc": null,
+   "published_utc": "2023-10-26T15:29:31Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2024.0044",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2024/0044.html",
+   "archive_url": "https://web.archive.org/web/20250716064357/http://www.satobs.org/seesat/Apr-2024/0044.html",
+   "title": "Re: Barents Sea Nav Warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XX 048/24"
+    ]
+   },
+   "posted_utc": "2024-04-11T05:55:42Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-07-16T06:43:57Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-04-11T05:55:42Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2024.0047",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2024/0047.html",
+   "archive_url": "https://web.archive.org/web/20251217133645/http://www.satobs.org/seesat/Apr-2024/0047.html",
+   "title": "Re: Barents Sea Nav Warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XXI 17/24"
+    ]
+   },
+   "posted_utc": "2024-04-11T14:55:43Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-12-17T13:36:45Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-04-11T14:55:43Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2024.0055",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2024/0055.html",
+   "archive_url": "https://web.archive.org/web/20250423234054/http://www.satobs.org/seesat/Apr-2024/0055.html",
+   "title": "VERY weird NavWarning and NOTAM for Sea of Ochotsk",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 1174/24",
+     "P2114/24"
+    ]
+   },
+   "posted_utc": "2024-04-12T01:04:15Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-04-23T23:40:54Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-04-12T01:04:15Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2024-069"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2024.0060",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2024/0060.html",
+   "archive_url": "https://web.archive.org/web/20251005191509/http://www.satobs.org/seesat/Apr-2024/0060.html",
+   "title": "Re: VERY weird NavWarning and NOTAM for Sea of Ochotsk",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 1094/24"
+    ]
+   },
+   "posted_utc": "2024-04-12T08:37:09Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-10-05T19:15:09Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-04-12T08:37:09Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2024-069"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2024.0058",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2024/0058.html",
+   "archive_url": "https://web.archive.org/web/20240724202128/http://www.satobs.org/seesat/May-2024/0058.html",
+   "title": "Nav Warnings for Plesetsk space launch",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XX 062/24",
+     "NAVAREA XIX 46/24"
+    ]
+   },
+   "posted_utc": "2024-05-13T08:45:51Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-07-24T20:21:28Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-05-13T08:45:51Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2024.0064",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2024/0064.html",
+   "archive_url": "https://web.archive.org/web/20260119111532/http://www.satobs.org/seesat/May-2024/0064.html",
+   "title": "Re: Nav Warnings for Plesetsk space launch",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 330/24"
+    ]
+   },
+   "posted_utc": "2024-05-13T19:50:02Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-01-19T11:15:32Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-05-13T19:50:02Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2024.0144",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2024/0144.html",
+   "archive_url": "https://web.archive.org/web/20240729131933/http://www.satobs.org/seesat/May-2024/0144.html",
+   "title": "Upcoming Barent Sea launch warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROARC 90/24"
+    ]
+   },
+   "posted_utc": "2024-05-26T05:43:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2024-07-29T13:19:33Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-05-26T05:43:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Sep-2024.0065",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Sep-2024/0065.html",
+   "archive_url": "https://web.archive.org/web/20251118204600/http://www.satobs.org/seesat/Sep-2024/0065.html",
+   "title": "Plesetsk nav warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIX 118/24",
+     "NAVAREA XII 744/24"
+    ]
+   },
+   "posted_utc": "2024-09-13T20:26:00Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-11-18T20:46:00Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-09-13T20:26:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Sep-2024.0124",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Sep-2024/0124.html",
+   "archive_url": "https://web.archive.org/web/20250814015858/http://www.satobs.org/seesat/Sep-2024/0124.html",
+   "title": "EASTERN NORTH PACIFIC HAZARDOUS OPERATIONS, ROCKET LAUNCHING",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 770/24",
+     "NAVAREA XII 759/24"
+    ]
+   },
+   "posted_utc": "2024-09-24T10:32:04Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-14T01:58:58Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-09-24T10:32:04Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Sep-2024.0125",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Sep-2024/0125.html",
+   "archive_url": "https://web.archive.org/web/20250804022728/http://www.satobs.org/seesat/Sep-2024/0125.html",
+   "title": "Re: EASTERN NORTH PACIFIC HAZARDOUS OPERATIONS, ROCKET LAUNCHING",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XII 713/24",
+     "NAVAREA XII 716/24"
+    ]
+   },
+   "posted_utc": "2024-09-24T11:44:50Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-04T02:27:28Z",
+   "first_seen_utc": null,
+   "published_utc": "2024-09-24T11:44:50Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Apr-2025.0013",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Apr-2025/0013.html",
+   "archive_url": "https://web.archive.org/web/20250810062535/http://www.satobs.org/seesat/Apr-2025/0013.html",
+   "title": "HYDROARC 38/25(42). Haz Ops",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROARC 38/25",
+     "HYDROARC 39/25"
+    ]
+   },
+   "posted_utc": "2025-04-04T04:47:38Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-10T06:25:35Z",
+   "first_seen_utc": null,
+   "published_utc": "2025-04-04T04:47:38Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:May-2025.0097",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/May-2025/0097.html",
+   "archive_url": "https://web.archive.org/web/20250827073056/http://www.satobs.org/seesat/May-2025/0097.html",
+   "title": "Russia to launch military satellite into unusual orbit",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "B3530/25",
+     "E1388/25"
+    ]
+   },
+   "posted_utc": "2025-05-17T13:25:21Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2025-08-27T07:30:56Z",
+   "first_seen_utc": null,
+   "published_utc": "2025-05-17T13:25:21Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Sep-2025.0081",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Sep-2025/0081.html",
+   "archive_url": "https://web.archive.org/web/20260412071726/http://www.satobs.org/seesat/Sep-2025/0081.html",
+   "title": "Andoya \"military\" launch warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIX 117/25"
+    ]
+   },
+   "posted_utc": "2025-09-18T06:39:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-04-12T07:17:26Z",
+   "first_seen_utc": null,
+   "published_utc": "2025-09-18T06:39:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2025.0028",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2025/0028.html",
+   "archive_url": "https://web.archive.org/web/20260519172031/http://www.satobs.org/seesat/Nov-2025/0028.html",
+   "title": "Andoeya launch warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIX 147/25"
+    ]
+   },
+   "posted_utc": "2025-11-11T14:07:15Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-05-19T17:20:31Z",
+   "first_seen_utc": null,
+   "published_utc": "2025-11-11T14:07:15Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Nov-2025.0040",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Nov-2025/0040.html",
+   "archive_url": "https://web.archive.org/web/20260519164845/http://www.satobs.org/seesat/Nov-2025/0040.html",
+   "title": "Plesetsk navigation warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "A0253/25"
+    ]
+   },
+   "posted_utc": "2025-11-15T10:21:22Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-05-19T16:48:45Z",
+   "first_seen_utc": null,
+   "published_utc": "2025-11-15T10:21:22Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2026.0054",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2026/0054.html",
+   "archive_url": "https://web.archive.org/web/20260819183003/http://www.satobs.org/seesat/Mar-2026/0054.html",
+   "title": "Re: Barents Sea Nav warning",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XX 37/26"
+    ]
+   },
+   "posted_utc": "2026-03-17T15:55:06Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-08-19T18:30:03Z",
+   "first_seen_utc": null,
+   "published_utc": "2026-03-17T15:55:06Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2026.0072",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2026/0072.html",
+   "archive_url": "https://web.archive.org/web/20260819192020/http://www.satobs.org/seesat/Mar-2026/0072.html",
+   "title": "Is this a missile test ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA IV 278/26"
+    ]
+   },
+   "posted_utc": "2026-03-24T07:18:13Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-08-19T19:20:20Z",
+   "first_seen_utc": null,
+   "published_utc": "2026-03-24T07:18:13Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred",
+    "gcat": "2026-S208"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  },
+  {
+   "id": "seesat:Mar-2026.0086",
+   "kind": "forum",
+   "platform": "forum",
+   "publisher": "SeeSat-L mailing list",
+   "author_kind": "member",
+   "grade": "C",
+   "url": "http://www.satobs.org/seesat/Mar-2026/0086.html",
+   "archive_url": "https://web.archive.org/web/20260819165943/http://www.satobs.org/seesat/Mar-2026/0086.html",
+   "title": "Launch from Plesetsk upcoming ?",
+   "title_kind": "source",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "HYDROPAC 933/26"
+    ]
+   },
+   "posted_utc": "2026-03-27T17:49:52Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "captured_utc": "2026-08-19T16:59:43Z",
+   "first_seen_utc": null,
+   "published_utc": "2026-03-27T17:49:52Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "seesat-wayback",
+   "via": "archive"
+  }
+ ]
+}

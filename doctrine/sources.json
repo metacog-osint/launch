@@ -124,6 +124,25 @@
       }
     },
     {
+      "id": "seesat-archive",
+      "name": "SeeSat-L, the satellite observers' mailing list (satobs.org/seesat): messages about launches, navigational warnings and missile tests, read from Internet Archive copies of the list archive",
+      "url": "http://www.satobs.org/seesat/",
+      "publisher": "SeeSat-L mailing list (subscribers' messages)",
+      "licence": "No terms stated for the list archive (the list rules cover conduct only; read 10 Dec 2026). Only Internet Archive copies are read. Facts only are published: message links, subjects, times, the numbers, issue times and windows of the notices a message pastes; no message text and no sender names",
+      "use": "ingest",
+      "grade": "C3",
+      "independence_group": "seesat-l",
+      "commercial_ok": "unknown",
+      "vetting": {
+        "read": "22 Dec 2026",
+        "terms": "None stated on the list archive.",
+        "robots": "Disallows only /webstats, with Crawl-delay: 100, on the live site; not crawled.",
+        "lead_time": "Since 2020, the first joined message comes a median 123 hours before launch (35 launches). A message that pastes a navigational warning with its issue time comes a median 8 hours after that time (83 warnings).",
+        "sample": "Of 1,215 messages since 2020 whose subject names a launch, a warning or a missile test, 569 have an archived copy, all read. 107 navigational warnings are pasted whole. 68 messages join 36 launches: 24 US orbital launches of 735, 3 non-US orbital launches of 725 and 5 missile tests of 735. Mostly US launches from Florida and California.",
+        "archive": "Internet Archive copies, read one request at a time with a 5-minute wait after a refusal."
+      }
+    },
+    {
       "id": "notamforchina",
       "name": "NotamForChina (github.com/mikezang/NotamForChina): Chinese launches 2012-2026 with their NOTAM numbers by FIR and window, and per-launch drop-zone maps (read at a pinned commit)",
       "url": "https://github.com/mikezang/NotamForChina",
