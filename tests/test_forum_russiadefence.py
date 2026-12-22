@@ -40,6 +40,38 @@ class Clock(unittest.TestCase):
         off, _ = rd.clock_offset(page([], now="Sat May 18, 2024 3:45 am"), "20240518013035")
         self.assertIsNone(off)   # a quarter of an hour off any half hour: not a clock offset
 
+    def test_summer_time_rules(self):
+        at = lambda *a: datetime(*a, tzinfo=UTC)
+        self.assertFalse(rd.eu_summer(at(2024, 3, 31, 0, 59)))
+        self.assertTrue(rd.eu_summer(at(2024, 3, 31, 1, 0)))
+        self.assertTrue(rd.eu_summer(at(2024, 10, 27, 0, 59)))
+        self.assertFalse(rd.eu_summer(at(2024, 10, 27, 1, 0)))
+        self.assertFalse(rd.na_summer(at(2024, 3, 10, 6, 59), -5.0))   # 01:59 Eastern standard time
+        self.assertTrue(rd.na_summer(at(2024, 3, 10, 7, 0), -5.0))
+        self.assertTrue(rd.na_summer(at(2024, 11, 3, 5, 59), -5.0))    # 01:59 Eastern daylight time
+        self.assertFalse(rd.na_summer(at(2024, 11, 3, 6, 0), -5.0))
+
+    def test_zone_from_the_capture(self):
+        h, at = (lambda x: timedelta(hours=x)), (lambda *a: datetime(*a, tzinfo=UTC))
+        self.assertEqual(rd.clock_zone(h(2), at(2023, 5, 29)), (1.0, "eu"))
+        self.assertEqual(rd.clock_zone(h(1), at(2025, 1, 21)), (1.0, "eu"))
+        self.assertEqual(rd.clock_zone(h(1), at(2024, 6, 5)), (0.0, "eu"))
+        self.assertEqual(rd.clock_zone(h(2), at(2024, 1, 5)), (2.0, "eu"))
+        self.assertEqual(rd.clock_zone(h(-4), at(2024, 8, 5)), (-5.0, "na"))
+        self.assertIsNone(rd.clock_zone(h(0), at(2024, 1, 5)))      # UTC is read as UTC
+        self.assertIsNone(rd.clock_zone(h(7), at(2024, 8, 5)))
+        self.assertIsNone(rd.clock_zone(h(5.5), at(2024, 8, 5)))
+
+    def test_a_post_takes_summer_time_from_its_own_date(self):
+        h, at = (lambda x: timedelta(hours=x)), (lambda *a: datetime(*a, tzinfo=UTC))
+        april = datetime(2023, 4, 8, 5, 12)
+        # one April post, printed alike on a winter copy (UTC+1) and a summer copy (UTC+2): the same UTC time
+        self.assertEqual(rd.post_offset(h(1), at(2025, 1, 21), april), h(2))
+        self.assertEqual(rd.post_offset(h(2), at(2023, 5, 29), april), h(2))
+        self.assertEqual(rd.post_offset(h(2), at(2023, 5, 29), datetime(2020, 12, 14, 7, 50)), h(1))
+        self.assertEqual(rd.post_offset(h(-4), at(2024, 8, 5), datetime(2020, 12, 14, 7, 50)), h(-5))
+        self.assertEqual(rd.post_offset(h(7), at(2024, 8, 5), datetime(2020, 12, 14, 7, 50)), h(7))
+
 
 class Thread(unittest.TestCase):
     def setUp(self):
@@ -57,8 +89,9 @@ class Thread(unittest.TestCase):
         d = self.doc
         self.assertEqual((d["thread"], d["start"], d["clock_hours"]), ("153", 25, 2.0))
         self.assertEqual(d["url"], URL)
+        self.assertEqual(d["title"], "Next Generation Rocket Angara: News")   # the page number is dropped
         self.assertEqual([p["post"] for p in d["posts"]], ["100", "101"])
-        self.assertEqual(d["posts"][0]["posted_utc"], "2020-12-14T05:50:00Z")
+        self.assertEqual(d["posts"][0]["posted_utc"], "2020-12-14T06:50:00Z")   # a December post: UTC+1
 
     def test_quoted_member_dropped_pasted_notice_kept(self):
         a, b = self.doc["posts"]
@@ -118,6 +151,19 @@ class Joins(unittest.TestCase):
         self.assertIsNone(rd.join_named(rd.named_words("Proton launched"), self.at("2020-12-14 07:00"), self.index))
         g = rd.join_named(rd.named_words("Cosmos 2549 was launched"), self.at("2021-02-03 07:00"), self.index)
         self.assertEqual(g["tag"], "2021-008")
+
+    def test_an_often_flown_family_joins_by_name_only_after_the_launch(self):
+        other = dict(LAUNCHES[2], tag="2021-012", time="2021-02-15T04:45:00Z", date="2021-02-15", flight="Progress MS-16",
+                     payloads={"names": ["Progress MS-16"]})
+        index = rd.index_launches(LAUNCHES + [other])
+        soyuz = rd.named_words("A Soyuz launched from Plesetsk")
+        self.assertEqual(rd.join_named(soyuz, self.at("2021-02-03 07:00"), index)["tag"], "2021-008")
+        self.assertIsNone(rd.join_named(soyuz, self.at("2021-02-01 07:00"), index))       # before the launch
+        self.assertIsNone(rd.join_named(soyuz, self.at("2021-02-05 07:00"), index))       # over 2 days after
+        named = rd.named_words("The launch of Kosmos-2549 is planned for tomorrow")
+        self.assertEqual(rd.join_named(named, self.at("2021-02-01 07:00"), index)["tag"], "2021-008")
+        # with no other Soyuz within 30 days, the family word joins before the launch too
+        self.assertEqual(rd.join_named(soyuz, self.at("2021-02-01 07:00"), self.index)["tag"], "2021-008")
 
     def test_build_and_records(self):
         d = rd.parse_thread(page([

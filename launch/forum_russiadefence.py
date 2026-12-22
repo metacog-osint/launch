@@ -11,15 +11,22 @@ or scrub words with the reason class and the dates stated, and the hosts it link
 and no post text leaves the page.
 
 Times. A page prints post times in the forum's clock as the archive's crawler saw it, and one line gives that
-clock's own reading ("Current date/time is Tue May 28, 2024 3:48 am"). The clock's offset from UTC is that reading
-less the capture's time, to the nearest half hour, and it is applied to every post on the page. A page with no such
-line is not read.
+clock's own reading ("Current date/time is Tue May 28, 2024 3:48 am"). The clock's offset from UTC on the capture is
+that reading less the capture's time, to the nearest half hour. A page with no such line is not read. The forum
+prints each post in the clock's daylight-saving state on the post's own date, not the capture's: the same April post
+reads the same on a copy taken in January (clock UTC+1) and one taken in May (UTC+2). So where the capture's offset
+and date fit a zone that keeps European or North American summer time (`DST_BASES`), a post takes that zone's
+offset on its own date (`post_offset`); any other clock is applied as read. The archive does not say which zone the
+crawler was shown, so a post's time can be an hour out where a clock fits both a summer-time zone and a fixed one
+(UTC+3 in summer, UTC-3 in summer, UTC in winter).
 
 Joins (`join_post`). A pasted warning or a NOTAM held in Launch's own notice files joins as on SeeSat-L
 (`forum_seesat.join_launch`: `area` or `window`). Otherwise a post joins a launch it names (`named`): its own words
 hold, in one sentence, a launch word and the launch's vehicle family or one of its payload names, and it was posted
 from 3 days before the launch to 3 days after it (a launch with no time of day: its date, at 12:00 UTC); the
-nearest such launch. Nothing else is joined.
+nearest such launch. A family that flies often (another launch of it within 30 days: Soyuz, Falcon) does not single
+out a launch by its name alone, so there the family word joins only a post made from the launch to 2 days after it;
+a payload or flight name joins over the whole 3 days either side. Nothing else is joined.
 
 `python -m launch.forum_russiadefence build --raw DIR` writes `history/forums_russiadefence.json` and the records
 file for `reports add`.
@@ -128,6 +135,64 @@ def link_hosts(own: str) -> list[str]:
     return sorted(h for h in hosts if h and not nk.SOCIAL.search(h) and "russiadefence.net" not in h)
 
 
+def _nth_sunday(year: int, month: int, n: int) -> int:
+    """Day of the month of the nth Sunday (n = -1: the last)."""
+    if n > 0:
+        first = datetime(year, month, 1)
+        return 1 + (6 - first.weekday()) % 7 + 7 * (n - 1)
+    last = (datetime(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1))
+    return last.day - (last.weekday() + 1) % 7
+
+
+def eu_summer(at: datetime) -> bool:
+    """European summer time at this UTC time: the last Sunday of March, 01:00 UTC, to the last Sunday of October."""
+    a = datetime(at.year, 3, _nth_sunday(at.year, 3, -1), 1)
+    b = datetime(at.year, 10, _nth_sunday(at.year, 10, -1), 1)
+    return a <= at.replace(tzinfo=None) < b
+
+
+def na_summer(at: datetime, base: float) -> bool:
+    """North American daylight time at this UTC time in the zone whose standard offset is `base` hours: the second
+    Sunday of March, 02:00 standard time, to the first Sunday of November, 02:00 daylight time (the rule since 2007;
+    before it, the first Sunday of April to the last Sunday of October)."""
+    y = at.year
+    if y >= 2007:
+        a, b = datetime(y, 3, _nth_sunday(y, 3, 2), 2), datetime(y, 11, _nth_sunday(y, 11, 1), 1)
+    else:
+        a, b = datetime(y, 4, _nth_sunday(y, 4, 1), 2), datetime(y, 10, _nth_sunday(y, 10, -1), 1)
+    local = at.replace(tzinfo=None) + timedelta(hours=base)
+    return a <= local < b
+
+
+# standard-time offsets (hours) of the zones read as keeping summer time, and the rule each follows
+DST_BASES = {0.0: "eu", 1.0: "eu", 2.0: "eu", -4.0: "na", -5.0: "na", -6.0: "na", -7.0: "na", -8.0: "na"}
+
+
+def _summer(rule: str, at: datetime, base: float) -> bool:
+    return eu_summer(at) if rule == "eu" else na_summer(at, base)
+
+
+def clock_zone(off: timedelta, captured: datetime) -> tuple[float, str] | None:
+    """(standard offset in hours, rule) of the summer-time zone this capture's clock fits, else None: the offset less
+    the hour of summer time in force at the capture must be one of `DST_BASES`. A clock at UTC is read as UTC."""
+    hours = off.total_seconds() / 3600
+    for base, rule in DST_BASES.items():
+        if hours and _summer(rule, captured, base) == (hours == base + 1) and hours in (base, base + 1):
+            return base, rule
+    return None
+
+
+def post_offset(off: timedelta, captured: datetime, naive: datetime) -> timedelta:
+    """The clock's offset from UTC for a post printed as `naive`: the zone's own offset on the post's date where the
+    capture's clock fits a summer-time zone, else the capture's offset."""
+    zone = clock_zone(off, captured)
+    if not zone:
+        return off
+    base, rule = zone
+    summer = timedelta(hours=base + 1)
+    return summer if _summer(rule, naive - summer, base) else timedelta(hours=base)
+
+
 def parse_thread(page: str, ts: str, url: str) -> dict | None:
     """One thread page: thread id, page offset, title, the clock offset, and each post's id, UTC time and what its
     own words carry. None when the page is not a thread page or its clock cannot be read."""
@@ -139,13 +204,14 @@ def parse_thread(page: str, ts: str, url: str) -> dict | None:
     title = P_TITLE.search(page)
     thread, start, slug = u.group(1), int(u.group(2) or 0), u.group(3)
     posts = []
+    captured = nk.ts_utc(ts)
     for i, mk in enumerate(marks):
         chunk = page[mk.start(): marks[i + 1].start() if i + 1 < len(marks) else len(page)]
         a, e = P_AUTHOR.search(chunk), P_ENTRY.search(chunk)
         naive = clock_time(a.group(1), now) if a else None
         if not naive or not e:
             continue
-        at = (naive - off).replace(tzinfo=UTC)
+        at = (naive - post_offset(off, captured, naive)).replace(tzinfo=UTC)
         mine = own_html(e.group(1))
         own = nk._text(mine)
         c = forums.carries(own, at)
@@ -160,7 +226,7 @@ def parse_thread(page: str, ts: str, url: str) -> dict | None:
             p["link_hosts"] = links
         posts.append(p)
     path = f"/t{thread}{'p%d' % start if start else ''}-{slug}"
-    return {"thread": thread, "start": start, "url": HOST + path, "title": nk._text(title.group(1)) if title else None,
+    return {"thread": thread, "start": start, "url": HOST + path, "title": re.sub(r"\s+-\s+Page \d+$", "", nk._text(title.group(1))) if title else None,
             "clock_hours": off.total_seconds() / 3600, "posts": posts}
 
 
@@ -172,6 +238,8 @@ W_LAUNCH = re.compile(r"(?i)\b(launched|lift(?:ed|s)?[- ]?off|blast(?:ed|s)? off
 _SENT = re.compile(r"(?<=[.!?])\s+|\n+")
 W_NAME = re.compile(r"[A-Za-z][A-Za-z]{3,}(?:[- ]?\d+[A-Za-z0-9.]*)*")
 NAMED_DAYS = 3
+BUSY_DAYS = 30      # another launch of the family this near: the family word alone does not single out a launch
+BUSY_AFTER_DAYS = 2
 ALIASES = {"rs-24": "yars", "rs-28": "sarmat", "rs-12m": "topol", "ss-27": "topol", "ss-29": "yars", "ss-x-30": "sarmat",
            "ss-x-29": "sarmat", "rsm-56": "bulava", "r-30": "bulava", "rsm-54": "sineva", "r-29rmu": "sineva",
            "pl-19": "nudol", "a-235": "nudol", "14ts033": "nudol", "53t6": "53t6", "sm-3": "sm-3"}
@@ -236,13 +304,22 @@ def index_launches(launches: list[dict]) -> list[tuple]:
 
 def join_named(names: list[str], posted: datetime, index: list[tuple]) -> dict | None:
     """The nearest launch within NAMED_DAYS of the post that one of its name words names: a payload or flight name
-    first, else the vehicle family."""
+    first, else the vehicle family. A family with another launch within BUSY_DAYS joins by its name alone only a
+    post made from the launch to BUSY_AFTER_DAYS after it."""
     if not names:
         return None
     have = set(names)
-    span = timedelta(days=NAMED_DAYS)
-    near = [(abs((t - posted).total_seconds()), bool(exact & have), x) for t, fam, exact, x in index
-            if abs(t - posted) <= span and ((exact & have) or (fam & have))]
+    span, busy = timedelta(days=NAMED_DAYS), timedelta(days=BUSY_DAYS)
+    near = []
+    for t, fam, exact, x in index:
+        if abs(t - posted) > span or not ((exact & have) or (fam & have)):
+            continue
+        if not exact & have:
+            hit = fam & have
+            often = any(x2 is not x and abs(t2 - t) <= busy and f2 & hit for t2, f2, _, x2 in index)
+            if often and not timedelta(0) <= posted - t <= timedelta(days=BUSY_AFTER_DAYS):
+                continue
+        near.append((abs((t - posted).total_seconds()), bool(exact & have), x))
     if not near:
         return None
     near.sort(key=lambda r: (not r[1], r[0]))
@@ -324,7 +401,7 @@ def build(pages: list[tuple[dict, str]], launches: list[dict], own: dict[str, li
                 "launch_utc": (g.get("time") or g.get("date")) if g else None})
     rows.sort(key=lambda r: (r["posted_utc"], r["id"]))
     return {"source": PUBLISHER, "host": HOST, "run": RUN,
-            "clock": "each page's own clock reading against its capture time", "threads": list(threads.values()),
+            "clock": "each page's own clock reading against its capture time; summer time by the post's own date", "threads": list(threads.values()),
             "posts": rows, "numbers": numbers(rows, launches, issued, read, len(pages), since, until)}
 
 

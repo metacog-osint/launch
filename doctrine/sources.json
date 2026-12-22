@@ -143,6 +143,25 @@
       }
     },
     {
+      "id": "russiadefence-archive",
+      "name": "Russia Defence Forum (russiadefence.net): posts in the threads of its Strategic Rocket and Space Forces subforum, read from Internet Archive copies",
+      "url": "https://www.russiadefence.net/",
+      "publisher": "Russia Defence Forum (members' posts)",
+      "licence": "The host's terms (forumotion.com, read 10 Dec 2026) bar copying or reproducing \"all or part of the site or its elements, such as texts, images, videos\" without written permission. Only Internet Archive copies are read. Facts only are published: post links, thread titles, times, slip or scrub words with the kind of reason and the dates stated, and the hosts a post links to; no post text and no member names",
+      "use": "ingest",
+      "grade": "C3",
+      "independence_group": "russiadefence",
+      "commercial_ok": "unknown",
+      "vetting": {
+        "read": "22 Dec 2026",
+        "terms": "The host's general terms, as quoted under licence; the forum states none of its own.",
+        "robots": "Allows thread pages to all agents with \"Content-Signal: ai-train=no, search=yes, ai-input=yes\" and lists named crawlers under Disallow: / on the live forum; not crawled.",
+        "lead_time": "Since 2020, the first post naming a launch comes a median 8.7 hours after it (36 launches with a time of day); 3 launches have a post before launch. No post carries a closure notice number or a pasted navigational warning.",
+        "sample": "28 threads on launches, vehicles and missile tests, 308 archived pages, 3,066 posts since 2020, all read. 99 posts use a slip or scrub word. 46 posts name 38 launches: 28 of 118 Russian orbital launches, 6 other non-US orbital launches and 4 of 58 Russian missile tests. Mostly news passed on after the launch.",
+        "archive": "Internet Archive copies, the newest of each page, read one request at a time with a 5-minute wait after a refusal. Post times are set to UTC from the clock each copy prints; a copy does not say which time zone that clock kept, so a time can be an hour out where the clock fits more than one."
+      }
+    },
+    {
       "id": "notamforchina",
       "name": "NotamForChina (github.com/mikezang/NotamForChina): Chinese launches 2012-2026 with their NOTAM numbers by FIR and window, and per-launch drop-zone maps (read at a pinned commit)",
       "url": "https://github.com/mikezang/NotamForChina",
