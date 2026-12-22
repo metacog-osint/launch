@@ -95,6 +95,23 @@ console.log(JSON.stringify({ on: [on.from, on.offNm, on.coords[0]], off: off.coo
         self.assertEqual(out["none"], [None, None])
         self.assertGreater(out["far"], 1000)            # drawn at least as far as the predicted path
 
+    def test_offset_words(self):
+        # Yaogan 50-05 (18 Dec 2026): GCAT 142 deg, node 205.9 at liftoff, beyond Taiyuan's latitude; its plane
+        # turned back far east of the pad. A plane near the pad says nothing more.
+        out = run("""
+const far = F.flownTrack([111.5802, 38.8583], { inc: 142, node: 205.9 }, "2026-12-18T17:12:00Z", { nm: 216, near: 252.4 });
+const L = (fl) => ({ time: "2026-12-18T17:12:00Z", flown: { inc: 142, node: fl }, rows: [{ key: "path", predicted: 252.4,
+  actual: 266.5, actual_source: "GCAT", error: 14.1, verdict: "miss", line: { pad: [111.5802, 38.8583], az: 255.1, nm: 216, at: [107.176, 37.85] } }] });
+console.log(JSON.stringify({ far: [far.offNm, far.east, far.beyond], words: F.offWords(far), lines: F.compare(L(205.9)).lines,
+  west: F.offWords({ offNm: 120, east: false, beyond: false }) }));""")
+        self.assertGreater(out["far"][0], 800)
+        self.assertEqual(out["far"][1:], [True, True])
+        self.assertTrue(out["words"].startswith("At liftoff this orbit turned back "))
+        self.assertIn("NM east of the pad, short of the pad's latitude", out["words"])
+        self.assertEqual(out["lines"][-1], out["words"])
+        self.assertEqual(out["west"], "At liftoff this plane crossed the pad's latitude 120 NM west of the pad: the vehicle "
+                                      "reaches its orbit later, as the Earth turns under the plane.")
+
     def test_card_quotes_the_scores(self):
         L = {"id": "ll2:y", "record": "gcat:2026-288", "time": LIFTOFF, "flown": {"inc": 142.0, "inc_source": "GCAT"},
              "rows": [

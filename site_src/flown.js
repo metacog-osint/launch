@@ -50,7 +50,8 @@ export function predictedLine(l) {
 /* The flown orbit's ground track from where its plane crosses the pad's latitude (or comes nearest it), for about
    `nm` nautical miles. `f`: a scores launch's `flown`; `time`: liftoff; `near`: the predicted heading, which picks
    the branch when the element set gives none. Returns { coords, from ("plane" or "pad"), inc, north, offNm (from the
-   pad to the track's start) } or null without an inclination. */
+   pad to the track's start), east (the start lies east of the pad), beyond (the orbit turns back short of the pad's
+   latitude) } or null without an inclination. */
 export function flownTrack(pad, f, time, { orbit = null, nm = 1500, near = null } = {}) {
   if (!Array.isArray(pad) || !f || !num(f.inc) || f.inc <= 0 || f.inc >= 180) return null;
   const m = TK.modelFor(orbit || "Not known") || TK.MODEL["Not known"];
@@ -65,8 +66,9 @@ export function flownTrack(pad, f, time, { orbit = null, nm = 1500, near = null 
   const az = wrap(deg(Math.atan2(Math.cos(i), Math.cos(u0) * Math.sin(i))));   // heading in space there
   const arc = Math.max(5, (Math.max(nm, 300) * 1.15) / 60);
   const t = TK.track([lon, lat], groundHeading(lat, az, m.km), { km: m.km, arc, inc: f.inc });
-  const start = t.coords[0];
-  return { coords: t.coords, from: plane ? "plane" : "pad", inc: f.inc, north, offNm: Math.round(distNm(pad, start)) };
+  const start = t.coords[0], beyond = Math.abs(Math.sin(rad(lat0))) > Math.sin(i);
+  return { coords: t.coords, from: plane ? "plane" : "pad", inc: f.inc, north, offNm: Math.round(distNm(pad, start)),
+    east: start[0] > pad[0], beyond };
 }
 
 const row = (L, key) => ((L && L.rows) || []).find((w) => w && w.key === key) || null;
@@ -102,6 +104,14 @@ const dg = (v) => `${Math.round(v * 10) / 10}°`;
 const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + dg(Math.abs(v));
 const VERDICT = { hit: "a hit", miss: "a miss", open: "open" };
 
+/* Where the plane lay at liftoff, from the pad: the vehicle reaches its orbit minutes later, as the Earth turns under
+   the plane, so a track some way from the pad is not a sign that the plane is wrong. */
+export function offWords(fl) {
+  const nm = `${Math.round(fl.offNm).toLocaleString("en-US")} NM ${fl.east ? "east" : "west"} of the pad`;
+  return (fl.beyond ? `At liftoff this orbit turned back ${nm}, short of the pad's latitude` : `At liftoff this plane crossed the pad's latitude ${nm}`)
+    + ": the vehicle reaches its orbit later, as the Earth turns under the plane.";
+}
+
 /* The card's sentences: each figure predicted, what flew, the error (flown less predicted) and the verdict as
    scores.json gives them; `drawn`: the predicted path is on the map. */
 export function words(L, p, inc, fl, drawn = true) {
@@ -122,6 +132,7 @@ export function words(L, p, inc, fl, drawn = true) {
     out.push((drawn ? "On the map, the predicted path is dashed and the flown track solid: " : "On the map, the flown track: ") + (fl.from === "plane"
       ? "the plane of the first element set, placed at liftoff (a circular orbit, ascent not modelled)."
       : "an orbit of the flown inclination drawn from the pad (no element set places its plane)."));
+    if (fl.from === "plane" && fl.offNm >= 50) out.push(offWords(fl));
   }
   return out;
 }
