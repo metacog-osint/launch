@@ -94,6 +94,12 @@ TRACK_MIN = (10, 110)       # minutes after NET the track is followed: the first
 TRACK_SLACK = (15, 25)      # minutes before and after the track's pass that the area's window may still open or close
 TRACK_STEP_S = 15
 TRACK_AZ_TOL = 10           # a flown orbit whose launch azimuth is this near the bearing of the launch's farthest area
+# The pad's flown corridor (launch-1.55): an area within PLACE_NM of the pad that the ground track alone ties must lie
+# within CORRIDOR_DEG of a bearing flown from it, the launch azimuths of the inclinations GCAT shows flown from the site
+# (flown_inclinations) or its charted bands. A low orbit's track comes back near the pad after most of a revolution:
+# Starship Flight 16's 35-degree track passed a Falcon 9 booster's area off Baja 1,121 NM west of Starbase about
+# 90 minutes after NET (B5691/26 MMFR, 18 Dec 2026), 170 degrees off the 85-96 degrees flown from there.
+CORRIDOR_DEG = 60
 
 
 def _dt(s: str) -> datetime:
@@ -548,6 +554,15 @@ def track_fit(lat: float, lon: float, net: datetime, orbits: list[tuple[float, b
     return best
 
 
+def corridor_off(corridor: dict | None, incs: list[float], lat: float, az: float) -> float | None:
+    """Degrees from bearing `az` to the nearest bearing flown from the pad: a launch azimuth (either branch) of an
+    inclination flown from the site, or a charted band's azimuths. None where the pad has neither."""
+    offs = [_az_off(az, x) for i in incs for x in launch_azimuths(lat, i)]
+    for b in (corridor or {}).get("bands") or []:
+        offs.append(0.0 if b["from"] <= az % 360 < b["to"] else min(_az_off(az, b["from"]), _az_off(az, b["to"])))
+    return min(offs) if offs else None
+
+
 def place_test(corridor: dict | None, incs: list[float], lat: float, az: float, dist: float) -> tuple[bool, str]:
     """Whether an area fits a launch from this pad in place, and why. A pad's charted bands (patterns.json) rule an
     area out only when they rest on MIN_BAND_EVENTS events or more; below that, an area on the azimuth (+-AZ_TOL) of
@@ -685,16 +700,19 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                          "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None,
                          **({"long_window": True} if long else {}), **({"day_listing": True} if long and day else {}),
                          **({"names_other": other} if other else {})})
-        rows += [r for r in on_track(u, net, mine, areas, incs, day) if not (r.get("long_window") and r["level"] == "time")]
+        rows += [r for r in on_track(u, net, mine, areas, incs, day, corridor)
+                 if not (r.get("long_window") and r["level"] == "time")]
     return rows
 
 
 def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: list[float],
-             day: bool = False) -> list[dict]:
+             day: bool = False, corridor: dict | None = None) -> list[dict]:
     """A launch's time-only rows whose area lies under its ground track (track_fit) become time and place, with
     `track` {inc, north, t_min, nm}. The orbit comes from the launch's own farthest place-matched area beyond
     NEAR_PAD_NM; a launch without one has no direction, so its time-only rows stay as they are. `day`: the NET is
-    known only to the day, so the track is timed from the opening of that area's matched window."""
+    known only to the day, so the track is timed from the opening of that area's matched window. An area within
+    PLACE_NM of the pad more than CORRIDOR_DEG off every bearing flown from it (corridor_off) stays time only, with
+    `track_aside`: the track has come round the earth, and the area is not on this launch's ascent."""
     placed = [r for r in mine if r["level"] != "time" and r["distance_nm"] > NEAR_PAD_NM]
     if not placed:
         return mine
@@ -706,6 +724,13 @@ def on_track(u: dict, net: datetime, mine: list[dict], areas: list[dict], incs: 
         if r["level"] != "time" or r.get("names_other"):
             continue
         fit = track_fit(u["lat"], u["lon"], net, orbits, areas[r["area_i"]]["ring"], _windows_of(areas[r["area_i"]]))
+        off = None if r["distance_nm"] > PLACE_NM else corridor_off(corridor, incs, u["lat"], r["azimuth"])
+        if fit and off is not None and off > CORRIDOR_DEG:
+            r["track_aside"] = round(off)
+            r["place_basis"] += (f"; the ground track of a {fit['inc']:g}-degree orbit passes it about {fit['t_min']} min "
+                                 f"after NET, but it lies {off:.0f} degrees off every bearing flown from this pad, within "
+                                 f"{PLACE_NM:,} NM of it: the track has come round the earth, so it is not placed")
+            continue
         if fit:
             r["level"], r["track"] = "time and place", fit
             # The bearing to an area thousands of miles downrange says nothing of the orbit (NG-25's South Pacific

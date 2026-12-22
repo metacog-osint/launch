@@ -77,6 +77,10 @@ launch. With none of those it reads Unknown and no more.
   From launch-1.52 (21 Dec 2026) a notice open for over a day and up to 7 days ties with the place where it opened
   at most 12 h before the listed time, as Russia's five-day notices opened 6.5 h before Rassvet-3 flew
   ([validation](../docs/validation/opening.md)): on stored notices, 3 ties gained, all Rassvet-3's own, none lost.
+  From launch-1.55 (22 Dec 2026) an area within 1,500 NM of the pad that only the launch's ground track ties must lie
+  within 60 degrees of a bearing flown from the pad: the track of a low orbit comes back near the pad after most of a
+  revolution, and Starship Flight 16's had tied a Falcon 9 booster's area off Baja
+  ([validation](../docs/validation/track-corridor.md)).
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
   with no tie has no figure, and those are the launches to look into: a notice Launch missed, or none published.
