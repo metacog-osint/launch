@@ -606,6 +606,12 @@ function pickLive(key) {
     const r = x.r, a = el("a", "", "Open in History"); a.href = LP.historyHref(r);
     box.append(el("b", "", r.label || r.payload || r.id), document.createTextNode(` · launched ${fmt(r.time)} · ${[r.pad_name, r.site].filter(Boolean).join(", ")} · `),
       mark(r.actor), document.createTextNode(" · "), a);
+    // The objects Orbit lists from it (GCAT's tag): a count and orbits with a link, or "Not yet catalogued".
+    const objs = LP.orbitObjects(r);
+    if (objs) {
+      box.append(el("br"), document.createTextNode("In orbit: " + objs.text + " "));
+      if (objs.catalogued) { const o = el("a", "", "On Orbit"); o.href = ORBIT.launchRow(r.gcat); o.rel = "noopener"; box.append(o); }
+    }
     // Its closures whose notices are still open (live.mark_flown), each opening its card, drawn or not.
     const still = (snap.areas || []).map((y, i) => [y, i]).filter(([y]) => (y.flown || []).some((f) => f.ll2 && f.ll2 === r.ll2));
     if (still.length) {
