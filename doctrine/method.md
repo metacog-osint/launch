@@ -66,7 +66,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    of the inclination count together, not in half-degree bins: [validation](../docs/validation/flown-near.md); from launch-1.51, 21 Dec 2026, an area whose notice names another listed launch and not this one is not placed for this one, by any of these: [validation](../docs/validation/names-other.md); from launch-1.52, 21 Dec 2026, a window of over a day and up to 7 days that opened at most 12 h before NET counts like a long window, with the place: [validation](../docs/validation/opening.md)); within 1,500 NM where the pad has neither; or, for a far area, under the launch's own ground
    track, on the orbit its farthest place-matched area implies, within 150 NM of the area at a time its window allows,
    10 to 110 minutes after NET, over a rotating earth: an upper stage's disposal area, added 24 Nov 2026 after
-   NG-25's South Pacific areas read time only; a launch with no place match has no direction and gets none); grouped (GCAT has since dated a launch from that site inside the window).
+   NG-25's South Pacific areas read time only; a launch with no place match has no direction and gets none; from
+   launch-1.55, 22 Dec 2026, an area within 1,500 NM of the pad that the track alone ties must also lie within 60
+   degrees of a bearing flown from the pad, a launch azimuth of an inclination GCAT shows flown five or more times
+   from the site or one of its charted bands, else it stays time only and its row says why (`track_aside`): a low
+   orbit's track comes back near the pad after most of a revolution, and Starship Flight 16's had tied a Falcon 9
+   booster's area off Baja, 1,121 NM west of Starbase, about 90 minutes after NET: [validation](../docs/validation/track-corridor.md)); grouped (GCAT has since dated a launch from that site inside the window).
    None says an area is for a launch.
    **Windows** (launch-1.1, 8 Dec 2026): an NMS notice's windows are its D) schedule read as dated windows
    (`notam.schedule_windows`: "15 2325-2359, 16 0000-0040", "16-20 0500-1900", "DLY 1500-0300", "BTN 0435-0530 ON
