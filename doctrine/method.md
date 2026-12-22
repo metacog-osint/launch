@@ -30,6 +30,8 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    gunnery firing left out, stand as notices with no identified launch; one with a launch near only in a later window is
    left out and counted. A warning is a closure, not proof that
    anything was fired. Their areas are drawn and do not set a flight path.
+   **Named ASAT** (**launch-1.58**, 22 Dec 2026): a name that says ASAT or Nudol gives the programme "ASAT test
+   (named, unconfirmed)", never a graded test; the graded ones come from the reviewed list (ASAT tests, below).
    **Pads** (`launch/pads.py`): each flown launch carries the pad it left from (`pad_code`) and where that
    reading comes from (`pad_from`). GCAT's launch list names the pad for most launches (2,252 of 2,284 orbital
    ones on 9 Dec 2026); one it gives with a question mark is kept and marked. Where GCAT names none, a
@@ -398,6 +400,37 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    record began, gives cause `tie-rules-changed`: the rules then did not take it. Rules:
    [predictions](predictions.md#untied).
 6. **Not for navigation.**
+
+## ASAT tests (**launch-1.58**, 22 Dec 2026)
+`history/asat_tests.json` (reviewed by hand; `launch/asat.py`) lists anti-satellite test launches, one row a GCAT
+launch: 80 rows from 1959 to 2023, of the United States, the USSR, Russia, China and India. Each row gives the
+test's system (High Virgo, Bold Orion, Program 505, Program 437, ASM-135, Delta 180, Burnt Frost, Polyot, IS,
+Naryad, Kontakt, Nudol, SC-19, DN-2, DN-3, PDV Mk II), direct ascent or co-orbital, the target or none, whether it was
+hit, whether the test left catalogued debris and how many pieces (Secure World Foundation's count from the public
+catalogue), the testing state, a grade, a note and its sources. The rows follow SWF's *History of Anti-Satellite
+Tests in Space* (updated 17 Feb 2026) and McDowell's *Antisatellite Operations*, matched to GCAT's launch tags; where
+SWF's date differs from GCAT's, the note says so and GCAT's stands.
+
+Grades:
+- **confirmed**: the testing state acknowledged the test or the programme it belonged to (the US Army and Air Force
+  systems, McNamara, 18 Sep 1964; Russia, 16 Nov 2021; China, 23 Jan 2007; India, 27 Mar 2019), or the target was
+  hit and the test left catalogued debris. The row says which.
+- **reported or alleged**: known only from other governments' statements, analysts' lists or the press. China's
+  tests other than 2007 are here: China called those of 2010 and 2014 anti-missile tests, and the US State Department
+  called the 2014 one a test of a missile designed to destroy satellites. So are Russia's Nudol flights before 2021, which hit no target.
+
+A History record whose GCAT tag is listed gains the facts, the programmes of its system and grade ("Nudol (14A042)",
+"ASAT test (confirmed)", "ASAT test (reported or alleged)") and the source "ASAT test list (reviewed)". A listed test
+older than History's GCAT list (missile tests from 2009) becomes a record of its own from GCAT's fields, id
+`asat:<tag>`, with the site's position and no flight path; these are kept apart in `data/launches.json`
+(`asat.records`) and only the History tab reads them. Filters: ASAT test (the grade), ASAT system, ASAT testing state,
+ASAT test debris, ASAT target and ASAT source; with Country, which reads the launching state (the USSR's under
+Russia). Two views set them at any date: "ASAT tests, all nations" and "Nudol".
+
+Left out, each with its reason in the file: Russia's co-orbital tests of 2017-2020 (they took place in orbit months
+after their launches, so a launch record would date them wrongly), tests SWF lists that have no GCAT launch, the US
+Navy's SIP and Hi-Ho flights of 1961-62, and Kosmos 316 (1969). SAINT, the US satellite inspector, has no flight in
+GCAT or SWF's list.
 
 ## Known watchers (**launch-1.16**, 11 Dec 2026)
 The report log (`launch/reports.py`, `data/reports.json`) keeps dated public reports about a launch, each graded by

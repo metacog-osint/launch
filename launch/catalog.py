@@ -41,6 +41,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 
 from . import ascent as A
+from . import asat as ASAT
 from . import gcat, history, incbias, notam, overfly, pads, seawarn, stages
 from . import nfc as NFC
 from . import programs as P
@@ -2066,7 +2067,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                 site_fixes: list[dict] | None = None, published: list[dict] | None = None,
                 live: dict | None = None, owner_names: dict | None = None,
                 pad_points: list[dict] | None = None, pad_fixes: list[dict] | None = None,
-                sea_doc: dict | None = None) -> dict:
+                sea_doc: dict | None = None, asat_doc: dict | None = None) -> dict:
     """The History tab's list (data/launches.json). `world` (overfly.World): when given, each record with a flight
     path gets `over`, the countries its ground track crosses (overfly.py). `site_fixes`: history/site_fixes.json's
     list (apply_site_fixes()). `published`: history/published_notices.json's list, closure areas no other source
@@ -2074,7 +2075,9 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     (`published_notices`; their areas are the launch's own, `ascent.TIE_NOTAM`). `live`: {matches, areas} of this
     run's snapshot, for the scheduled launches' paths through their live closure areas (live_paths()). `forum_doc`:
     history/nsf_notams.json, the NOTAM texts quoted on the NASASpaceflight forum (forum_targets()). `sea_doc`:
-    history/sea_warnings.json, sea and coastal warnings (seawarn.targets(), seawarn.sets())."""
+    history/sea_warnings.json, sea and coastal warnings (seawarn.targets(), seawarn.sets()).
+    `asat_doc`: history/asat_tests.json (asat.attach(): the listed ASAT tests, and records of their own for the older
+    ones, out["asat"])."""
     pub_by: dict[str, list] = {}
     for x in published or []:
         pub_by.setdefault(x["tag"], []).append(x)
@@ -2804,10 +2807,13 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         if r.get("site") and r["site"] not in seen and r.get("pad") and "ll2" in r["sources"]:
             seen.add(r["site"])
             site_list.append({"name": r["site"], "lon": r["pad"][0], "lat": r["pad"][1], "country": r.get("actor")})
+    asat_block = ASAT.attach(recs, asat_doc)
     out = {"generated_at": now, "ledger_since": ledger.get("since"), "missiles_since": ledger.get("missiles_since"), "counts": counts, "sites": site_list,
            "mtypes": P.MTYPES, "orbits": P.ORBITS, "kinds": P.KINDS, "kind_notes": P.KIND_NOTES,
            "programme_notes": P.NOTES, "default_path_nm": DEFAULT_PATH_NM,
            "records": recs}
+    if asat_block:
+        out["asat"] = asat_block
     if owner_names:
         out["owners"] = _owner_labels(owner_names, recs)
     if site_fixes:

@@ -1,0 +1,2869 @@
+{
+ "note": "Anti-satellite (ASAT) test launches, one row a GCAT launch, reviewed by hand. Grades: confirmed (the testing state acknowledged the test or the programme it belonged to, or the target was hit and the test left catalogued debris) or reported (known from other governments' statements, analysts' lists or the press). debris: whether the test left catalogued debris (SWF's count from the public catalogue). launch: GCAT's own fields, for the tests GCAT's list in this build does not reach.",
+ "reviewed": "2026-12-22",
+ "sources": {
+  "swf": {
+   "publisher": "Secure World Foundation",
+   "title": "History of Anti-Satellite Tests in Space (spreadsheet; debris counts from the public Space-Track catalogue)",
+   "date": "2026-02-17",
+   "url": "https://docs.google.com/spreadsheets/d/1e5GtZEzdo6xk41i2_ei3c8jRZDjvP4Xwz3BVsUHwi48/",
+   "licence": "CC BY-NC 4.0: facts cited, the sheet not republished"
+  },
+  "mcdowell": {
+   "publisher": "Jonathan McDowell (planet4589.org)",
+   "title": "Antisatellite Operations: the programmes that made test launches",
+   "date": null,
+   "url": "https://planet4589.org/space/asat/"
+  },
+  "mcdowell_2021": {
+   "publisher": "Jonathan McDowell (planet4589.org)",
+   "title": "The 2021 Russian ASAT test",
+   "date": null,
+   "url": "https://planet4589.org/space/asat/nudol.html"
+  },
+  "gcat": {
+   "publisher": "Jonathan McDowell, GCAT",
+   "title": "GCAT launch list (launch.tsv), updated 22 Dec 2026",
+   "date": "2026-12-22",
+   "url": "https://planet4589.org/space/gcat/"
+  },
+  "frus_1964": {
+   "publisher": "US Department of State, Office of the Historian",
+   "title": "FRUS 1964-68 vol. X, doc. 53: Secretary McNamara's statement that the Army (Nike Zeus) and Air Force (Thor) anti-satellite systems had been tested and had intercepted satellites",
+   "date": "1964-09-18",
+   "url": "https://history.state.gov/historicaldocuments/frus1964-68v10/d53"
+  },
+  "interfax_2021": {
+   "publisher": "Interfax",
+   "title": "Russia's Defence Ministry confirms that its 15 November test struck the defunct Tselina-D satellite (Kosmos 1408)",
+   "date": "2021-11-16",
+   "url": "https://www.interfax.ru/russia/803293"
+  },
+  "crs_2007": {
+   "publisher": "Congressional Research Service",
+   "title": "China's Anti-Satellite Weapon Test (RS22652): China's Foreign Ministry issued its statement on 23 January 2007",
+   "date": null,
+   "url": "https://www.everycrsreport.com/reports/RS22652.html"
+  },
+  "aca_2014": {
+   "publisher": "Arms Control Association (Arms Control Today)",
+   "title": "China Conducts ASAT Test, U.S. Says: the State Department called the 23 July 2014 test non-destructive; China called it an anti-missile test; the US never publicly acknowledged the 2005, 2006 and 2010 tests",
+   "date": "2014-09",
+   "url": "https://www.armscontrol.org/act/2014-09/news-briefs/china-conducts-asat-test-us-says"
+  },
+  "scroll_2019": {
+   "publisher": "Scroll.in",
+   "title": "Mission Shakti: India's Ministry of External Affairs answers on the 27 March 2019 anti-satellite test",
+   "date": "2019-03-27",
+   "url": "https://scroll.in/latest/918049/scroll_in"
+  }
+ },
+ "left_out": [
+  {
+   "what": "US Navy NOTS SIP and Hi-Ho flights (1961-62)",
+   "why": "SWF lists five; GCAT lists them as test or aeronomy flights on other dates."
+  },
+  {
+   "what": "Nike Zeus tests SWF dates 19 Apr 1963 and 13 Jan 1966",
+   "why": "no GCAT launch on those dates."
+  },
+  {
+   "what": "China's test of 21 Jun 2022 (SWF: possible DN-3)",
+   "why": "no GCAT launch."
+  },
+  {
+   "what": "Russia's co-orbital tests of 2017-2020 (Kosmos 2521 and 2523, 2535 and 2536, 2542 and 2543)",
+   "why": "tests in orbit months after their launches; a launch record would date them wrongly."
+  },
+  {
+   "what": "SAINT, the US satellite inspector",
+   "why": "no flight in GCAT or in SWF's list."
+  },
+  {
+   "what": "Kosmos 316 (1969, GCAT: IS?)",
+   "why": "not in SWF's list; GCAT marks the type uncertain."
+  }
+ ],
+ "tests": [
+  {
+   "tag": "1959-S426",
+   "system": "High Virgo",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "United States",
+   "note": "GCAT names the flight a Discoverer 5 intercept; SWF lists the test with no target.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1959 Sep 22 1010?",
+    "date": "1959-09-22",
+    "time": "1959-09-22T10:10:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "High Virgo WS199C",
+    "flight": "King Lofus IV",
+    "mission": "Discoverer 5 intercept",
+    "country": "US",
+    "outcome": "failure",
+    "kind": "suborbital",
+    "category": "Interceptor",
+    "site_code": "EGL",
+    "site": "Eglin",
+    "lon": -86.74,
+    "lat": 30.38
+   }
+  },
+  {
+   "tag": "1959-S209",
+   "system": "Bold Orion",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Explorer 6 (passed, not hit)"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1959 Oct 13 0900",
+    "date": "1959-10-13",
+    "time": "1959-10-13T09:00:00Z",
+    "vehicle_raw": "Bold Orion",
+    "flight": null,
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Interceptor",
+    "site_code": "EGL",
+    "site": "Eglin",
+    "lon": -86.74,
+    "lat": 30.38,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "1962-S507",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1962 Dec 17",
+    "date": "1962-12-17",
+    "time": null,
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "DM-15S Test 1",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test MUDFLAP",
+    "site_code": "WS",
+    "site": "White Sands",
+    "lon": -106.53,
+    "lat": 32.4
+   }
+  },
+  {
+   "tag": "1963-S52",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "SWF dates it 15 Feb 1963 (local date).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1963 Feb 16 0030",
+    "date": "1963-02-16",
+    "time": "1963-02-16T00:30:00Z",
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "DM-15S Test 2",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test",
+    "site_code": "WS",
+    "site": "White Sands",
+    "lon": -106.53,
+    "lat": 32.4
+   }
+  },
+  {
+   "tag": "1963-S29",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1963 Mar 21",
+    "date": "1963-03-21",
+    "time": null,
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "DM-15S Test 3",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test",
+    "site_code": "KMR",
+    "site": "Kwajalein",
+    "lon": 167.72,
+    "lat": 8.9917
+   }
+  },
+  {
+   "tag": "1963-S229",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Agena D"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1963 May 24",
+    "date": "1963-05-24",
+    "time": null,
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "ZK-20 DM-15S Agena",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test",
+    "site_code": "KMR",
+    "site": "Kwajalein",
+    "lon": 167.72,
+    "lat": 8.9917
+   }
+  },
+  {
+   "tag": "1963-043",
+   "system": "Polyot",
+   "trajectory": "co-orbital",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "A manoeuvring test for the IS programme.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1963 Nov  1 0856:38",
+    "date": "1963-11-01",
+    "time": "1963-11-01T08:56:38Z",
+    "vehicle_raw": "Polyot 11A59",
+    "flight": "Polyot",
+    "mission": "I-2B No. 102",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO S",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1964-S17",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "GCAT calls it ASAT training; SWF lists a test on 4 Jan 1964.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1964 Jan  6",
+    "date": "1964-01-06",
+    "time": null,
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "ASAT training",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "KMR",
+    "site": "Kwajalein",
+    "lon": 167.72,
+    "lat": 8.9917
+   }
+  },
+  {
+   "tag": "1964-S98",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Transit 2A rocket body"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1964 Feb 14 0747",
+    "date": "1964-02-14",
+    "time": "1964-02-14T07:47:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 Demo",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1964-S127",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Not named in the sources"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1964 Mar  1 0640",
+    "date": "1964-03-01",
+    "time": "1964-03-01T06:40:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 Demo",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1964-019",
+   "system": "Polyot",
+   "trajectory": "co-orbital",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "A manoeuvring test for the IS programme.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1964 Apr 12 0930",
+    "date": "1964-04-12",
+    "time": "1964-04-12T09:30:00Z",
+    "vehicle_raw": "Polyot 11A59",
+    "flight": "Polyot-2",
+    "mission": "I-1B No. 112",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO S",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1964-S220",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Not named in the sources"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1964 Apr 21 0615",
+    "date": "1964-04-21",
+    "time": "1964-04-21T06:15:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 CTL",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1964-S269",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Not named in the sources"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1964 May 28 0732",
+    "date": "1964-05-28",
+    "time": "1964-05-28T07:32:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 CTL",
+    "mission": null,
+    "country": "US",
+    "outcome": "failure",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1964-S625",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Not named in the sources"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1964 Nov 16 0657",
+    "date": "1964-11-16",
+    "time": "1964-11-16T06:57:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 CTL",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1965-S216",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Transit 2A rocket body"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1965 Apr  5 0720",
+    "date": "1965-04-05",
+    "time": "1965-04-05T07:20:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 CTL",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1965-S410",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "GCAT: a DM-15S2 qualification flight; SWF lists tests in March and in June-July 1965 without days.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1965 Jun?",
+    "date": "1965-06-01",
+    "time": null,
+    "date_uncertain": true,
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "DM-15S2 Qual-1",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test",
+    "site_code": "KMR",
+    "site": "Kwajalein",
+    "lon": 167.72,
+    "lat": 8.9917
+   }
+  },
+  {
+   "tag": "1965-S411",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "GCAT: a DM-15S2 qualification flight.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1965 Jul  8",
+    "date": "1965-07-08",
+    "time": null,
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "DM-15S2 Qual-2",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test",
+    "site_code": "KMR",
+    "site": "Kwajalein",
+    "lon": 167.72,
+    "lat": 8.9917
+   }
+  },
+  {
+   "tag": "1965-S787",
+   "system": "Program 505 (Nike Zeus)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "GCAT: a DM-15S2 qualification flight.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1965 Jul 29",
+    "date": "1965-07-29",
+    "time": null,
+    "vehicle_raw": "Nike Zeus DM-15S",
+    "flight": "DM-15S2 Qual-3",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test",
+    "site_code": "KMR",
+    "site": "Kwajalein",
+    "lon": 167.72,
+    "lat": 8.9917
+   }
+  },
+  {
+   "tag": "1967-S186",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A piece of space debris, not named"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1967 Mar 31 0644",
+    "date": "1967-03-31",
+    "time": "1967-03-31T06:44:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 CEL",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1967-104",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 185.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1967 Oct 27 0221:19",
+    "date": "1967-10-27",
+    "time": "1967-10-27T02:21:19Z",
+    "vehicle_raw": "Tsiklon-2A",
+    "flight": "Kosmos-185",
+    "mission": "I2-BM",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO O",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1968-S318",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Not named in the sources"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1968 May 14 0705",
+    "date": "1968-05-14",
+    "time": "1968-05-14T07:05:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 CEL",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1968-091",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 248",
+    "cospar": "1968-090A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 252,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 249; SWF counts Kosmos 249 and 252 as one test against Kosmos 248, with 252 catalogued pieces.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1968 Oct 20 0402:00",
+    "date": "1968-10-20",
+    "time": "1968-10-20T04:02:00Z",
+    "vehicle_raw": "Tsiklon-2A",
+    "flight": "Kosmos-249",
+    "mission": "I2P",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1968-097",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 248",
+    "cospar": "1968-090A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 252,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 252; one test with Kosmos 249 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1968 Nov  1 0027:15",
+    "date": "1968-11-01",
+    "time": "1968-11-01T00:27:15Z",
+    "vehicle_raw": "Tsiklon-2A",
+    "flight": "Kosmos-252",
+    "mission": "I2P",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1968-S596",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Not named in the sources"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1968 Nov 20 0708",
+    "date": "1968-11-20",
+    "time": "1968-11-20T07:08:00Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437 CEL",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1970-S270",
+   "system": "Program 437 (Thor)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A satellite, not named"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test or the programme it belonged to",
+   "state": "United States",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "frus_1964"
+   ],
+   "launch": {
+    "gcat_date": "1970 Mar 28 0737:22",
+    "date": "1970-03-28",
+    "time": "1970-03-28T07:37:22Z",
+    "vehicle_raw": "Thor DSV-2J",
+    "flight": "AFP-437",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Interceptor",
+    "site_code": "JI",
+    "site": "Johnston I.",
+    "lon": -169.5238,
+    "lat": 16.7374
+   }
+  },
+  {
+   "tag": "1970-089",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 373",
+    "cospar": "1970-087A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 147,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 374; one test with Kosmos 375 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1970 Oct 23 0442:56",
+    "date": "1970-10-23",
+    "time": "1970-10-23T04:42:56Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-374",
+    "mission": "I2P",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1970-091",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 373",
+    "cospar": "1970-087A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 147,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 375; one test with Kosmos 374 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1970 Oct 30 0236:51",
+    "date": "1970-10-30",
+    "time": "1970-10-30T02:36:51Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-375",
+    "mission": "I2P",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1971-015",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 394",
+    "cospar": "1971-010A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 117,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 397.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1971 Feb 25 1111:10",
+    "date": "1971-02-25",
+    "time": "1971-02-25T11:11:10Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-397",
+    "mission": "I2P",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1971-027",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 400",
+    "cospar": "1971-020A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 404; SWF dates the test 18 Mar 1971.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1971 Apr  4 1427:43",
+    "date": "1971-04-04",
+    "time": "1971-04-04T14:27:43Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-404",
+    "mission": "I2P",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1971-106",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 459",
+    "cospar": "1971-102A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 28,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 462.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1971 Dec  3 1319:22",
+    "date": "1971-12-03",
+    "time": "1971-12-03T13:19:22Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-462",
+    "mission": "I2P",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1976-015",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 803",
+    "cospar": "1976-014A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 804; one test with Kosmos 814 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1976 Feb 16 0829:00",
+    "date": "1976-02-16",
+    "time": "1976-02-16T08:29:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-804",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1976-034",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 803",
+    "cospar": "1976-014A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 814; one test with Kosmos 804 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1976 Apr 13 1715:37",
+    "date": "1976-04-13",
+    "time": "1976-04-13T17:15:37Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-814",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1976-071",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 839",
+    "cospar": "1976-067A"
+   },
+   "hit": "yes",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 843; SWF dates the test 9 Jul 1976 and records a hit with no catalogued debris.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1976 Jul 21 1514",
+    "date": "1976-07-21",
+    "time": "1976-07-21T15:14:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-843",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1976-126",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 880",
+    "cospar": "1976-120A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 127,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 886; SWF dates the test 17 Dec 1976.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1976 Dec 27 1205",
+    "date": "1976-12-27",
+    "time": "1976-12-27T12:05:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-886",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1977-037",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 909",
+    "cospar": "1977-036A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 910; one test with Kosmos 918 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1977 May 23 1214:51",
+    "date": "1977-05-23",
+    "time": "1977-05-23T12:14:51Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-910",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1977-050",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 909",
+    "cospar": "1977-036A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 918; one test with Kosmos 910 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1977 Jun 17 0723:10",
+    "date": "1977-06-17",
+    "time": "1977-06-17T07:23:10Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-918",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1977-104",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 959",
+    "cospar": "1977-101A"
+   },
+   "hit": "yes",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 961; SWF records a hit with no catalogued debris.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1977 Oct 26 0514:00",
+    "date": "1977-10-26",
+    "time": "1977-10-26T05:14:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-961",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1977-121",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 967",
+    "cospar": "1977-116A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 121,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 970.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1977 Dec 21 1035:00",
+    "date": "1977-12-21",
+    "time": "1977-12-21T10:35:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-970",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1978-050",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 967",
+    "cospar": "1977-116A"
+   },
+   "hit": "yes",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 1009; SWF records a hit with no catalogued debris.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1978 May 19 0021",
+    "date": "1978-05-19",
+    "time": "1978-05-19T00:21:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-1009",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1980-030",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 1171",
+    "cospar": "1980-026A"
+   },
+   "hit": "no",
+   "debris": "yes",
+   "debris_pieces": 47,
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 1174; SWF records a miss and 47 catalogued pieces.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1980 Apr 18 0051",
+    "date": "1980-04-18",
+    "time": "1980-04-18T00:51:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-1174",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1981-010",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 1241",
+    "cospar": "1981-006A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 1243; one test with Kosmos 1258 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1981 Feb  2 0219",
+    "date": "1981-02-02",
+    "time": "1981-02-02T02:19:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-1243",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1981-024",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 1241",
+    "cospar": "1981-006A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Kosmos 1258; one test with Kosmos 1243 (SWF).",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1981 Mar 14 1655",
+    "date": "1981-03-14",
+    "time": "1981-03-14T16:55:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-1258",
+    "mission": "IS",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1982-060",
+   "system": "IS (Istrebitel Sputnikov)",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "Kosmos 1375",
+    "cospar": "1982-055A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 62,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "USSR",
+   "note": "Kosmos 1379.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1982 Jun 18 1104",
+    "date": "1982-06-18",
+    "time": "1982-06-18T11:04:00Z",
+    "vehicle_raw": "Tsiklon-2",
+    "flight": "Kosmos-1379",
+    "mission": "IS-P Uran",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO P",
+    "site_code": "NIIP-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1984-S44",
+   "system": "ASM-135",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "United States",
+   "note": "Air-launched from an F-15A; GCAT's site is the airfield.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1984 Jan 21 1852:30",
+    "date": "1984-01-21",
+    "time": "1984-01-21T18:52:30Z",
+    "vehicle_raw": "ASAT",
+    "flight": null,
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Test",
+    "site_code": "EAFB",
+    "site": "Edwards AFB",
+    "lon": -117.8,
+    "lat": 34.9
+   }
+  },
+  {
+   "tag": "1984-S130",
+   "system": "ASM-135",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A star (no satellite)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "United States",
+   "note": "Air-launched from an F-15A; GCAT's site is the airfield.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1984 Nov 13 2017",
+    "date": "1984-11-13",
+    "time": "1984-11-13T20:17:00Z",
+    "vehicle_raw": "ASAT",
+    "flight": null,
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Interceptor",
+    "site_code": "EAFB",
+    "site": "Edwards AFB",
+    "lon": -117.8,
+    "lat": 34.9
+   }
+  },
+  {
+   "tag": "1985-S118",
+   "system": "ASM-135",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Solwind (P78-1)",
+    "cospar": "1979-017A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 285,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "United States",
+   "note": "Air-launched from an F-15A; GCAT's site is the airfield.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1985 Sep 13 2040?",
+    "date": "1985-09-13",
+    "time": "1985-09-13T20:40:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "ASAT",
+    "flight": "Celestial Eagle",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Interceptor",
+    "site_code": "EAFB",
+    "site": "Edwards AFB",
+    "lon": -117.8,
+    "lat": 34.9
+   }
+  },
+  {
+   "tag": "1986-S80",
+   "system": "ASM-135",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A star (no satellite)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "United States",
+   "note": "Air-launched from an F-15A; GCAT's site is the airfield.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1986 Aug 22",
+    "date": "1986-08-22",
+    "time": null,
+    "vehicle_raw": "ASAT",
+    "flight": null,
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Interceptor",
+    "site_code": "EAFB",
+    "site": "Edwards AFB",
+    "lon": -117.8,
+    "lat": 34.9
+   }
+  },
+  {
+   "tag": "1986-069",
+   "system": "Delta 180",
+   "trajectory": "co-orbital",
+   "target": {
+    "name": "The Delta second stage carrying the Payload Adapter System (USA 19)",
+    "cospar": "1986-069A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 18,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "United States",
+   "note": "The interceptor and its target went up on one launch.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1986 Sep  5 1508:01",
+    "date": "1986-09-05",
+    "time": "1986-09-05T15:08:01Z",
+    "vehicle_raw": "Delta 3920",
+    "flight": "USA 19 (SDIO D180)",
+    "mission": "Payload Adapter System",
+    "country": "US",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat LEO A",
+    "site_code": "CC",
+    "site": "Canaveral",
+    "lon": -80.54,
+    "lat": 28.46
+   }
+  },
+  {
+   "tag": "1986-S100",
+   "system": "ASM-135",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A star (no satellite)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "United States",
+   "note": "Air-launched from an F-15A; GCAT's site is the airfield. SWF dates it 29 Sep 1986.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1986 Sep 30 1045?",
+    "date": "1986-09-30",
+    "time": "1986-09-30T10:45:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "ASAT",
+    "flight": null,
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Interceptor",
+    "site_code": "EAFB",
+    "site": "Edwards AFB",
+    "lon": -117.8,
+    "lat": 34.9
+   }
+  },
+  {
+   "tag": "1990-S155",
+   "system": "Naryad",
+   "trajectory": "co-orbital",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "GCAT: Test/ASAT?.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1990 Nov 20 0402",
+    "date": "1990-11-20",
+    "time": "1990-11-20T04:02:00Z",
+    "vehicle_raw": "Rokot",
+    "flight": "Briz test",
+    "mission": "GVM Naryad-V No. 1",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Test/ASAT?",
+    "site_code": "GIK-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1991-S216",
+   "system": "Kontakt (79M6)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "Air-launched from a MiG-31D; McDowell: not tested against a target. Not in SWF's list.",
+   "sources": [
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1991 Jul 26",
+    "date": "1991-07-26",
+    "time": null,
+    "vehicle_raw": "Kontakt",
+    "flight": "79M6 test flight",
+    "mission": null,
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT Test",
+    "site_code": "BALKH",
+    "site": "Sary Shagan",
+    "lon": 72.87,
+    "lat": 46.38
+   }
+  },
+  {
+   "tag": "1991-S181",
+   "system": "Naryad",
+   "trajectory": "co-orbital",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "USSR",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1991 Dec 20 2030",
+    "date": "1991-12-20",
+    "time": "1991-12-20T20:30:00Z",
+    "vehicle_raw": "Rokot",
+    "flight": "Briz test 'Grand Prix'",
+    "mission": "GVM Naryad-V No. 3",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Test",
+    "site_code": "GIK-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "1994-085",
+   "system": "Naryad",
+   "trajectory": "co-orbital",
+   "target": null,
+   "hit": null,
+   "debris": "yes",
+   "debris_pieces": 26,
+   "grade": "reported",
+   "state": "Russia",
+   "note": "An orbital launch (GCAT: Radio-ROSTO); SWF counts 26 catalogued pieces from it, with no target.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "1994 Dec 26 0301:16",
+    "date": "1994-12-26",
+    "time": "1994-12-26T03:01:16Z",
+    "vehicle_raw": "Rokot",
+    "flight": "Radio-ROSTO",
+    "mission": "Radio-ROSTO",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "orbital",
+    "category": "Sat MEO O",
+    "site_code": "GIK-5",
+    "site": "Baykonur",
+    "lon": 63.0,
+    "lat": 46.0
+   }
+  },
+  {
+   "tag": "2005-S63",
+   "system": "SC-19",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "aca_2014"
+   ],
+   "launch": {
+    "gcat_date": "2005 Jul  7",
+    "date": "2005-07-07",
+    "time": null,
+    "vehicle_raw": "DF-21",
+    "flight": "ASAT 1",
+    "mission": "KT-409?",
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT",
+    "site_code": "XSC",
+    "site": "Xichang",
+    "lon": 102.0291,
+    "lat": 28.2472
+   }
+  },
+  {
+   "tag": "2006-S75",
+   "system": "SC-19",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "aca_2014"
+   ],
+   "launch": {
+    "gcat_date": "2006 Feb  6",
+    "date": "2006-02-06",
+    "time": null,
+    "vehicle_raw": "DF-21",
+    "flight": "ASAT 2",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT",
+    "site_code": "XSC",
+    "site": "Xichang",
+    "lon": 102.0291,
+    "lat": 28.2472
+   }
+  },
+  {
+   "tag": "2007-S01",
+   "system": "SC-19",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Fengyun 1C",
+    "cospar": "1999-025A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 3532,
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test, and the target's catalogued debris shows the hit",
+   "state": "China",
+   "note": "China's Foreign Ministry confirmed the test on 23 Jan 2007.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "crs_2007"
+   ],
+   "launch": {
+    "gcat_date": "2007 Jan 11 2228?",
+    "date": "2007-01-11",
+    "time": "2007-01-11T22:28:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "DF-21",
+    "flight": "ASAT 3",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT",
+    "site_code": "XSC",
+    "site": "Xichang",
+    "lon": 102.0291,
+    "lat": 28.2472
+   }
+  },
+  {
+   "tag": "2008-S10",
+   "system": "Burnt Frost (SM-3)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "USA 193",
+    "cospar": "2006-057A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 175,
+   "grade": "confirmed",
+   "basis": "the target was hit and the test left catalogued debris (SWF's count)",
+   "state": "United States",
+   "note": "Fired from USS Lake Erie; GCAT's site is Kauai.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2008 Feb 21 0326",
+    "date": "2008-02-21",
+    "time": "2008-02-21T03:26:00Z",
+    "vehicle_raw": "SM-3",
+    "flight": "USA 193 intercept",
+    "mission": null,
+    "country": "US",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "KAU",
+    "site": "Kauai",
+    "lon": -159.777,
+    "lat": 22.058
+   }
+  },
+  {
+   "tag": "2010-S02",
+   "system": "SC-19",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A ballistic missile target (suborbital)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "China called it a missile-intercept test; the target was GCAT's 2010-S01.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "aca_2014"
+   ],
+   "launch": {
+    "gcat_date": "2010 Jan 11 1152:42",
+    "date": "2010-01-11",
+    "time": "2010-01-11T11:52:42Z",
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "URUM",
+    "site": "Urumqi",
+    "lon": 86.353,
+    "lat": 41.5372,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "2013-S04",
+   "system": "SC-19",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A ballistic missile target (suborbital)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "SWF dates it 27 Jan 2013.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2013 Jan 27 1210?",
+    "date": "2013-01-27",
+    "time": "2013-01-27T12:10:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "URUM",
+    "site": "Urumqi",
+    "lon": 86.353,
+    "lat": 41.5372,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "2013-U01",
+   "system": "DN-2",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "Reached about 10,000 km (GCAT) or 30,000 km (SWF); GCAT names it Kunpeng-7, a magnetosphere flight.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2013 May 13 1258",
+    "date": "2013-05-13",
+    "time": "2013-05-13T12:58:00Z",
+    "vehicle_raw": "DF-21",
+    "flight": "Kunpeng-7",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "suborbital",
+    "category": "Magnetosphere",
+    "site_code": "XSC",
+    "site": "Xichang",
+    "lon": 102.0291,
+    "lat": 28.2472
+   }
+  },
+  {
+   "tag": "2014-S41",
+   "system": "SC-19",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A ballistic missile target (suborbital)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "The US State Department called it a non-destructive test of a missile designed to destroy satellites; China called it a land-based anti-missile test.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "aca_2014"
+   ],
+   "launch": {
+    "gcat_date": "2014 Jul 23",
+    "date": "2014-07-23",
+    "time": null,
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": "Alleged ASAT?",
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "JQ",
+    "site": "Jiuquan",
+    "lon": 100.31,
+    "lat": 41.31,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "2014-A49",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2014 Aug 12",
+    "date": "2014-08-12",
+    "time": null,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 LKI-1",
+    "mission": null,
+    "country": "RU",
+    "outcome": "failure",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2015-A38",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2015 Apr 22",
+    "date": "2015-04-22",
+    "time": null,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 LKI-2",
+    "mission": null,
+    "country": "RU",
+    "outcome": "failure",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2015-S66",
+   "system": "DN-3 (possible)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "SWF dates it 30 Oct 2015.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2015 Oct 31 2300?",
+    "date": "2015-10-31",
+    "time": "2015-10-31T23:00:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "URUM",
+    "site": "Urumqi",
+    "lon": 86.353,
+    "lat": 41.5372,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "2015-S79",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "SWF dates it 18 Oct 2015; GCAT 18 Nov 2015.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2015 Nov 18",
+    "date": "2015-11-18",
+    "time": null,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 LKI-3",
+    "mission": "A-235",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2016-S31",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2016 May 25",
+    "date": "2016-05-25",
+    "time": null,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 LKI-4",
+    "mission": "A-235",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2016-S67",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "SWF gives the site as central Russia.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2016 Dec 16 1040",
+    "date": "2016-12-16",
+    "time": "2016-12-16T10:40:00Z",
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 LKI-5",
+    "mission": null,
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2017-S60",
+   "system": "DN-3 (possible)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A ballistic missile target (suborbital)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "SWF: it malfunctioned.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2017 Jul 23 1400?",
+    "date": "2017-07-23",
+    "time": "2017-07-23T14:00:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "URUM",
+    "site": "Urumqi",
+    "lon": 86.353,
+    "lat": 41.5372,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "2018-S10",
+   "system": "DN-3 (possible)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A ballistic missile target (suborbital)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2018 Feb  5",
+    "date": "2018-02-05",
+    "time": null,
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "URUM",
+    "site": "Urumqi",
+    "lon": 86.353,
+    "lat": 41.5372,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "2018-S18",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2018 Mar 26 0423",
+    "date": "2018-03-26",
+    "time": "2018-03-26T04:23:00Z",
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042-01 LKI-II-1",
+    "mission": "GVM",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2018-S83",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2018 Dec 23 0317",
+    "date": "2018-12-23",
+    "time": "2018-12-23T03:17:00Z",
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 LKI-II-2",
+    "mission": "GVM",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2019-A02",
+   "system": "PDV Mk II (Mission Shakti)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Microsat-R",
+    "cospar": "2019-006A"
+   },
+   "hit": "no",
+   "debris": "no",
+   "grade": "reported",
+   "state": "India",
+   "note": "GCAT: failed. SWF lists it as a test against Microsat-R.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2019 Feb 12 0540?",
+    "date": "2019-02-12",
+    "time": "2019-02-12T05:40:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "PDV Mk II",
+    "flight": "Prithvi Defense Vehicle",
+    "mission": null,
+    "country": "IN",
+    "outcome": "failure",
+    "kind": "missile",
+    "category": "ASAT",
+    "site_code": "CHAN",
+    "site": "Chandipur",
+    "lon": 86.6,
+    "lat": 21.3
+   }
+  },
+  {
+   "tag": "2019-S14",
+   "system": "PDV Mk II (Mission Shakti)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Microsat-R",
+    "cospar": "2019-006A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 130,
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test, and the target's catalogued debris shows the hit",
+   "state": "India",
+   "note": "India announced the test the same day.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "scroll_2019"
+   ],
+   "launch": {
+    "gcat_date": "2019 Mar 27 0539",
+    "date": "2019-03-27",
+    "time": "2019-03-27T05:39:00Z",
+    "vehicle_raw": "PDV Mk II",
+    "flight": "Prithvi Defense Vehicle",
+    "mission": "Mission Shakti",
+    "country": "IN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ASAT",
+    "site_code": "CHAN",
+    "site": "Chandipur",
+    "lon": 86.6,
+    "lat": 21.3
+   }
+  },
+  {
+   "tag": "2019-S83",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "In GCAT; not in SWF's list.",
+   "sources": [
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2019 Jun 30?",
+    "date": "2019-06-30",
+    "time": null,
+    "date_uncertain": true,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 test",
+    "mission": "GVM?",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2019-S84",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2019 Nov 15",
+    "date": "2019-11-15",
+    "time": null,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 test",
+    "mission": "GVM?",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2020-S20",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2020 Apr 15 1500?",
+    "date": "2020-04-15",
+    "time": "2020-04-15T15:00:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 test",
+    "mission": "GVM?",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2020-S47",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": null,
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "Russia",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2020 Dec 16",
+    "date": "2020-12-16",
+    "time": null,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 test",
+    "mission": "GVM?",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2021-S15",
+   "system": "DN-3 (possible)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A ballistic missile target (suborbital)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2021 Feb  4",
+    "date": "2021-02-04",
+    "time": null,
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "URUM",
+    "site": "Urumqi",
+    "lon": 86.353,
+    "lat": 41.5372,
+    "site_uncertain": true
+   }
+  },
+  {
+   "tag": "2021-S86",
+   "system": "Nudol (14A042)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "Kosmos 1408",
+    "cospar": "1982-092A"
+   },
+   "hit": "yes",
+   "debris": "yes",
+   "debris_pieces": 1807,
+   "grade": "confirmed",
+   "basis": "the testing state acknowledged the test, and the target's catalogued debris shows the hit",
+   "state": "Russia",
+   "note": "Russia's Defence Ministry confirmed the strike on 16 Nov 2021.",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat",
+    "mcdowell_2021",
+    "interfax_2021"
+   ],
+   "launch": {
+    "gcat_date": "2021 Nov 15 0245?",
+    "date": "2021-11-15",
+    "time": "2021-11-15T02:45:00Z",
+    "date_uncertain": true,
+    "vehicle_raw": "Nudol'",
+    "flight": "14A042 test",
+    "mission": "GVM?",
+    "country": "RU",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "Test",
+    "site_code": "GIK-1",
+    "site": "Plesetsk",
+    "lon": 40.5,
+    "lat": 62.9
+   }
+  },
+  {
+   "tag": "2023-S18",
+   "system": "DN-3 (possible)",
+   "trajectory": "direct ascent",
+   "target": {
+    "name": "A ballistic missile target (suborbital)"
+   },
+   "hit": null,
+   "debris": "no",
+   "grade": "reported",
+   "state": "China",
+   "note": "",
+   "sources": [
+    "swf",
+    "mcdowell",
+    "gcat"
+   ],
+   "launch": {
+    "gcat_date": "2023 Apr 14",
+    "date": "2023-04-14",
+    "time": null,
+    "vehicle_raw": "DF-21",
+    "flight": "ABM Interceptor",
+    "mission": null,
+    "country": "CN",
+    "outcome": "success",
+    "kind": "missile",
+    "category": "ABM",
+    "site_code": "URUM",
+    "site": "Urumqi",
+    "lon": 86.353,
+    "lat": 41.5372,
+    "site_uncertain": true
+   }
+  }
+ ]
+}

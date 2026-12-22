@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
+from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
@@ -1549,11 +1549,16 @@ def index_from(root: Path, snap: dict, ledger: dict) -> tuple[dict, dict]:
     pp_path, pf_path = root / "history" / "pads.json", root / "history" / "pad_fixes.json"
     pad_points = json.loads(pp_path.read_text(encoding="utf-8"))["points"] if pp_path.exists() else None
     pad_fixes = json.loads(pf_path.read_text(encoding="utf-8"))["fixes"] if pf_path.exists() else None
+    # The reviewed ASAT test list (launch/asat.py).
+    asat_doc = asat.load(root)
+    bad = asat.problems(asat_doc)
+    if bad:
+        raise SystemExit("history/asat_tests.json: " + "; ".join(bad))
     index = catalog.build_index(hist, ledger, ll2_upcoming(snap), pat["corridors"],
                                 snap["generated_at"], nfc_doc, joey_doc, wb_doc, world=overfly.World(countries),
                                 nsf_doc=nsf_doc, forum_doc=forum_doc, site_fixes=fixes, published=published, owner_names=owners,
                                 pad_points=pad_points, pad_fixes=pad_fixes, sea_doc=sea_doc,
-                                live={"matches": snap.get("matches") or [], "areas": snap.get("areas") or []})
+                                asat_doc=asat_doc, live={"matches": snap.get("matches") or [], "areas": snap.get("areas") or []})
     return index, {"hist": hist, "pat": pat, "nfc_doc": nfc_doc, "joey_doc": joey_doc, "sea_doc": sea_doc,
                    "countries": countries, "published": published, "pad_fixes": pad_fixes, "lic_path": lic_path,
                    "jlic_path": jlic_path, "slic_path": slic_path}
