@@ -18,6 +18,8 @@ DECIMAL = ("BANGLADESH ARMY WILL CARRY OUT INDIGENOUS ROCKET TEST FRNG AT SWARNA
 DMS_DASH = "CIVILIAN ROCKET TEST WITHIN 1NM RADIUS OF 35-52-59N/126-47-40E , SFC TO 5,000 AGL ON 21 NOVEMBER 2026"
 NUM_FIRST = ("AIRSPACE BOISE, ID..TEMPORARY FLIGHT RESTRICTIONS WI AN AREA DEFINED AS 2NM RADIUS OF 431415N1161927W "
              "(BOI180020) SFC-FL440 TO PROVIDE A SAFE ENVIRONMENT FOR ROCKET LAUNCH ACTIVITY.")
+DMS_DEG = "GRAND BARA WEST CDZ 11\u00b015'51.3\"N 42\u00b036'13.0\"E FOR 5 NM RADIUS"
+DMS_DEG_OPEN = "GRAND BARA WEST CDZ 11\u00b015'51.3N 42\u00b036'13.0E FOR 5 NM RADIUS"
 NMR = "ROCKET ACTIVITY 2 NMR 35-06-16N/117-47-42W (AERIAL ACRES) SFC TO 17,428' MSL"
 CENTRED_WITH = "THE AREA WITHIN A CIRCLE CENTERED AT N413245E0862222 WITH \nRADIUS OF 50KM CLSD."
 ARC_RU = ("AIRSPACE CLSD WI UIUU AD AREA:\n520600N 1073748E - 520000N 1080054E - 515124N 1080524E -\n514000N 1075330E - "
@@ -36,7 +38,7 @@ DASH_PREFIX = ("HIGH-ALTITUDE AIRDROPS AT KATHERINE DZ, LOCATED APPROXIMATELY DT
                "E043-10.723 FOR 5 NM RADIUS, SURFACE TO FL130.")
 BAD_PREFIX = "ROCKET LAUNCH WI 5NM RADIUS OF N33040E0984900"
 TEXTS = {"points": POINT_LABELS, "dash_prefix": DASH_PREFIX, "bad_prefix": BAD_PREFIX,
-         "decimal": DECIMAL, "dms_dash": DMS_DASH, "num_first": NUM_FIRST, "nmr": NMR, "centred_with": CENTRED_WITH,
+         "decimal": DECIMAL, "dms_dash": DMS_DASH, "dms_deg": DMS_DEG, "dms_deg_open": DMS_DEG_OPEN, "num_first": NUM_FIRST, "nmr": NMR, "centred_with": CENTRED_WITH,
          "arc_ru": ARC_RU, "arc_faa": ARC_FAA, "unread": UNREAD, "labelled": LABELLED, "lettered": LETTERED}
 
 
@@ -52,6 +54,15 @@ class TestCoordinateForms(unittest.TestCase):
         self.assertEqual(sh[0]["vertices"], 4)
         self.assertAlmostEqual(sh[0]["ring"][0][1], 22.545113)
         self.assertAlmostEqual(sh[0]["ring"][0][0], 91.333112)
+
+    def test_degree_sign_dms_circle(self):
+        for text in (DMS_DEG, DMS_DEG_OPEN):
+            k, sh, rej = kinds(text)
+            self.assertEqual(k, ["circle"])
+            self.assertEqual(rej, [])
+            self.assertAlmostEqual(sh[0]["centre"][1], 11 + 15 / 60 + 51.3 / 3600, places=5)
+            self.assertAlmostEqual(sh[0]["centre"][0], 42 + 36 / 60 + 13.0 / 3600, places=5)
+            self.assertEqual(sh[0]["radius_nm"], 5)
 
     def test_dashed_dms_circle(self):
         k, sh, _ = kinds(DMS_DASH)
