@@ -232,7 +232,8 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
   collapseAttribution(map);
   map.getCanvas().setAttribute("aria-label", "Map of launch and reentry closure areas. Every item on it is also listed on this page.");
   const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
-    ova: EMPTY, ovp: EMPTY, ovx: EMPTY };   // the menu's overlay (mapmenu.js): past areas, past paths, its points
+    ova: EMPTY, ovp: EMPTY, ovx: EMPTY,   // the menu's overlay (mapmenu.js): past areas, past paths, its points
+    flown: EMPTY };   // a flown launch's predicted path (k "pred") and flown track (k "flown"), flown.js
   const note = (on) => {
     container.parentElement.querySelectorAll(".fallback-note").forEach((e) => e.remove());
     if (on) { const p = document.createElement("p"); p.className = "fallback-note small muted"; p.textContent = "Detailed base map unavailable: showing outline land."; container.parentElement.append(p); }
@@ -294,6 +295,10 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
     map.addLayer({ id: "ov-area-line", type: "line", source: "la_ova", paint: { "line-color": actor, "line-width": 1.5, "line-opacity": 0.9 } });
     map.addLayer({ id: "ov-path-casing", type: "line", source: "la_ovp", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": ["case", ["==", ["get", "main"], 1], 6, 3.6], "line-opacity": 0.8 } });
     map.addLayer({ id: "ov-path", type: "line", source: "la_ovp", layout: { "line-cap": "round" }, paint: { "line-color": ["case", ["==", ["get", "main"], 1], ink, actor], "line-width": ["case", ["==", ["get", "main"], 1], 3, 1.6], "line-opacity": 0.9 } });
+    // A picked flown launch: its predicted path dashed, the flown orbit's ground track solid, both in ink.
+    map.addLayer({ id: "fl-casing", type: "line", source: "la_flown", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": panel, "line-width": 5.5, "line-opacity": 0.85 } });
+    map.addLayer({ id: "fl-pred", type: "line", source: "la_flown", filter: ["==", ["get", "k"], "pred"], paint: { "line-color": ink, "line-width": 2.6, "line-dasharray": [2, 1.6] } });
+    map.addLayer({ id: "fl-track", type: "line", source: "la_flown", filter: ["==", ["get", "k"], "flown"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ink, "line-width": 2.2 } });
     map.addLayer({ id: "ov-point", type: "circle", source: "la_ovx", paint: { "circle-radius": 6, "circle-color": panel, "circle-stroke-color": ink, "circle-stroke-width": 2.5 } });
     paintSel();
   }

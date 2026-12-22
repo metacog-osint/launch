@@ -503,6 +503,20 @@ def actuals(rec: dict | None, flown: dict | None, first: dict | None) -> dict:
     return out
 
 
+def flown_orbit(act: dict) -> dict:
+    """The orbit that flew, for the map's flown track (site_src/flown.js): {inc, inc_source, node (the plane's right
+    ascension at liftoff, degrees, from the first element set), branch (north or south over the pad)}, each only when
+    known; {} until the inclination is."""
+    if not act.get("inclination"):
+        return {}
+    out = {"inc": act["inclination"][0], "inc_source": act["inclination"][1]}
+    if act.get("node"):
+        out["node"] = act["node"][0]
+    if act.get("branch"):
+        out["branch"] = act["branch"]
+    return out
+
+
 def _flown_heading(inc: float, lat: float, predicted: float, branch: str | None) -> float:
     """The heading over the ground an orbit of `inc` has at `lat`: on the branch the element set shows, else the one
     nearer the predicted heading."""
@@ -556,6 +570,10 @@ def score_row(key: str, x: dict, act: dict, entry: dict | None = None) -> dict:
             row["predicted_text"] = _local(x, act, x["lo"], x["hi"])
     if key == "path":
         row["through_areas"] = x.get("through_areas")
+        # The line as it was read, for the map to draw under the flown track (site_src/flown.js): the pad, the
+        # heading and length, and its last turn or far end (`at`). Earlier turns are not kept in the record.
+        if (entry or {}).get("pad") and x.get("az") is not None and x.get("nm") and x.get("at"):
+            row["line"] = {"pad": entry["pad"], "az": x["az"], "nm": x["nm"], "at": x["at"]}
         if x.get("fallback"):
             row["fallback"] = x["fallback"]   # taken from flown history (catalog.fill_paths), a weak estimate
     if not got:
@@ -660,6 +678,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         launches.append({"id": e["id"], "record": r.get("id") or e["id"], "label": r.get("label") or e.get("label"),
                          "time": f["time"], "site": r.get("site") or e.get("site"),
                          "listed_before": not e.get("unlisted"),
+                         **({"flown": fo} if (fo := flown_orbit(act)) else {}),
                          "rows": misscause.attach([score_row(k, e["readings"][k], act, e) for k in KEYS
                                                    if k in e["readings"]], e, r, CHANGED)})
     have = {x["id"] for x in launches}

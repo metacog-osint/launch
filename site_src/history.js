@@ -16,6 +16,7 @@ import * as CMP from "./sidebyside.js";
 import * as PF from "./prefs.js";
 import { safeUrl } from "./livecard.js";
 import * as CL from "./changelog.js";
+import * as FL from "./flown.js";
 
 const T = window.TicTime;
 const BIG = { US: "us", CN: "cn", RU: "ru" };
@@ -607,6 +608,23 @@ function joinText(j) {
   return `${j.hours} h apart` + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM apart` : "") + (j.same ? ", same vehicle or programme" : "")
     + (j.pass === 2 ? " (matched by vehicle and place; the charted time differs)" : "");
 }
+/* A flown launch's predicted path and flown track (flown.js, from data/scores.json): the errors on its card and both
+   lines on the map, once the scores load and while the launch is still the one selected. */
+let scoresLoad = null;
+const scoresJSON = () => (scoresLoad = scoresLoad || fetch("data/scores.json", { cache: "no-cache" })
+  .then((x) => { if (!x.ok) throw new Error("data/scores.json " + x.status); return x.json(); }).catch(() => { scoresLoad = null; return null; }));
+function flownFact(dl, r) {
+  if (r.status !== "launched") return;
+  const dt = el("dt", "", "Predicted and flown"), dd = el("dd");
+  dt.hidden = dd.hidden = true; dl.append(dt, dd);
+  scoresJSON().then((scores) => {
+    const c = FL.compare(FL.scoreFor(scores, r.id), { orbit: r.orbit, pad: r.pad });
+    if (!c || state.sel !== r.id || !dd.isConnected) return;
+    c.lines.forEach((t, i) => dd.append(...(i ? [el("br")] : []), document.createTextNode(t)));
+    dt.hidden = dd.hidden = false;
+    if (map) map.flown(FL.features(c));
+  });
+}
 function detail(r) {
   const box = $("h-detail"); box.textContent = "";
   if (!r) { box.hidden = true; return; }
@@ -654,6 +672,7 @@ function detail(r) {
   else if (r.notice_set) fact(dl, "Flight path", "none: a set of notices, not a launch");
   else if (r.kind && r.kind !== "Orbital" && r.kind !== NK) fact(dl, "Flight path", "none: a suborbital flight's path is drawn only towards its closure areas, and this one has none");
   else fact(dl, "Flight path", r.pad ? "none: no closure area, inclination or corridor history to infer an azimuth from" : "none: no pad position");
+  flownFact(dl, r);
   if (r.over) {
     const one = (p) => (p.length ? p.map((o) => `${countryName(o.cc)} ${o.from.toLocaleString("en-US")}–${o.to.toLocaleString("en-US")} NM`).join(", ") : "no land");
     fact(dl, "Path crosses", one(r.over[0])
@@ -960,7 +979,7 @@ function nfcSection(box, r, all) {
 function select(id, fly) {
   state.sel = id || "";
   const r = byId.get(state.sel) || null;
-  if (map) map.select(r, (r && (r.chart || []).flatMap((x) => chartById.get(x) || [])) || [], fly);
+  if (map) { map.select(r, (r && (r.chart || []).flatMap((x) => chartById.get(x) || [])) || [], fly); map.flown(null); }
   document.querySelectorAll("#h-list tr.sel").forEach((t) => t.classList.remove("sel"));
   if (r) { const row = document.querySelector(`#h-list tr[data-id="${CSS.escape(r.id)}"]`); if (row) row.classList.add("sel"); }
   detail(r);
