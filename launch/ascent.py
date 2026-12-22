@@ -48,6 +48,8 @@ BEND_NM = 25            # a point this far off the straight line from the pad to
 ZIGZAG_NM = 8           # area points this far off both sides of the line from the pad to the last are one line
                         # (zigzag()); nearer, a point lies within its own drop zone's width of the line
 MAX_TURN_DEG = 40       # a point the path would turn sharper than this at is off the climb's line, not a dog-leg
+REVERSE_DEG = 90        # ... and one it would reach on a leg this far off the first bearing from the pad: an ascent
+                        # never turns back on itself, however gently it gets there
                         # (areas side by side at about one distance); the largest real turns seen are ~30 deg
 CLUSTER_NM = 60         # areas within this (or CLUSTER_FRAC of the distance) of the same distance are one point
 CLUSTER_FRAC = 0.12
@@ -286,11 +288,15 @@ def points(pad, areas: list[dict]) -> list[list[float]]:
 def route(pad, pts: list[list[float]]) -> tuple[list[list[float]], int]:
     """(the points the path runs through, how many were left out): a point the path would turn more than
     MAX_TURN_DEG at is left out (the one before the last when the kink is at the last, so the farthest area keeps
-    the direction), and so is a first point off the bearing to the last by more than that."""
+    the direction), and so is a first point off the bearing to the last by more than that, and a point reached on a
+    leg more than REVERSE_DEG off the first bearing from the pad (the line would turn back on itself)."""
     pts, out = list(pts), 0
     while len(pts) >= 2:
         overall = history.bearing(pad[1], pad[0], pts[-1][1], pts[-1][0])
-        prev = history.bearing(pad[1], pad[0], pts[0][1], pts[0][0])
+        prev = first = history.bearing(pad[1], pad[0], pts[0][1], pts[0][0])
+        # A first point off the bearing to the last goes, the farthest keeping the direction, even when the two lie
+        # on opposite sides of the pad: dropping the farthest there instead turned the 2022 Yellow Sea sea launch
+        # (gcat:2022-167, flown south) north-east and a Jiuquan launch of 2025 (gcat:2025-284) west.
         if _adiff(prev, overall) > MAX_TURN_DEG:
             pts.pop(0)
             out += 1
@@ -298,6 +304,9 @@ def route(pad, pts: list[list[float]]) -> tuple[list[list[float]], int]:
         kink = None
         for i in range(1, len(pts)):
             leg = history.bearing(pts[i - 1][1], pts[i - 1][0], pts[i][1], pts[i][0])
+            if _adiff(leg, first) > REVERSE_DEG:
+                kink = i    # the point it would turn back to goes, the farthest included
+                break
             if _adiff(leg, prev) > MAX_TURN_DEG:
                 kink = i if i < len(pts) - 1 else i - 1
                 break

@@ -90,7 +90,7 @@ KEYS = {
     "node_time": ("Orbit plane (node)", "min", f"Flown orbit's node at liftoff inside the band given, or within "
                   f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.20"),
     "path": ("Flight path", "deg", f"Path's heading at its end within {PATH_DEG:g} degrees of the heading the flown "
-             "inclination gives there.", None, "launch-1.44"),
+             "inclination gives there.", None, "launch-1.54"),
     "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made only for a closure with no listed launch, "
                 "from closure areas earlier launches used; for a listed launch Launch shows the listing's.", None,
                 "launch-1.22"),

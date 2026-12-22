@@ -447,6 +447,9 @@ def _band_support(az: float, bands: list[dict]) -> float:
     return sum(b["events"] * math.exp(-(_adiff(az, (b["from"] + b["to"]) / 2) / 10) ** 2) for b in bands or [])
 
 
+ASSUMED = "north-going assumed (no closure history to choose by)"
+
+
 def choose(options: list[float], bands: list[dict], site: str | None, polar: bool = False) -> tuple[float, str]:
     """Pick the azimuth the pad's closure history supports; else, for a polar or sun-synchronous orbit, the
     site's usual direction; else north-going (assumed, and said so)."""
@@ -461,7 +464,7 @@ def choose(options: list[float], bands: list[dict], site: str | None, polar: boo
     if want in ("N", "S"):
         pick = min(options, key=lambda o: _adiff(o, 0 if want == "N" else 180))
         return pick, ("south" if want == "S" else "north") + "-going, " + why
-    return min(options, key=lambda o: _adiff(o, 0)), "north-going assumed (no closure history to choose by)"
+    return min(options, key=lambda o: _adiff(o, 0)), ASSUMED
 
 
 def site_bands(corridors: list[dict], sites: dict) -> dict[str, list[dict]]:
@@ -691,6 +694,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                         head, how = best, (f"the heading there of the inclination that area's bearing gives, about "
                                            f"{est:g}° (corrected on past launches from the site; no payload "
                                            "inclination is known)")
+                if _adiff(head, kept_first_az(pad, pts)) > A.REVERSE_DEG:
+                    head, how = leg, "the last leg's heading"   # the onward heading never turns the line back
                 dists = sorted(round(x["downrange_nm"]) for x in kept)
                 return {"kind": "estimated", "az": round(head, 1), "nm": round(done + tail), "via": pts, "_by": "areas",
                         "_n": n_areas, "_pts": read_pts, "_aside": set_aside,
@@ -762,6 +767,117 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
         return {"kind": "estimated", "az": b["from"] + 2.5, "nm": DEFAULT_PATH_NM, "fallback": "corridor",
                 "basis": f"the site's most-used corridor ({b['events']} charted events)"}
     return None
+
+
+# ---------- a pad's flown corridor ----------
+# The bearings launches from a pad have flown, read from their own closure areas: a path estimate that leaves the pad
+# well off all of them is not a plausible ascent. Starbase, 18 Dec 2026: Starship Flight 16's estimate took the
+# north-going branch of 30.5 deg (72.5 deg, "assumed"), so its live areas at 104-116 deg were set aside as off that
+# bearing, and a Mexican notice 1,121 NM out on 285.6 deg, the ship's return corridor, drew the path west over
+# Mexico, although every launch from there had flown 96-100 deg.
+
+CORRIDOR_MIN = 3        # launches whose own closure areas set their path, from within FALLBACK_PAD_NM, before a pad's
+                        # corridor is read
+CORRIDOR_DEG = 20       # a branch within this of a bearing flown from the pad is the one flown
+CORRIDOR_ASIDE_DEG = 60  # an area farther than this from every bearing flown from the pad is set aside: a pad's corridor
+                         # can be thin (CHORUS's own area at Cape Canaveral's SLC-40 lay 42 deg off its four), and
+                         # Flight 16's stray area lay 169 deg off (docs/validation/plausible-paths.md)
+CORRIDOR_ARC_DEG = 5    # bearings within this of each other are one arc in the words
+CORRIDOR_INC_DEG = 5.0  # launches to within this of an inclination flew the branch a launch to it takes (back-test:
+                        # docs/validation/plausible-paths.md; 2 deg found too few, a pad's corridor alone chose wrong)
+
+
+def flown_bearings(recs: list[dict]) -> list[dict]:
+    """[{pad, time, id, az: [bearings]}] for each flown launch whose path was read from its own closure areas (the
+    path's area points within AREA_NM, `path._pts`): the bearing from its pad to each point. A borrowed path, one from
+    the inclination alone and one from history carry no area points and count for nothing."""
+    out = []
+    for d in recs:
+        p = d.get("path") or {}
+        if d.get("status") == "launched" and d.get("pad") and d.get("time") and p.get("_pts") and not coarse_site(d):
+            pad = d["pad"]
+            out.append({"pad": pad, "time": d["time"], "id": d["id"], "inc": d.get("inc"),
+                        "az": [history.bearing(pad[1], pad[0], y, x) for x, y in p["_pts"]]})
+    return out
+
+
+def pad_corridor(pad, before: str | None, flown: list[dict], skip: str | None = None, inc: float | None = None,
+                 least: int = CORRIDOR_MIN) -> dict | None:
+    """{bearings, n, words} flown from within FALLBACK_PAD_NM of `pad` by launches before `before` (`skip`: a record
+    id left out; `inc`: only those to within CORRIDOR_INC_DEG of it), or None with fewer than `least` of them.
+    `words`: the arcs, as "96-100°, 117°"."""
+    if not pad:
+        return None
+    near = [f for f in flown if f["id"] != skip and (before is None or f["time"] < before)
+            and (inc is None or (f.get("inc") is not None and abs(f["inc"] - inc) <= CORRIDOR_INC_DEG))
+            and notam.haversine_nm(pad[1], pad[0], f["pad"][1], f["pad"][0]) <= FALLBACK_PAD_NM]
+    if len(near) < least:
+        return None
+    az = sorted({round(a % 360, 1) for f in near for a in f["az"]})
+    arcs = [[az[0], az[0]]]
+    for a in az[1:]:
+        if a - arcs[-1][1] <= CORRIDOR_ARC_DEG:
+            arcs[-1][1] = a
+        else:
+            arcs.append([a, a])
+    if len(arcs) > 1 and arcs[0][0] + 360 - arcs[-1][1] <= CORRIDOR_ARC_DEG:
+        arcs[0][0] = arcs.pop()[0]
+    words = ", ".join(f"{lo:.0f}°" if round(lo) == round(hi) else f"{lo:.0f}-{hi:.0f}°" for lo, hi in arcs)
+    return {"bearings": az, "n": len(near), "words": words}
+
+
+def corridor_off(cor: dict | None, az: float) -> float:
+    """How far bearing `az` lies from the nearest bearing flown in the corridor `cor` (0 without one)."""
+    return min(_adiff(az, b) for b in cor["bearings"]) if cor else 0.0
+
+
+def corridor_words(cor: dict) -> str:
+    return f"{cor['words']}, from {cor['n']} launches read from their own closure areas"
+
+
+def flown_branch(pad, inc: float, before: str | None, flown: list[dict], skip: str | None = None):
+    """(the azimuth of the two `inc` allows from the pad that launches from it have flown, why), or None: the one
+    nearer the bearings of launches from the pad to within CORRIDOR_INC_DEG of `inc` (one is enough), when it lies
+    within CORRIDOR_DEG of them. A pad's corridor alone decides nothing: Cape Canaveral's SLC-40 has flown both
+    ways, and its four launches read from their own areas (87-151 deg) took Cygnus NG-25 (51.66 deg, flown at 46)
+    south-east."""
+    opts, direct = branches(pad[1], inc)
+    if not direct or len(opts) < 2:
+        return None
+    same = pad_corridor(pad, before, flown, skip=skip, inc=inc, least=1)
+    if same:
+        best = min(opts, key=lambda o: corridor_off(same, o))
+        if corridor_off(same, best) <= CORRIDOR_DEG:
+            return best, (f"the branch launches from this pad to within {CORRIDOR_INC_DEG:g}° of that inclination "
+                          f"have flown ({same['words']}, from {same['n']} launch{'' if same['n'] == 1 else 'es'} read "
+                          "from their own closure areas)")
+    return None
+
+
+def corridor_branches(recs: list[dict], world=None, flown: list[dict] | None = None) -> int:
+    """A path from an inclination alone whose branch was assumed (choose(): no closure history to choose by) takes
+    the branch launches from its pad have flown (flown_branch(), launches before it), and says so. Runs before
+    borrow_paths(), on paths still carrying `_by` and `_inc`. Returns how many changed branch."""
+    flown = flown_bearings(recs) if flown is None else flown
+    n = 0
+    for r in recs:
+        p = r.get("path") or {}
+        if p.get("_by") != "inc" or not p.get("_inc") or p.get("via") or not r.get("pad") or ASSUMED not in p.get("basis", ""):
+            continue
+        got = flown_branch(r["pad"], p["_inc"], r.get("time"), flown, skip=r["id"])
+        if not got:
+            continue
+        best, why = got
+        n += _adiff(best, p["az"]) > 0.05
+        p["az"] = best
+        p["basis"] = p["basis"].replace(ASSUMED, why)
+        if world is not None:
+            over = overfly.overflight(world, r)
+            if over is not None:
+                r["over"] = over
+            else:
+                r.pop("over", None)
+    return n
 
 
 # ---------- Live tab: scheduled launches through their coinciding closure areas ----------
@@ -847,6 +963,23 @@ def _expected_az(r: dict) -> float | None:
     return p.get("az")
 
 
+# What a live area set aside before the path is read says on the card (the row's `why`) and in the path's basis. A
+# notice's own word "reentry" sets nothing aside: Mexico's notices call a launch's stage drop zones on the ascent line
+# "DANGEROUS AREA FOR REENTRY OF ROCKET LAUNCH" (B5979/26 MMFR, Starship Flight 16, 151 and 518 NM out on 115 and
+# 110 deg), as they do a booster's landing area off Baja (B5691/26 MMFR, "REENTRY OF ROCKET SPACEX 15-21 STAGE 1").
+ASIDE = {"corridor": "outside the pad's flown corridor"}
+
+
+def _cand(a: dict, m: dict, row: dict, la: float, lo: float, az: float, nm: float) -> dict:
+    """A live area as an infer_path() area. Its inclination reading sets an onward heading only where past launches
+    corrected it (inclination_n) or a ground track gave it: the bearing's plain reading is the great circle's own."""
+    read = m.get("inclination_est") if (m.get("inclination_n") or m.get("track")) else None
+    return {"ring": a["ring"], "centroid": [round(lo, 4), round(la, 4)], "azimuth": round(az, 1),
+            "downrange_nm": round(nm, 1), "tie": A.TIE_WINDOW, "notice": m.get("area"), "onward_inc": read, "_m": m,
+            "windows": [[w["start"], w["end"]] for w in a.get("windows") or [] if w.get("start") and w.get("end")],
+            "_row": row}
+
+
 def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_by_site: dict, world=None) -> int:
     """Each upcoming record with live.match() rows gains `live.closures`: every coinciding area with its role, `path`
     (the estimate runs through it), `pad` (nearer the pad than MIN_AREA_NM) or `coincidence` (with `why`). When any
@@ -871,6 +1004,7 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     for m in matches or []:
         by.setdefault(m.get("launch"), []).append(m)
     zones = stages.zones(recs, key=_veh_key)
+    flown = flown_bearings(recs)
     n = 0
     for r in recs:
         if r.get("status") != "upcoming" or not r.get("pad") or r.get("ll2") not in by:
@@ -878,7 +1012,10 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         pad = r["pad"]
         expected = _expected_az(r)
         precise = r.get("net_precision") in LIVE_NET_PRECISE
-        rows, cands = [], []
+        sub = r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN)
+        # Orbital launches only (the corridor is read from them), from a pad that is not a coarse point.
+        cor = None if sub or coarse_site(r) else pad_corridor(pad, r.get("time"), flown)
+        rows, cands, aside = [], [], {}
         for m in by[r["ll2"]]:
             i = m.get("area_i")
             a = areas[i] if isinstance(i, int) and 0 <= i < len(areas) else None
@@ -904,25 +1041,26 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
                               + ", and nothing listed for the launch gives an expected bearing to test the place against")
             elif m.get("level") == "time" and m.get("named_by") != "mission" and _adiff(az, expected) > LIVE_TIME_DEG:
                 row["why"] = f"{'the notice names the vehicle' if m.get('named') else 'the time fits'}, but it lies {_adiff(az, expected):.0f}\u00b0 off the launch's expected bearing"
+            # An area near the launch's own expected bearing stays, whatever the corridor: a pad's corridor can be
+            # thin (Cape Canaveral's SLC-40 had four launches read from their own areas, 88-152 deg, and Cygnus
+            # NG-25's areas lay on 46 deg, the station's heading).
+            elif corridor_off(cor, az) > CORRIDOR_ASIDE_DEG and (expected is None or _adiff(az, expected) > LIVE_TIME_DEG):
+                row["why"] = (f"set aside: {ASIDE['corridor']} ({corridor_words(cor)}): {corridor_off(cor, az):.0f}\u00b0 "
+                              "off the nearest")
+                aside["corridor"] = aside.get("corridor", 0) + 1
             else:
-                # The area's inclination reading sets an onward heading only where past launches corrected it
-                # (inclination_n) or a ground track gave it: the bearing's plain reading is the great circle's own.
-                read = m.get("inclination_est") if (m.get("inclination_n") or m.get("track")) else None
-                cands.append({"ring": a["ring"], "centroid": [round(lo, 4), round(la, 4)], "azimuth": round(az, 1),
-                              "downrange_nm": round(nm, 1), "tie": A.TIE_WINDOW, "notice": m.get("area"),
-                              "onward_inc": read, "_m": m,
-                              "windows": [[w["start"], w["end"]] for w in a.get("windows") or []
-                                          if w.get("start") and w.get("end")], "_row": row})
+                cands.append(_cand(a, m, row, la, lo, az, nm))
         if not rows:
             continue
         used: list[dict] = []
-        sub = r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN)
         p = infer_path(pad, r.get("site"), bands_by_site.get(r.get("site") or "", []), areas=cands,
                        orbit=None if sub else r.get("orbit"), suborbital=sub,
                        time=r.get("time") if precise else None, used=used) if cands else None
         if p and used:
             for c in used:
                 c["_row"]["role"] = "path"
+            if aside:
+                p["basis"] += "; set aside: " + ", ".join(f"{k} {ASIDE[x]}" for x, k in aside.items())
             if not sub and p.get("_pts"):
                 p = _analog_path(pad, p, used, analog_far(pad, p["_pts"], r.get("time"), donors))
             one = None if sub else launch_reading(pad, used)
@@ -2598,6 +2736,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         r, cl = ll2_rec(u, "upcoming", False)
         finish(r, areas=cl)
 
+    corridor_branches(recs, world)
     borrow_paths(recs, world)
     live_n = live_paths(recs, (live or {}).get("matches") or [], (live or {}).get("areas") or [], bands_by_site, world)
     from_history = fill_paths(recs, world)

@@ -39,6 +39,9 @@ const out = {
   southInc: south.inc, southLow: Math.min(...south.coords.map((c) => c[1])), southSecond: south.coords[1][1] < south.coords[0][1],
   steps: Math.max(...cape.coords.slice(1).map((c, i) => Math.abs(c[0] - cape.coords[i][0]))),
   on: [on.km, on.arc, on.parking, on.coords.length], gto: [gto.km, gto.arc, gto.parking],
+  // Starship Flight 16's estimate of 18 Dec 2026: west from Starbase on 285.6 deg, its areas' reading 32.4 deg.
+  west: T.onward([[-97.158, 25.997], [-117.911, 29.515]], { orbit: "LEO", inc: 32.4, incFrom: "areas" }),
+  westOwn: T.onward([[-97.158, 25.997], [-117.911, 29.515]], { orbit: "LEO" }) !== null,
   sub: T.onward(line, { orbit: "Suborbital" }), short: T.onward([[0, 0]], { orbit: "LEO" }), turns: T.onward(line, { orbit: "LEO", turns: 2 }).arc,
   fade: T.fade(cape.coords).map((p) => [p.coords.length, p.o]), fadeJoin: T.fade(cape.coords)[0].coords.at(-1).join() === T.fade(cape.coords)[1].coords[0].join(),
   period: Math.round(T.periodMin(400) * 10) / 10, words: T.words(on), wordsGto: T.words(gto), readInc: read.inc, readFrom: read.from, wordsRead: T.words(read),
@@ -125,6 +128,11 @@ class MapFeel(unittest.TestCase):
         self.assertEqual((o["readInc"], o["readFrom"]), (97.5, "areas"))
         self.assertIn("inclined 97.5", o["wordsRead"])
         self.assertIn("(read from the bearing of its farthest closure area, corrected", o["wordsRead"])
+
+    def test_no_track_where_the_heading_and_the_inclination_go_opposite_ways_round(self):
+        # easing from a retrograde heading to a prograde reading would turn the line back over the United States
+        self.assertIsNone(self.o["west"])
+        self.assertTrue(self.o["westOwn"])
 
     def test_fade_parts_join(self):
         o = self.o

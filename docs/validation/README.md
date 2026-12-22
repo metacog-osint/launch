@@ -29,6 +29,9 @@ farthest area point (launch-1.9).
 
 `far-area.md`: the back-test of the far point a live path takes from earlier launches (launch-1.6).
 
+`plausible-paths.md`: the pad's flown corridor, the branch flown from the pad and no turning back (launch-1.54),
+from `tools/backtest_paths.py` on stored runs; Starship Flight 16's west-running path of 18-19 Dec 2026.
+
 `flown-fallback.md`: a path from past flights for a scheduled launch with no closure area and no orbit that gives a
 heading (launch-1.44), from `tools/backtest_fallback.py`.
 
