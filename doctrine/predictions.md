@@ -177,6 +177,7 @@ From the schedule; it keeps what was listed and what flew.
   payload series call (`readings.inclination`, `azimuth`, `payload_series` of the entry in `closures`). They are kept
   as they stood when the first window opened and are not yet scored or counted. Far areas joined downrange are listed
   apart (`downrange`) and add no window.
+- **Upper-stage disposal** (launch-1.57) is a class on the Live map only: it changes no tie, reading or score.
 
 <a id="payload-series"></a>
 ## Payload series

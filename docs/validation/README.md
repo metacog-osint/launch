@@ -35,6 +35,8 @@ farthest area point (launch-1.9).
 `unlisted-path.md`: far areas joined to a closure with no listed launch and the estimate from earlier launches on its
 areas (launch-1.56), on Launch's snapshot of 22 Dec 2026.
 
+`disposal.md`: upper-stage disposal areas (launch-1.57), on Launch's snapshot and launch ledger of 22 Dec 2026.
+
 `plausible-paths.md`: the pad's flown corridor, the branch flown from the pad and no turning back (launch-1.54),
 from `tools/backtest_paths.py` on stored runs; Starship Flight 16's west-running path of 18-19 Dec 2026.
 

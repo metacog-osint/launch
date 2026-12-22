@@ -159,9 +159,14 @@ export const isReentry = (a) => !!a && (!!a.reentry || [a.label, a.hazard].some(
 /* Does a closure say space debris or falling debris? The snapshot's `debris` (the full text, launch-1.53), else an NGA
    warning's hazard "space debris". Such a notice covers a stage falling during a launch and a reentry alike. */
 export const isDebris = (a) => !!a && (!!a.debris || (typeof a.hazard === "string" && /\bspace debris\b/i.test(a.hazard)));
-/* Which part of the "Reentry and space debris" kind a closure is in: "reentry" (its text says reentry), "debris" (it
-   says space debris or falling debris, and not reentry), or "". */
-export const reentryPart = (a) => (isReentry(a) ? "reentry" : isDebris(a) ? "debris" : "");
+/* Is a closure an upper stage's disposal area (launch/live.py disposal, launch-1.57): far downrange of a launch or of
+   a closure with no listed launch, beyond the ascent's first pass, or far from every launch site? */
+export const isDisposal = (a) => !!a && !!a.disposal;
+/* Which part of the "Reentry and space debris" kind a closure is in: "disposal" (an upper stage's disposal area, by
+   where and when it lies, whatever its text says), "reentry" (its text says reentry), "debris" (it says space debris
+   or falling debris), or "". */
+export const RE_PARTS = ["disposal", "reentry", "debris"];
+export const reentryPart = (a) => (isDisposal(a) ? "disposal" : isReentry(a) ? "reentry" : isDebris(a) ? "debris" : "");
 /* The kinds (KINDS) a closure or a launch is of. */
 export function areaKinds(a) {
   const out = [];

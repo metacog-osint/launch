@@ -148,6 +148,14 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    call for the vehicle where the vehicle call is made. The Live map draws the path dashed, with a card, until a GCAT
    launch from the pad flies in one of the row's windows (`flown`). None of it says a launch is coming
    (`docs/validation/unlisted-path.md`).
+   **launch-1.57** (22 Dec 2026, `live.disposal`): an upper stage's disposal area is its own part of "Reentry and
+   space debris" on the Live map, apart from a notice whose words say reentry or debris (most say only "rocket
+   launching"). An area is one where it is far downrange of a closure with no listed launch (launch-1.56's
+   `downrange`); or tied to a scheduled launch (time and place, grouped or named) at least 1,000 NM from its pad and
+   past the climb's first pass (its ground-track pass more than 20 minutes after NET, its window opening 30 minutes or
+   more after NET, or, with no pass read, beyond 2,500 NM); or tied to nothing, 2,000 NM or more from every site GCAT
+   shows a launch from since 2016, with windows of 6 h or less. The area carries `disposal` {by, ...}; the card says
+   why. It names no launch the matching has not tied (`docs/validation/disposal.md`).
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on

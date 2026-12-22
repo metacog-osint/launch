@@ -1323,6 +1323,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
                                          long_fit=unlisted.place_fit(corridors, flown))
     # Far areas under a row's ground track (another state's debris notice for the same launch) join the row.
     unlistedpath.downrange(snap["unlisted"], areas, snap["matches"], flown, datetime.now(timezone.utc))
+    # Upper-stage disposal areas (live.disposal): far downrange of a launch or of such a row, or far from every site.
+    live.disposal(snap["areas"], snap["matches"], snap["unlisted"], live.disposal_sites(led_rows))
     # An area in a row that names another site, or none, carries no expected time from the site nearest it.
     unlisted.settle(snap["areas"], snap["unlisted"])
     if store is not None and sched_ok and tim:

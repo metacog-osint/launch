@@ -106,6 +106,14 @@ def _dt(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
+def _parse_dt(s) -> datetime | None:
+    try:
+        t = _dt(s) if isinstance(s, str) and s else None
+    except ValueError:
+        return None
+    return t.replace(tzinfo=timezone.utc) if t and not t.tzinfo else t
+
+
 def _iso(d: datetime) -> str:
     return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -786,6 +794,100 @@ DEBRIS = re.compile(r"\bSPACE\s+DEBRIS\b|\bUNBURNED\s+DEBRIS\b|\bDEBRIS\s+RETURN
 def names_debris(area: dict) -> bool:
     """Does the area's notice say space debris or falling debris (DEBRIS)?"""
     return any(isinstance(area.get(k), str) and DEBRIS.search(area[k]) for k in ("text", "label", "hazard"))
+
+
+# Upper-stage disposal (launch-1.57): an area of a launch's that lies beyond the ascent's first pass. Kept apart, under
+# the Live map's "Reentry and space debris" filter, from a notice whose text says reentry or debris (most say only
+# "rocket launching"). Three ways (disposal()), each naming no launch beyond what matching already tied:
+#   downrange  a far area joined to a closure with no listed launch under its ground track (unlistedpath.downrange);
+#   tied       an area matched to a scheduled launch (placed() or named) at least DISPOSAL_MIN_NM from its pad, whose
+#              ground-track pass is more than ASCENT_MIN after NET, or whose window opens DISPOSAL_LATE_MIN or more
+#              after NET, or, with no pass read, beyond DISPOSAL_FAR_NM (no ascent area of a launch to orbit seen
+#              that far but on the first pass);
+#   far        an area tied to nothing, DISPOSAL_SITE_NM or more from every site GCAT shows a launch from since
+#              DISPOSAL_SITES_SINCE, with windows of DISPOSAL_WINDOW_H or less (HYDROPAC 3682/26, a strip in the Indian
+#              Ocean 2,186 NM from the nearest site, open 76 minutes a day). A second stage's drop zone that far out on
+#              the first pass of a launch nobody lists would be classed here too.
+# A rule that also named the launch from a window opening some hours after a listed NET under one of its orbit's
+# later passes was tried on the snapshot of 22 Dec 2026 and left out: over a few hours of track, every flown
+# inclination and both directions, it fitted most far areas to some launch (docs/validation/disposal.md).
+DISPOSAL_MIN_NM = 1000      # ascent.LATER_MIN_NM: nearer, an area is the ascent's
+DISPOSAL_FAR_NM = 2500      # catalog's live-path area limit
+DISPOSAL_LATE_MIN = 30      # an ascent area is open at liftoff; a stage disposed of on orbit comes an hour or more after
+ASCENT_MIN = 20             # ascent.FIRST_MIN: the first pass's ascent areas lie within ~15 min of flight
+DISPOSAL_SITE_NM = 2000
+DISPOSAL_SITES_SINCE = "2016"
+DISPOSAL_WINDOW_H = 6
+
+
+def _disposal_tied(m: dict) -> dict | None:
+    nm = m.get("distance_nm")
+    if nm is None or nm < DISPOSAL_MIN_NM or not (placed(m) or m.get("named_by")):
+        return None
+    net, win = _parse_dt(m.get("net")), m.get("window") or [None]
+    opens = _parse_dt(win[0])
+    after = round((opens - net).total_seconds() / 60) if net and opens else None
+    t = (m.get("track") or {}).get("t_min")
+    if not ((t is not None and t > ASCENT_MIN) or (after is not None and after >= DISPOSAL_LATE_MIN)
+            or (t is None and nm > DISPOSAL_FAR_NM)):
+        return None
+    return {"by": "tied", "launch": m.get("launch"), "name": m.get("launch_name"), "nm": round(nm),
+            **({"t_min": t} if t is not None else {}), **({"after_min": after} if after is not None else {})}
+
+
+def disposal_sites(ledger_rows: list[dict]) -> list[tuple[float, float]]:
+    """The sites (lat, lon, to 0.1 degree) GCAT shows a launch of any kind from since DISPOSAL_SITES_SINCE."""
+    return sorted({(round(x["site"]["lat"], 1), round(x["site"]["lon"], 1)) for x in ledger_rows or []
+                   if (x.get("site") or {}).get("lat") is not None and (x.get("time") or "") >= DISPOSAL_SITES_SINCE})
+
+
+def _far_from(a: dict, sites: list[tuple[float, float]]) -> int | None:
+    ring = a.get("ring") or []
+    wins = [(_parse_dt(w.get("start")), _parse_dt(w.get("end"))) for w in a.get("windows") or []]
+    if len(ring) < 3 or not sites or not wins or any(not s or not e or e - s > timedelta(hours=DISPOSAL_WINDOW_H)
+                                                     for s, e in wins):
+        return None
+    la, lo = notam.centroid(ring)
+    nm = min(notam.haversine_nm(la, lo, s[0], s[1]) for s in sites)
+    return round(nm) if nm >= DISPOSAL_SITE_NM else None
+
+
+def disposal(areas: list[dict], matches: list[dict] | None, rows: list[dict] | None,
+             sites: list[tuple[float, float]] | None) -> int:
+    """Marks each area of an upper stage's disposal (the rules above) with `disposal` {by, ...}, in place. `rows`:
+    unlisted.closures' rows after unlistedpath.downrange; `sites`: disposal_sites(). Returns how many."""
+    far, in_row = {}, set()
+    for u in rows or []:
+        for n in u.get("notices") or []:
+            if n.get("downrange"):
+                far[n["key"]] = {"by": "downrange", "row": u.get("id"), "site": u.get("site"), **n["downrange"]}
+            else:
+                in_row.add(n["key"])
+    tied: dict[int, dict] = {}
+    held = set()   # placed or named on a launch: that launch's to explain (a time-only match says nothing of place)
+    for m in matches or []:
+        i = m.get("area_i")
+        if i is None:
+            continue
+        if placed(m) or m.get("named_by"):
+            held.add(i)
+        d = _disposal_tied(m)
+        if d and (i not in tied or d["nm"] > tied[i]["nm"]):
+            tied[i] = d
+    n = 0
+    for i, a in enumerate(areas):
+        a.pop("disposal", None)
+        key = a.get("key") or a.get("id")
+        if a.get("off_live"):
+            continue
+        d = far.get(key) or tied.get(i)
+        if d is None and i not in held and key not in in_row:
+            nm = _far_from(a, sites or [])
+            d = {"by": "far", "site_nm": nm} if nm is not None else None
+        if d:
+            a["disposal"] = d
+            n += 1
+    return n
 
 
 # The levels at which a match ties a closure to a launch for the ledger (catalog.closures_from_matches): time and
