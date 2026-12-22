@@ -40,7 +40,7 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    third source of warning texts (archived copies first, else the list itself at its crawl delay); a warning posted
    only as an image is transcribed into `history/sea_transcribed.json`. `history/navarea_numbers.json` lists every
    NAVAREA XIII, XX and XXI number an issue prints, cancels or lists in force, and which have no text held. On the
-   same warnings, 611 join against 50.6 by chance (605 against 49.2 with the earlier rules).
+   same warnings, 612 join against 50.6 by chance (606 against 49.2 with the earlier rules).
    **Named ASAT** (**launch-1.58**, 22 Dec 2026): a name that says ASAT or Nudol gives the programme "ASAT test
    (named, unconfirmed)", never a graded test; the graded ones come from the reviewed list (ASAT tests, below).
    **Reviewed charted names** (**launch-1.58.1**, 22 Dec 2026): `history/chart_reviews.json` keeps a charted name as

@@ -20,22 +20,22 @@ warning is about the launch it meets, so what still joins, averaged over the twe
 
 ## A site's own areas and launches known only to the day (launch-1.59)
 
-Run 22 Dec 2026 on the rebuilt store (3,474 warnings: SeeSat-L's 103 and one transcribed warning added). Two launches
+Run 22 Dec 2026 on the rebuilt store (3,477 warnings: SeeSat-L's 106 and one transcribed warning added). Two launches
 GCAT dates to the day with no time, 2015-S79 and 2020-S47, had warnings over Plesetsk's own downrange areas that
 joined nothing: the join skipped every untimed launch, and missile firing reached only 300 NM.
 
 | Rules | Joined | Joined by chance |
 |---|---|---|
 | before, on the store as it was (3,410 warnings) | 594 | 49.1 |
-| before, on the rebuilt store | 605 | 49.2 |
-| launch-1.59, on the rebuilt store | 611 | 50.6 |
+| before, on the rebuilt store | 606 | 49.2 |
+| launch-1.59, on the rebuilt store | 612 | 50.6 |
 
 With launch-1.59, by how the join was made:
 
 | Joined how | Joined | Joined by chance |
 |---|---|---|
 | launch known to the day, in a place of its site | 6 | 0.8 |
-| launch timed | 588 | 47.2 |
+| launch timed | 589 | 47.2 |
 | launch timed, in a place of its site | 17 | 2.5 |
 
 A launch known to the day joining any warning in reach was mostly chance (10 joined, 7.2 by chance), so a day-only
