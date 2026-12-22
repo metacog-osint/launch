@@ -28,8 +28,9 @@ BLOCK_MAX = 3500          # characters looked at after a warning's header
 CANCEL_FIT_H = 30         # the cancel time lies from 1 h before to this many hours after the last window's end
 MAX_DAYS = 100            # a window list longer than this is a standing notice: its windows are not listed
 SOURCE_NOTE = ("Warnings read by a script: from the weekly Notices to Mariners of the Russian Defence Ministry's Department "
-               "of Navigation and Oceanography (archived copies; CC BY 4.0), and from copies that forum members quoted in "
-               "their posts (archived pages). Samples, not a complete record.")
+               "of Navigation and Oceanography (archived copies; CC BY 4.0), and from copies that members of forums and of the "
+               "SeeSat-L mailing list quoted in their posts (archived pages, or the list itself where no copy is archived); "
+               "a warning posted only as an image is transcribed by hand. Samples, not a complete record.")
 LAUNCH, PARTS, FIRING, MIXED = ("rocket launching", "falling rocket parts or space debris", "missile firing",
                                 "missile and gunnery firing")
 HAZARDS = (LAUNCH, PARTS, FIRING, MIXED)

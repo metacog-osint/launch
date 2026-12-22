@@ -18,6 +18,33 @@ warning is about the launch it meets, so what still joins, averaged over the twe
 | rocket launching | orbital | 484 | 37.9 |
 | all | | 593 | 49.0 |
 
+## A site's own areas and launches known only to the day (launch-1.59)
+
+Run 22 Dec 2026 on the rebuilt store (3,474 warnings: SeeSat-L's 103 and one transcribed warning added). Two launches
+GCAT dates to the day with no time, 2015-S79 and 2020-S47, had warnings over Plesetsk's own downrange areas that
+joined nothing: the join skipped every untimed launch, and missile firing reached only 300 NM.
+
+| Rules | Joined | Joined by chance |
+|---|---|---|
+| before, on the store as it was (3,410 warnings) | 594 | 49.1 |
+| before, on the rebuilt store | 605 | 49.2 |
+| launch-1.59, on the rebuilt store | 611 | 50.6 |
+
+With launch-1.59, by how the join was made:
+
+| Joined how | Joined | Joined by chance |
+|---|---|---|
+| launch known to the day, in a place of its site | 6 | 0.8 |
+| launch timed | 588 | 47.2 |
+| launch timed, in a place of its site | 17 | 2.5 |
+
+A launch known to the day joining any warning in reach was mostly chance (10 joined, 7.2 by chance), so a day-only
+launch joins only a warning over one of its own site's places. The six joins the new rules add came with 1.4 more by
+chance: about 1 in 4, weaker than the 1 in 12 overall. They are NAVAREA XX 175/20, 178/20 and 182/20 on 2020-S47,
+NAVAREA XX 198/15 and COASTAL WARNING MURMANSK 373/15 on 2015-S79, and NAVAREA XX 19/22 on the Yars 2022-S15, all
+three launches from Plesetsk known only to the day; none was dropped. NAVAREA XX 168/20 (eight daily windows, 56 h in
+all) stays past the 48 h limit, and NAVAREA XX 64/21 and 65/21 (29 May 2021) have no GCAT launch that day.
+
 ## Why only the first window counts outside Russia
 
 US warnings name a launch day and several backup days. With every window allowed (and 2 h either side), the same test
