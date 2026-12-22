@@ -16,7 +16,7 @@ export function tally(s, ctx, fa = () => true, fl = () => true) {
     if (fa(x) && L.areaKept(x.a, x.launches, s, ctx.now, ctx.unlisted, x.i) && (!only || only.areas.has(x.i))) areas += 1;
   });
   (ctx.launches || []).forEach((x) => {
-    if (fl(x) && (!only || only.launches.has(x.id)) && L.launchShown(x.actor, x.net, s, ctx.now, x.precision, L.launchKinds(x.rec))) launches += 1;
+    if (fl(x) && (!only || only.launches.has(x.id)) && L.launchShown(x.actor, x.net, s, ctx.now, x.precision, L.launchKinds(x.rec), !!x.isNew)) launches += 1;
   });
   // Launches of the past 7 days count while their layer is on (layers.recentShown).
   (ctx.recent || []).forEach((r) => { if (fl({ rec: r, actor: r.actor, recent: true }) && L.recentShown(r, s)) launches += 1; });
@@ -38,6 +38,7 @@ export function facets(s, ctx, lists = {}) {
   L.KINDS.forEach((k) => put("kind-" + k, tally({ ...s, [k]: "only" }, ctx, (x) => L.areaKinds(x.a).includes(k), (x) => L.launchKinds(x.rec).includes(k))));
   // The two parts of "Reentry and space debris", kept apart: the text says reentry; it says space debris (not reentry).
   ["reentry", "debris"].forEach((p) => put("kind-re-" + p, tally({ ...s, re: "only" }, ctx, (x) => L.reentryPart(x.a) === p, NONE)));
+  put("new-1", tally({ ...s, fresh: true }, ctx));
   L.OPEN.forEach((v) => put("open-" + v, tally({ ...s, open: v }, ctx)));
   ["", ...(lists.iss || []), ...(lists.fir || []).map((f) => "fir:" + f)].forEach((v) => put("iss-" + v, tally({ ...s, iss: v }, ctx)));
   ["", ...Object.keys(L.STAGE)].forEach((v) => put("stage-" + v, tally({ ...s, stage: v }, ctx)));
@@ -76,6 +77,7 @@ export function active(s, name = {}) {
   if (!same(s.src, D.src)) out.push("Closures: " + listWords(s.src, L.SRC, SRC_NAME));
   L.KINDS.forEach((k) => { if (s[k] !== D[k]) out.push(`${KIND_NAME[k]}: ${s[k] === "only" ? "only these" : s[k] === "hide" ? "hidden" : "shown"}`); });
   if (!same(s.rel, D.rel)) out.push("Standing: " + listWords(s.rel, L.REL, REL_NAME));
+  if (s.fresh) out.push(name.since ? "New since " + name.since : "New since your last visit");
   if (s.open) out.push("Open: " + OPEN_NAME[s.open]);
   if (s.iss) out.push("Issued by: " + (name.iss ? name.iss(s.iss) : s.iss));
   if (s.stage) out.push("Stage role: " + STAGE_NAME[s.stage]);

@@ -38,7 +38,7 @@ export const REL = ["tied", "unlisted", "other", "flown"];
    History's pad filter); like site and launch, each keeps those launches and the closures that coincide with them. */
 export const DEFAULT = Object.freeze({ show: ["areas", "paths", "pads"], src: [...SRC], cc: [...CC], open: "",
   site: "", launch: "", match: "all", rel: ["tied", "unlisted", "other"], iss: "", q: "", veh: "", orb: "", pad: "", stage: "",
-  re: "show", mt: "show", mf: "hide", mc: "show" });
+  re: "show", mt: "show", mf: "hide", mc: "show", fresh: false });
 const TEXT = ["site", "launch", "match", "iss", "q", "veh", "orb", "pad", "stage"];
 export const vehOf = (r) => (r && (r.ll2_vehicle || r.vehicle)) || "";
 export const padOf = (r) => { const p = r && (r.pad_code || r.pad_name); return p ? (r.site ? `${r.site} · ${p}` : p) : ""; };
@@ -73,7 +73,7 @@ export function parse(query) {
   return { show: pick("show", SHOW), src: pick("src", SRC), cc: pick("cc", CC), open: OPEN.includes(open) ? open : DEFAULT.open,
     site: p.get("site") || "", launch: p.get("launch") || "", match: MATCH.includes(p.get("match")) ? p.get("match") : DEFAULT.match,
     rel: pick("rel", REL), iss: text("iss"), q: text("q"), veh: text("veh"), orb: text("orb"), pad: text("pad"),
-    stage: Object.keys(STAGE).includes(p.get("stage")) ? p.get("stage") : "", re: tri("re"), mt: tri("mt"), mf: tri("mf"), mc: tri("mc") };
+    stage: Object.keys(STAGE).includes(p.get("stage")) ? p.get("stage") : "", re: tri("re"), mt: tri("mt"), mf: tri("mf"), mc: tri("mc"), fresh: p.get("new") === "1" };
 }
 
 /* The address query for a state: "" when it is the default. Lists keep their canonical order. */
@@ -86,6 +86,7 @@ export function query(s) {
   put("show", SHOW); put("src", SRC); put("cc", CC); put("rel", REL);
   KINDS.forEach((k) => { if (s[k] && s[k] !== DEFAULT[k]) p.set(k, s[k]); });
   if (s.open) p.set("open", s.open);
+  if (s.fresh) p.set("new", "1");
   TEXT.forEach((k) => { if (s[k] && s[k] !== DEFAULT[k]) p.set(k, s[k]); });
   return p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":");
 }
@@ -206,6 +207,7 @@ export function areaKept(a, launches, s, now, unlisted, i) {
   if (s.iss && !issuedBy(a, s.iss)) return false;
   if (s.q && !found(a, s.q)) return false;
   if (s.stage && !stagesOf(i, launches).includes(s.stage)) return false;
+  if (s.fresh && !a.isNew) return false;   // new since the last visit (fresh.js)
   return openBy(a, s.open, now);
 }
 /* Has the viewer narrowed the closures (anything but the layer switches)? */
@@ -241,8 +243,9 @@ export const coarseNet = (precision) => !FINE.includes(String(precision || "").t
 
 /* A scheduled launch shows when its country is on and its NET is before the horizon. A NET already passed (a launch
    that slipped without word) still shows, as the schedule does, until the schedule drops it. */
-export function launchShown(actor, net, s, now, precision, kinds = []) {
+export function launchShown(actor, net, s, now, precision, kinds = [], isNew = false) {
   if (!s.cc.includes(group(actor))) return false;
+  if (s.fresh && !isNew) return false;   // new since the last visit (fresh.js)
   if (!kindKept(kinds, s)) return false;
   if (s.open && coarseNet(precision)) return false;
   const t = ms(net), t1 = horizon(now, s.open);
