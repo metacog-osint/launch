@@ -130,7 +130,8 @@ launch. With none of those it reads Unknown and no more.
   (`line`: pad, heading, length and last turn; earlier turns are not in the record) and the launch what flew
   (`flown`: inclination, and from the first element set the plane at liftoff and the branch). With a plane the track
   is the element set's orbit placed at liftoff; without one, an orbit of the flown inclination drawn from the pad.
-  Both are circular orbits with the Earth turning under them, the ascent not modelled. Drawing them changes no score.
+  Both are circular orbits with the Earth turning under them, the ascent not modelled. Where the plane lay 50 NM or
+  more from the pad at liftoff, the card says how far and which way. Drawing them changes no score.
 
 <a id="vehicle"></a>
 ## Vehicle
