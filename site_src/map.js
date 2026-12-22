@@ -250,6 +250,8 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
     const tied = ["==", ["get", "tied"], 1];
     map.addLayer({ id: "live-fill", type: "fill", source: "la_live", paint: { "fill-color": ["case", tied, actor, ink], "fill-opacity": ["case", tied, 0.24, 0.07] } });
     map.addLayer({ id: "live-line", type: "line", source: "la_live", paint: { "line-color": ["case", tied, actor, ink], "line-width": ["case", tied, 1.8, 1.3], "line-opacity": 0.85 } });
+    // A closure new since the last visit (fresh.js): a dashed ink outline over the rest.
+    map.addLayer({ id: "new-line", type: "line", source: "la_live", filter: ["==", ["get", "isnew"], 1], paint: { "line-color": accent, "line-width": 2.6, "line-dasharray": [1.5, 1] } });
     // A closure in a missile test area (layers.js isTest) is drawn over the grey in its own colour.
     const test = ["all", ["==", ["get", "test"], 1], ["!=", ["get", "tied"], 1]], tc = css("--test");
     map.addLayer({ id: "test-fill", type: "fill", source: "la_live", filter: test, paint: { "fill-color": tc, "fill-opacity": 0.2 } });

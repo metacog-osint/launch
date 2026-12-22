@@ -16,6 +16,7 @@ import * as NL from "./nextlaunch.js";
 import * as OL from "./orbitlinks.js";
 import * as TK from "./track.js";
 import * as PF from "./prefs.js";
+import * as FR from "./fresh.js";
 import * as CL from "./changelog.js";
 import * as EX from "./examples.js";
 import * as MV from "./method.js";
@@ -94,6 +95,11 @@ async function getJSON(p) { const r = await fetch(p, { cache: "no-cache" }); if 
 
 let snap, hist, pat, srcs, ix, map, H = null, Hstart = null, liveM = null, openCard = null, sched = [];
 const byKey = new Map();
+/* New since the last visit (fresh.js): ids absent from the list this browser saved last time; empty on a first visit. */
+let FRESH = { at: null, areas: new Set(), launches: new Set() };
+const isNewLaunch = (id) => FRESH.launches.has(id);
+const sinceText = () => (FRESH.at ? fmt(FRESH.at) : "");
+const withTag = (text) => { const s = el("span", "", text + " "); s.append(el("span", "badge badge-new", "new")); return s; };
 const upcomingRecs = () => ix.records.filter((r) => r.status === "upcoming");
 // Scheduled launches Launch Library 2 lists, from Launch's own schedule (snap.schedule.records), in the shape Orbit's
 // `upcoming` lane had: `id` is the LL2 uuid. The same rows tools/launch.py ll2_upcoming() matches against the areas.
@@ -213,12 +219,12 @@ function liveModel() {
     if (!offHidden(a)) areasAll += 1;
     if (!LY.areaShown(a, on, lay, now, un, i) || (only && !only.areas.has(i))) return;
     drawn[LY.isTest(a) ? "test" : on.length ? "tied" : "area"] = 1;
-    live.features.push(poly(a.ring, { key, test: LY.isTest(a) ? 1 : 0, tied: on.length ? 1 : 0, group: on.length ? group(on[0].actor) : a.source === "faa-tfr" ? "us" : "other" }));
+    live.features.push(poly(a.ring, { key, test: LY.isTest(a) ? 1 : 0, tied: on.length ? 1 : 0, isnew: a.isNew ? 1 : 0, group: on.length ? group(on[0].actor) : a.source === "faa-tfr" ? "us" : "other" }));
   });
   LP.livePathRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
-    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r))) return;
+    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew)) return;
     const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, ...LP.trackInc(r) });
     drawn.path = 1;
     if (on) drawn.track = 1;
@@ -238,7 +244,7 @@ function liveModel() {
   LP.estimateRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
-    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r))) return;
+    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew)) return;
     drawn.est = 1;
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), est: 1 }, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } });
   });
@@ -246,7 +252,7 @@ function liveModel() {
   let launchesShown = 0;
   ups.forEach((u) => {
     const r = upcomingRecs().find((x) => x.ll2 === u.id) || null, cc = (r && r.actor) || (u.provider_countries || [])[0];
-    const shown = picked(u.id) && LY.launchShown(cc, u.net, lay, now, u.net_precision, LY.launchKinds(r));
+    const shown = picked(u.id) && LY.launchShown(cc, u.net, lay, now, u.net_precision, LY.launchKinds(r), isNewLaunch(u.id));
     if (shown) launchesShown += 1;
     if (u.lat === null || u.lat === undefined) return;
     const key = "pad:" + u.id;
@@ -400,7 +406,7 @@ function liveTables() {
     $("match-table").append(p);
   }
   const rows = (snap.areas || []).map((a, i) => ({ a, key: "live:" + (a.key || a.id) + ":" + i, cells: [
-    srcLabel(a), a.key || a.id, (a.off_live ? `Not a launch (${a.off_live}): ` : "") + (a.label || (a.regions || []).join(", ") || ""),
+    srcLabel(a), a.isNew ? withTag(a.key || a.id) : a.key || a.id, (a.off_live ? `Not a launch (${a.off_live}): ` : "") + (a.label || (a.regions || []).join(", ") || ""),
     ((a.windows || []).slice(0, 2).map((w) => span(w.start, w.end)).join("; ") + ((a.windows || []).length > 2 ? ` and ${(a.windows.length - 2)} more` : "") || "see the notice")
       + (a.expect ? "; " + padText(a) : "")] }));
   const off = (snap.areas || []).filter((a) => a.off_live && a.off_live !== "missile firing" && !LY.isTest(a)).length, every = rows.filter((r) => !offHidden(r.a));
@@ -815,14 +821,14 @@ function compareRow(r) {
 /* The upcoming-launch board (board.js): the map's country, how-far-ahead, site and launch choices apply. */
 function board() {
   const now = nowIso(), only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), all = BD.boardRows(ix.records, sched);
-  const rows = all.filter((x) => (!only || only.launches.has(x.r.ll2)) && LY.launchShown(x.actor, x.net, lay, now, x.precision, LY.launchKinds(x.r)));
+  const rows = all.filter((x) => (!only || only.launches.has(x.r.ll2)) && LY.launchShown(x.actor, x.net, lay, now, x.precision, LY.launchKinds(x.r), !!x.r.isNew));
   const moved = (x) => {
     const s = el("span", "", BD.moveText(x));
     if (x.lastMove) s.append(el("br"), el("span", "muted small", BD.seenText(x.lastMove, fmt)));
     return s;
   };
   put($("board-table"), rows.length ? table(["NET", "Launch", "Country", "Site", "Status", "NET moved", "Live closures"],
-    rows.map((x) => ({ x, cells: [netText(x.net, x.precision), x.r.label, mark(x.actor), x.site, x.status, moved(x), BD.closureText(x)] })),
+    rows.map((x) => ({ x, cells: [netText(x.net, x.precision), x.r.isNew ? withTag(x.r.label) : x.r.label, mark(x.actor), x.site, x.status, moved(x), BD.closureText(x)] })),
     (row) => { launchCard(row.x.r); const c = $("map-card"); if (c.scrollIntoView) c.scrollIntoView({ block: "start" }); })
     : muted(all.length ? "No scheduled launch matches the map's filters." : "No launch is scheduled in the next 14 days."));
   if (rows.length && rows.length < all.length) $("board-table").append(muted(`${all.length - rows.length} more hidden by the map's filters.`));
@@ -848,7 +854,7 @@ function menuCtx() {
   const tied = LP.tiedAreas(upcomingRecs()), recs = upcomingRecs();
   return { now: nowIso(), records: recs, matches: snap.matches, unlisted: unlistedKeys(),
     areas: (snap.areas || []).map((a, i) => ({ a, i, launches: tied.get(i) || [] })),
-    launches: upcomingRows().map((u) => { const r = recs.find((x) => x.ll2 === u.id) || null; return { id: u.id, actor: (r && r.actor) || (u.provider_countries || [])[0], net: u.net, precision: u.net_precision, rec: r }; }),
+    launches: upcomingRows().map((u) => { const r = recs.find((x) => x.ll2 === u.id) || null; return { id: u.id, actor: (r && r.actor) || (u.provider_countries || [])[0], net: u.net, precision: u.net_precision, rec: r, isNew: isNewLaunch(u.id) }; }),
     recent: LP.pastWeek(ix.records, snap.generated_at) };
 }
 let facetN = {};
@@ -916,6 +922,9 @@ function layersUi() {
   facetN = MN.facets(lay, menuCtx(), upLists());
   pickOptions(); chipsShow();
   $("layers-place").checked = lay.match === "place";
+  const nw = $("layers-new");
+  nw.checked = !!lay.fresh; nw.disabled = !FRESH.at;
+  $("layers-new-t").textContent = FRESH.at ? `New since ${sinceText()} (${MN.countWords(facetN["new-1"]) || "nothing new"})` : "New since your last visit (nothing to compare with yet: this is a first visit)";
   const box = $("map-card");
   box.querySelectorAll("[data-layer]").forEach((i) => { i.checked = lay.show.includes(i.dataset.layer); });
   if ($("layers-q").value.trim() !== lay.q) $("layers-q").value = lay.q;
@@ -929,7 +938,7 @@ function layersUi() {
 function layersRead() {
   const box = $("map-card"), on = (attr) => [...box.querySelectorAll(`[data-${attr}]`)].filter((i) => i.checked).map((i) => i.dataset[attr]);
   return { ...lay, show: on("layer"), open: $("layers-open").value,
-    site: $("layers-site").value, launch: $("layers-launch").value, match: $("layers-place").checked ? "place" : "all",
+    site: $("layers-site").value, launch: $("layers-launch").value, match: $("layers-place").checked ? "place" : "all", fresh: $("layers-new").checked,
     iss: $("layers-iss").value, q: $("layers-q").value.trim(), veh: $("layers-veh").value, orb: $("layers-orb").value, pad: $("layers-pad").value,
     stage: $("layers-stage").value };
 }
@@ -938,7 +947,7 @@ let restored = false;
 function quickSummary() {
   facetN = MN.facets(lay, menuCtx(), upLists());
   pickOptions(); chipsShow();
-  const q = LY.query(lay), on = MN.active(lay, { iss: issName, launch: launchName });
+  const q = LY.query(lay), on = MN.active(lay, { iss: issName, launch: launchName, since: sinceText() });
   $("layers-sum").textContent = LY.summary(...liveM.counts);
   const mf = (snap.areas || []).filter((a) => LY.areaKinds(a).includes("mf")).length;
   $("layers-active").textContent = on.length ? `Filters: ${on.join("; ")}.`
@@ -1373,6 +1382,14 @@ async function main() {
   if (hq) lay = LY.parse(hq[1]);
   else if (kept && (!location.hash || location.hash === "#live")) { lay = LY.parse(kept); restored = true; }
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
+  // New since the last visit: the saved list of ids stays in this browser (fresh.js); a first visit marks nothing.
+  try {
+    const cur = FR.idsOf(snap.areas, upcomingRecs()), base = FR.baseline(cur, nowIso()), nw = FR.newOnes(cur, base);
+    FRESH = { at: base ? base.at : null, areas: nw.areas, launches: nw.launches };
+    (snap.areas || []).forEach((a) => { a.isNew = FRESH.areas.has(FR.areaId(a)); });
+    ix.records.forEach((r) => { r.isNew = FRESH.launches.has(FR.launchId(r)); });
+  } catch { /* storage refused: nothing is marked */ }
+  if (!FRESH.at && lay.fresh) lay = { ...lay, fresh: false };   // nothing to compare with: the filter would hide everything
   tiles(); nextCard(); liveTables(); board(); sourcesBox(); related();
   // Address changes (tab links, a pasted or hand-edited History address) are taken from the start: waiting for the
   // maps to load left every tab link dead until then, and for good where a map never loads.
