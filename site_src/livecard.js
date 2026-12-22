@@ -296,3 +296,14 @@ export function estimateFacts(u) {
   if (asc.length) out.push(["Ascent areas joined", asc.map(downrangeText).join("; ")]);
   return out;
 }
+
+/* Why a closure is an upper stage's disposal area (launch/live.py disposal), in words. */
+export function disposalText(d) {
+  if (!d) return "";
+  if (d.by === "downrange") return `Far downrange of the closure with no listed launch near ${d.site}: under the ${d.inc}° ground track about ${Math.round(d.t_min)} min after liftoff, past the climb.`;
+  if (d.by === "tied") return `On ${d.name || "a scheduled launch"}, ${d.nm.toLocaleString("en-US")} NM from its pad` +
+    (d.t_min !== undefined ? `, under its ground track about ${d.t_min} min after NET` : "") +
+    (d.after_min !== undefined && d.after_min >= 30 ? `, opening ${d.after_min} min after NET` : "") + ": past the climb's first pass.";
+  if (d.by === "far") return `Tied to no launch, and ${d.site_nm.toLocaleString("en-US")} NM from the nearest launch site, with short windows: no launch's climb reaches that far, so a stage's disposal (or something else falling) is the likely use. It names no launch.`;
+  return "";
+}

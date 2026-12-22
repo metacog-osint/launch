@@ -698,7 +698,8 @@ function areaCard(key, x, full) {
   c.facts.forEach(([k, v]) => fact(k, v));
   // Reentry and space debris (layers.js reentryPart): which of the two the notice's words say.
   const part = LY.reentryPart(a);
-  if (part) fact("Reentry or debris", part === "reentry" ? "The notice says reentry."
+  if (part) fact(part === "disposal" ? "Upper-stage disposal" : "Reentry or debris", part === "disposal" ? LC.disposalText(a.disposal)
+    : part === "reentry" ? "The notice says reentry."
     : "The notice says space debris or falling debris: a stage falling during a launch or something reentering (it mostly does not say which).");
   // Tied to a launch while it was scheduled, and that launch has flown (live.mark_flown).
   (a.flown || []).forEach((f) => fact("Launch flown", `${f.name || f.ll2} launched ${fmt(f.time)}. This closure was tied to it `

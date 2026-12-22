@@ -36,8 +36,9 @@ export function facets(s, ctx, lists = {}) {
   L.REL.forEach((v) => put("rel-" + v, tally({ ...s, rel: [...L.REL] }, ctx, (x) => L.relOf(x.a, x.launches, ctx.unlisted) === v, NONE)));
   L.CC.forEach((v) => put("cc-" + v, tally({ ...s, cc: [...L.CC] }, ctx, (x) => L.areaGroup(x.a, x.launches) === v, (x) => L.group(x.actor) === v)));
   L.KINDS.forEach((k) => put("kind-" + k, tally({ ...s, [k]: "only" }, ctx, (x) => L.areaKinds(x.a).includes(k), (x) => L.launchKinds(x.rec).includes(k))));
-  // The two parts of "Reentry and space debris", kept apart: the text says reentry; it says space debris (not reentry).
-  ["reentry", "debris"].forEach((p) => put("kind-re-" + p, tally({ ...s, re: "only" }, ctx, (x) => L.reentryPart(x.a) === p, NONE)));
+  // The parts of "Reentry and space debris", kept apart: an upper stage's disposal area (by where and when it lies);
+  // else the text says reentry; else it says space debris.
+  L.RE_PARTS.forEach((p) => put("kind-re-" + p, tally({ ...s, re: "only" }, ctx, (x) => L.reentryPart(x.a) === p, NONE)));
   put("new-1", tally({ ...s, fresh: true }, ctx));
   L.OPEN.forEach((v) => put("open-" + v, tally({ ...s, open: v }, ctx)));
   ["", ...(lists.iss || []), ...(lists.fir || []).map((f) => "fir:" + f)].forEach((v) => put("iss-" + v, tally({ ...s, iss: v }, ctx)));
@@ -124,7 +125,7 @@ export const CHIPS = {
   src: [["src", "notam", "NOTAMs", "Notices to airmen, from the FAA's NOTAM service"],
     ["src", "nga", "Navigational warnings", "Warnings to ships, from NGA through Cordon"],
     ["src", "tfr", "FAA TFRs", "The FAA's temporary flight restrictions for space operations"]],
-  kind: [["re", "re", "Reentry and space debris", "Closures whose notice says reentry, or says space debris or falling debris (a stage falling during a launch or something reentering: the notice mostly does not say which)"],
+  kind: [["re", "re", "Reentry and space debris", "Closures whose notice says reentry, or says space debris or falling debris (a stage falling during a launch or something reentering: the notice mostly does not say which), and upper-stage disposal areas: far downrange of a launch, past the climb's first pass, or far from every launch site"],
     ["mt", "mt", "Missile tests", "Closures in a known missile test range, and launches listed as missile tests"],
     ["mf", "mf", "Missile firings, purpose not said", "NOTAMs that say missile firing outside the known test ranges: test, training or exercise is not said"],
     ["mc", "mc", "Missiles fired in combat", "Launches GCAT lists as fired in combat, past 7 days; no closure is ever counted here"]],
@@ -134,13 +135,13 @@ export const CHIPS = {
     ["rel", "flown", "Flown, notice still open", "Tied to a launch that has since flown, while its notice (or its backup days) is still open: hidden at first"]],
   cc: [["cc", "us", "United States", ""], ["cc", "cn", "China", ""], ["cc", "ru", "Russia", ""], ["cc", "other", "Everyone else", ""]],
 };
-/* A chip's title: its help text and what it would keep. "Reentry and space debris" names its two parts apart
-   (facets "kind-re-reentry", "kind-re-debris"). */
+/* A chip's title: its help text and what it would keep. "Reentry and space debris" names its parts apart
+   (facets "kind-re-disposal", "kind-re-reentry", "kind-re-debris"). */
 export function chipTitle(dim, label, cnt, n = {}) {
   const parts = [label, countWords(cnt) || "none"];
   if (dim === "re") {
-    const r = (n["kind-re-reentry"] || {}).areas || 0, d = (n["kind-re-debris"] || {}).areas || 0;
-    parts.push(`${r} whose notice says reentry, ${d} whose notice says space debris or falling debris`);
+    const u = (n["kind-re-disposal"] || {}).areas || 0, r = (n["kind-re-reentry"] || {}).areas || 0, d = (n["kind-re-debris"] || {}).areas || 0;
+    parts.push((u ? `${u} upper-stage disposal area${u === 1 ? "" : "s"}, ` : "") + `${r} whose notice says reentry, ${d} whose notice says space debris or falling debris`);
   }
   return parts.join(" · ");
 }
