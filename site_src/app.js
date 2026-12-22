@@ -14,6 +14,7 @@ import * as SM from "./same.js";
 import * as LC from "./livecard.js";
 import * as NL from "./nextlaunch.js";
 import * as OL from "./orbitlinks.js";
+import * as FL from "./flown.js";
 import * as TK from "./track.js";
 import * as PF from "./prefs.js";
 import * as FR from "./fresh.js";
@@ -588,9 +589,26 @@ function highlight(key) {
   if (menu) menu.clear();
   if (map && map.select) map.select(MC.relatedKeys(key, byKey, areaKeyOf));
 }
+/* A flown launch's predicted path and flown track (flown.js), from data/scores.json: drawn on the map, the errors
+   on its card. A later pick empties the card first, so an answer that comes late draws nothing. */
+let scoresLoad = null;
+const scoresJSON = () => (scoresLoad = scoresLoad || getJSON("data/scores.json").catch(() => { scoresLoad = null; return null; }));
+function flownCard(box, r) {
+  const slot = el("span"); box.append(slot);
+  scoresJSON().then((scores) => {
+    const c = FL.compare(FL.scoreFor(scores, r.id), { orbit: r.orbit, pad: r.pad });
+    if (!c || !slot.isConnected || !map) return;
+    slot.append(el("br"), el("b", "", "Predicted and flown: "), document.createTextNode(c.lines.join(" ")));
+    const fc = FL.features(c);
+    map.set("flown", fc);
+    const pts = fc.features.flatMap((f) => f.geometry.coordinates);
+    if (pts.length) map.fitCoords(pts.concat(r.pad ? [r.pad] : []));
+  });
+}
 function clearPick() {
   openCard = null; openArea = null;
   $("map-info").textContent = "";
+  if (map) map.set("flown", null);
   if (map && map.select) map.select(null);
 }
 let menu = null;
@@ -598,6 +616,7 @@ let menu = null;
 function pickLive(key) {
   const x = byKey.get(key);
   if (!x) return;
+  if (map) map.set("flown", null);
   if (x.kind === "launch" || (x.kind === "pad" && x.r)) { launchCard(x.r); return; }
   highlight(key);
   openCard = null; openArea = null;
@@ -612,6 +631,7 @@ function pickLive(key) {
       box.append(el("br"), document.createTextNode("In orbit: " + objs.text + " "));
       if (objs.catalogued) { const o = el("a", "", "On Orbit"); o.href = ORBIT.launchRow(r.gcat); o.rel = "noopener"; box.append(o); }
     }
+    flownCard(box, r);
     // Its closures whose notices are still open (live.mark_flown), each opening its card, drawn or not.
     const still = (snap.areas || []).map((y, i) => [y, i]).filter(([y]) => (y.flown || []).some((f) => f.ll2 && f.ll2 === r.ll2));
     if (still.length) {

@@ -124,6 +124,13 @@ launch. With none of those it reads Unknown and no more.
 - **Hit:** the path's heading at its end within 5 degrees of the heading over the ground that the flown inclination
   gives at that place, going the way the element set shows (north or south; before there is one, the nearer).
 - **What it does not show:** how far to one side the track lay, or where a stage fell.
+- **On the map** (21 Dec 2026): a flown launch picked on the Live map or selected in History shows its
+  path as read before liftoff, dashed, and the ground track of the orbit that flew, solid, with the heading and
+  inclination errors from `data/scores.json` on its card (`site_src/flown.js`). The path row keeps the line as read
+  (`line`: pad, heading, length and last turn; earlier turns are not in the record) and the launch what flew
+  (`flown`: inclination, and from the first element set the plane at liftoff and the branch). With a plane the track
+  is the element set's orbit placed at liftoff; without one, an orbit of the flown inclination drawn from the pad.
+  Both are circular orbits with the Earth turning under them, the ascent not modelled. Drawing them changes no score.
 
 <a id="vehicle"></a>
 ## Vehicle

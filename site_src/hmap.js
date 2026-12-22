@@ -60,7 +60,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   map.getCanvas().setAttribute("aria-label", "Map of launch sites and flight paths for the launches in your filters. Every launch on it is also in the list below.");
   const chartById = new Map();
   const featCache = new Map(); // per launch: its path and area features, built once
-  let data = { sites: EMPTY, loose: EMPTY, paths: EMPTY, tracks: EMPTY, areas: EMPTY, seltrack: EMPTY, selpath: EMPTY, selarea: EMPTY, selpad: EMPTY };
+  let data = { sites: EMPTY, loose: EMPTY, paths: EMPTY, tracks: EMPTY, areas: EMPTY, seltrack: EMPTY, selpath: EMPTY, selarea: EMPTY, selpad: EMPTY, selflown: EMPTY };
   let opacity = 0.6;
   const byId = new Map(IX.records.map((r) => [r.id, r]));
 
@@ -89,6 +89,10 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
     map.addLayer({ id: "h-sel-path", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, filter: ["!=", ["get", "weak"], 1], paint: { "line-color": actor, "line-width": 3 } });
     map.addLayer({ id: "h-sel-weak", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, filter: ["==", ["get", "weak"], 1],
       paint: { "line-color": actor, "line-width": 3, "line-dasharray": [0.2, 2.2] } });
+    // A flown launch's predicted path dashed and the flown orbit's ground track solid, both in ink (flown.js).
+    map.addLayer({ id: "h-fl-casing", type: "line", source: "h_selflown", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": panel, "line-width": 5.5, "line-opacity": 0.85 } });
+    map.addLayer({ id: "h-fl-pred", type: "line", source: "h_selflown", filter: ["==", ["get", "k"], "pred"], paint: { "line-color": ink, "line-width": 2.6, "line-dasharray": [2, 1.6] } });
+    map.addLayer({ id: "h-fl-track", type: "line", source: "h_selflown", filter: ["==", ["get", "k"], "flown"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ink, "line-width": 2.2 } });
     map.addLayer({ id: "h-loose", type: "circle", source: "h_loose", paint: { "circle-radius": 3, "circle-color": actor, "circle-stroke-color": panel, "circle-stroke-width": 1 } });
     map.addLayer({ id: "h-sites", type: "circle", source: "h_sites", paint: {
       "circle-radius": ["case", ["==", ["get", "n"], 0], 3, ["min", 16, ["+", 4, ["*", 1.6, ["sqrt", ["get", "n"]]]]]],
@@ -223,6 +227,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
 
   return {
     show, select, resize: () => map.resize(),
+    flown: (fc) => set("selflown", fc),   // the selected launch's predicted path and flown track (flown.js features)
     forget: (ids) => ids.forEach((id) => featCache.delete(id)), // records whose areas changed (saved notices)
     setCharted: (events) => { events.forEach((e) => { if (!chartById.has(e.id)) chartById.set(e.id, []); chartById.get(e.id).push(e); }); },
   };
