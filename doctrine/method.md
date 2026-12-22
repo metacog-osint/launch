@@ -30,6 +30,17 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    gunnery firing left out, stand as notices with no identified launch; one with a launch near only in a later window is
    left out and counted. A warning is a closure, not proof that
    anything was fired. Their areas are drawn and do not set a flight path.
+   **Sea warnings over a site's own areas** (**launch-1.59**, 22 Dec 2026): `seawarn.PLACES` lists a launch site's
+   own downrange areas, each with the warnings that show it (Plesetsk: Chyosha Bay and Pomorsky Strait in the Barents
+   Sea, and the Laptev Sea box of 76-83N 99-137E). A Russian warning over one of them reaches that site's launches
+   as a short warning does, whatever its hours, and missile firing there reaches past 300 NM: Russia words the same
+   area "rocket launching" in some warnings and "missile firing" in others. A launch GCAT dates to the day with no
+   time joins only such a warning whose window overlaps that day (UTC, 2 h either side), marked `day_only`; allowed
+   everywhere, those joins were mostly chance (10 against 7.2). SeeSat-L, the satellite observers' mailing list, is a
+   third source of warning texts (archived copies first, else the list itself at its crawl delay); a warning posted
+   only as an image is transcribed into `history/sea_transcribed.json`. `history/navarea_numbers.json` lists every
+   NAVAREA XIII, XX and XXI number an issue prints, cancels or lists in force, and which have no text held. On the
+   same warnings, 612 join against 50.6 by chance (606 against 49.2 with the earlier rules).
    **Named ASAT** (**launch-1.58**, 22 Dec 2026): a name that says ASAT or Nudol gives the programme "ASAT test
    (named, unconfirmed)", never a graded test; the graded ones come from the reviewed list (ASAT tests, below).
    **Reviewed charted names** (**launch-1.58.1**, 22 Dec 2026): `history/chart_reviews.json` keeps a charted name as

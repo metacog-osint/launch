@@ -10,7 +10,16 @@ lines carry (quoted lines of earlier messages, starting with ">", are dropped): 
 or scrub words, links. Sender names and addresses are never kept, and no message text leaves the page.
 
 `wanted(subject)` picks the messages worth reading from a month index: launches, warnings and missile tests, not
-observation reports. `records()` turns read messages into report records (`reports/2`).
+observation reports; `warned(subject)` the narrower set read for warning texts alone (`fetch --warnings-only`, for
+the years before 2020). `records()` turns read messages into report records (`reports/2`). `fetch()` reads month
+indexes and wanted messages from the Internet Archive, one request every PAUSE seconds, and writes them to the raw
+folder (fetch_log.tsv, pages/, wanted.json) that `held()` and `seawarn_messages()` read. With `live`, a message the
+Archive holds no copy of is read from the list's own public archive, at most one request every LIVE_PAUSE seconds
+(the site's crawl delay); its row says so, and `held()` (the report records) reads archived copies only.
+
+`seawarn_messages()` gives launch/seawarn.py the held messages' own lines, so that the warnings members pasted are
+read like the forum quotes: a message that shows a warning only as an image (a link to an image host, no warning
+text) is kept as a linked stub with no text.
 
 Times. A message's time is the sender's Date header as Hypermail converts it to UTC (the `isosent` comment on the
 message page, the same time the month index shows). The page's "Received on ... UTC" line is the list server's
@@ -67,13 +76,23 @@ WANT = re.compile(r"(?i)\b(NOTAMs?|NAVAREA|HYDRO(?:PAC|LANT|ARC)|nav ?warn\w*|na
                   r"Plesetsk|Baikonur|Vostochn\w*|Kapustin|Jiuquan|Taiyuan|Xichang|Wenchang|Hainan|Sohae|Semnan|"
                   r"Shahroud|Sriharikota|Tanegashima|Uchinoura|Naro|Long March|CZ-\d|Kuaizhou|Ceres|Zhuque|Kinetica|"
                   r"Soyuz|Angara|Proton|Rokot|PSLV|GSLV|LVM3|SSLV|H-?IIA|H3|Epsilon|Nuri|Simorgh|Qaem|Safir|"
-                  r"Chollima|Unha|Hwasong|Bulava|Yars|Sarmat|Agni|Shaheen|Ghauri|JL-\d|DF-\d+)\b")
+                  r"Chollima|Unha|Hwasong|Bulava|Yars|Sarmat|Agni|Shaheen|Ghauri|JL-\d|DF-\d+|"
+                  r"Laptev|Barents|Kara Sea|White Sea|Nudol\w*|ASAT|anti-?satellite|warnings?)\b")
+WARNED = re.compile(r"(?i)\b(NOTAMs?|NAVAREA|HYDRO(?:PAC|LANT|ARC)|nav ?warn\w*|navigational warning|warnings?|"
+                    r"closure|danger area|Laptev|Barents|Kara Sea|White Sea|Nudol\w*|ASAT|anti-?satellite|Plesetsk|"
+                    r"Kapustin|Kura|missile|ICBM|SLBM)\b")
 NOT_WANTED = re.compile(r"(?i)\.OBS\b|\bOBS\b|^\s*(?:re:\s*)?\d{4}[A-Z]{3}\d{1,2}")
 
 
 def wanted(subject: str) -> bool:
     s = html.unescape(subject or "")
     return bool(WANT.search(s)) and not NOT_WANTED.search(s)
+
+
+def warned(subject: str) -> bool:
+    """A subject that names a warning, a warning area or a missile test (a narrower `wanted`)."""
+    s = html.unescape(subject or "")
+    return bool(WARNED.search(s)) and not NOT_WANTED.search(s)
 
 
 def list_time(s: str) -> datetime | None:
@@ -402,12 +421,153 @@ def numbers(rows, launches, issued, wanted_n, since, until) -> dict:
     }
 
 
+# ---- fetch ------------------------------------------------------------------------------------------------------
+WAYBACK = "https://web.archive.org/web/20270101000000id_/{url}"     # the latest capture before this date
+PAUSE = 2.0
+LIVE_PAUSE = 100.0      # satobs.org's robots.txt crawl delay
+
+
+def _get(url: str) -> tuple[int, str, bytes]:
+    """(status, served URL, body) of an archive request; 404 and other HTTP errors give their status and no body."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "launch-history/1 (archived pages)"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            body = r.read()
+            if r.headers.get("Content-Encoding") == "gzip":
+                body = gzip.decompress(body)
+            return r.status, r.geturl(), body
+    except urllib.error.HTTPError as e:
+        return e.code, "", b""
+
+
+class Raw:
+    """The raw folder: fetch_log.tsv (fetched at, status, bytes, page key, asked-for time, URL, served URL), pages/<key>.gz
+    and wanted.json."""
+
+    def __init__(self, raw: Path):
+        self.raw = Path(raw)
+        (self.raw / "pages").mkdir(parents=True, exist_ok=True)
+        self.log: dict[str, list[str]] = {}
+        p = self.raw / "fetch_log.tsv"
+        for line in (p.read_text(encoding="utf-8").splitlines() if p.exists() else []):
+            f = line.split("\t")
+            if len(f) >= 6 and (f[5] not in self.log or f[1] == "200" or self.log[f[5]][1] not in ("200", "404")):
+                self.log[f[5]] = f
+
+    def page(self, url: str) -> str | None:
+        f = self.log.get(url)
+        p = self.raw / "pages" / f"{f[3]}.gz" if f and f[1] == "200" else None
+        return gzip.decompress(p.read_bytes()).decode("latin-1") if p and p.exists() else None
+
+    def add(self, url: str, status: int, served: str, body: bytes, asked: str = "20270101000000") -> None:
+        import hashlib
+        key = hashlib.sha256((asked + url).encode("utf-8")).hexdigest()[:24]
+        if status == 200:
+            (self.raw / "pages" / f"{key}.gz").write_bytes(gzip.compress(body))
+        f = [nk.iso(datetime.now(UTC)), str(status), str(len(body)), key, asked, url, served]
+        self.log[url] = f
+        with (self.raw / "fetch_log.tsv").open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write("\t".join(f) + "\n")
+
+
+def fetch(raw: Path, month_list: list[str], warnings_only: bool = False, budget: int | None = None, getter=_get,
+          pause: float = PAUSE, sleep=None, log=print, live: bool = False) -> dict:
+    """Month indexes and the wanted messages of `month_list` not yet held, from the Internet Archive. A page the
+    Archive answered 404 for is not asked for there again; with `live`, it is read once from the list itself."""
+    import time
+    sleep = sleep or time.sleep
+    r = Raw(raw)
+    wp = r.raw / "wanted.json"
+    want = json.loads(wp.read_text(encoding="utf-8")) if wp.exists() else []
+    have = {w["url"] for w in want}
+    pick = warned if warnings_only else wanted
+    n = {"asked": 0, "indexes": 0, "new_wanted": 0, "messages": 0, "live": 0}
+
+    def ask(url: str) -> str | None:
+        if budget is not None and n["asked"] >= budget:
+            return None
+        f = r.log.get(url)
+        on_list = live and f is not None and f[1] == "404" and f[4] != "live"
+        if f is not None and f[1] in ("200", "404") and not on_list:
+            return r.page(url)
+        if n["asked"]:
+            sleep(LIVE_PAUSE if on_list else pause)
+        n["asked"] += 1
+        st, served, body = getter(url.replace("http://", "https://", 1) if on_list else WAYBACK.format(url=url))
+        r.add(url, st, served, body, "live" if on_list else "20270101000000")
+        n["live"] += on_list and st == 200
+        return body.decode("latin-1") if st == 200 else None
+
+    for month in month_list:
+        url = month_url(month)
+        page = r.page(url) or ask(url)
+        if page is None:
+            continue
+        n["indexes"] += 1
+        for m in parse_index(page, month):
+            if m["url"] not in have and pick(m["subject"]):
+                want.append(m)
+                have.add(m["url"])
+                n["new_wanted"] += 1
+    wp.write_text(json.dumps(want, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for m in want:
+        if m["month"] in month_list and r.page(m["url"]) is None:
+            if ask(m["url"]) is not None:
+                n["messages"] += 1
+            elif budget is not None and n["asked"] >= budget:
+                break
+    log(f"SeeSat-L fetch: {n}")
+    return n
+
+
+IMAGE_HOST = re.compile(r"(?i)postimg|imgur|imgbb|ibb\.co|flickr|photobucket|\.(?:jpe?g|png|gif)(?:$|\?)")
+
+
+def seawarn_messages(raw: Path) -> list[dict]:
+    """The held wanted messages for launch/seawarn.py: {url, archived, posted_utc, subject, text (own lines),
+    image_links}. A message whose subject opens with who it is from, or whose lines trip the privacy check, is left
+    out (as in `main`)."""
+    from launch import privacy
+    terms = privacy.private_terms()
+    r = Raw(raw)
+    wp = r.raw / "wanted.json"
+    out = []
+    for w in json.loads(wp.read_text(encoding="utf-8")) if wp.exists() else []:
+        page = r.page(w["url"])
+        f = r.log.get(w["url"])
+        ts = re.search(r"/web/(\d{14})", f[6]) if f and len(f) > 6 else None
+        body = M_BODY.search(page or "")
+        if not page or not body or not (ts or f[4] == "live"):
+            continue
+        m = parse_message(page, w["month"], w["file"])
+        if not m or not m.get("posted_utc") or FROM_SUBJECT.match(m.get("subject") or ""):
+            continue
+        own = own_lines(body.group(1))
+        if privacy.hits(own + " " + (m.get("subject") or ""), terms):
+            continue
+        links = [u for u in nk._links(body.group(1)) if IMAGE_HOST.search(u)]
+        out.append({"url": m["url"], "archived": f"https://web.archive.org/web/{ts.group(1)}/{m['url']}" if ts else None,
+                    "read_live_utc": f[0] if not ts else None,
+                    "posted_utc": m["posted_utc"], "subject": m.get("subject"), "text": own, "image_links": links})
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["build"])
+    ap.add_argument("cmd", choices=["build", "fetch"])
     ap.add_argument("--raw", required=True, type=Path)
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    ap.add_argument("--since", default="2020-01", help="fetch: first month, YYYY-MM")
+    ap.add_argument("--until", default=datetime.now(UTC).strftime("%Y-%m"), help="fetch: last month, YYYY-MM")
+    ap.add_argument("--warnings-only", action="store_true", help="fetch: only messages whose subject names a warning")
+    ap.add_argument("--budget", type=int, help="fetch: stop after this many requests")
+    ap.add_argument("--live", action="store_true", help="fetch: read a message the Archive lacks from the list itself")
     a = ap.parse_args(argv)
+    if a.cmd == "fetch":
+        fetch(a.raw, months(a.since, a.until), a.warnings_only, a.budget, live=a.live)
+        return 0
     h = a.root / "history"
     launches = json.loads((h / "ledger.json").read_text(encoding="utf-8"))["launches"]
     msgs = held(a.raw)

@@ -121,5 +121,58 @@ class TestSeeSat(unittest.TestCase):
         self.assertEqual(pts, [[80.2, 13.7], [85.0, 10.0]])
 
 
+
+class TestFetch(unittest.TestCase):
+    """fetch(): the Archive first; with `live`, the list itself for a message the Archive lacks; nothing asked twice."""
+
+    IDX = ('<li><a href="0040.html">Laptev warning looks familiar</a>&nbsp;<a name="msg40" id="msg40"><em>X</em></a>&nbsp;'
+           '<em>(Thu Dec 10 2020 - 20:45:07 UTC)</em></li>'
+           '<li><a href="0049.html">Re: Laptev warning looks familiar</a>&nbsp;<a name="msg49" id="msg49"><em>X</em></a>'
+           '&nbsp;<em>(Sat Dec 12 2020 - 07:52:42 UTC)</em></li>'
+           '<li><a href="0050.html">2020DEC11.OBS</a>&nbsp;<a name="msg50" id="msg50"><em>X</em></a>&nbsp;'
+           '<em>(Sat Dec 12 2020 - 17:59:38 UTC)</em></li>')
+    M40 = ('<h1>Laptev warning looks familiar</h1><!-- isosent="20201210204507" --><!-- body="start" --><p>See the warning: '
+           '<a href="https://postimg.cc/0MFmpy8C">https://postimg.cc/0MFmpy8C</a></p><!-- body="end" -->')
+    M49 = ('<h1>Re: Laptev warning looks familiar</h1><!-- isosent="20201212075242" --><!-- body="start" --><pre>'
+           '120530 UTC DEC 20\nNAVAREA XX 178/20\nBARENTS SEA\n1. MISSILE FIRING 0500 TO 1500 UTC 16 DEC\nNAVIGATION '
+           'PROHIBITED IN TERRITORIAL WATERS DANGEROUS OUTSIDE IN AREA BOUNDED BY 68-30.0N 045-36.0E 68-30.0N 051-48.0E '
+           'THEN COASTAL LINE TO 68-30.0N 045-36.0E\n2. CANCEL THIS MSG 161600 UTC DEC 20.=</pre><!-- body="end" -->')
+
+    def getter(self, url):
+        self.asked.append(url)
+        if url.endswith("index.html"):
+            return 200, "https://web.archive.org/web/20250101000000id_/" + url.split("id_/")[1], self.IDX.encode()
+        if url.endswith("0040.html") and "web.archive.org" in url:
+            return 200, "https://web.archive.org/web/20260119112604id_/" + url.split("id_/")[1], self.M40.encode()
+        if url.startswith("https://www.satobs.org/") and url.endswith("0049.html"):
+            return 200, url, self.M49.encode()
+        return 404, "", b""
+
+    def test_fetch_and_messages(self):
+        import tempfile
+        from launch import seawarn
+        self.asked = []
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d)
+            n = S.fetch(raw, ["Dec-2020"], warnings_only=True, getter=self.getter, sleep=lambda s: None, log=lambda *a: None)
+            self.assertEqual((n["new_wanted"], n["messages"], n["live"]), (2, 1, 0))
+            n = S.fetch(raw, ["Dec-2020"], getter=self.getter, sleep=lambda s: None, log=lambda *a: None, live=True)
+            self.assertEqual((n["asked"], n["live"]), (1, 1))          # the index and 0040 are held; 0049 from the list
+            n = S.fetch(raw, ["Dec-2020"], getter=self.getter, sleep=lambda s: None, log=lambda *a: None, live=True)
+            self.assertEqual(n["asked"], 0)
+            msgs = {m["url"].rsplit("/", 1)[1]: m for m in S.seawarn_messages(raw)}
+            self.assertEqual(msgs["0040.html"]["image_links"], ["https://postimg.cc/0MFmpy8C"])
+            self.assertTrue(msgs["0040.html"]["archived"].startswith("https://web.archive.org/web/20260119112604/"))
+            self.assertIsNone(msgs["0049.html"]["archived"])
+            self.assertEqual([m["file"] for m, _, _ in S.held(raw)], ["0040.html"])     # report records: archived copies only
+            ws, stubs = seawarn.list_warnings(list(msgs.values()), [])
+            self.assertEqual(([w["id"] for w in ws], [x["url"].rsplit("/", 1)[1] for x in stubs]),
+                             (["NAVAREA XX 178/20"], ["0040.html"]))
+
+    def test_warned(self):
+        self.assertTrue(S.warned("Laptev warning looks familiar ! Nudol ?"))
+        self.assertFalse(S.warned("The Brightness of OneWeb Satellites"))
+
+
 if __name__ == "__main__":
     unittest.main()

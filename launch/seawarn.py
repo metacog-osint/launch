@@ -3,7 +3,10 @@
   * the weekly Notices to Mariners of the Russian Defence Ministry's Department of Navigation and Oceanography, in
     Russian and English (NAVAREA, NAVIP and PRIP warnings; Internet Archive copies of structure.mil.ru's PDFs, as text);
   * warnings that members of two forums quoted in their posts (NGA's HYDROARC, HYDROPAC and HYDROLANT, NAVAREA
-    warnings, PRIP, NAVTEX coastal warnings; Internet Archive copies, the pages nsfnotams.py reads).
+    warnings, PRIP, NAVTEX coastal warnings; Internet Archive copies, the pages nsfnotams.py reads);
+  * warnings pasted in SeeSat-L list messages (launch/forum_seesat.py: archived copies, else the list's own public
+    archive), and reviewed transcriptions of warnings a message shows only as an image (history/sea_transcribed.json);
+    a message that shows one only as an image and is not transcribed is listed as a linked stub with no text.
 
 One record a warning: series and number, what it names (`hazard`, HAZARDS), windows (UTC), areas, text, where it was read.
 A warning's days and times are read only in the forms windows() lists; when the text's cancel time does not fit the
@@ -25,8 +28,9 @@ BLOCK_MAX = 3500          # characters looked at after a warning's header
 CANCEL_FIT_H = 30         # the cancel time lies from 1 h before to this many hours after the last window's end
 MAX_DAYS = 100            # a window list longer than this is a standing notice: its windows are not listed
 SOURCE_NOTE = ("Warnings read by a script: from the weekly Notices to Mariners of the Russian Defence Ministry's Department "
-               "of Navigation and Oceanography (archived copies; CC BY 4.0), and from copies that forum members quoted in "
-               "their posts (archived pages). Samples, not a complete record.")
+               "of Navigation and Oceanography (archived copies; CC BY 4.0), and from copies that members of forums and of the "
+               "SeeSat-L mailing list quoted in their posts (archived pages, or the list itself where no copy is archived); "
+               "a warning posted only as an image is transcribed by hand. Samples, not a complete record.")
 LAUNCH, PARTS, FIRING, MIXED = ("rocket launching", "falling rocket parts or space debris", "missile firing",
                                 "missile and gunnery firing")
 HAZARDS = (LAUNCH, PARTS, FIRING, MIXED)
@@ -523,6 +527,153 @@ def issue_warnings(name: str, text: str) -> list[dict]:
     return out
 
 
+# ---------- every number an issue mentions ----------
+# A missing week's warnings leave traces in later issues: a cancel ("CANCEL 175/20", "ОТМ 200 198/15") and the lists of
+# warnings in force. Every NAVAREA XIII, XX and XXI number an issue prints, cancels or lists is recorded, so a number
+# seen only so shows that a warning existed whose text was never read (number_ledger()).
+AREA_HEAD = re.compile(r"\bNAVAREA (XIII|XXI|XX)\b")
+CANCEL_EN = re.compile(r"\bCANCEL ((?:NAVAREA (?:XIII|XXI|XX) )?\d{1,4}/\d\d(?:(?:,|,? AND| И)? ?\d{1,4}/\d\d)*)")
+CANCEL_RU = re.compile(r"\bОТМ((?:,? (?:И )?\d{3} \d{1,4}/\d\d)+)")
+IN_FORCE = re.compile(r"(?m)^\s*(20\d\d) ?(?::|-) ?(\d{1,4}(?:[ ,]+\d{1,4})*)\s*$")
+RU_LISTS = re.compile(r"Перечни номеров действующих НАВАРЕА")
+RU_BLOCK = re.compile(r"(?m)^\s*РАЙОН (\d\d)\s*$")
+RU_YEAR = re.compile(r"\b(20\d\d)\b[^\d\n]{0,8}-")
+RU_PAIR = re.compile(r"(?<![\d/])(\d{3}) (\d{1,4})(?![\d/])")
+RU_NAVAREAS = {"13": "XIII", "20": "XX", "21": "XXI"}
+
+
+def _nid(area: str, n: int | str, yy: int | str) -> str:
+    return f"NAVAREA {area} {int(n)}/{int(yy) % 100:02d}"
+
+
+def issue_numbers(name: str, text: str) -> list[dict]:
+    """Every NAVAREA XIII, XX and XXI number one issue mentions: {id, how ("printed", "cancelled", "in force"),
+    by (the warning that cancels or lists it)}. Russian three-digit area codes give the area (200 is NAVAREA XX)."""
+    when = issue_date(name, text)
+    if not when:
+        return []
+    t = PAGE_NO.sub("\n", text.replace("\f", "\n"))
+    t = full_numbers(re.sub(r"[ \t]+", " ", t), when.year % 100)
+    out: list[dict] = []
+    hs = [m for m in headers(t) if not t[t.rfind("\n", 0, m.start()) + 1:m.start()].strip()]
+    marks = sorted([(m.start(), m[1]) for m in AREA_HEAD.finditer(t)] +
+                   [(m.start(), ident(m, 0)[1].split()[-1]) for m in hs if m.re is H_RU])
+    starts = [x for x, _ in marks]
+
+    def area_at(i: int) -> str | None:
+        k = bisect.bisect_right(starts, i) - 1
+        return marks[k][1] if k >= 0 else None
+
+    def owner(i: int) -> str | None:
+        k = bisect.bisect_right([m.start() for m in hs], i) - 1
+        return ident(hs[k], when.year % 100)[0] if k >= 0 else None
+
+    for m in hs:
+        rid, series, _ = ident(m, when.year % 100)
+        if series.split()[-1] in RU_AREAS and series.startswith("NAVAREA"):
+            out.append({"id": rid, "how": "printed"})
+    ru_lists = RU_LISTS.search(t)
+    for m in CANCEL_EN.finditer(t):
+        area = area_at(m.start())
+        for x in re.finditer(r"(?:NAVAREA (XIII|XXI|XX) )?(\d{1,4})/(\d\d)", m[1]):
+            a = x[1] or area
+            if a in RU_AREAS:
+                out.append({"id": _nid(a, x[2], x[3]), "how": "cancelled", "by": owner(m.start())})
+    for m in CANCEL_RU.finditer(t):
+        for code, n, yy in re.findall(r"(\d{3}) (\d{1,4})/(\d\d)", m[1]):
+            a = RU_NAVAREAS.get(code[:2])
+            if a:
+                out.append({"id": _nid(a, n, yy), "how": "cancelled", "by": owner(m.start())})
+    bare = [m.start() for m in EN_AREA.finditer(t)]
+    for m in IN_FORCE.finditer(t):
+        if ru_lists and m.start() > ru_lists.start():
+            continue
+        by = owner(m.start())
+        k = bisect.bisect_right([h.start() for h in hs], m.start()) - 1
+        if k >= 0 and any(hs[k].start() < x < m.start() for x in bare):
+            by = None             # a list under an area's heading, not in a warning
+        if re.fullmatch(r"\d{3} \d{1,4}(?:, ?\d{3} \d{1,4})*", m[2].strip()):      # Russian: area code and number
+            for code, n in re.findall(r"(\d{3}) (\d{1,4})", m[2]):
+                if RU_NAVAREAS.get(code[:2]):
+                    out.append({"id": _nid(RU_NAVAREAS[code[:2]], n, m[1]), "how": "in force", "by": by})
+            continue
+        a = area_at(m.start())
+        if a in RU_AREAS:
+            for n in re.findall(r"\d{1,4}", m[2]):
+                out.append({"id": _nid(a, n, m[1]), "how": "in force", "by": by})
+    if ru_lists:
+        part = t[ru_lists.start():]
+        cut = re.search(r"Перечни номеров действующих ПРИП", part)
+        part = part[:cut.start()] if cut else part
+        blocks = list(RU_BLOCK.finditer(part))
+        for i, b in enumerate(blocks):
+            a = RU_NAVAREAS.get(b[1])
+            if not a:
+                continue
+            body = part[b.end():blocks[i + 1].start() if i + 1 < len(blocks) else len(part)]
+            body = re.split(r"\bНАВИП\b", body)[0]
+            year = None
+            for x in re.finditer(RU_YEAR.pattern + "|" + RU_PAIR.pattern, body):
+                if x[1]:
+                    year = int(x[1])
+                elif year and x[2][:2] == b[1]:
+                    out.append({"id": _nid(a, x[3], year), "how": "in force", "by": None})
+    seen, uniq = set(), []
+    for r in out:
+        k = (r["id"], r["how"], r.get("by"))
+        if k not in seen:
+            seen.add(k)
+            uniq.append({k: v for k, v in r.items() if v is not None})
+    return uniq
+
+
+def _num(rid: str) -> tuple[str, int, int]:
+    area, n = rid.split()[1], rid.split()[2]
+    return area, int(n.split("/")[0]), 2000 + int(n.split("/")[1])
+
+
+def number_ledger(issues: list[tuple[str, str, str]], texts: set[str], at: str | None = None) -> dict:
+    """The NAVAREA XIII, XX and XXI numbers the held issues mention, by area and year: printed (text held), mentioned
+    only (cancelled or listed in force; the text never read: `no_text`, unless `texts`, the warnings read elsewhere,
+    holds it), and the weekly editions held. `unseen`: numbers below the highest mentioned that no issue mentions."""
+    seen: dict[str, dict] = {}
+    editions: dict[str, set] = {}
+    for name, text, url in issues:
+        m = ISSUE.match(name)
+        if m:
+            editions.setdefault(str(2000 + int(m[1])), set()).add(int(m[2]))
+        for r in issue_numbers(name, text):
+            e = seen.setdefault(r["id"], {"printed": [], "mentioned": []})
+            if r["how"] == "printed":
+                e["printed"].append(name)
+            else:
+                e["mentioned"].append({"how": r["how"], "by": r.get("by"), "issue": name, "archived": url})
+    years: dict[str, dict] = {}
+    for rid, e in sorted(seen.items(), key=lambda kv: _num(kv[0])):
+        area, n, y = _num(rid)
+        g = years.setdefault(f"NAVAREA {area} {y}", {"area": area, "year": y, "highest": 0, "printed": 0,
+                                                       "text_elsewhere": [], "no_text": [], "_all": set()})
+        g["highest"] = max(g["highest"], n)
+        g["_all"].add(n)
+        if e["printed"]:
+            g["printed"] += 1
+        elif rid in texts:
+            g["text_elsewhere"].append(rid)
+        else:
+            ms = sorted(e["mentioned"], key=lambda x: (x["issue"], x["how"]))
+            g["no_text"].append({"id": rid, "mentioned": [{k: v for k, v in x.items() if v} for x in ms[:6]],
+                                 "times_mentioned": len(ms)})
+    for g in years.values():
+        g["unseen"] = g["highest"] - len(g.pop("_all"))
+    return {"schema": "navarea_numbers/1", "generated_at": at,
+            "note": ("Every NAVAREA XIII, XX and XXI warning number the held weekly issues of the Russian Notices to "
+                     "Mariners print, cancel or list as in force. A number with no text was issued, but its issue is "
+                     "not held; `unseen` counts numbers below the year's highest that no held issue mentions. A lower "
+                     "bound: a year's last numbers are often unseen."),
+            "editions_held": {y: sorted(v) for y, v in sorted(editions.items())},
+            "years": [years[k] for k in sorted(years, key=lambda k: (years[k]["year"], years[k]["area"]))]}
+
+
 # ---------- forum pages ----------
 QUOTE_ENDS = (re.compile(nsfnotams.END_BOX), re.compile(r"\bNNNN\b|\bНННН\b"), re.compile(r"\b[A-Z]\d{4}/\d\d\b|\bNOTAM"),
               nsfnotams.GAP, re.compile(r"(?i)\bAuthority:"))
@@ -543,31 +694,73 @@ def sent(body: str) -> date | None:
 CANCEL_LINE = re.compile(r"(?:CANCEL\s+THIS|ОТМ\w*\s+ЭТОТ)[^\n]*(?:\n\s*\d{6}[^\n]*)?", re.I)
 
 
-def page_warnings(page: str, posted: dict) -> list[tuple[str | None, dict]]:
-    """(post id, warning) for each warning quoted on a thread page. What a member typed after the warning's cancel line,
+def quoted(t: str, when: datetime | None) -> list[dict]:
+    """The warnings quoted in one post's or message's plain text. What a member typed after the warning's cancel line,
     or, with none, from the first line of prose, is not part of it."""
+    t = re.sub(r"[ \t]+", " ", t)
+    hs = headers(t)
+    out = []
+    for j, m in enumerate(hs):
+        body = t[m.end():min(hs[j + 1].start() if j + 1 < len(hs) else len(t), m.end() + BLOCK_MAX)]
+        for rx in QUOTE_ENDS:
+            c = rx.search(body)
+            body = body[:c.start()] if c else body
+        c = CANCEL_LINE.search(body) or nsfnotams.PROSE.search(body)
+        if c:
+            body = body[:c.end() if c.re is CANCEL_LINE else c.start()]
+        last = m.groups()[-1]
+        if not last and not when:
+            continue       # no year anywhere
+        near = sent(body) or (when.date() if when else None)   # a warning quoted a year on dates to its own year
+        r = record(m, body, int(last) if last else when.year % 100, near, True)
+        if r and (r["windows"] or r["areas"]):
+            out.append(r)
+    return out
+
+
+def page_warnings(page: str, posted: dict) -> list[tuple[str | None, dict]]:
+    """(post id, warning) for each warning quoted on a thread page (quoted())."""
     spans = nsfnotams.post_spans(page)
     out = []
     for i, (post, at) in enumerate(spans or [(None, 0)]):
-        t = re.sub(r"[ \t]+", " ", nsfnotams.plain(page[at:spans[i + 1][1] if i + 1 < len(spans) else len(page)]))
-        hs = headers(t)
-        when = posted.get(post)
-        for j, m in enumerate(hs):
-            body = t[m.end():min(hs[j + 1].start() if j + 1 < len(hs) else len(t), m.end() + BLOCK_MAX)]
-            for rx in QUOTE_ENDS:
-                c = rx.search(body)
-                body = body[:c.start()] if c else body
-            c = CANCEL_LINE.search(body) or nsfnotams.PROSE.search(body)
-            if c:
-                body = body[:c.end() if c.re is CANCEL_LINE else c.start()]
-            last = m.groups()[-1]
-            if not last and not when:
-                continue       # no year anywhere
-            near = sent(body) or (when.date() if when else None)   # a warning quoted a year on dates to its own year
-            r = record(m, body, int(last) if last else when.year % 100, near, True)
-            if r and (r["windows"] or r["areas"]):
-                out.append((post, r))
+        t = nsfnotams.plain(page[at:spans[i + 1][1] if i + 1 < len(spans) else len(page)])
+        out += [(post, r) for r in quoted(t, posted.get(post))]
     return out
+
+
+LIST = "SeeSat-L mailing list"
+WARNING_WORDS = re.compile(r"(?i)\bNAVAREA|\bHYDRO(?:PAC|LANT|ARC)|nav ?warn|navigational warning|\bwarning|\bNOTAM")
+
+
+def list_warnings(msgs: list[dict], transcribed: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(warnings, image stubs) from SeeSat-L messages (forum_seesat.seawarn_messages()) and reviewed transcriptions. A
+    message that reads no warning, links an image and names a warning in its subject or lines is a stub: its link,
+    time and subject, no text. A transcription of its image (history/sea_transcribed.json, `source.url` the message)
+    is read like a pasted warning and replaces the stub."""
+    out, stubs = [], []
+    done = {x["source"]["url"] for x in transcribed}
+    for x in transcribed:
+        src = x["source"]
+        for r in quoted(x["text"], _dt(src["posted_utc"])):
+            r["quoted"] = {"forum": src["publisher"], "url": src["url"], "archived": src.get("archived"),
+                           "posted_utc": src["posted_utc"], "thread_title": src.get("title"),
+                           "transcribed": {"from": "an image the message links", "image": src.get("image"),
+                                           "image_archived": src.get("image_archived"), "reviewed": x["reviewed"]}}
+            out.append(r)
+    for m in msgs:
+        when = _dt(m["posted_utc"])
+        rs = quoted(m["text"], when)
+        for r in rs:
+            r["quoted"] = {"forum": LIST, "url": m["url"], "archived": m.get("archived"),
+                           "read_live_utc": m.get("read_live_utc"), "posted_utc": m["posted_utc"],
+                           "thread_title": m.get("subject")}
+            out.append(r)
+        if (not rs and m.get("image_links") and m["url"] not in done
+                and WARNING_WORDS.search((m.get("subject") or "") + " " + m["text"])):
+            stubs.append({k: v for k, v in (("url", m["url"]), ("archived", m.get("archived")),
+                                            ("posted_utc", m["posted_utc"]), ("subject", m.get("subject")),
+                                            ("image_links", m["image_links"])) if v})
+    return out, stubs
 
 
 # ---------- both together ----------
@@ -592,11 +785,19 @@ def _keep(got: dict, r: dict) -> None:
 
 
 def build(issues: list[tuple[str, str, str]], forum_archives: list[tuple], world=None,
-          at: datetime | str | None = None) -> dict:
-    """`issues`: (file name, text, archived copy's address); `forum_archives`: (forums.Source, its raw folders). One record
-    a warning. `world`: for nsfnotams.near_state, the state of an NGA warning whose every area lies nearest Russia."""
+          at: datetime | str | None = None, lists: list[dict] | None = None, transcribed: list[dict] | None = None) -> dict:
+    """`issues`: (file name, text, archived copy's address); `forum_archives`: (forums.Source, its raw folders); `lists`:
+    SeeSat-L messages, `transcribed`: reviewed transcriptions (list_warnings()). One record a warning. `world`: for
+    nsfnotams.near_state, the state of an NGA warning whose every area lies nearest Russia."""
     got: dict[str, dict] = {}
-    counts = {"issues": 0, "issue_warnings": 0, "forum_pages": 0, "forum_warnings": 0}
+    counts = {"issues": 0, "issue_warnings": 0, "forum_pages": 0, "forum_warnings": 0, "list_messages": len(lists or []),
+              "list_warnings": 0, "transcribed": 0, "image_stubs": 0}
+    ws, stubs = list_warnings(lists or [], transcribed or [])
+    for r in ws:
+        counts["transcribed" if r["quoted"].get("transcribed") else "list_warnings"] += 1
+        r["quoted"] = {k: v for k, v in r["quoted"].items() if v}
+        _keep(got, r)
+    counts["image_stubs"] = len(stubs)
     for name, text, url in issues:
         counts["issues"] += 1
         for r in issue_warnings(name, text):
@@ -637,7 +838,7 @@ def build(issues: list[tuple[str, str, str]], forum_archives: list[tuple], world
                   no_window=sum(not r["windows"] for r in xs), no_area=sum(not r["areas"] for r in xs))
     return {"schema": SCHEMA, "generated_at": at if isinstance(at, str) else forums.iso(at or datetime.now(timezone.utc)), "note": SOURCE_NOTE,
             "licence": "Russian Defence Ministry material: CC BY 4.0 (RU-NAVWARN-LICENSE.txt)", "counts": counts,
-            "warnings": xs}
+            "warnings": xs, "image_stubs": sorted(stubs, key=lambda x: x["posted_utc"])}
 
 
 # ---------- a warning's launch ----------
@@ -649,12 +850,45 @@ def build(issues: list[tuple[str, str, str]], forum_archives: list[tuple], world
 #     launch, SHORT_OTHER_NM for another.
 #   A Russian warning joins Russian launches only. A launch that is not orbital joins a warning whose issuing state is its
 #     own, or, when the state is not known, one within PAD_NM.
-#   Missile firing: Russian missile and suborbital launches only, within PAD_NM, windows of at most FIRING_H in all.
+#   A Russian warning over one of the launch site's own downrange areas (PLACES) reaches as a short one does, whatever its
+#     hours (a reserve day doubles them: NAVAREA XX 175/20).
+#   Missile firing: Russian missile and suborbital launches only, within PAD_NM, windows of at most FIRING_H in all;
+#     farther when the area lies in one of a launch site's own downrange areas (PLACES) and the launch is from that site:
+#     the place, not the verb, says it may be a launch's (Russia words the same Chyosha Bay box "rocket launching" in
+#     some warnings and "missile firing" in others).
 #   Missile and gunnery firing: nothing. Its matches are no more than chance gives.
+# A launch GCAT dates to the day with no time joins only a warning over one of its site's PLACES whose window overlaps
+# that day (UTC), TOL_H either side; the join says so (`day_only`). Allowed everywhere, such joins were mostly chance
+# (10 joined, 7.2 by chance; docs/validation/sea-warnings.md).
 TOL_H = 2
 NEAR_NM, PAD_NM = 1200, 300
 SHORT_ORBITAL_NM, SHORT_OTHER_NM = 5000, 2000
 LONG_H, OTHER_H, SHORT_H, FIRING_H = 48, 24, 6, 48
+DAY = timedelta(days=1)
+SITE_NM = 30          # a launch this near a place's site is from that site
+# Downrange areas of a launch site that Russian warnings name "rocket launching" (so a launch's) in some years and
+# "missile firing" in others: a warning area whose centre lies within `nm` of `centre` ([lon, lat]) is the place's.
+PLACES = (
+    {"name": "Chyosha Bay and Pomorsky Strait (Barents Sea)", "site": "Plesetsk", "pad": [40.578, 62.926],
+     "centre": [48.3, 68.2], "nm": 90,
+     "basis": "Rocket launching in NAVAREA XX 198/15 (with COASTAL WARNING MURMANSK 373/15) and 65/21, and HYDROARC "
+              "316/21; missile firing over the same area in NAVAREA XX 168/20, 178/20, 182/20, 184/20 and 187/20."},
+    {"name": "the Laptev Sea box of 76-83N 99-137E", "site": "Plesetsk", "pad": [40.578, 62.926],
+     "centre": [116.8, 79.1], "nm": 90,
+     "basis": "Rocket launching over the same nine corners in NAVAREA XX 175/20 and 64/21, and HYDROARC 51/20 and "
+              "314/21."},
+)
+
+
+def place(w: dict, pad: list | None = None) -> dict | None:
+    """The PLACES entry one of a warning's areas lies in (of the site at `pad`, when given), or None."""
+    for la, lo in centres(w):
+        for p in PLACES:
+            if pad and notam.haversine_nm(pad[1], pad[0], p["pad"][1], p["pad"][0]) > SITE_NM:
+                continue
+            if notam.haversine_nm(la, lo, p["centre"][1], p["centre"][0]) <= p["nm"]:
+                return p
+    return None
 
 
 def _dt(s: str) -> datetime:
@@ -677,16 +911,18 @@ def hours(w: dict) -> float:
     return sum((_dt(b) - _dt(a)).total_seconds() for a, b in joining(w)) / 3600
 
 
-def reach(w: dict, orbital: bool, country: str | None) -> float:
+def reach(w: dict, orbital: bool, country: str | None, pad: list | None = None) -> float:
     """How far from one of the warning's areas a launch of this kind and state may stand, in NM; 0 when it cannot join."""
     ru, h = w.get("issuing_state") == "RU", hours(w)
     if w["hazard"] == MIXED or (ru and country != "RU"):
         return 0
     if w["hazard"] == FIRING:
-        return PAD_NM if ru and not orbital and h <= FIRING_H else 0
+        if not (ru and not orbital and h <= FIRING_H):
+            return 0
+        return SHORT_OTHER_NM if pad and place(w, pad) else PAD_NM
     if h > (LONG_H if orbital else OTHER_H):
         return 0
-    if ru and h <= SHORT_H:
+    if ru and (h <= SHORT_H or (pad and place(w, pad))):
         return SHORT_ORBITAL_NM if orbital else SHORT_OTHER_NM
     return NEAR_NM if orbital or ru else PAD_NM
 
@@ -694,8 +930,10 @@ def reach(w: dict, orbital: bool, country: str | None) -> float:
 def targets(doc: dict | None, launches: list[dict], skip: set[str] = frozenset()) -> tuple[dict, list[dict], dict]:
     """({GCAT tag: [warnings, each with its `join`]}, the warnings no launch flew in any window of, counts; `later`: those a launch
     flew near only in a later window, which is no join). `launches`: {tag, time (a
-    datetime), orbital, country, pad [lon, lat]}, those fired in combat left out; `skip`: ids another source shows."""
-    counts = {"warnings": 0, "held": 0, "joined": 0, "by_hazard": {}, "no_window": 0, "later": 0}
+    datetime; with `day`, the start of the UTC day GCAT gives and no time), orbital, country, pad [lon, lat]}, those fired
+    in combat left out; `skip`: ids another source shows."""
+    counts = {"warnings": 0, "held": 0, "joined": 0, "by_hazard": {}, "no_window": 0, "later": 0, "day_only": 0,
+              "by_place": 0}
     out: dict[str, list] = {}
     rest = []
     xs = sorted((x for x in launches if x.get("time") and x.get("pad")), key=lambda x: x["time"])
@@ -712,8 +950,11 @@ def targets(doc: dict | None, launches: list[dict], skip: set[str] = frozenset()
         tol, use = timedelta(hours=TOL_H if w.get("issuing_state") == "RU" else 0), joining(w)
         for i, (a, b) in enumerate(w["windows"]):
             a, b = _dt(a), _dt(b)
-            for x in xs[bisect.bisect_left(times, a - tol):bisect.bisect_right(times, b + tol)]:
-                far = reach(w, x["orbital"], x["country"])
+            for x in xs[bisect.bisect_left(times, a - tol - DAY):bisect.bisect_right(times, b + tol)]:
+                if not (x["time"] < b + tol and x["time"] + DAY > a - tol and place(w, x["pad"]) if x.get("day")
+                        else a - tol <= x["time"] <= b + tol):
+                    continue
+                far = reach(w, x["orbital"], x["country"], x["pad"])
                 d = min((notam.haversine_nm(la, lo, x["pad"][1], x["pad"][0]) for la, lo in cs), default=None)
                 if not far or d is None or d > far:
                     continue
@@ -721,7 +962,7 @@ def targets(doc: dict | None, launches: list[dict], skip: set[str] = frozenset()
                     later = True
                     continue
                 n.add(x["tag"])
-                rank = (d, abs((x["time"] - a).total_seconds()))
+                rank = (d, bool(x.get("day")), abs((x["time"] + (DAY / 2 if x.get("day") else timedelta(0)) - a).total_seconds()))
                 if best is None or rank < best[0]:
                     best = (rank, x, a)
         if not best:
@@ -730,11 +971,20 @@ def targets(doc: dict | None, launches: list[dict], skip: set[str] = frozenset()
             else:
                 rest.append(w)
             continue
-        (d, _), x, a = best
+        (d, _, _), x, a = best
         counts["joined"] += 1
         counts["by_hazard"][w["hazard"]] = counts["by_hazard"].get(w["hazard"], 0) + 1
-        out.setdefault(x["tag"], []).append({**w, "join": {
-            "by": "window", "nm": round(d), "after_start_h": round((x["time"] - a).total_seconds() / 3600, 2), "candidates": len(n)}})
+        j = {"by": "window", "nm": round(d), "candidates": len(n)}
+        if x.get("day"):
+            j["day_only"] = True
+            counts["day_only"] += 1
+        else:
+            j["after_start_h"] = round((x["time"] - a).total_seconds() / 3600, 2)
+        pl = place(w, x["pad"])
+        if pl:
+            j["place"] = pl["name"]
+            counts["by_place"] += 1
+        out.setdefault(x["tag"], []).append({**w, "join": j})
     return out, rest, counts
 
 
@@ -779,5 +1029,6 @@ def for_page(w: dict) -> dict:
     if w.get("issue"):
         r["issue"] = w["issue"]
     if w.get("quoted"):
-        r["quoted"] = {k: v for k, v in w["quoted"].items() if k in ("forum", "url", "archived", "posted_utc", "thread_title") and v}
+        r["quoted"] = {k: v for k, v in w["quoted"].items()
+                       if k in ("forum", "url", "archived", "read_live_utc", "posted_utc", "thread_title", "transcribed") and v}
     return {k: v for k, v in r.items() if v not in (None, [], "")}

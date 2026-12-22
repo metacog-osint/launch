@@ -264,5 +264,174 @@ class Joins(unittest.TestCase):
         self.assertNotIn("windows", p)
 
 
+PLESETSK = (40.578, 62.926)
+CHYOSHA = dict(at=(67.8, 47.15), windows=(("2015-11-18T07:00:00Z", "2015-11-18T13:00:00Z"),
+                                          ("2015-11-19T07:00:00Z", "2015-11-19T13:00:00Z")), rid="NAVAREA XX 198/15")
+
+
+class PlacesAndDays(unittest.TestCase):
+    """A launch GCAT dates to the day, and missile firing over a launch site's own downrange areas (seawarn.PLACES)."""
+
+    def join(self, w, *launches):
+        by, rest, counts = S.targets({"warnings": [w]}, list(launches))
+        return by, counts
+
+    def day(self, pad=PLESETSK, d=18):
+        return {**launch("2015-S79", pad=pad, at=datetime(2015, 11, d, tzinfo=timezone.utc)), "day": True}
+
+    def test_a_day_only_launch_joins_a_warning_over_its_site_s_place(self):
+        by, counts = self.join(warning(**CHYOSHA), self.day())
+        j = by["2015-S79"][0]["join"]
+        self.assertEqual((j.get("day_only"), "after_start_h" in j, counts["day_only"]), (True, False, 1))
+        self.assertEqual(self.join(warning(**CHYOSHA), self.day(d=20))[0], {})       # not that day
+
+    def test_a_day_only_launch_joins_nothing_elsewhere(self):
+        self.assertEqual(self.join(warning(**{**CHYOSHA, "at": (70.0, 45.0)}), self.day())[0], {})
+        self.assertEqual(self.join(warning(**CHYOSHA), self.day(pad=(45.7, 48.6)))[0], {})     # Kapustin Yar
+
+    def test_missile_firing_over_a_place_of_the_launch_site(self):
+        w = warning(hazard=S.FIRING, at=(68.5, 48.7), rid="NAVAREA XX 182/20",
+                    windows=tuple((f"2020-12-{d}T05:00:00Z", f"2020-12-{d}T15:00:00Z") for d in (14, 15, 16)))
+        by, counts = self.join(w, {**launch("2020-S47", at=datetime(2020, 12, 16, tzinfo=timezone.utc)), "day": True})
+        self.assertEqual((by["2020-S47"][0]["join"]["place"], counts["by_place"]),
+                         ("Chyosha Bay and Pomorsky Strait (Barents Sea)", 1))
+        self.assertEqual(self.join(w, launch(pad=(45.7, 48.6), at=datetime(2020, 12, 16, 9, tzinfo=timezone.utc)))[0], {})
+        long = {**w, "windows": [[f"2020-12-{d:02d}T06:00:00Z", f"2020-12-{d:02d}T13:00:00Z"] for d in range(9, 17)]}
+        self.assertEqual(self.join(long, launch(at=datetime(2020, 12, 16, 9, tzinfo=timezone.utc)))[0], {})   # 56 h
+
+    def test_the_place_needs_the_area_near_its_centre(self):
+        self.assertEqual(S.place(warning(at=(79.1, 116.8)))["site"], "Plesetsk")
+        self.assertIsNone(S.place(warning(at=(82.4, 100.7))))          # the Kara Sea box to its west
+
+
+ISSUE_EN = """NOTICES TO MARINERS. PROMULGATED FROM 13.12.2020
+NAVAREA XX
+NAVAREA XX 184/20
+BARENTS SEA POMORSKY STRAIT CHYOSHSKAYA GUBA
+1. MISSILE FIRING 0500 TO 1500 UTC 19 AND DAILY 21 TO 23 DEC
+NAVIGATION PROHIBITED IN TERRITORIAL WATERS DANGEROUS OUTSIDE IN AREA
+68-30.0N 045-36.0E 68-30.0N 051-48.0E THEN COASTAL LINE TO 68-30.0N 045-36.0E
+2. CANCEL THIS MSG 231600 UTC DEC 20
+NAVAREA XX 186/20
+1. CANCEL 175/20
+2. CANCEL THIS MSG
+NAVAREA XX 189/20
+1. NAVAREA XX WARNINGS IN FORCE AT 200000 UTC DEC 20
+2020: 135, 184, 185
+2. CANCEL 181/20 AND THIS PARA
+NAVAREA WARNINGS IN FORCE 0000 UTC 27.12.2020
+NAVAREA XX
+2020 - 135, 187
+"""
+ISSUE_RU = """ИЗВЕЩЕНИЯ МОРЕПЛАВАТЕЛЯМ PROMULGATED FROM 15.11.2015
+НАВАРЕА 130 135/15
+1. ДЕЙСТВУЮЩИЕ НАВАРЕА 13 НА 220000 НОЯБ 2015
+2015: 132 76, 130 133
+2. ОТМ 130 131/15 И ЭТОТ ПУНКТ
+НАВАРЕА 200 199/15
+1. ОТМ 200 197/15
+2. ОТМ ЭТОТ НР
+Перечни номеров действующих НАВАРЕА и НАВИП на 0000 22.11.2015
+РАЙОН 20
+НАВАРЕА
+2015  . - 200 133, 201 198,
+200 199
+НАВИП
+2015  . - 203 15
+"""
+
+
+class Numbers(unittest.TestCase):
+    def test_every_number_an_english_issue_mentions(self):
+        got = {(r["id"], r["how"], r.get("by")) for r in S.issue_numbers("engv_2102", ISSUE_EN)}
+        self.assertIn(("NAVAREA XX 175/20", "cancelled", "NAVAREA XX 186/20"), got)
+        self.assertIn(("NAVAREA XX 181/20", "cancelled", "NAVAREA XX 189/20"), got)
+        self.assertIn(("NAVAREA XX 185/20", "in force", "NAVAREA XX 189/20"), got)
+        self.assertIn(("NAVAREA XX 187/20", "in force", None), got)             # the list under the area's heading
+        self.assertIn(("NAVAREA XX 184/20", "printed", None), got)
+
+    def test_every_number_a_russian_issue_mentions(self):
+        got = {(r["id"], r["how"]) for r in S.issue_numbers("bull_1549", ISSUE_RU)}
+        for x in [("NAVAREA XIII 76/15", "in force"), ("NAVAREA XIII 131/15", "cancelled"), ("NAVAREA XX 197/15", "cancelled"),
+                  ("NAVAREA XX 198/15", "in force"), ("NAVAREA XX 199/15", "in force"), ("NAVAREA XX 199/15", "printed")]:
+            self.assertIn(x, got)
+        self.assertNotIn(("NAVAREA XX 15/15", "in force"), got)                 # a NAVIP number
+
+    def test_the_ledger_names_numbers_with_no_text(self):
+        doc = S.number_ledger([("engv_2102", ISSUE_EN, "https://web.archive.org/x")], {"NAVAREA XX 181/20"})
+        g = next(x for x in doc["years"] if x["area"] == "XX" and x["year"] == 2020)
+        self.assertEqual([x["id"] for x in g["no_text"]], ["NAVAREA XX 135/20", "NAVAREA XX 175/20", "NAVAREA XX 185/20",
+                                                         "NAVAREA XX 187/20"])
+        self.assertEqual((g["text_elsewhere"], g["highest"], g["printed"]), (["NAVAREA XX 181/20"], 189, 3))
+        self.assertEqual(g["no_text"][1]["mentioned"][0], {"how": "cancelled", "by": "NAVAREA XX 186/20", "issue": "engv_2102",
+                                                           "archived": "https://web.archive.org/x"})
+        self.assertEqual(doc["editions_held"], {"2021": [2]})
+
+
+MSG_178 = """NAVAREA XX 178/20 (Barents Sea) now out:
+
+120530 UTC DEC 20
+NAVAREA XX 178/20
+BARENTS SEA
+POMORSKY STRAIT
+CHYOSHSKAYA GUBA
+CHART RUS 10100
+1. MISSILE FIRING 0500 TO 1500 UTC 16 DEC
+NAVIGATION PROHIBITED IN TERRITORIAL WATERS DANGEROUS
+OUTSIDE IN AREA BOUNDED BY 68-30.0N 045-36.0E
+68-30.0N 051-48.0E THEN COASTAL LINE TO
+68-30.0N 045-36.0E
+2. CANCEL THIS MSG 161600 UTC DEC 20.=
+
+Looks like the companion to the Laptev area.
+"""
+TRANSCRIBED = {"id": "NAVAREA XX 175/20", "text": "101730 UTC DEC 20\nNAVAREA XX 175/20\nLAPTEV SEA.\n"
+               "1. ROCKET LAUNCHING 0100 TO 0600 UTC 16 (RESERVE 20) DEC\nIN AREA TEMPORARILY DANGEROUS TO NAVIGATION "
+               "BOUNDED BY:\n83-00.0N 099-00.0E, 83-00.0N 137-00.0E, 77-10.0N 137-00.0E,\n2. CANCEL THIS MSG 200700 UTC DEC 20.=",
+               "source": {"publisher": "SeeSat-L mailing list", "url": "http://www.satobs.org/seesat/Dec-2020/0040.html",
+                          "archived": "https://web.archive.org/web/20260119112604/http://www.satobs.org/seesat/Dec-2020/0040.html",
+                          "posted_utc": "2020-12-10T19:00:00Z", "image": "https://postimg.cc/0MFmpy8C"},
+               "reviewed": "2026-12-22"}
+
+
+class SeeSatList(unittest.TestCase):
+    def msg(self, text, url="http://www.satobs.org/seesat/Dec-2020/0049.html", images=()):
+        return {"url": url, "archived": None, "read_live_utc": "2026-12-22T19:00:00Z", "posted_utc": "2020-12-12T08:00:00Z",
+                "subject": "Barents warning", "text": text, "image_links": list(images)}
+
+    def test_a_pasted_warning_is_read(self):
+        ws, stubs = S.list_warnings([self.msg(MSG_178)], [])
+        w = ws[0]
+        self.assertEqual((w["id"], w["hazard"], w["windows"], stubs),
+                         ("NAVAREA XX 178/20", S.FIRING, [["2020-12-16T05:00:00Z", "2020-12-16T15:00:00Z"]], []))
+        self.assertNotIn("companion", w["text"])
+        self.assertEqual(w["quoted"]["read_live_utc"], "2026-12-22T19:00:00Z")
+
+    def test_a_warning_shown_only_as_an_image(self):
+        img = self.msg("Laptev warning looks familiar: https://postimg.cc/0MFmpy8C",
+                       url=TRANSCRIBED["source"]["url"], images=["https://postimg.cc/0MFmpy8C"])
+        ws, stubs = S.list_warnings([img], [])
+        self.assertEqual((ws, [x["url"] for x in stubs]), ([], [TRANSCRIBED["source"]["url"]]))
+        self.assertNotIn("text", stubs[0])
+        ws, stubs = S.list_warnings([img], [TRANSCRIBED])
+        self.assertEqual(([w["id"] for w in ws], stubs), (["NAVAREA XX 175/20"], []))
+        self.assertEqual((ws[0]["windows"][0], ws[0]["quoted"]["transcribed"]["reviewed"]),
+                         (["2020-12-16T01:00:00Z", "2020-12-16T06:00:00Z"], "2026-12-22"))
+
+    def test_built_with_the_rest(self):
+        doc = S.build([], [], at="2026-12-22T00:00:00Z", lists=[self.msg(MSG_178)], transcribed=[TRANSCRIBED])
+        self.assertEqual(([w["id"] for w in doc["warnings"]], doc["counts"]["list_warnings"], doc["counts"]["transcribed"]),
+                         (["NAVAREA XX 175/20", "NAVAREA XX 178/20"], 1, 1))
+
+
+class NgaAreaWithoutBoundWords(unittest.TestCase):
+    def test_hydropac_2002_25(self):
+        body = ("\nINDIAN OCEAN.\nDNC 03.\n1. HAZARDOUS OPERATIONS, SPACE DEBRIS\n0253Z TO 0420Z DAILY 13 THRU 23 AUG\n"
+                "36-26.00S 084-18.00E, 36-26.00S 088-17.00E,\n15-20.00S 093-24.00E, 15-20.00S 089-47.00E.\n"
+                "2. CANCEL THIS MSG 230520Z AUG 25.")
+        r = S.read(body, 25)
+        self.assertEqual((r["hazard"], len(r["windows"]), r["areas"][0]["ring"][0]), (S.PARTS, 11, [84.3, -36.43333]))
+
+
 if __name__ == "__main__":
     unittest.main()
