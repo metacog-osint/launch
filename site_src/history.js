@@ -634,11 +634,21 @@ function quick(label, k, v) {
 function joinText(j) {
   if (!j) return "joined";
   const off = j.hours > 1 ? `; the charted time is ${j.hours >= 8000 ? "about a year" : j.hours + " h"} out` : "";
-  if (j.pass === "review") return "reviewed by hand" + (j.note ? `: ${j.note}` : "");
+  if (j.pass === "review") return "reviewed by hand (the review is below)";
   if (j.pass === 0) return (j.via === "nfc" ? "by a NOTAM NotamForChina lists for this launch" : "by a NOTAM Joey0609/notams' copy places in this launch's window") + " (same number and FIR)" + off;
   if (j.pass === 4) return `no pad was charted: the same ${j.by === "programme" ? "programme" : "vehicle"}, nearest in time (${j.hours} h from the charted window)`;
   return `${j.hours} h apart` + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM apart` : "") + (j.same ? ", same vehicle or programme" : "")
     + (j.pass === 2 ? " (matched by vehicle and place; the charted time differs)" : "");
+}
+/* A reviewed note on a charted name (history/chart_reviews.json, catalog.py attach_chart): the name stays as charted, the
+   note says what the review found and where it comes from. "Unsupported" is the review's word, not a test grade. */
+function chartReviewFacts(dl, r) {
+  (r.chart_reviews || []).forEach((v) => {
+    const d = el("div");
+    d.appendChild(el("p", "", `${v.status === "unsupported" ? "Unsupported" : "Reviewed"}: ${v.note || ""}`));
+    if ((v.sources || []).length) d.appendChild(el("p", "small muted", "Sources: " + v.sources.map((s) => s.publisher).join("; ") + (v.reviewed ? ` (reviewed ${v.reviewed})` : "")));
+    fact(dl, `Charted as "${v.label}"`, d);
+  });
 }
 /* A flown launch's predicted path and flown track (flown.js, from data/scores.json): the errors on its card and both
    lines on the map, once the scores load and while the launch is still the one selected. */
@@ -729,6 +739,7 @@ function detail(r) {
   }
   if (r.chart_joins) fact(dl, "Charted notices joined", r.chart.map((id, i) => `${(chartById.get(id) || [{}])[0].label || id}: ${joinText(r.chart_joins[i])}`).join("; "));
   else if (r.join && r.gcat) fact(dl, "Charted notices joined", joinText(r.join));
+  chartReviewFacts(dl, r);
   if (r.asat) asatFact(dl, r.asat);
   if (r.gcat) fact(dl, "GCAT", r.gcat);
   if (safeUrl(r.ll2_url)) { const a = el("a", "", "Launch Library 2 record (JSON)"); a.href = safeUrl(r.ll2_url); a.rel = "noopener"; fact(dl, "Schedule", a); }

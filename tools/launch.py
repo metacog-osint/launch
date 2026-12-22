@@ -260,10 +260,10 @@ def build_history(kml: Path, root: Path = ROOT) -> dict:
     events.sort(key=lambda e: e["time"] or "0000")
     hdir = root / "history"
     hdir.mkdir(exist_ok=True)
-    # Reviewed corrections of charted names (history.relabel()).
-    rl_path = hdir / "chart_relabels.json"
+    # Reviewed notes on charted events (history.review()); the charted names stay.
+    rl_path = hdir / "chart_reviews.json"
     if rl_path.exists():
-        history.relabel(events, json.loads(rl_path.read_text(encoding="utf-8"))["relabels"])
+        history.review(events, json.loads(rl_path.read_text(encoding="utf-8"))["reviews"])
     allow = public.allowlist(hdir / "public_sites.json")
     sites, gate = public.sites(doc["sites"], allow)
     out = {"source": kml.name, "imported_from": "Launch's charted notices (Google My Maps export)",

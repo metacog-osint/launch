@@ -58,7 +58,7 @@ export const JOIN_NOTES = {
   [CHART[1]]: "Within 3 h of the launch, and within 200 NM of its pad or from the same country with no other vehicle named.",
   [CHART[2]]: "Within 72 h and 200 NM, same vehicle or programme.",
   [CHART[4]]: "No pad on the chart: same vehicle (else programme) and country, nearest in time.",
-  [CHART.review]: "A reviewed correction (history/chart_relabels.json) names the launch, with its evidence.",
+  [CHART.review]: "A reviewed note (history/chart_reviews.json) names the launch, with its evidence.",
   [NFC.tag]: "NotamForChina's sheet names the GCAT launch.",
   [NFC.vehicle]: "Same vehicle, within 3 h of NotamForChina's time.",
   [NFC.slip]: "Same vehicle and site, within 72 h of NotamForChina's time (a launch that slipped).",

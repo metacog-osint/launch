@@ -32,6 +32,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    anything was fired. Their areas are drawn and do not set a flight path.
    **Named ASAT** (**launch-1.58**, 22 Dec 2026): a name that says ASAT or Nudol gives the programme "ASAT test
    (named, unconfirmed)", never a graded test; the graded ones come from the reviewed list (ASAT tests, below).
+   **Reviewed charted names** (**launch-1.58.1**, 22 Dec 2026): `history/chart_reviews.json` keeps a charted name as
+   charted, the record of what the chart said, and adds a note marked "unsupported" with its evidence and sources
+   (`review` on the charted event, `chart_reviews` on the joined launch's card). A name so reviewed is not "named,
+   unconfirmed" and carries no ASAT programme. The four events of 20-30 Oct 2025 charted as a possible (Nudol) ASAT
+   test are reviewed so: GCAT lists no Nudol flight after 2021-S86 and lists the Yars 2025-S53 and Sineva 2025-S54 on
+   22 Oct 2025; their areas are Yars and Sineva fall areas. They join those launches; nothing is deleted.
    **Pads** (`launch/pads.py`): each flown launch carries the pad it left from (`pad_code`) and where that
    reading comes from (`pad_from`). GCAT's launch list names the pad for most launches (2,252 of 2,284 orbital
    ones on 9 Dec 2026); one it gives with a question mark is kept and marked. Where GCAT names none, a

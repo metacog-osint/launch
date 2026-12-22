@@ -1,0 +1,91 @@
+{
+ "about": [
+  "Reviewed notes on charted events (history.review(), applied by `launch.py history`). label is the charted name's first line, kept as charted: it records what the chart said. status unsupported means the claim in the name has no support; note and sources give the evidence; join is the GCAT launch the notices go with (catalog.build_index joins it before every pass). Nothing is deleted or renamed."
+ ],
+ "reviews": [
+  {
+   "label": "20-24 Oct 25_0500-1700_Unk LV_Poss ASAT",
+   "status": "unsupported",
+   "join": "2025-S54",
+   "note": "NAVAREA XX 131/25 is the exact box of earlier warnings round Barents Sea Sineva launches to Kura (NAVAREA XX 179/15 to 185/22, history/sea_warnings.json), a Sineva stage fall area. GCAT lists no Nudol flight after 15 Nov 2021 (2021-S86); the 22 Oct 2025 flights it lists are the Yars 2025-S53 and the Sineva 2025-S54 of Russia's strategic nuclear forces exercise. Nudol's own closures used the eastern Laptev Sea and Chyosha Bay, not this area. McDowell's ASAT pages show no 2025 test.",
+   "sources": [
+    {
+     "publisher": "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "publisher": "Launch's sea and coastal warnings",
+     "url": "history/sea_warnings.json"
+    },
+    {
+     "publisher": "J. McDowell, ASAT test pages (planet4589.org/space/asat/): no 2025 test",
+     "url": "https://planet4589.org/space/asat/"
+    }
+   ],
+   "reviewed": "2026-12-22"
+  },
+  {
+   "label": "20-30 Oct 25_2100-2100_Unk LV_Poss ASAT",
+   "status": "unsupported",
+   "join": "2025-S53",
+   "note": "NAVAREA XX 136/25 (Pomorskiy Strait) lies 81 km off the Plesetsk-Kura line and 800 km downrange, a Yars fall area that recurs with Plesetsk Yars and Topol-M launches to Kura in 2016-2022 (history/sea_warnings.json). GCAT lists no Nudol flight after 15 Nov 2021 (2021-S86); the 22 Oct 2025 flights it lists are the Yars 2025-S53 and the Sineva 2025-S54 of Russia's strategic nuclear forces exercise. Nudol's own closures used the eastern Laptev Sea and Chyosha Bay, not this area. McDowell's ASAT pages show no 2025 test.",
+   "sources": [
+    {
+     "publisher": "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "publisher": "Launch's sea and coastal warnings",
+     "url": "history/sea_warnings.json"
+    },
+    {
+     "publisher": "J. McDowell, ASAT test pages (planet4589.org/space/asat/): no 2025 test",
+     "url": "https://planet4589.org/space/asat/"
+    }
+   ],
+   "reviewed": "2026-12-22"
+  },
+  {
+   "label": "20-30 Oct 25_0000-2359_Unk LV_Poss Nudol ASAT",
+   "status": "unsupported",
+   "join": "2025-S53",
+   "note": "The charted line runs from Plesetsk to Pomorskiy Strait (NAVAREA XX 136/25), 81 km off the Plesetsk-Kura line. GCAT lists no Nudol flight after 15 Nov 2021 (2021-S86); the 22 Oct 2025 flights it lists are the Yars 2025-S53 and the Sineva 2025-S54 of Russia's strategic nuclear forces exercise. Nudol's own closures used the eastern Laptev Sea and Chyosha Bay, not this area. McDowell's ASAT pages show no 2025 test.",
+   "sources": [
+    {
+     "publisher": "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "publisher": "Launch's sea and coastal warnings",
+     "url": "history/sea_warnings.json"
+    },
+    {
+     "publisher": "J. McDowell, ASAT test pages (planet4589.org/space/asat/): no 2025 test",
+     "url": "https://planet4589.org/space/asat/"
+    }
+   ],
+   "reviewed": "2026-12-22"
+  },
+  {
+   "label": "20-30 Oct 25_0000-2359_Unk LV_Poss ASAT",
+   "status": "unsupported",
+   "join": "2025-S53",
+   "note": "No area, pad or notice was charted. GCAT lists no Nudol flight after 15 Nov 2021 (2021-S86); the 22 Oct 2025 flights it lists are the Yars 2025-S53 and the Sineva 2025-S54 of Russia's strategic nuclear forces exercise. Nudol's own closures used the eastern Laptev Sea and Chyosha Bay, not this area. McDowell's ASAT pages show no 2025 test.",
+   "sources": [
+    {
+     "publisher": "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    },
+    {
+     "publisher": "Launch's sea and coastal warnings",
+     "url": "history/sea_warnings.json"
+    },
+    {
+     "publisher": "J. McDowell, ASAT test pages (planet4589.org/space/asat/): no 2025 test",
+     "url": "https://planet4589.org/space/asat/"
+    }
+   ],
+   "reviewed": "2026-12-22"
+  }
+ ]
+}
