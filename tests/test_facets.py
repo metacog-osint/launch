@@ -30,7 +30,7 @@ RECORDS = [
                                                     {"area": "FDC 6/9861"}, {"area": "B5029/26"}]},
     {"id": "c", "status": "launched", "published_notices": [{"issuer": "Philippines (RPHI)"}],
      "archive_notices": [{"kind": "faa-tfr", "join": {"by": "window"}}], "forum": [{"url": "x"}],
-     "chart_joins": [{"pass": 0}, {"pass": 4}], "nfc_join": {"by": "slip"}},
+     "chart_joins": [{"pass": 0}, {"pass": 4}, {"pass": "review"}], "nfc_join": {"by": "slip"}},
     {"id": "d", "status": "notice", "_events": [{"notams": [{"q": {"fir": "RPHI"}}]}]},
     {"id": "e", "status": "launched", "saved_notices": [{"firs": ["KZAK", "not-a-fir"]}]},
     {"id": "f", "status": "launched"},
@@ -54,13 +54,14 @@ class TestFacets(unittest.TestCase):
         self.assertEqual(b["joined"], ["Live closure coincided"])
         self.assertEqual(c["firs"], ["RPHI"])
         self.assertEqual(c["joined"], ["Charted notice: same NOTAM number", "Charted notice: no pad charted, nearest in time",
+                                       "Charted notice: reviewed by hand",
                                        "NotamForChina: same vehicle and site within 72 h",
                                        "Notice: its window holds the launch", "Forum thread",
                                        "Published notice (reviewed copy)"])
         self.assertEqual(d, {"firs": ["RPHI"], "joined": ["Notice with no identified launch"]})
         self.assertEqual(e, {"firs": ["KZAK"], "joined": ["Notice saved in this browser"]})
         self.assertEqual(f, {"firs": ["No FIR"], "joined": ["No notice joined"]})
-        self.assertEqual(notes, {"notes": 9})
+        self.assertEqual(notes, {"notes": 10})  # one per way a notice joins, the reviewed join included
         self.assertEqual(own, {"owners": [["ESA", "NASA", "SPXS"], ["None listed"]]})
 
     @unittest.skipUnless((ROOT / "site" / "data" / "launches.json").exists(), "site/ not built")

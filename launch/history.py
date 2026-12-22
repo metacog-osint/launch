@@ -391,6 +391,27 @@ def _event(ev: dict, withheld_at: list[list[float]] | None = None) -> tuple[dict
     }, held
 
 
+def relabel(events: list[dict], table: list[dict]) -> int:
+    """Reviewed corrections of charted names (history/chart_relabels.json). Each row names the charted name by the
+    SHA-256 of its first line (`label_sha256`), so a corrected name is not repeated in this repository, and gives the
+    name to use (`name`, in the map's own form), the GCAT launch the notices go with (`join`, a GCAT tag) and why
+    (`note`, `sources`). The event takes the new name's label, vehicle and payload, and the id that name gives; the
+    map's export keeps the charted name. Returns how many events were corrected."""
+    import hashlib
+    by = {r["label_sha256"]: r for r in table}
+    done = 0
+    for e in events:
+        r = by.get(hashlib.sha256((e.get("label") or "").encode("utf-8")).hexdigest())
+        if not r:
+            continue
+        nm = parse_name(r["name"])
+        e.update(id="hist:" + _slug(f"{e['layer']}-{r['name']}"), label=nm["label"], vehicle=nm["vehicle"],
+                 payload=nm["payload"], extra=nm["extra"],
+                 review={k: r[k] for k in ("join", "note", "sources", "reviewed") if r.get(k)})
+        done += 1
+    return done
+
+
 def scrub(text: str) -> str:
     """A notice's text without any line that is not part of a public notice (see RESTRICTED and SOURCE_LINE) and
     without links."""
