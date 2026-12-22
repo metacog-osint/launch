@@ -885,6 +885,9 @@ function joeyCheck(x) {
 function joeyJoin(j) {
   if (!j) return "";
   if (j.by === "notam") return "joined by its NOTAM (same number and FIR) on this launch's charted or NotamForChina notices";
+  const where = (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM from the pad` : "") + (j.candidates > 1 ? ` (nearest of ${j.candidates} launches in the window)` : "")
+    + (j.place ? `; the area lies in ${j.place}, a downrange area of the launch site that warnings for its launches name` : "");
+  if (j.day_only) return "joined by window and place: GCAT gives the launch's day, not its time, and a window falls on that day (UTC)" + where;
   const t = j.after_start_h;
   return `joined by window and place: the launch came ${Math.abs(t)} h ${t < 0 ? "before the window opened" : "after it opened"}`
     + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM from the pad` : "") + (j.candidates > 1 ? ` (nearest of ${j.candidates} launches in the window)` : "");
@@ -935,10 +938,19 @@ function seaSection(box, all) {
     const pre = el("pre", "", n.text || ""); if (/[А-Я]{3}/.test(n.text || "")) pre.lang = "ru"; d.appendChild(pre);
     if (n.issue) { const p = el("p", "small", "Printed in the Russian Notices to Mariners, issue of " + new Date(n.issue.date + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) + ": "); link(p, n.issue.archived, "archived copy"); p.appendChild(document.createTextNode(" · CC BY 4.0")); d.appendChild(p); }
     const q = n.quoted;
-    if (q) { const p = el("p", "small", `Quoted on the ${q.forum}` + (q.posted_utc ? ` ${fmt(q.posted_utc, { year: true })}` : "") + (q.thread_title ? ` in “${q.thread_title}”` : "") + ": "); link(p, q.url, "the post"); p.appendChild(document.createTextNode(" · ")); link(p, q.archived, "archived copy"); d.appendChild(p); }
+    if (q) {
+      const tr = q.transcribed;
+      const p = el("p", "small", (tr ? `Shown as an image in a message on the ${q.forum}` : `Quoted on the ${q.forum}`) + (q.posted_utc ? ` ${fmt(q.posted_utc, { year: true })}` : "") + (q.thread_title ? ` in “${q.thread_title}”` : "") + ": ");
+      link(p, q.url, "the post");
+      if (q.archived) { p.appendChild(document.createTextNode(" · ")); link(p, q.archived, "archived copy"); }
+      if (tr) { p.appendChild(document.createTextNode(" · ")); link(p, tr.image_archived || tr.image, "the image"); }
+      d.appendChild(p);
+      if (tr) d.appendChild(el("p", "small muted", `The text above was transcribed by hand from the image and checked against it (${tr.reviewed}).`));
+      else if (q.read_live_utc) d.appendChild(el("p", "small muted", "The Internet Archive holds no copy of this message; it was read from the list's own public archive."));
+    }
     box.appendChild(d);
   });
-  box.appendChild(el("p", "small muted", "Read by a script from archived copies: samples, not a complete record. A match to a launch rests on time and distance only. These areas are drawn; they do not set the flight path."));
+  box.appendChild(el("p", "small muted", "Read by a script from archived copies (and, for a list message the Internet Archive lacks, the list's own archive): samples, not a complete record. A match to a launch rests on time and distance only. These areas are drawn; they do not set the flight path."));
 }
 /* FAA space-operations TFRs and NGA warnings read from Internet Archive copies, each linked to its capture. */
 function archiveSection(box, all) {

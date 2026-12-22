@@ -2354,9 +2354,11 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     sea_held = {n["id"] for xs in wb_by.values() for n in xs} | {
         w["id"] for w in (sea_doc or {}).get("warnings") or [] if w["id"] in chart_texts}
     sea_by, sea_rest, sea_counts = seawarn.targets(sea_doc, [
-        {"tag": g["tag"], "time": _dt(g["time"]), "orbital": g_info[g["id"]].get("kind", P.ORBITAL) == P.ORBITAL,
-         "country": g.get("country"), "pad": g_info[g["id"]]["pad"]}
-        for g in gcat_noticed if g.get("time") and g_info[g["id"]].get("kind") != P.COMBAT_LAUNCH], sea_held)
+        {"tag": g["tag"], "time": _dt(g["time"] or g["date"] + "T00:00:00Z"), "day": not g.get("time"),
+         "orbital": g_info[g["id"]].get("kind", P.ORBITAL) == P.ORBITAL, "country": g.get("country"),
+         "pad": g_info[g["id"]]["pad"]}
+        for g in gcat_noticed if (g.get("time") or re.fullmatch(r"\d{4}-\d\d-\d\d", g.get("date") or ""))
+        and g_info[g["id"]].get("kind") != P.COMBAT_LAUNCH], sea_held)
 
     # NOTAM texts quoted on the NASASpaceflight forum (see that section above), by target like Joey0609's.
     joey_key_target: dict[str, dict] = {}

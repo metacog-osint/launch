@@ -13,7 +13,7 @@
     python tools/launch.py social faa|spacex|rocketlab|casc|cnsa|isro|when   # hand-run readers of posts and pages (launch/social.py)
     python tools/launch.py social bsky --picks FILE --out run.json   # picked Bluesky posts of known watchers
     python tools/launch.py forums fetch|build --source nsf --src DIR   # archived forum launch threads (launch/forums.py)
-    python tools/launch.py seawarn --mil DIR --forum nk=DIR --forum nsf=DIR   # sea and coastal warnings (launch/seawarn.py)
+    python tools/launch.py seawarn --mil DIR --forum nk=DIR --forum nsf=DIR --seesat DIR   # sea and coastal warnings (launch/seawarn.py)
     python tools/launch.py forums notams --source nsf --src DIR [--also DIR]   # NOTAM texts quoted there (launch/nsfnotams.py)
     python tools/launch.py payloads        # reference rates for unknown payloads -> history/payloads_source/ (private)
                                            # (payloads and nfc|joey|wayback fetch then put their private-archive
@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
+from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
@@ -180,7 +180,9 @@ def forum_extra(name: str, root: Path = ROOT) -> list[str]:
 
 def run_seawarn(a) -> int:
     """history/sea_warnings.json from the weekly issues' texts (--mil: text/*.txt, with got.jsonl naming each file's
-    archived copy) and from the forums' held pages (--forum nsf=DIR, repeatable)."""
+    archived copy), from the forums' held pages (--forum nsf=DIR, repeatable), from SeeSat-L messages (--seesat: the
+    raw folder forum_seesat fetch writes) and from history/sea_transcribed.json; and history/navarea_numbers.json,
+    every NAVAREA XIII, XX and XXI number the issues mention (seawarn.number_ledger())."""
     forums.load_plugins()
     urls, issues = {}, []
     if a.mil:
@@ -199,11 +201,21 @@ def run_seawarn(a) -> int:
             print(f"no forum {name!r}; registered: {', '.join(sorted(forums.SOURCES))}", file=sys.stderr)
             return 2
         held.setdefault(name, []).append(forum_nk.Held(d) if (Path(d) / "fetch_log.tsv").exists() else forums.Archive(Path(d), log=print))
-    doc = seawarn.build(issues, [(forums.SOURCES[n], archs) for n, archs in held.items()], at=fetch.now_utc(),
-                        world=overfly.World(json.loads((ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))))
+    lists = forum_seesat.seawarn_messages(Path(a.seesat)) if a.seesat else []
+    tp = ROOT / "history" / "sea_transcribed.json"
+    transcribed = json.loads(tp.read_text(encoding="utf-8"))["warnings"] if tp.exists() else []
+    at = fetch.now_utc()
+    doc = seawarn.build(issues, [(forums.SOURCES[n], archs) for n, archs in held.items()], at=at,
+                        world=overfly.World(json.loads((ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))),
+                        lists=lists, transcribed=transcribed)
     dest = ROOT / "history" / "sea_warnings.json"
     dest.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
     print("Sea warnings:", doc["counts"], "->", dest.relative_to(ROOT))
+    if issues:
+        nums = seawarn.number_ledger(issues, {w["id"] for w in doc["warnings"]}, at)
+        out = ROOT / "history" / "navarea_numbers.json"
+        out.write_text(dump(nums, compact=True), encoding="utf-8", newline="\n")
+        print("NAVAREA numbers:", sum(len(g["no_text"]) for g in nums["years"]), "mentioned with no text ->", out.relative_to(ROOT))
     return 0
 
 
@@ -1939,6 +1951,7 @@ def main(argv=None) -> int:
     sw = sub.add_parser("seawarn", help="sea and coastal warnings read from held copies -> history/sea_warnings.json (launch/seawarn.py)")
     sw.add_argument("--mil", help="the folder of the Russian weekly Notices to Mariners (got.jsonl, text/)")
     sw.add_argument("--forum", action="append", metavar="NAME=DIR", help="a forum's raw folder (repeatable)")
+    sw.add_argument("--seesat", help="SeeSat-L's raw folder (python -m launch.forum_seesat fetch)")
     rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
                                       "-> history/changelog_retro.json")
     rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
