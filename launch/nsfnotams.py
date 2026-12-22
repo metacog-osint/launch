@@ -14,9 +14,13 @@ does, at the first wide gap, CREATED line or line of ordinary prose after its E)
 A second layout is read too, the one the FAA's NOTAM search printed for years ("V3120/11 - TEMPO DANGER AREA ACT WI:
 ... . SFC - UNL, 23 0700-1400, 23 MAY 07:00 2011 UNTIL 26 MAY 15:00 2011. CREATED: 19 MAY 06:36 2011"): `faa_blocks`
 and `faa_parse`. It names no FIR and no Q-code. Such a notice is kept only when an area is read from its text, under
-the id "<number> <start day>"; its issuing state is given as Russia when the land nearest every one of its areas is Russia
-(`near_state`; 18 Dec 2026, on the 1,868 quoted notices with a FIR and an area: right for 12 of Russia's 13, and for
-none of the other 1,855), else left out.
+the id "<number> <start day>"; its state is given as Russia when its own text names the Russian Navy or Ministry of Defence as the party firing
+(RUSSIAN_PARTY: "THE RUSSIAN NAVY HAS PLANNED ROCKET TEST FIRINGS"; the state of the activity, not the publishing
+office). "THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH" and "RUSSIAN SPACE MISSILE LAUNCH" are left
+alone: on 22 Dec 2026 they marked Soyuz launches GCAT lists under another state (Globalstar, OneWeb), so Russia would
+cut true joins. Else, Russia when the land nearest every one of
+its areas is Russia (`near_state`; 18 Dec 2026, on the 1,868 quoted notices with a FIR and an area: right for 12 of
+Russia's 13, and for none of the other 1,855), else left out.
 
 A quoted notice is a copy someone made, not the issuing state's own record: a text can be cut short or re-wrapped,
 and the post's time says when it was quoted, not when it was issued. Notices that do not parse, or that carry no
@@ -57,6 +61,8 @@ FAA_LIMITS = re.compile(r"[.\s]\s*(SFC|GND|FL ?\d{2,3}|\d+ ?(?:M|FT)(?: (?:AGL|A
                         r"(UNL|FL ?\d{2,3}|\d+ ?(?:M|FT)(?: (?:AGL|AMSL|MSL))?)\s*,\s*")
 MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
 NEAR_NM = 300            # near_state looks no farther than this for land
+# A notice in the FAA search's layout whose text names the Russian Navy or Ministry of Defence
+RUSSIAN_PARTY = re.compile(r"\bRUSSIAN\s+(?:NAVY|MINISTRY\s+OF\s+DEFEN[CS]E)\b")
 ANCHOR = re.compile(r'id="msg_?(\d+)"')
 SOURCE_NOTE = ("NOTAM texts that members of the forum quoted in their posts, read by a script from web.archive.org "
                "copies of the forum's pages: the notice text only, with where and when it was first quoted. No other "
@@ -317,6 +323,8 @@ def build(src: forums.Source, archives: list[forums.Archive], at: datetime | str
         if (r["number"], (r["start"] or "")[:10]) in icao:      # quoted in full too: the fuller copy stands
             counts["faa_same_as_icao"] += 1
             del got[rid]
+        elif RUSSIAN_PARTY.search(r.get("text") or ""):
+            r["issuing_state"], r["state_basis"] = "RU", "the text names the Russian Navy or Ministry of Defence (the quote names no FIR)"
         elif world and r["rings"] and {near_state(world, x) for x in r["rings"]} == {"RU"}:
             r["issuing_state"], r["state_basis"] = "RU", "nearest land to every area (the quote names no FIR)"
     notices = sorted(got.values(), key=lambda r: (r["start"] or "", r["id"]))
