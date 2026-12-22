@@ -127,6 +127,25 @@ def points(text: str) -> list[tuple[int, int, list[float]]]:
     return out
 
 
+_SPAN = r"(\d{%s})-(\d{2})([%s]) ?(?:-|TO|THRU)? ?(\d{%s})-(\d{2})([%s])"
+SPANS = re.compile(r"(?:BETWEEN )?" + _SPAN % ("1,2", "NS", "1,2", "NS") + r",? AND (?:BETWEEN )?"
+                   + _SPAN % ("1,3", "EW", "1,3", "EW"))
+
+
+def spans(text: str) -> tuple[int, list[list[float]]] | None:
+    """The box a warning gives as a latitude span and a longitude span ("30-30S 50-00S AND 130-00W 160-00W"): (where
+    it starts, ring), or None."""
+    m = SPANS.search(text)
+    if not m:
+        return None
+    la0, la1 = _deg(m[1], m[2], None, m[3] == "S"), _deg(m[4], m[5], None, m[6] == "S")
+    lo0, lo1 = _deg(m[7], m[8], None, m[9] == "W"), _deg(m[10], m[11], None, m[12] == "W")
+    if None in (la0, la1, lo0, lo1) or la0 == la1 or lo0 == lo1 or max(abs(la0), abs(la1)) > 90 \
+            or max(abs(lo0), abs(lo1)) > 180:
+        return None
+    return m.start(), _unwrap([[round(lo, 5), round(la, 5)] for lo, la in ((lo0, la0), (lo1, la0), (lo1, la1), (lo0, la1))])
+
+
 def _unwrap(pts: list[list[float]]) -> list[list[float]]:
     out: list[list[float]] = []
     for lo, la in pts:
@@ -148,6 +167,9 @@ def areas(text: str) -> list[dict]:
         part = text[at:marks[i].start() if i < len(marks) else len(text)]
         ps = points(part)
         if not ps:
+            box = spans(part)
+            if box:
+                out.append({"label": label, "head": part[:box[0]], "ring": box[1]})
             continue
         pts = [p for _, _, p in ps]
         head = part[:ps[0][0]]
@@ -504,6 +526,20 @@ def issue_warnings(name: str, text: str) -> list[dict]:
 # ---------- forum pages ----------
 QUOTE_ENDS = (re.compile(nsfnotams.END_BOX), re.compile(r"\bNNNN\b|\bНННН\b"), re.compile(r"\b[A-Z]\d{4}/\d\d\b|\bNOTAM"),
               nsfnotams.GAP, re.compile(r"(?i)\bAuthority:"))
+SENT = re.compile(r"\b(\d\d)\d{4}Z ([A-Z]{3}) (20\d\d)\b")     # the date-time group a warning was sent with: 170937Z JUN 2016
+
+
+def sent(body: str) -> date | None:
+    """The day a quoted warning was sent, from its own date-time group (NGA's form), or None."""
+    for m in SENT.finditer(body):
+        mo = MONTH.get(m[2])
+        try:
+            return date(int(m[3]), mo, int(m[1])) if mo else None
+        except ValueError:
+            return None
+    return None
+
+
 CANCEL_LINE = re.compile(r"(?:CANCEL\s+THIS|ОТМ\w*\s+ЭТОТ)[^\n]*(?:\n\s*\d{6}[^\n]*)?", re.I)
 
 
@@ -527,7 +563,8 @@ def page_warnings(page: str, posted: dict) -> list[tuple[str | None, dict]]:
             last = m.groups()[-1]
             if not last and not when:
                 continue       # no year anywhere
-            r = record(m, body, int(last) if last else when.year % 100, when.date() if when else None, True)
+            near = sent(body) or (when.date() if when else None)   # a warning quoted a year on dates to its own year
+            r = record(m, body, int(last) if last else when.year % 100, near, True)
             if r and (r["windows"] or r["areas"]):
                 out.append((post, r))
     return out

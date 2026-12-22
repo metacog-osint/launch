@@ -125,6 +125,13 @@ class Reading(unittest.TestCase):
         self.assertEqual(r["areas"][0]["circle_nm"], 27)
         self.assertEqual(len(r["windows"]), 2)
 
+    def test_a_box_given_as_two_spans(self):
+        r = S.read("\n1. HAZARDOUS OPERATIONS, ROCKET LAUNCHING 0100Z TO 0300Z DAILY 12 TO 14 MAR IN AREA BETWEEN\n"
+                   "30-30S 50-00S AND 130-00W 160-00W.\n2. CANCEL THIS MSG 140400Z MAR 17.", 17)
+        self.assertEqual(r["areas"][0]["ring"], [[-130.0, -30.5], [-160.0, -30.5], [-160.0, -50.0], [-130.0, -50.0]])
+        self.assertEqual(len(r["windows"]), 3)
+        self.assertIsNone(S.spans("30-30S 30-30S AND 130-00W 160-00W"))
+
     def test_what_a_warning_names(self):
         for t, want in (("ПУСКИ РАКЕТНЫЕ", S.LAUNCH), ("СТРЕЛЬБЫ РАКЕТНЫЕ", S.FIRING), ("СТРЕЛЬБЫ РАКЕТНЫЕ И АРТИЛЛЕРИЙСКИЕ", S.MIXED),
                         ("MISSILE AND GUNNERY EXERCISES", S.MIXED), ("ПУСКИ РАКЕТ РАЙОНЫ ПАДЕНИЯ", S.LAUNCH), ("HAZARDOUS OPERATIONS, SPACE DEBRIS", S.PARTS),
@@ -175,6 +182,15 @@ class Forum(unittest.TestCase):
         (w,) = self.build(("1", 0, "03/12/2025 01:59 pm", "Angara", body))["warnings"]
         self.assertEqual((w["id"], w["issuing_state"], [a["label"] for a in w["areas"]]), ("COASTAL WARNING MURMANSK 75/25", "RU", ["A", "B"]))
         self.assertEqual(w["windows"][0], ["2025-03-15T10:30:00Z", "2025-03-15T11:30:00Z"])
+
+    def test_a_warning_quoted_a_year_on_keeps_its_own_year(self):
+        body = ("<blockquote>HYDROPAC 1816/2016 (83)<br />SOUTH PACIFIC.<br />SPACE DEBRIS.<br />DNC 06.<br />1. HAZARDOUS OPERATIONS "
+                "221315Z TO 221515Z JUN<br />IN AREA BETWEEN 30-30S 50-00S AND 130-00W 160-00W.<br />2. CANCEL THIS MSG 221615Z JUN 16."
+                "<br />170937Z JUN 2016</blockquote>")
+        (w,) = self.build(("1", 0, "06/01/2017 01:59 pm", "Cygnus", body))["warnings"]
+        self.assertEqual(w["windows"], [["2016-06-22T13:15:00Z", "2016-06-22T15:15:00Z"]])
+        self.assertEqual(S.sent("X 170937Z JUN 2016"), S.date(2016, 6, 17))
+        self.assertIsNone(S.sent("CANCEL THIS MSG 221615Z JUN 16."))
 
     def test_a_number_only_mentioned_is_not_a_warning(self):
         self.assertEqual(self.build(("1", 0, "11/15/2021 01:59 pm", "x", "1. ROCKET LAUNCHING. Authority: NAVAREA XI 473/20 081236Z DEC 20."))["warnings"], [])
