@@ -121,6 +121,12 @@ launch. With none of those it reads Unknown and no more.
   earlier sun-synchronous flights are left out while any other is left. These are weak: in the
   [back-test](../docs/validation/flown-fallback.md) 27% ended within the 5 degrees, so expect most to miss. Read their
   rows apart from those with `through_areas`. With none of the four the launch has no path and says why (`path_why`).
+- **Plausible ascents only** (launch-1.54, 22 Dec 2026): a live area more than 60 degrees from every bearing flown
+  from the pad (three or more earlier launches read from their own areas), and not within 15 degrees of the launch's
+  expected bearing, is set aside, and the row says so; a path
+  from an inclination alone takes the branch flown from the pad to about that inclination rather than an assumed
+  north-going one; and no path turns back on itself. Readings frozen before launch-1.54 stand as made. The
+  [back-test](../docs/validation/plausible-paths.md) replays every scored launch on its stored run.
 - **Hit:** the path's heading at its end within 5 degrees of the heading over the ground that the flown inclination
   gives at that place, going the way the element set shows (north or south; before there is one, the nearer).
 - **What it does not show:** how far to one side the track lay, or where a stage fell.

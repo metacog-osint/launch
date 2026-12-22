@@ -139,6 +139,32 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    and lies off the path. A launch with none has `path_why`. The Live map draws estimates with no closure area on them as
    lighter dotted lines, without an onward ground track where they come from past flights. Vega-C is now read as one
    vehicle in both spellings ("Vega-C", "Vega C"). Back-test: `docs/validation/flown-fallback.md`.
+   **launch-1.54** (22 Dec 2026): a path must be a plausible ascent. In the runs from 18 Dec 2026 21:56 UTC to 19 Dec
+   15:46 UTC Starship Flight 16's live path ran west from Starbase on 285.6 degrees to B5691/26 MMFR, 1,121 NM out off
+   Baja (a Falcon 9 booster's area, "REENTRY OF ROCKET SPACEX 15-21 STAGE 1"), and its onward track, easing to that
+   area's reading of 32.4 degrees, turned north over Utah and back east across the United States to the Atlantic;
+   every launch from the pad had flown 96-100 degrees. Three rules:
+   - *The pad's flown corridor* (`catalog.pad_corridor()`): the bearings from the pad to the area points of each
+     earlier launch from within 30 NM whose own closure areas set its path. With three or more such launches, a live
+     area more than 60 degrees from every one of them is set aside before the path is read, and its row says so
+     ("set aside: outside the pad's flown corridor (95-100°, ...): 169° off the nearest"). An area within 15 degrees
+     of the launch's expected bearing is kept whatever the corridor: a pad's corridor can be thin (Cape Canaveral's
+     SLC-40 had four launches read from their own areas, and Cygnus NG-25's areas lay on the station's heading, off
+     all four).
+     A pad with fewer launches, a coarse pad (a sea or air launch, a region) and a suborbital launch keep the old
+     reading. A new corridor from a pad is not drawn through its areas until a launch on it has flown.
+   - *The branch of an inclination* (`catalog.flown_branch()`): a path from an inclination alone whose branch was
+     assumed north-going (no charted corridor, no usual direction for the site) takes the branch that launches from
+     the pad to within 5 degrees of that inclination flew. Flight 16's estimate before its areas was the assumed
+     north-going branch of 30.5 degrees (72.5), which set its ascent areas aside as off that bearing.
+   - *No turning back* (`ascent.route()`): a point reached on a leg more than 90 degrees off the first bearing from the
+     pad is not drawn through, the farthest included, and the onward heading from the last area does not turn the line
+     back either. Where the nearest and the farthest lie on opposite sides of the pad, the nearest still goes (the
+     farthest keeps the direction, as before): History's back-test turned two flown launches the wrong way otherwise. On the map the onward ground track is not drawn where the
+     path's heading and the inclination it eases to go opposite ways round (prograde and retrograde, more than 45
+     degrees apart; `site_src/track.js`).
+   A notice's own word "reentry" sets nothing aside: Mexico's notices say "DANGEROUS AREA FOR REENTRY OF ROCKET LAUNCH"
+   of a launch's own drop zones on the ascent line. Back-test: `docs/validation/plausible-paths.md`.
    **launch-1.5** (10 Dec 2026): a path that bends through its areas runs on from the farthest one. When the launch
    has no payload, station or orbit-class inclination, the heading there is that of the farthest area's own
    inclination reading (`inclination_est`), used only where past launches from the site corrected it

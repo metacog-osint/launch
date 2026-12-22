@@ -11,7 +11,11 @@
    - the inclination is GCAT's for the payloads when the record has one, else a live path's reading of its closure
      areas (`path.inc_est`, livepaths.js trackInc), else what that heading gives
      (cos i = cos latitude x sin heading in space). Where the two differ, the track eases from the heading's
-     inclination to the payloads' over the first part of the orbit (EASE_DEG), so the line does not kink;
+     inclination to the payloads' over the first part of the orbit (EASE_DEG), so the line does not kink. Where
+     they disagree on the way round (one prograde, the other retrograde, more than REVERSE_DEG apart), easing from one
+     to the other would turn the line back on itself, so no track is drawn: Starship Flight 16's estimate of
+     18 Dec 2026 ran west on 285.6 deg with an areas' reading of 32.4 deg, and its track doubled back east over
+     the United States;
    - a launch bound for a transfer orbit (GTO, MEO, Molniya, deep space) is drawn on its low parking orbit for a
      quarter of a turn only: where it goes after its next burn is not modelled;
    - a suborbital launch has no orbit and gets no track. */
@@ -32,7 +36,8 @@ export const MODEL = {
   "HEO / Molniya": { km: 250, arc: 90, parking: true },
   "Deep space / lunar": { km: 250, arc: 90, parking: true },
 };
-export const EASE_DEG = 12;   // the inclination settles on the payloads' over a few times this much of the orbit
+export const EASE_DEG = 12;
+export const REVERSE_DEG = 45; // a heading's inclination and the payloads' this far apart, either side of 90: no track   // the inclination settles on the payloads' over a few times this much of the orbit
 export const STEP_DEG = 0.5;  // one point every half degree of the orbit, about 30 NM over the ground
 export const FADE = [0.8, 0.62, 0.46, 0.33, 0.22, 0.13]; // the line's opacity, in equal parts from its start
 
@@ -56,13 +61,15 @@ export const inclinationOf = (lat, headingInSpace) => deg(Math.acos(clamp(Math.c
 /* Points [lon, lat] of the track from `start` ([lon, lat]) on `heading` (degrees over the ground) for `arc` degrees
    of a circular orbit `km` up; `inc` is the payloads' inclination when known. Longitudes run on past 180, as the
    ascent path's do, so the line stays in one piece. Returns { coords, inc (the inclination the track settles on),
-   from (`incFrom`, "payloads" by default, when `inc` is given; else "heading") }. */
+   from (`incFrom`, "payloads" by default, when `inc` is given; else "heading") }, or null when the heading and `inc`
+   go opposite ways round (REVERSE_DEG). */
 export function track(start, heading, { km = 400, arc = 180, inc = null, incFrom = "payloads" } = {}) {
   const [lon0, lat0] = start, north = Math.cos(rad(heading)) >= 0;
   const lo = Math.abs(lat0) + 0.01, hi = 180 - lo;
   const iHead = clamp(inclinationOf(lat0, spaceHeading(lat0, heading, km)), lo, hi);
   const known = typeof inc === "number" && Number.isFinite(inc) && inc > 0 && inc < 180;
   const iEnd = known ? clamp(inc, lo, hi) : iHead;
+  if ((iHead - 90) * (iEnd - 90) < 0 && Math.abs(iHead - iEnd) > REVERSE_DEG) return null;
   const n = Math.sqrt(MU / (R_KM + km) ** 3); // orbit's turn rate, rad/s
   const out = [];
   let prev = lon0;
@@ -88,6 +95,7 @@ export function onward(line, { orbit, inc = null, incFrom = "payloads", turns = 
   const end = line[line.length - 1], before = line[line.length - 2];
   if (end[0] === before[0] && end[1] === before[1]) return null;
   const t = track(end, bearing(before, end), { km: m.km, arc: Math.min(360, m.arc * turns), inc, incFrom });
+  if (!t) return null;
   return { ...t, km: m.km, parking: !!m.parking, arc: Math.min(360, m.arc * turns) };
 }
 
