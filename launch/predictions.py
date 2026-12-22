@@ -13,7 +13,10 @@ made. `recovered` marks a reading taken later from a stored copy of an earlier r
 each copy was written before the liftoff it is used for).
 
 Closures with no listed launch (`capture_closures`, launch-1.19): each row of the snapshot's `unlisted` list
-(unlisted.py) is read the same way for one key, the vehicle (repeats.call_vehicle): the call, or why none is made. An
+(unlisted.py) is read the same way for the vehicle (repeats.call_vehicle): the call, or why none is made. A row with
+precedent (unlistedpath.py, launch-1.56) also freezes its estimate's inclination (median and range), azimuth and payload
+series call; these are kept for scoring and not yet in the totals. Far areas joined downrange are listed apart
+(`downrange`) and give no window. An
 entry keeps its id (`closure:<notice key>`) while any of its notices stays in a row. It holds the windows still ahead
 at the reading and freezes when the first of them opens, as it stood at the last run before; a notice in a frozen
 entry is not read again for a later window. An entry whose closure leaves the list first, because a launch was
@@ -289,7 +292,9 @@ def capture_closures(snap: dict, sites: dict) -> list[dict]:
     now = _dt(at)
     out = []
     for u in snap.get("unlisted") or []:
-        keys = [n["key"] for n in u.get("notices") or [] if n.get("key")]
+        # Far areas joined downrange (unlistedpath.downrange) are the launch's debris, not its window: left out here.
+        keys = [n["key"] for n in u.get("notices") or [] if n.get("key") and not n.get("downrange")]
+        far = sorted(n["key"] for n in u.get("notices") or [] if n.get("key") and n.get("downrange"))
         wins = set()
         # A row kept on long windows (unlisted.py `long`) counts windows up to LONG_WINDOW_H, as the row does.
         most = timedelta(hours=timing.LONG_WINDOW_H if u.get("long") else timing.MAX_WINDOW_H)
@@ -303,11 +308,23 @@ def capture_closures(snap: dict, sites: dict) -> list[dict]:
             continue
         wins = sorted(wins)
         call = (u.get("call") or {}).get("vehicle") or nocall.none(nocall.UNKNOWN)
+        stamp = {"predicted_at": at, "since": at, "method": snap.get("method_version")}
+        readings = {"vehicle": {**call, **stamp}}
+        # The estimate of a row with precedent (unlistedpath.attach, launch-1.56): frozen with the call, scored later.
+        est = u.get("estimate") or {}
+        inc = est.get("inclination")
+        if inc or est:
+            readings["inclination"] = ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"], **stamp}
+                                       if inc else {**nocall.none(nocall.UNKNOWN, "earlier launches on these areas have "
+                                                                  "no inclination in GCAT"), **stamp})
+            if (u.get("call") or {}).get("payload_series"):
+                readings["payload_series"] = {**u["call"]["payload_series"], **stamp}
+            if est.get("azimuth") is not None:
+                readings["azimuth"] = {"made": True, "value": est["azimuth"], **stamp}
         out.append({"id": "closure:" + keys[0], "site": u.get("site"),
                     "pad": u.get("pad") or (sites.get(u.get("site")) or {}).get("pad"),
-                    "notices": sorted(keys), "windows": [list(w) for w in wins], "opens": wins[0][0], "read_at": at,
-                    "readings": {"vehicle": {**call, "predicted_at": at, "since": at,
-                                             "method": snap.get("method_version")}}})
+                    "notices": sorted(keys), **({"downrange": far} if far else {}),
+                    "windows": [list(w) for w in wins], "opens": wins[0][0], "read_at": at, "readings": readings})
     return out
 
 

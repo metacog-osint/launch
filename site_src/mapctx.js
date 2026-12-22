@@ -213,6 +213,8 @@ export function relatedKeys(key, byKey, areaKey) {
       launch(x.r, main);
       ((x.r.live || {}).closures || []).filter((c) => c.role === "path" || c.role === "pad").forEach((c) => { const k = areaKey(c.i); if (k) tied.add(k); });
     }
+  } else if (x.kind === "unlisted") {   // a closure with no listed launch: its estimated path and its own areas
+    (x.areas || []).forEach((i) => { const k = areaKey(i); if (k) tied.add(k); });
   } else if (x.kind === "live") {
     (x.launches || []).forEach((r) => launch(r, tied));
   } else if (x.kind === "stack") {   // markers drawn as one: each one's own keys and ties
