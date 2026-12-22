@@ -131,6 +131,23 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    window is long and why it is shown (`unlisted[].long`), and gives no expected liftoff. Back-test on the NMS ledger,
    19 Oct to 15 Dec 2026: long notices that fit the site in place flew 3 of 16 times, short ones near a site 28 of 89
    (`docs/validation/long-windows.md`). Too few to quote as a rate.
+   **launch-1.56** (22 Dec 2026, `launch/unlistedpath.py`): a row's far areas, and an estimate where earlier launches
+   used its areas. (1) An NMS area that one state filed with the same B), C) and D) as a notice kept for its own
+   reasons, bounded in its text, surface to unlimited, open 7 days or less, is kept too (`kept` "companion"): Russia's
+   E1093/26 USTV (Western Siberia, about 900 NM east of Plesetsk) beside Q4578/26 and Q4579/26 ULLL, 22-27 Dec 2026.
+   (2) An area near no site joins a row on its ascent line (within 1,500 NM of the pad and 10 degrees of the bearing
+   to the row's farthest area, beyond it; `ascent`), or under the ground track, 10 to 110 minutes after liftoff, of an
+   orbit flown from the site on that bearing (`downrange`: the debris of the launch far downrange, Australia's
+   E4713/26 YMMM and New Zealand's B6170/26 NZZO south of Tasmania, about 37 minutes after a Plesetsk liftoff on a
+   63-degree orbit). Either way its windows must cover at least half of one of the row's windows moved on by the pass
+   time, and it must open no more than 24 h before the row's first. A downrange area gives the row no window and no
+   path point. (3) Where earlier launches used the row's areas (`repeats`), the row carries `estimate`: the pad most of
+   them flew from, the median of their inclinations with the range, a path through the row's areas on that
+   inclination by the rules of a listed launch's live path (the pad's flown corridor, no turning back, the far point
+   of earlier launches with the same near areas), its azimuth and the areas it goes through, and a payload-series
+   call for the vehicle where the vehicle call is made. The Live map draws the path dashed, with a card, until a GCAT
+   launch from the pad flies in one of the row's windows (`flown`). None of it says a launch is coming
+   (`docs/validation/unlisted-path.md`).
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on

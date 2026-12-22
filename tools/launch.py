@@ -44,7 +44,7 @@ from launch import (atom, baserates, catalog, changelog, claimcall, compare, dig
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
-                    reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, vehicles, wayback)
+                    reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -1317,6 +1317,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
                                          datetime.now(timezone.utc), schedule_ok=sched_ok, matches=snap["matches"],
                                          flown=recent_flown(ll2_led, datetime.now(timezone.utc)),
                                          long_fit=unlisted.place_fit(corridors, flown))
+    # Far areas under a row's ground track (another state's debris notice for the same launch) join the row.
+    unlistedpath.downrange(snap["unlisted"], areas, snap["matches"], flown, datetime.now(timezone.utc))
     # An area in a row that names another site, or none, carries no expected time from the site nearest it.
     unlisted.settle(snap["areas"], snap["unlisted"])
     if store is not None and sched_ok and tim:
@@ -1591,6 +1593,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         repeats.attach_unlisted(snap["unlisted"], index["records"], charted, snap.get("areas") or [],
                                 json.loads(tim_path.read_text(encoding="utf-8"))["sites"] if tim_path.exists() else {},
                                 rep_cal)
+        # Where earlier launches used the row's areas: a pad, inclination, path and payload call (launch/unlistedpath.py).
+        unlistedpath.attach(snap["unlisted"], index["records"], snap.get("areas") or [],
+                            catalog.site_bands(pat["corridors"], ledger.get("sites") or {}), rep_cal,
+                            overfly.World(countries))
     # Closures in missile test areas, with what GCAT lists as flown there before (launch/testareas.py).
     ta_path = root / nms.TEST_AREAS
     ta_doc = json.loads(ta_path.read_text(encoding="utf-8")) if ta_path.exists() else {"areas": []}

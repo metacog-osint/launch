@@ -172,6 +172,11 @@ From the schedule; it keeps what was listed and what flew.
   all fit a launch from one site, so it names none ([method](method.md), closure with no listing).
 - **No launch:** where nothing flew, the closure is counted apart (`no_launch`), not as a miss. The probability comes
   from launches that flew: it is of the vehicle if a launch flies, and says nothing of whether one will.
+- **Estimate** (launch-1.56, 22 Dec 2026): a closure whose areas earlier launches used also freezes, with the vehicle
+  call, the estimate's inclination (the median of those launches' and their range), its azimuth from the pad and the
+  payload series call (`readings.inclination`, `azimuth`, `payload_series` of the entry in `closures`). They are kept
+  as they stood when the first window opened and are not yet scored or counted. Far areas joined downrange are listed
+  apart (`downrange`) and add no window.
 
 <a id="payload-series"></a>
 ## Payload series

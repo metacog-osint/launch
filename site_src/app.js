@@ -249,6 +249,16 @@ function liveModel() {
     drawn.est = 1;
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), est: 1 }, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } });
   });
+  // A closure with no listed launch whose areas earlier launches used (launch/unlistedpath.py): its estimated path,
+  // dashed like a listed launch's, until GCAT shows a launch flew in its window. Its card opens from the line.
+  LC.estimates(snap.unlisted).forEach((u) => {
+    const key = u.id, areas = [];
+    (snap.areas || []).forEach((a, i) => { if ((u.notices || []).some((n) => n.key === (a.key || a.id))) areas.push(i); });
+    byKey.set(key, { kind: "unlisted", u, areas });
+    if (!lay.show.includes("paths") || only || !LY.launchShown(u.estimate.actor, u.start, lay, now, "hour", [], false)) return;
+    drawn.path = 1;
+    paths.features.push({ type: "Feature", properties: { key, group: group(u.estimate.actor) }, geometry: { type: "LineString", coordinates: N.estimatedLine(u.estimate.pad, u.estimate.path) } });
+  });
   const ups = upcomingRows();
   let launchesShown = 0;
   ups.forEach((u) => {
@@ -295,7 +305,8 @@ const KEPT = { words: "launch words in the text", "cn-area": "China's surface-to
   "unl-area": "surface-to-unlimited area, short window", "recurring-area": "near a closure area in Launch's history",
   "test-area": "in a missile test area, any heights",
   "test-window": "in a missile test area, surface to unlimited, a few hours a day",
-  "test-pair": "closed together with a paired missile test area" };
+  "test-pair": "closed together with a paired missile test area",
+  companion: "filed by the same state with the same dates and hours as a notice kept for its own reasons" };
 // "If a launch from <site>, around <time>": the site's median minutes from closure opening to launch (history/timing.json).
 const expectText = (x) => x ? `if a launch from ${x.site}, around ${fmt(x.at, { date: false })} (median ${x.median_min} min after opening, ${x.launches} launches; middle half ${x.q1_min}-${x.q3_min} min)` : "";
 
@@ -495,7 +506,7 @@ function unlistedTable() {
       u.notices.map((n) => n.key).join(", "),
       listedNote(u),
       (LC.vehicleCall(u) || { short: "—" }).short] })),
-    (r) => { const k = [...byKey.keys()].find((x) => x.startsWith("live:" + r.u.notices[0].key + ":")); if (k) pickLive(k); })
+    (r) => { if (byKey.has(r.u.id)) { pickLive(r.u.id); return; } const k = [...byKey.keys()].find((x) => x.startsWith("live:" + r.u.notices[0].key + ":")); if (k) pickLive(k); })
     : muted("No closure near a launch site is without a listed launch."));
 }
 
@@ -618,6 +629,7 @@ function pickLive(key) {
   if (!x) return;
   if (map) map.set("flown", null);
   if (x.kind === "launch" || (x.kind === "pad" && x.r)) { launchCard(x.r); return; }
+  if (x.kind === "unlisted") { unlistedCard(x.u); return; }
   highlight(key);
   openCard = null; openArea = null;
   const box = $("map-info"); box.textContent = "";
@@ -700,6 +712,11 @@ function areaCard(key, x, full) {
     const again = LC.repeatNote(row), call = LC.vehicleCall(row);
     if (again) fact("Area used before", usedBefore(again));
     if (call) fact("Vehicle call", call.text, "vehicle");
+    if (LC.estimates([row]).length) {
+      const b = el("button", "linkish", `Estimated path from ${row.site}`); b.type = "button";
+      b.addEventListener("click", () => unlistedCard(row));
+      fact("Estimate", b);
+    }
   }
   if (a.source === "faa-nms") fact("Kept", (KEPT[a.kept] || a.kept) + (a.expect ? "; " + padText(a) : ""), a.expect ? "liftoff" : null);
   if (a.test_area) fact("Test area", a.test_area.listed
@@ -732,6 +749,43 @@ function areaCard(key, x, full) {
   card.appendChild(links);
   if (a.source === "faa-nms") card.appendChild(el("p", "small muted", (snap.nms || {}).source_note || ""));
   box.replaceChildren(card);
+}
+
+/* The card for a closure with no listed launch that earlier launches' areas place (launch/unlistedpath.py): where a
+   launch would fly from and on what heading, the calls, the window, the earlier launches and the far areas joined. */
+function unlistedCard(u) {
+  highlight(u.id);
+  openCard = null; openArea = null;
+  const box = $("map-info"), card = el("div", "launch-card"), dl = el("dl", "facts");
+  const fact = (k, v, how) => { if (v === null || v === undefined || v === "") return; const d = el("dd"); if (v instanceof Node) d.appendChild(v); else d.textContent = v; const t = el("dt", "", k); if (how) t.append(" ", MV.howLink(how)); dl.append(t, d); };
+  const head = el("h3", "", `Closure with no listed launch: ${u.site || "site unclear"}`);
+  if (u.estimate && u.estimate.actor) head.append(" ", mark(u.estimate.actor));
+  card.append(head, el("p", "small", "Estimated from the earlier launches that used these closure areas. It does not say a launch is coming: closures are also issued for tests and other activity, and some are cancelled."));
+  fact("Window", fmt(u.start) + " to " + fmt(u.end, { date: false }) + (u.more_windows ? ` and ${u.more_windows} more` : ""));
+  fact("Launch listed", listedNote(u));
+  LC.estimateFacts(u).forEach(([k, v]) => fact(k, v));
+  const call = LC.vehicleCall(u), pay = LC.payloadCall({ call: u.call });
+  if (call) fact("Vehicle call", call.text, "vehicle");
+  if (pay) fact("Payload call", pay.text, "payload_series");
+  const again = LC.repeatNote(u);
+  if (again) fact("Area used before", usedBefore(again));
+  if (u.flown) fact("Launch flown", `${u.flown.label || u.flown.id} launched ${fmt(u.flown.time)} (GCAT), inside this closure's window: the map no longer draws the estimate.`);
+  const ns = el("span");
+  (u.notices || []).forEach((n, j) => {
+    const i = (snap.areas || []).findIndex((a) => (a.key || a.id) === n.key);
+    const b = el("button", "linkish", n.key); b.type = "button";
+    if (i >= 0) b.addEventListener("click", () => pickLive("live:" + n.key + ":" + i)); else b.disabled = true;
+    ns.append(...(j ? [document.createTextNode(", "), b] : [b]));
+  });
+  fact("Notices", ns);
+  card.appendChild(dl);
+  box.replaceChildren(card);
+  // The view: the drawn path and the row's own areas (far areas downrange would widen it to half the globe).
+  if (map && LC.estimates([u]).length) {
+    const own = (snap.areas || []).filter((a) => (u.notices || []).some((n) => n.key === (a.key || a.id) && !n.downrange) && (a.ring || []).length >= 3);
+    map.fit({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: N.estimatedLine(u.estimate.pad, u.estimate.path) } },
+      ...own.map((a) => poly(a.ring, {}))] });
+  }
 }
 
 /* livecard.js repeatNote() as a line: the areas, then each earlier launch linked to History. */
@@ -1426,8 +1480,8 @@ async function main() {
   const shown = showTab();
   const model = liveM = liveModel();
   try {
-    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack):/.test(k)) { pickLive(k); cardInView(); } },
-      onHover: (k) => (/^(live|pad|path|recent|stack):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints,
+    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack|unlisted):/.test(k)) { pickLive(k); cardInView(); } },
+      onHover: (k) => (/^(live|pad|path|recent|stack|unlisted):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints,
       onReset: () => { if (menu) { menu.close(); menu.clear(); } clearPick(); },
       onEmpty: () => { if (menu && (menu.active() || menu.justClosed())) return; clearPick(); },
       onContext: (info) => menu && menu.open(info) });

@@ -11,6 +11,9 @@
    vehicleCall() the same for the vehicle behind a closure with no listed launch (the snapshot's `unlisted` rows).
    siteNote()    that closure's site: the site and its distance, or, where its areas fit no one site, "Unclear" and
                  each area's bearing and distance (launch/unlisted.py `geometry`).
+   estimates()   the closures with no listed launch whose areas earlier launches used and that have an estimated
+                 path (launch/unlistedpath.py), not yet flown: what the Live map draws for them.
+   estimateFacts() an estimate's facts in words: pad, azimuth, inclination, the path's basis and the far areas joined.
    planeNote()   the orbit plane a scheduled launch's window points at (launch/nodetime.py), or why there is none.
    lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
@@ -115,6 +118,7 @@ export function hoverText(x, fmt) {
   }
   if (x.kind === "recent") return `${x.r.label || x.r.payload || x.r.id} · launched ${fmt(x.r.time)} · click for details`;
   if (x.kind === "stack") return `${x.keys.length} launches at this pad · click to list them`;
+  if (x.kind === "unlisted") return `Estimated path: closure with no listed launch near ${x.u.site} · opens ${fmt(x.u.start)} · click for details`;
   return "";
 }
 
@@ -263,4 +267,32 @@ export function homeFrame(lats, { zoom, height, lat = 20, top = 16, bottom = 50,
   const w = 512 * 2 ** z, min = south * w - height / 2 + bottom, max = north * w + height / 2 - top;
   const usual = mercY(lat) * w, y = min > max ? min : Math.min(Math.max(usual, min), max);
   return { lat: y === usual ? lat : mercLat(y / w), zoom: z };
+}
+
+/* The closures with no listed launch that have an estimated path (launch/unlistedpath.py `estimate`), leaving out a
+   row a GCAT launch has flown in (`flown`): the Live map draws these, dashed, and gives each a card. */
+export const estimates = (rows) => (rows || []).filter((u) => u && !u.flown && u.estimate && u.estimate.path && Array.isArray(u.estimate.pad));
+
+/* A far area joined to a closure row (unlistedpath.downrange): on its ascent line, or under its ground track. */
+export function downrangeText(d) {
+  if (d.ascent) return `${d.key}: on the ascent line, ${d.along_nm} NM from the pad (${d.off_deg}° off the bearing to the row's farthest area)`;
+  return `${d.key}: under the ${d.inc}° ground track${d.north ? " (northbound)" : ""}, about ${Math.round(d.t_min)} min after liftoff` +
+    (d.nm ? `, ${d.nm} NM from its edge` : "");
+}
+
+/* An estimate's facts as [label, text] pairs (times are left to the page). */
+export function estimateFacts(u) {
+  const e = (u && u.estimate) || {}, out = [];
+  const ll = (v, p, n) => `${Math.abs(v).toFixed(2)}°${v < 0 ? n : p}`;
+  if (Array.isArray(e.pad)) out.push(["Pad", `${ll(e.pad[1], "N", "S")} ${ll(e.pad[0], "E", "W")} (${e.pad_basis})`]);
+  if (e.azimuth !== undefined && e.azimuth !== null) out.push(["Azimuth", `${e.azimuth}° from the pad` + ((e.through || []).length ? `, through ${e.through.join(", ")}` : "")]);
+  const i = e.inclination;
+  out.push(["Inclination", i ? `about ${i.inc}°, ${i.basis}; ${i.n === 1 ? "one launch" : `${i.n} launches, ${i.lo}° to ${i.hi}°`}`
+    : "not estimated: the earlier launches on these areas have no inclination in GCAT"]);
+  if (e.path && e.path.basis) out.push(["Path", `${e.path.nm} NM drawn: ${e.path.basis}`]);
+  const far = (u.downrange || []).filter((d) => !d.ascent);
+  if (far.length) out.push(["Far areas", far.map(downrangeText).join("; ")]);
+  const asc = (u.downrange || []).filter((d) => d.ascent);
+  if (asc.length) out.push(["Ascent areas joined", asc.map(downrangeText).join("; ")]);
+  return out;
 }
