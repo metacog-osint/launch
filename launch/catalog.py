@@ -2185,6 +2185,14 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         if tag:
             joey_tags.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(tag)
     chart_to_g, join = {}, {}
+    # A reviewed join (history/chart_relabels.json, history.relabel()) comes before every pass.
+    for e in events:
+        tag = (e.get("review") or {}).get("join")
+        if tag and "gcat:" + tag in g_info:
+            h = _hours_apart(e.get("time"), g_info["gcat:" + tag]["time"])
+            chart_to_g[e["id"]] = "gcat:" + tag
+            join[e["id"]] = {"hours": None if h is None else round(h, 1), "nm": None, "pass": "review", "by": "review",
+                             "same": True, "note": e["review"].get("note")}
     usable = [e for e in events if e["kind"] in ("launch", "upcoming") and e.get("time") and e["time_basis"] != "none"]
 
     def by_place(second: bool):
