@@ -55,6 +55,17 @@ export function tiedAreas(records) {
    GCAT tag. A missile test or suborbital flight puts nothing in orbit, so it gets no payload cell and no Orbit link. */
 export const inOrbit = (r) => !!(r && r.gcat && r.kind === "Orbital");
 
+/* What Orbit holds for a flown launch, in words for its card: null for a launch that puts nothing in orbit (not an orbital one); the text
+   "Not yet catalogued" while GCAT lists no payload; else the count with the operational orbits GCAT gives, when it
+   gives any ("23 objects", "1 object, LEO/R"). */
+export function orbitObjects(r) {
+  if (!r || r.kind !== "Orbital") return null;   // a provisional launch has no GCAT tag yet: not catalogued
+  const p = r.payloads || {};
+  if (!p.count) return { catalogued: false, text: "Not yet catalogued" };
+  const orbits = [...new Set((p.op_orbits || []).filter(Boolean))];
+  return { catalogued: true, count: p.count, text: `${p.count} object${p.count === 1 ? "" : "s"}${orbits.length ? ", " + orbits.join(", ") : ""}` };
+}
+
 /* Launches flown in the `days` before `now`, newest first. */
 export function pastWeek(records, now, days = 7) {
   const end = Date.parse(now);
