@@ -391,25 +391,26 @@ def _event(ev: dict, withheld_at: list[list[float]] | None = None) -> tuple[dict
     }, held
 
 
-def relabel(events: list[dict], table: list[dict]) -> int:
-    """Reviewed corrections of charted names (history/chart_relabels.json). Each row names the charted name by the
-    SHA-256 of its first line (`label_sha256`), so a corrected name is not repeated in this repository, and gives the
-    name to use (`name`, in the map's own form), the GCAT launch the notices go with (`join`, a GCAT tag) and why
-    (`note`, `sources`). The event takes the new name's label, vehicle and payload, and the id that name gives; the
-    map's export keeps the charted name. Returns how many events were corrected."""
-    import hashlib
-    by = {r["label_sha256"]: r for r in table}
+def review(events: list[dict], table: list[dict]) -> int:
+    """Reviewed notes on charted events (history/chart_reviews.json). Each row names the charted name (`label`, the
+    event's first line as charted) and gives the status (`unsupported`: the chart's claim has no support), the GCAT
+    launch its notices go with (`join`, a GCAT tag), why (`note`) and where it comes from (`sources`). The event
+    keeps its charted name, vehicle, payload and id: the chart is the record of what was charted, and the review
+    sits beside it as `review`. Returns how many events were reviewed."""
+    by = {r["label"]: r for r in table}
     done = 0
     for e in events:
-        r = by.get(hashlib.sha256((e.get("label") or "").encode("utf-8")).hexdigest())
+        r = by.get(e.get("label"))
         if not r:
             continue
-        nm = parse_name(r["name"])
-        e.update(id="hist:" + _slug(f"{e['layer']}-{r['name']}"), label=nm["label"], vehicle=nm["vehicle"],
-                 payload=nm["payload"], extra=nm["extra"],
-                 review={k: r[k] for k in ("join", "note", "sources", "reviewed") if r.get(k)})
+        e["review"] = {k: r[k] for k in ("status", "join", "note", "sources", "reviewed") if r.get(k)}
         done += 1
     return done
+
+
+def unsupported(e: dict) -> bool:
+    """True when a reviewed note says the chart's claim has no support (an ASAT or Nudol name here is no test)."""
+    return (e.get("review") or {}).get("status") == "unsupported"
 
 
 def scrub(text: str) -> str:

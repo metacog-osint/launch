@@ -2188,7 +2188,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         if tag:
             joey_tags.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(tag)
     chart_to_g, join = {}, {}
-    # A reviewed join (history/chart_relabels.json, history.relabel()) comes before every pass.
+    # A reviewed join (history/chart_reviews.json, history.review()) comes before every pass.
     for e in events:
         tag = (e.get("review") or {}).get("join")
         if tag and "gcat:" + tag in g_info:
@@ -2605,6 +2605,12 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                 r["pad"], r["pad_basis"] = pt, "chart"
         r["chart"] = [m["id"] for m in grp]
         r["chart_labels"] = [m["label"] for m in grp]
+        # A reviewed note on a charted event stays beside its name (history/chart_reviews.json): the card says what
+        # was charted and that the review found it unsupported.
+        reviews = [{"label": m["label"], **{k: m["review"][k] for k in ("status", "note", "sources", "reviewed")
+                                            if m["review"].get(k)}} for m in grp if m.get("review")]
+        if reviews:
+            r["chart_reviews"] = reviews
         r["sources"].append("chart")
         r["areas"] = sum(len(m.get("areas") or []) for m in grp)
         if join.get(e["id"]):
@@ -2613,6 +2619,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             r["chart_joins"] = [join.get(m["id"]) for m in grp]  # in the order of `chart`
         if r["mtype"] in (P.MTYPES[-1], P.NO_PAYLOAD) and r.get("kind") == P.ORBITAL:
             progs, mtype = P.programmes(*[x for m in grp for x in (m.get("payload"), m.get("label"), m.get("extra"))])
+            progs = [p for p in progs if not (p == P.ASAT_NAMED and any(history.unsupported(m) for m in grp))]
             if mtype not in (P.MTYPES[-1], P.NO_PAYLOAD):  # GCAT's names classify nothing; the charted name does
                 r["programmes"], r["mtype"], r["mtype_from"] = progs, mtype, "chart"
         h = _hours_apart(e.get("time"), r.get("time"))
@@ -2626,6 +2633,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         if e["id"] in chart_to_g:
             continue
         progs, mtype = P.programmes(e.get("payload"), e.get("label"), e.get("extra"))
+        if history.unsupported(e):  # a name that says ASAT, reviewed and found unsupported: not "named, unconfirmed"
+            progs = [p for p in progs if p != P.ASAT_NAMED]
         future = bool(nowdt and _dt(e.get("time")) and _dt(e["time"]) > nowdt)
         r = {"id": e["id"], "status": "notice", "notice_set": "later" if future else "none", "time": e.get("time"),
              "time_basis": e.get("time_basis"), "actor": e.get("actor"), "label": e.get("label"),
