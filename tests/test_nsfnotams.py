@@ -190,6 +190,21 @@ class FaaLayout(unittest.TestCase):
         self.assertIn("nearest land", doc["notices"][0]["state_basis"])
         self.assertEqual((doc["counts"]["faa_no_area"], doc["counts"]["faa_same_as_icao"]), (1, 1))
 
+    def test_a_notice_that_names_the_russian_party_is_russian_wherever_its_area_is(self):
+        key = "org,example,forum)/index.php?topic=66644.0"
+        near = FAA.replace(" 2. 8153N 10506E-8128N 08713E-8236N 08448E- 8259N 10510E-8153N 10506E", "")
+        navy = near.replace("TEMPO DANGER AREA ACT", "QWMLW THE RUSSIAN NAVY HAS PLANNED ROCKET TEST FIRINGS. DANGER AREA ACT")
+        page = smf_page("66644", "18", TITLE, [("3001", 0, "12/02/2026 01:59 pm", TITLE, f"<blockquote>{navy}</blockquote>")])
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = N.build(SRC, [held(tmp, [("20261210000000", key, page)])], at="2026-12-18T00:00:00Z", world=None)
+        self.assertEqual(doc["notices"][0]["issuing_state"], "RU")
+        self.assertIn("names the Russian Navy", doc["notices"][0]["state_basis"])
+        for text, hit in (("THE RUSSIAN MINISTRY OF DEFENCE PLANS ROCKET FIRINGS", True),
+                          ("THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH", False),
+                          ("DANGER AREA ACTIVATED. RUSSIAN SPACE MISSILE LAUNCH. DEBRIS", False),
+                          ("AIRSPACE CLSD WI AREA ALONG BOARDER OF RUSSIAN FEDERATION", False)):
+            self.assertEqual(bool(N.RUSSIAN_PARTY.search(text)), hit, text)
+
 
 if __name__ == "__main__":
     unittest.main()

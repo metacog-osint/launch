@@ -361,6 +361,25 @@ to the record.
 that the live rules could have told it apart before liftoff. `no-notice-found` cannot tell a source Launch does not read
 from a launch with no notice at all; its `carriers` say where to look, not what was published.
 
+## Scoring the report log (`data/reports.json`)
+
+Each report carries a first-seen time for every Launch Library 2 id it names (`launch_hint.ll2_seen`, id to the time of
+the run that first read the report with that id; the earliest stands through every union). An id with `null` is a tie
+logged before per-id times were kept: it is on the report, but when it began is not known to that precision. The first
+title and publication time are kept as `first_title` and `first_published_utc`; a changed title or time is kept in
+`title` and `published_utc` beside them.
+
+Rules for scoring from the log:
+- Lead time is measured on the tie's own time (`ll2_seen` for that id), never on the report's `first_seen_utc`, which
+  is when the report was first read with any tie.
+- A tie with `null` is not scored for lead. It may be counted as a report that named the launch at some time.
+- The lead is taken against the first closure notice, not the first listing. The news lane asks only for launches
+  already listed, so a report cannot be older than a listing in that lane.
+- Reports published before the log began (the log's first run for news) are left
+  out.
+- Records from research runs (`history/reports/`, `reports/2`) are never used in an accuracy rate; they can inform a
+  review and nothing else. Forum titles (`retro`) carry no first-seen time and are never scored for lead.
+
 ## How a method change is accepted
 
 1. It starts from a scored miss (a [repeat](#causes) above all), or from a gain measured on stored launches.

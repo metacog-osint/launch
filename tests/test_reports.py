@@ -32,7 +32,7 @@ class TestReports(unittest.TestCase):
         (r,) = reports.from_news({"articles": [ART, {"title": "no link"}]}, "2026-12-09T00:11:00Z")
         self.assertEqual((r["kind"], r["grade"], r["first_seen_utc"], r["retro"]),
                          ("news", "B", "2026-12-09T00:11:00Z", False))
-        self.assertEqual(r["launch_hint"], {"ll2": ["ll2-1"]})
+        self.assertEqual(r["launch_hint"], {"ll2": ["ll2-1"], "ll2_seen": {"ll2-1": "2026-12-09T00:11:00Z"}})
         self.assertTrue(r["id"].startswith("snapi:"))
 
     def test_forum_threads_are_retro_with_no_first_seen(self):
@@ -50,6 +50,38 @@ class TestReports(unittest.TestCase):
         self.assertEqual(r["launch_hint"]["ll2"], ["ll2-1", "ll2-2"])
         self.assertEqual(r["title"], "Rocket set (updated)")
         self.assertEqual((doc["n"], doc["by_grade"]), (1, {"A": 0, "B": 1, "C": 0}))
+
+    def test_an_article_that_gains_a_launch_id_keeps_each_tie_time(self):
+        first = reports.log([], reports.from_news({"articles": [ART]}, "2026-12-08T12:00:00Z"), "2026-12-08T12:00:00Z")
+        later = reports.from_news({"articles": [{**ART, "launches": ["ll2-1", "ll2-2"]}]}, "2026-12-09T06:00:00Z")
+        doc = reports.log([first], later, "2026-12-09T06:00:00Z")
+        (r,) = doc["reports"]
+        self.assertEqual(r["launch_hint"]["ll2_seen"], {"ll2-1": "2026-12-08T12:00:00Z", "ll2-2": "2026-12-09T06:00:00Z"})
+        self.assertEqual(r["first_seen_utc"], "2026-12-08T12:00:00Z")
+        again = reports.from_news({"articles": [{**ART, "launches": ["ll2-1", "ll2-2"]}]}, "2026-12-10T06:00:00Z")
+        (r2,) = reports.log([doc], again, "2026-12-10T06:00:00Z")["reports"]
+        self.assertEqual(r2["launch_hint"]["ll2_seen"], r["launch_hint"]["ll2_seen"])
+
+    def test_ties_logged_before_per_id_times_stay_unknown(self):
+        legacy = {"generated_at": "2026-12-01T00:00:00Z", "reports": [
+            {"id": "snapi:x", "kind": "news", "title": "T", "first_seen_utc": "2026-12-01T00:00:00Z",
+             "published_utc": "2026-11-30T23:00:00Z", "launch_hint": {"ll2": ["ll2-1"]}}]}
+        fresh = [{"id": "snapi:x", "kind": "news", "title": "T", "first_seen_utc": "2026-12-05T00:00:00Z",
+                  "published_utc": "2026-11-30T23:00:00Z",
+                  "launch_hint": {"ll2": ["ll2-1", "ll2-3"], "ll2_seen": {"ll2-1": "2026-12-05T00:00:00Z",
+                                                                          "ll2-3": "2026-12-05T00:00:00Z"}}}]
+        (r,) = reports.log([legacy], fresh, "2026-12-05T00:00:00Z")["reports"]
+        self.assertEqual(r["launch_hint"]["ll2_seen"], {"ll2-1": None, "ll2-3": "2026-12-05T00:00:00Z"})
+        (only,) = reports.log([legacy], [], "2026-12-05T00:00:00Z")["reports"]
+        self.assertEqual(only["launch_hint"]["ll2_seen"], {"ll2-1": None})
+
+    def test_first_title_and_publication_time_are_kept_beside_a_change(self):
+        first = reports.log([], reports.from_news({"articles": [ART]}, "2026-12-08T12:00:00Z"), "t")
+        changed = reports.from_news({"articles": [{**ART, "title": "Rocket set (updated)",
+                                                  "published_at": "2026-12-08T13:00:00Z"}]}, "2026-12-09T00:00:00Z")
+        (r,) = reports.log([first], changed, "t")["reports"]
+        self.assertEqual((r["title"], r["published_utc"]), ("Rocket set (updated)", "2026-12-08T13:00:00Z"))
+        self.assertEqual((r["first_title"], r["first_published_utc"]), (ART["title"], ART["published_at"]))
 
     def test_a_report_sets_no_match_vehicle_or_join(self):
         doc = reports.log([], reports.from_news({"articles": [ART]}, "t") + reports.from_nsf({"links": [THREAD]}), "t")

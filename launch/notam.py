@@ -85,6 +85,9 @@ STAMP = re.compile(r"^(\d{10})\s*(EST)?|^(PERM)")
 
 _SEP = r"[\s,/]*"
 COORD_PATTERNS = [
+    # degree sign, minutes, seconds: 11\u00b015'51.3"N 42\u00b036'13.0"E, also without the closing quote (11\u00b015'51.3N)
+    ("dms_deg", re.compile(r"(?<![0-9])(\d{1,2})\s?[\u00b0\u00ba]\s?(\d{1,2})\s?'\s?(\d{1,2}(?:\.\d+)?)\s?(?:\"|'')?\s?([NS])" + _SEP +
+                           r"(\d{1,3})\s?[\u00b0\u00ba]\s?(\d{1,2})\s?'\s?(\d{1,2}(?:\.\d+)?)\s?(?:\"|'')?\s?([EW])(?![A-Z0-9])")),
     # dashed degrees-minutes-seconds: 35-52-59N/126-47-40E (before "dash", which would read part of it)
     ("dms_dash", re.compile(r"(?<![0-9])(\d{1,2})-(\d{2})-(\d{2}(?:\.\d+)?)\s?([NS])" + _SEP +
                             r"(\d{1,3})-(\d{2})-(\d{2}(?:\.\d+)?)\s?([EW])(?![A-Z0-9])")),
@@ -205,7 +208,7 @@ def coords(text: str) -> tuple[list[dict], list[dict]]:
             elif form == "dash_prefix":
                 (la_h, ld, lm, lo_h, od, om) = g
                 lat, lon = _dms(ld, lm, None, la_h, True), _dms(od, om, None, lo_h, False)
-            elif form == "dms_dash":
+            elif form in ("dms_dash", "dms_deg"):
                 (ld, lm, ls, la_h, od, om, os_, lo_h) = g
                 lat, lon = _dms(ld, lm, ls, la_h, True), _dms(od, om, os_, lo_h, False)
             elif form == "decimal":
