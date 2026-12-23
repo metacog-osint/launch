@@ -458,7 +458,58 @@ def _iso(d: datetime) -> str:
     return d.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def record(m: re.Match, body: str, yy: int, near: date | None, launch_thread: bool) -> dict | None:
+# The message that issued a warning: its date-time group (DTG) and its authority. A DTG is day, hour and minute, then
+# month and year: "080950Z SEP 2012", "101730 UTC DEC 20", Russian "281230 ФЕВ 15". It stands in brackets after the
+# header ("NAVAREA XII 247/2012(18,21). (080950Z SEP 2012)"), on the line before it (a transcribed image), or in an
+# "Authority:" line a forum member pasted after the warning ("Authority: NAVAREA XI 473/20 081236Z DEC 20."), or as the
+# warning's last line ("170937Z JUN 2016").
+_DTG = r"(\d\d)(\d\d)(\d\d)(?:Z| ?UTC| ?МСК)? ?([A-ZА-Я]{3}) ?(\d{4}|\d\d)(?!\d)"
+DTG_BRACKET = re.compile(r"\(\s*" + _DTG + r"\s*\)")
+DTG_LINE = re.compile(r"^(?:[^\n<>]*>)?\s*" + _DTG + r"\s*$")     # alone on its line (a page slice may leave a tag before it)
+AUTH_LINE = re.compile(r"(?i)\bAuthority:[ \t]*([^\n]{1,120})")
+AUTH_ID = re.compile(r"\b(NAVAREA [IVX]{1,5}|HYDRO(?:ARC|PAC|LANT)|НАВАРЕА \d{3}) (?:WARNING )?(?:NR\.? ?)?(\d{1,4})/(\d{2}|\d{4})\b")
+_DTG_ANY = re.compile(_DTG)
+
+
+def _dtg(m: re.Match) -> str | None:
+    """ISO UTC time of a date-time group's match (day, hour, minute, month word, year), None when it is no date."""
+    mo = MONTH.get(m[4])
+    yy = int(m[5])
+    try:
+        return _iso(datetime(yy if yy > 99 else 2000 + yy, mo, int(m[1]), int(m[2]), int(m[3]))) if mo else None
+    except ValueError:
+        return None
+
+
+def issuer(head: str, body: str, after: str = "") -> dict:
+    """{"dtg", "authority"} a warning's own text gives; a key is absent when the text does not give it. `head`: the
+    text before the header (its last line may be the DTG), `body`: from the header on, `after`: what follows the
+    warning, where an Authority line may stand."""
+    out = {}
+    line = head.rstrip().rsplit("\n", 1)[-1] if head.strip() else ""
+    tail = next((ln for ln in reversed(body.strip().splitlines()) if ln.strip()), "")
+    m = DTG_BRACKET.search(body[:160]) or DTG_LINE.match(line) or DTG_LINE.match(tail)
+    if m and _dtg(m):
+        out["dtg"] = _dtg(m)
+    a = AUTH_LINE.search(body + "\n" + after)
+    if a:
+        cited = AUTH_ID.search(a[1])
+        if cited:
+            name = cited[1]
+            yy = cited[3][-2:]
+            out["authority"] = f"{name} {int(cited[2])}/{yy}"
+            rest = _DTG_ANY.search(a[1][cited.end():])
+            if rest and _dtg(rest) and "dtg" not in out:
+                out["dtg"] = _dtg(rest)
+        else:
+            text = re.sub(r"\s+", " ", _DTG_ANY.sub("", a[1])).strip(" .;")      # the group is not part of the name
+            if text:
+                out["authority"] = text[:80]
+    return out
+
+
+def record(m: re.Match, body: str, yy: int, near: date | None, launch_thread: bool,
+           before: str = "", after: str = "") -> dict | None:
     got = read(body, yy, near, launch_thread)
     if not got:
         return None
@@ -470,6 +521,7 @@ def record(m: re.Match, body: str, yy: int, near: date | None, launch_thread: bo
     return {"id": rid, "series": series, "issuing_state": state, "hazard": got["hazard"],
             "region": region(body), "windows": pair(got["windows"]),
             "window_basis": got["window_basis"], "areas": ars, "cancel": _iso(got["cancel"]) if got["cancel"] else None,
+            **issuer(before, body, after),
             "text": text[:TEXT_MAX] + (" [cut]" if len(text) > TEXT_MAX else "")}
 
 
@@ -521,7 +573,7 @@ def issue_warnings(name: str, text: str) -> list[dict]:
         body = body[:stop.start()] if stop else body
         body = re.split(r"\n[^\n]*Перечни номеров", body)[0]        # the next section's heading
         last = m.groups()[-1]
-        r = record(m, body, int(last) if last else when.year % 100, when, False)
+        r = record(m, body, int(last) if last else when.year % 100, when, False, before=t[:m.start()])
         if r:
             out.append({**r, "issue": {"name": name, "date": when.isoformat()}})
     return out
@@ -702,6 +754,7 @@ def quoted(t: str, when: datetime | None) -> list[dict]:
     out = []
     for j, m in enumerate(hs):
         body = t[m.end():min(hs[j + 1].start() if j + 1 < len(hs) else len(t), m.end() + BLOCK_MAX)]
+        full = body
         for rx in QUOTE_ENDS:
             c = rx.search(body)
             body = body[:c.start()] if c else body
@@ -712,7 +765,8 @@ def quoted(t: str, when: datetime | None) -> list[dict]:
         if not last and not when:
             continue       # no year anywhere
         near = sent(body) or (when.date() if when else None)   # a warning quoted a year on dates to its own year
-        r = record(m, body, int(last) if last else when.year % 100, near, True)
+        r = record(m, body, int(last) if last else when.year % 100, near, True, before=t[:m.start()],
+                   after=full[len(body):])
         if r and (r["windows"] or r["areas"]):
             out.append(r)
     return out
@@ -777,6 +831,9 @@ def _keep(got: dict, r: dict) -> None:
         got[r["id"]] = {**r, "copies": 1}
         return
     best = dict(r if _rank(r) > _rank(old) else old)
+    for k in ("dtg", "authority"):
+        if not best.get(k):
+            best.update({k: x[k] for x in (old, r) if x.get(k)})
     for k, by in (("issue", "date"), ("quoted", "posted_utc")):
         both = [x[k] for x in (old, r) if x.get(k)]
         if both:
@@ -1019,7 +1076,7 @@ LIST_MAX = 12          # windows listed on the page; more are summed up
 
 def for_page(w: dict) -> dict:
     """A warning as a History record carries it."""
-    r = {k: w.get(k) for k in ("id", "series", "issuing_state", "state_basis", "hazard", "region", "text", "join")}
+    r = {k: w.get(k) for k in ("id", "series", "issuing_state", "state_basis", "hazard", "region", "dtg", "authority", "text", "join")}
     ws = w["windows"]
     r["start"], r["end"], r["n_windows"] = ws[0][0], max(b for _, b in ws), len(ws)
     if 1 < len(ws) <= LIST_MAX:

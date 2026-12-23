@@ -933,6 +933,7 @@ function seaSection(box, all) {
     else if (n.n_windows > 1) d.appendChild(el("p", "small", `${n.n_windows} windows in that time; the text gives them.`));
     if (n.join) d.appendChild(el("p", "small muted", "Its launch: " + joeyJoin(n.join) + "."));
     if (n.state_basis) d.appendChild(el("p", "small muted", `Issuing state: ${countryName(n.issuing_state)}, from the ${n.state_basis}.`));
+    if (n.dtg || n.authority) d.appendChild(el("p", "small muted", "Issued" + (n.dtg ? ` ${fmt(n.dtg, { year: true })}` : "") + (n.authority ? `, authority ${n.authority}` : "") + ", as the message gives it."));
     if (!(n.rings || []).length) d.appendChild(el("p", "small muted", "The text gives a position, not an area."));
     if (n.coast) d.appendChild(el("p", "small muted", "A side of this area follows the coast; it is drawn straight here."));
     const pre = el("pre", "", n.text || ""); if (/[А-Я]{3}/.test(n.text || "")) pre.lang = "ru"; d.appendChild(pre);
