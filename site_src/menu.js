@@ -6,7 +6,7 @@
           launches: [{ id, actor, net, precision, rec }] (the scheduled launches; rec is the upcoming record, with
           `kind`), recent (launches of the past 7 days), records (the upcoming records, for layers.focus), matches,
           unlisted (Set of notice keys), vp (layers.vehicleProviders), calls (layers.closureProviders) };
-          each of `launches` may carry `provider` (Launch Library 2's) */
+          each of `launches` may carry `provider` (Launch Library 2's) and `win` (its window, { start, end }) */
 import * as L from "./layers.js";
 
 /* The closures and launches a state keeps, as two counts; `fa` and `fl` narrow what is counted. */
@@ -17,7 +17,7 @@ export function tally(s, ctx, fa = () => true, fl = () => true) {
     if (fa(x) && L.areaKept(x.a, x.launches, s, ctx.now, ctx.unlisted, x.i, ctx.calls) && (!only || only.areas.has(x.i))) areas += 1;
   });
   (ctx.launches || []).forEach((x) => {
-    if (fl(x) && (!only || only.launches.has(x.id)) && L.launchShown(x.actor, x.net, s, ctx.now, x.precision, L.launchKinds(x.rec), !!x.isNew, provOf(x, ctx))) launches += 1;
+    if (fl(x) && (!only || only.launches.has(x.id)) && L.launchShown(x.actor, x.net, s, ctx.now, x.precision, L.launchKinds(x.rec), !!x.isNew, provOf(x, ctx), x.win || null)) launches += 1;
   });
   // Launches of the past 7 days count while their layer is on (layers.recentShown).
   (ctx.recent || []).forEach((r) => { if (fl({ rec: r, actor: r.actor, recent: true }) && L.recentShown(r, s, ctx.vp)) launches += 1; });
@@ -89,6 +89,7 @@ export function active(s, name = {}) {
   if ((s.xprov || []).length) out.push("Provider hidden: " + s.xprov.join(", "));
   if (s.fresh) out.push(name.since ? "New since " + name.since : "New since your last visit");
   if (s.open) out.push("Open: " + OPEN_NAME[s.open]);
+  if (s.at) out.push("Open at " + (name.at ? name.at(s.at) : s.at));
   if (s.iss) out.push("Issued by: " + (name.iss ? name.iss(s.iss) : s.iss));
   if (s.stage) out.push("Stage role: " + STAGE_NAME[s.stage]);
   if (s.q) out.push(`Words: "${s.q}"`);

@@ -130,6 +130,29 @@ const rv = { actor: "CN", site: "Taiyuan" }, rs = (o) => L.recentShown(rv, s({ s
 out.recentFocus = [rs({ site: "Taiyuan" }), rs({ site: "Xichang" }), rs({ launch: "a" })];
 const pc = { site: "Vandenberg", pad_code: "SLC4E", pad_name: "Space Launch Complex 4E" }, pn = { site: "Mahia", pad_name: "Pad B" };
 out.padOf = [L.padOf(pc), L.padOf(pn), L.padOf({}), L.launchPicked(pc, s({ pad: "Vandenberg · SLC4E" })), L.launchPicked(pc, s({ pad: "Space Launch Complex 4E" })), L.launchPicked(pn, s({ pad: "Mahia · Pad B" }))].map((x) => (typeof x === "string" ? x.replace("·", "(dot)") : x));
+// The time slider: one hour, UTC, within the next 14 days.
+out.atParse = ["2026-11-26T15:00Z", "2026-11-26T15:42:10Z", "2026-11-26T15:00:00.000Z", "2026-13-01T00:00Z", "2026-02-30T00:00Z", "bogus", "", null].map(L.atParse);
+out.atOffset = ["2026-11-25T12:00Z", "2026-11-26T15:00Z", "2026-11-25T11:00Z", "2026-12-09T12:00Z", "2026-12-09T13:00Z", ""].map((a) => L.atOffset(a, now))
+  .concat([L.atOffset("2026-11-25T13:00Z", "2026-11-25T12:30:00Z")]);
+out.atAt = [L.atAt(27, now), L.atAt(999, now), L.atAt(-5, "2026-11-25T12:30:00Z")];
+out.atSettle = [L.atSettle("2026-11-26T15:00Z", now), L.atSettle("2026-11-24T15:00Z", now), L.atSettle("x", now)];
+out.openAt = ["2026-11-25T17:00Z", "2026-11-25T18:00Z", "2026-11-25T00:00Z", "2026-11-24T23:00Z", ""].map((at) => L.openAt(area({}), at))
+  .concat([L.openAt(later, "2026-11-30T01:00Z"), L.openAt(area({ windows: [] }), "2026-11-30T01:00Z"),
+    L.openAt(area({ windows: [{ start: "2026-11-26T00:00:00Z", end: "2026-11-26T02:00:00Z" }, { start: "2026-11-27T00:00:00Z", end: "2026-11-27T02:00:00Z" }] }), "2026-11-27T01:00Z")]);
+out.atShown = [L.areaShown(area({}), [], s({ at: "2026-11-30T01:00Z" }), now), L.areaShown(later, [], s({ at: "2026-11-30T01:00Z" }), now)];
+const W = { start: "2026-11-25T22:00:00Z", end: "2026-11-26T03:00:00Z" };
+out.launchAt = [
+  L.launchAt("2026-11-26T00:00Z", "2026-11-26T00:00:00Z", "Hour", null),
+  L.launchAt("2026-11-26T00:00Z", "2026-11-26T00:30:00Z", "Minute", null),
+  L.launchAt("2026-11-26T00:00Z", "2026-11-26T01:00:00Z", "Minute", null),
+  L.launchAt("2026-11-26T00:00Z", "2026-11-26T00:00:00Z", "Month", W),
+  L.launchAt("2026-11-26T02:00Z", "2026-11-25T22:00:00Z", "Minute", W),
+  L.launchAt("2026-11-26T03:00Z", "2026-11-25T22:00:00Z", "Minute", W),
+  L.launchAt("", "2026-11-26T00:00:00Z", "Month", null),
+  L.launchShown("US", "2026-11-25T22:00:00Z", s({ at: "2026-11-26T02:00Z" }), now, "Minute", [], false, "", W),
+  L.launchShown("US", "2026-11-25T22:00:00Z", s({ at: "2026-11-26T02:00Z" }), now, "Minute"),
+];
+out.atQ = [L.query(s({ at: "2026-11-26T15:00Z" })), L.parse("at=2026-11-26T15:42Z").at, L.parse("at=soon").at, L.closuresNarrowed(s({ at: "2026-11-26T15:00Z" }))];
 console.log(JSON.stringify(out));
 """
 
@@ -150,7 +173,7 @@ class LayersJsTest(unittest.TestCase):
                                           "site": "", "launch": "", "match": "all", "rel": ["tied", "unlisted", "other"], "iss": "", "q": "",
                                           "veh": "", "orb": "", "pad": "", "stage": "",
                                           "re": "show", "mt": "show", "mf": "hide", "mc": "show", "fresh": False,
-                                          "prov": [], "xprov": []})
+                                          "prov": [], "xprov": [], "at": ""})
         self.assertEqual(self.o["dq"], "")
 
     def test_the_address_round_trips_and_drops_unknown_names(self):
@@ -158,7 +181,7 @@ class LayersJsTest(unittest.TestCase):
                                             "site": "", "launch": "", "match": "all", "rel": ["tied", "unlisted", "other"], "iss": "", "q": "",
                                             "veh": "", "orb": "", "pad": "", "stage": "",
                                             "re": "show", "mt": "show", "mf": "hide", "mc": "show", "fresh": False,
-                                          "prov": [], "xprov": []})
+                                          "prov": [], "xprov": [], "at": ""})
         self.assertEqual(self.o["q"], "show=paths,recent&src=tfr&cc=cn,ru&open=72h")   # canonical order
         self.assertEqual(self.o["none"]["show"], [])
         self.assertEqual(self.o["noneQ"], "show=none")
@@ -263,8 +286,32 @@ class LayersJsTest(unittest.TestCase):
     def test_a_coarse_net_shows_only_with_any_time(self):
         self.assertEqual(self.o["coarse"], [False, True, True, True])
 
+    def test_time_slider_hours(self):
+        o = self.o
+        self.assertEqual(o["atParse"], ["2026-11-26T15:00Z"] * 3 + [""] * 5)
+        self.assertEqual(o["atOffset"], [0, 27, None, 336, None, None, 1])
+        self.assertEqual(o["atAt"], ["2026-11-26T15:00Z", "2026-12-09T12:00Z", "2026-11-25T12:00Z"])
+        self.assertEqual(o["atSettle"], ["2026-11-26T15:00Z", "", ""])
+        self.assertEqual(o["atQ"], ["at=2026-11-26T15:00Z", "2026-11-26T15:00Z", "", True])
+
+    def test_time_slider_keeps_what_is_open_in_that_hour(self):
+        # 00:00-18:00 window: open at 17:00 and 00:00, not at 18:00 (it ends as the hour starts) nor before it opens.
+        self.assertEqual(self.o["openAt"], [True, False, True, False, True, True, True, True])
+        self.assertEqual(self.o["atShown"], [False, True])
+        # NET in the hour; a window overlapping it; a coarse NET never; a window's end hour not.
+        self.assertEqual(self.o["launchAt"], [True, True, False, False, True, False, True, True, False])
+
     def test_markers_within_5_km_stack(self):
         self.assertEqual(self.o["stacks"], [[1, 3], [2], [4]])   # 0.2 km apart stack; 10 km apart do not
+
+
+@unittest.skipUnless(NODE, "Node is not installed")
+class PrefsTimeTest(unittest.TestCase):
+    def test_an_hour_on_the_time_slider_is_not_kept_for_the_next_visit(self):
+        pf = (ROOT / "site_src" / "prefs.js").as_uri()
+        js = "const P = await import(%s); console.log(P.liveQuery('show=areas&at=2026-11-26T15:00Z&src=tfr'));" % json.dumps(pf)
+        r = subprocess.run([NODE, "--input-type=module", "-e", js], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.stdout.strip(), "show=areas&src=tfr")
 
 
 if __name__ == "__main__":
