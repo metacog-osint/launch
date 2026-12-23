@@ -195,6 +195,23 @@ Launch's own, which can differ from the listing's.
   apart (`downrange`) and add no window.
 - **Upper-stage disposal** (launch-1.57) is a class on the Live map only: it changes no tie, reading or score.
 
+<a id="lead-over-ll2"></a>
+## Calls against Launch Library 2's listing
+
+From launch-1.64 (23 Dec 2026), `data/scores.json` carries `lead_over_ll2` (`launch/ll2lead.py`): each scored vehicle
+and payload series call Launch made, beside what Launch Library 2 listed when the reading was frozen and what flew.
+It changes no reading, hit rule or count above.
+- **Agree or differ:** a call agrees when it names what was listed (case, spaces and dashes aside). It differs when it
+  names something else or nothing was listed (`listed_none`). Where they differ and what flew is known, the row reads
+  Launch right, listing right or neither; else open.
+- **Hours ahead:** for a call that flew, the first time Launch Library 2 carried what flew (its first listing where
+  that already named it, else the change-log event that changed the vehicle, or for the payload series the first change
+  of the mission name after the listing) less the first run in which Launch made the call (`since`). Positive when
+  Launch said it first; within 0.25 h either way, the same run. A right call the listing never matched in the change
+  log is "listing never", with no figure.
+- **Shown with n:** every count is given with its n, 0 included, and never as a rate when n is 0.
+- **Not compared:** the flight path. Launch Library 2 gives an orbit name, not a path.
+
 <a id="payload-series"></a>
 ## Payload series
 

@@ -607,6 +607,11 @@ window stays, as with "Open". The play button steps an hour at a time. The hour 
 filters apply as before. The slider shows when notices and listings say areas and windows are open, not when a
 launch will fly.
 
+**Calls against Launch Library 2** (**launch-1.64**, 23 Dec 2026, `launch/ll2lead.py`): `data/scores.json` gains
+`lead_over_ll2`, Launch's vehicle and payload series calls beside Launch Library 2's listing, with who was right where
+they differed and the hours by which Launch's call came first ([predictions](predictions.md#lead-over-ll2)). The Method
+tab shows the counts with their n. No reading or score changes.
+
 **Uncertainty cones** (**launch-1.62**, 23 Dec 2026, `launch/cones.py`, `site_src/cones.js`): the Live map draws each
 estimated path, a listed launch's or a closure's with no listed launch, inside a faint wedge from the pad in the
 launch's country colour. Its half-angle is the error that four in five back-tested estimates of the same kind fell

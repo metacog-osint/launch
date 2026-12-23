@@ -543,6 +543,38 @@ export function render(box, scores, opts = {}) {
   learn.appendChild(ol);
   box.appendChild(learn);
   if (opts.lead !== undefined) box.appendChild(leadSection(opts.lead, fmt));
+  if (scores && scores.lead_over_ll2) box.appendChild(ll2Section(scores.lead_over_ll2));
+}
+
+/* Launch's own calls against Launch Library 2's listing (data/scores.json lead_over_ll2, launch/ll2lead.py). Every count
+   with its n; a median only where one was measured. */
+export const LL2_FACTS = [["vehicle", "Vehicle"], ["payload_series", "Payload series"]];
+export function ll2Line(l) {
+  if (!l || !l.facts) return "No calls are compared with Launch Library 2 yet.";
+  return LL2_FACTS.map(([k, name]) => {
+    const s = l.facts[k] || {}, n = s.n || 0;
+    if (!n) return `${name}: n = 0, no call made yet`;
+    const differ = s.differ || 0;
+    return `${name}: ${n} call${n === 1 ? "" : "s"}, ${s.agree || 0} agreed with the listing, ${differ} differed` +
+      (differ ? ` (Launch right ${s["Launch right"] || 0}, listing right ${s["listing right"] || 0}, neither ${s.neither || 0}, open ${s.open || 0})` : "") +
+      (s.measured ? `; median ${hrs(s.median_h)} before Launch Library 2 carried what flew (n = ${s.measured})` : "; no lead measured");
+  }).join(". ") + ".";
+}
+export function ll2Section(l) {
+  const sec = mk("section", "card m-ll2");
+  sec.append(mk("h2", "", "Calls against Launch Library 2"), mk("p", "small", ll2Line(l)));
+  if (!l || !l.facts) return sec;
+  const c = (s, k) => String((s || {})[k] || 0);
+  sec.appendChild(longTable(["Fact", { label: "Calls", num: true }, { label: "Agreed", num: true }, { label: "Differed", num: true },
+    { label: "Launch right", num: true }, { label: "Listing right", num: true }, { label: "Neither", num: true }, { label: "Open", num: true },
+    { label: "Ahead", num: true }, { label: "Behind", num: true }, { label: "Median lead", num: true }],
+    LL2_FACTS.map(([k, name]) => { const s = l.facts[k] || {};
+      return [name, c(s, "n"), c(s, "agree"), c(s, "differ"), c(s, "Launch right"), c(s, "listing right"), c(s, "neither"), c(s, "open"),
+        c(s, "ahead"), c(s, "behind"), hrs(s.median_h)]; })));
+  sec.appendChild(mk("p", "small muted", "A call differs when it names something other than the listing, or the listing named none. " +
+    "Lead is the first time Launch Library 2 carried what flew less the first run in which Launch made the call. " +
+    "The flight path is not compared: Launch Library 2 gives an orbit name, not a path."));
+  return sec;
 }
 
 /* Open one entry and bring it into view. */
