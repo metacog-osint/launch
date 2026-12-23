@@ -5,7 +5,34 @@
    these in Node. The lists below the map stay complete whatever is chosen here, except that match=place leaves the
    time-only rows out of the coincidence list. */
 
-export const SHOW = ["areas", "paths", "pads", "recent", "zones", "off"];
+export const SHOW = ["areas", "paths", "pads", "recent", "zones", "heat", "off"];
+
+/* The past-closure heat layer (data/dropheat.json, launch/dropheat.py): for the chosen site, or every site summed
+   when none is chosen, one square per grid cell that two or more past launches had a closure area over, with `n`,
+   how many. `about` says what was counted, for the map key. Off by default ("heat" in show). */
+export function heatFc(doc, site) {
+  const all = (doc && doc.sites) || {}, d = (doc && doc.cell_deg) || 0.25;
+  const names = site ? (all[site] ? [site] : []) : Object.keys(all);
+  const n = new Map(), about = { site: site || "", sites: names.length, launches: 0, left_out: 0, first: "", last: "" };
+  names.forEach((name) => {
+    const s = all[name];
+    about.launches += s.launches; about.left_out += s.left_out;
+    if (s.first && (!about.first || s.first < about.first)) about.first = s.first;
+    if (s.last && s.last > about.last) about.last = s.last;
+    for (let k = 0; k + 2 < s.cells.length; k += 3) {
+      const key = s.cells[k] + "," + s.cells[k + 1];
+      n.set(key, (n.get(key) || 0) + s.cells[k + 2]);
+    }
+  });
+  // Each cell twice: its square (drawn close in) and its centre (the heat map drawn at world zoom, map.js).
+  const features = [...n].flatMap(([key, c]) => {
+    const [i, j] = key.split(",").map(Number), x = i * d, y = j * d;
+    return [{ type: "Feature", properties: { n: c },
+      geometry: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } },
+    { type: "Feature", properties: { n: c }, geometry: { type: "Point", coordinates: [x + d / 2, y + d / 2] } }];
+  });
+  return { fc: { type: "FeatureCollection", features }, about };
+}
 export const SRC = ["notam", "nga", "tfr"];
 export const CC = ["us", "cn", "ru", "other"];
 /* How soon a closure is open (21 Dec 2026): open now, within 6, 24 or 72 hours, 7 or 14 days, or any time (""). A
