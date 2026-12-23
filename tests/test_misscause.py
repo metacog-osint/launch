@@ -123,7 +123,7 @@ class Capture(unittest.TestCase):
 class Calls(unittest.TestCase):
     def test_odds(self):
         for p, want in ((0.97, "against-odds"), (0.9, "against-odds"), (0.86, "chance")):
-            row = pr.score_row("vehicle", {"made": True, "value": "Lijian-1", "p": p, "method": "launch-1.22"},
+            row = pr.score_row("vehicle", {"made": True, "value": "Lijian-1", "p": p, "method": pr.CHANGED["vehicle"]},
                                {"vehicle": ("Ceres-1", "GCAT")})
             mc.attach([row], {}, {}, pr.CHANGED)
             self.assertEqual((row["cause"]["id"], row["cause"]["inputs"]["flew"], row["cause"]["current"]),

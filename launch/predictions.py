@@ -94,9 +94,10 @@ KEYS = {
                   f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.20"),
     "path": ("Flight path", "deg", f"Path's heading at its end within {PATH_DEG:g} degrees of the heading the flown "
              "inclination gives there.", None, "launch-1.54"),
-    "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made only for a closure with no listed launch, "
-                "from closure areas earlier launches used; for a listed launch Launch shows the listing's.", None,
-                "launch-1.22"),
+    "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made for a closure with no listed launch, from "
+                "closure areas earlier launches used, and for a listed launch from those areas or, where none was used "
+                "before, from areas at the same distances from the pad as earlier launches'; it can differ from the "
+                "listing's. Where no call is made Launch shows the listing's.", None, "launch-1.61"),
     "payload_series": ("Payload series", None, "The payload series named flew. The call is made from closure areas "
                        "earlier launches used, or areas overlapping them, or, where they give none, from public claims "
                        "posted before lift-off, or else from the vehicle and site's base rates.", None, "launch-1.47"),
@@ -244,6 +245,7 @@ def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None, unr
     stage = [{"area": c.get("area"), "nm": c.get("nm"), "role": c["stage"]["role"]} for c in live_rows if c.get("stage")]
     out_yet = _out_yet(r, ms)
     veh, pay = r.get("vehicle"), (r.get("programmes") or [None])[0]
+    vcall = (r.get("call") or {}).get("vehicle") or {}   # repeats.listed_vehicle (launch-1.61)
     return {
         "liftoff": _awaits(_liftoff(ms, areas, plane), out_yet),
         "notice_tie": _awaits(_notice_tie(ms, areas), out_yet),
@@ -251,7 +253,7 @@ def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None, unr
                         if inc else _awaits(_no_inclination(r, live_rows), out_yet)),
         "node_time": _node(plane, r, unread),
         "path": _path(r),
-        "vehicle": {**(nocall.none(nocall.SCHEDULE, nocall.LISTED) if veh else
+        "vehicle": {**(vcall if vcall.get("made") else nocall.none(nocall.SCHEDULE, nocall.LISTED) if veh else
                        nocall.none(nocall.UNKNOWN, "the schedule names no vehicle")), "listed": veh},
         "payload_series": {**((r.get("call") or {}).get("payload_series") or nocall.none(nocall.UNKNOWN)), "listed": pay},
         "stage_roles": {"made": True, "value": stage} if stage else _awaits(nocall.none(
@@ -567,6 +569,8 @@ def score_row(key: str, x: dict, act: dict, entry: dict | None = None) -> dict:
         if not x.get("made"):
             return row
         row.update({"predicted": x["value"], "p": x["p"], "shared_by": x.get("shared_by"), "verdict": "open"})
+        if key == "vehicle" and x.get("listed"):   # a listed launch's call (launch-1.61): the same as the listing's?
+            row["agrees"] = x["value"] == x["listed"]
         if got:
             ok = got[0] == x["value"]
             row.update({"verdict": _verdict(ok), "brier": round((x["p"] - ok) ** 2, 3)})
