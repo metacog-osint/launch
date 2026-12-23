@@ -209,7 +209,7 @@ const tiedExpr = ["==", ["get", "tied"], 1];
 const DIMMED = [
   ["live-fill", "fill-opacity", ["case", tiedExpr, 0.24, 0.07]], ["live-line", "line-opacity", 0.85],
   ["test-fill", "fill-opacity", 0.2], ["test-line", "line-opacity", 1], ["track-line", "line-opacity", ["get", "o"]],
-  ["path-casing", "line-opacity", 1], ["path-line", "line-opacity", 1], ["path-est", "line-opacity", 0.75],
+  ["cone-fill", "fill-opacity", 0.08], ["cone-line", "line-opacity", 0.5], ["path-casing", "line-opacity", 1], ["path-line", "line-opacity", 1], ["path-est", "line-opacity", 0.75],
   ["path-far", "circle-stroke-opacity", 1], ["recent", "circle-opacity", 0.9], ["recent", "circle-stroke-opacity", 1],
   ["pads", "circle-opacity", 1], ["pads", "circle-stroke-opacity", 1], ["pads-recent", "circle-opacity", 1],
 ];
@@ -231,7 +231,7 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
   map.addControl(new HomeControl(() => { if (onReset) onReset(); goHome(); }), "top-right");
   collapseAttribution(map);
   map.getCanvas().setAttribute("aria-label", "Map of launch and reentry closure areas. Every item on it is also listed on this page.");
-  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
+  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, cones: model.cones || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
     ova: EMPTY, ovp: EMPTY, ovx: EMPTY,   // the menu's overlay (mapmenu.js): past areas, past paths, its points
     flown: EMPTY };   // a flown launch's predicted path (k "pred") and flown track (k "flown"), flown.js
   const note = (on) => {
@@ -260,6 +260,10 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
     // The selected area (ink) and the areas tied to a selected launch (their own colour), outlined over the rest.
     map.addLayer({ id: "hl-live-glow", type: "line", source: "la_live", filter: keyIn([]), paint: { "line-color": actor, "line-width": 9, "line-blur": 5, "line-opacity": 0.45 } });
     map.addLayer({ id: "hl-live", type: "line", source: "la_live", filter: keyIn([]), paint: { "line-color": actor, "line-width": 3.2 } });
+    // The uncertainty cone round each estimated path (cones.js): a faint wedge in the country's colour, under the
+    // tracks and paths. It takes no click: the path inside it does.
+    map.addLayer({ id: "cone-fill", type: "fill", source: "la_cones", paint: { "fill-color": actor, "fill-opacity": 0.08 } });
+    map.addLayer({ id: "cone-line", type: "line", source: "la_cones", paint: { "line-color": actor, "line-width": 0.8, "line-opacity": 0.5 } });
     // The modelled ground track of each launch's first orbit (track.js): thinner than the path, fading as it goes
     // on (`o`), under the path so the two read as one line. A wide invisible line takes the click.
     map.addLayer({ id: "track-hit", type: "line", source: "la_tracks", layout: { "line-cap": "round" }, paint: { "line-color": ink, "line-width": 14, "line-opacity": 0.001 } });

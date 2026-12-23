@@ -41,7 +41,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from statistics import median
 
-from . import catalog, history, live, notam, nocall, repeats, unlisted
+from . import catalog, cones, history, live, notam, nocall, repeats, unlisted
 
 NEAR_PAD_NM = unlisted.NEAR_PAD_NM
 INC_NOTE = "the median inclination of the earlier launches that used these areas (GCAT)"
@@ -255,6 +255,7 @@ def attach(rows: list[dict], records: list[dict], areas: list[dict], bands_by_si
     `call.payload_series`; a row a GCAT launch has flown in gains `flown`. Returns how many have a path."""
     by_id = {d["id"]: d for d in records}
     flown, donors = None, None
+    cone_table = cones.load()
     n = 0
     for u in rows:
         f = flown_in(u, records, areas)
@@ -302,6 +303,9 @@ def attach(rows: list[dict], records: list[dict], areas: list[dict], bands_by_si
             p.pop(k)
         first = p["via"][0] if p.get("via") else None
         est["azimuth"] = round(history.bearing(pad[1], pad[0], first[1], first[0]), 1) if first else p["az"]
+        c = cones.cone("unlisted", cone_table)
+        if c:
+            p["cone"] = c
         est["path"] = p
         est["through"] = [c["notice"] for c in used]
         if world is not None:

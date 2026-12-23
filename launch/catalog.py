@@ -42,7 +42,7 @@ from statistics import median
 
 from . import ascent as A
 from . import asat as ASAT
-from . import gcat, history, incbias, notam, overfly, pads, seawarn, stages
+from . import cones, gcat, history, incbias, notam, overfly, pads, seawarn, stages
 from . import nfc as NFC
 from . import programs as P
 from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, time_match
@@ -2762,6 +2762,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     borrow_paths(recs, world)
     live_n = live_paths(recs, (live or {}).get("matches") or [], (live or {}).get("areas") or [], bands_by_site, world)
     from_history = fill_paths(recs, world)
+    cone_n = cones.attach(recs, cones.load())
     recs.sort(key=lambda r: (r.get("time") or "0000", r["id"]))
     kinds = {k: sum(1 for r in recs if r.get("kind") == k) for k in P.KINDS}
     gcat_kinds = {k: sum(1 for gi in g_info.values() if gi["kind"] == k) for k in P.KINDS if k != P.NOT_KNOWN}
@@ -2771,7 +2772,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
               "provisional": sum(1 for r in recs if r.get("provisional")),
               "upcoming": sum(1 for r in recs if r["status"] == "upcoming"),
               "paths": {"estimated": sum(1 for r in recs if r.get("path")), "live": live_n,
-                        "from_history": from_history}}
+                        "from_history": from_history, "cones": cone_n}}
     if nfc_doc:
         nn = [n for r in recs for n in r.get("nfc_notices") or []]
         counts["nfc"] = {**nfc_counts, "own_records": len(nfc_loose),

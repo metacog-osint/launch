@@ -110,14 +110,16 @@ export const ENTRIES = [
     says: "An estimated line from the pad through the matched closure areas and on along the orbit's heading. Where " +
       "the far notice is not out yet, it runs on toward where earlier launches with the same near areas had their " +
       "farthest area. With no closure area and no orbit to go on, a weak estimate from past flights: the vehicle's last " +
-      "launch from the pad, else the site's usual bearing. An estimate drawn on the map; a ground track is not airspace.",
+      "launch from the pad, else the site's usual bearing. An estimate drawn on the map, inside a cone of how far past " +
+      "estimates of the same kind were off; a ground track is not airspace.",
     from: "The matched areas within 2,500 NM of the pad, the inclination's heading after the last area, and the " +
       "farthest areas of earlier launches from within 30 NM of the pad that had an area within 10 NM of each of this " +
       "launch's areas (the median of the last three such launches).",
     calibrated: "Back-test with each launch's farthest notice taken away, matched only against launches flown before " +
       "it (426 launches): the far area lay a median 2.8 NM off the line, against 10.0 NM for a line through the near " +
       "areas alone; 90% within 38.7 NM, against 65.6. A path from past flights alone, back-tested on 95 launches since " +
-      "2016: 27% ended within 5° of the heading flown, the median 15° off.",
+      "2016: 27% ended within 5° of the heading flown, the median 15° off. The Live map's cones: the error 80% of " +
+      "back-tested estimates of each kind fell within (docs/validation/cones.md).",
     changed: "launch-1.44", doc: PRED + "path",
     reading: "The score tests the path's heading where it ends. It does not say how far to one side the rocket flew, or where a stage fell.",
   },

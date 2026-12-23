@@ -597,6 +597,17 @@ breaks up, not where debris is expected. Measured on the NOTAMs kept to 21 Dec 2
 space debris or falling debris, and the 3 debris response areas are left out; all 18 live NGA "space debris" warnings
 count.
 
+**Uncertainty cones** (**launch-1.62**, 23 Dec 2026, `launch/cones.py`, `site_src/cones.js`): the Live map draws each
+estimated path, a listed launch's or a closure's with no listed launch, inside a faint wedge from the pad in the
+launch's country colour. Its half-angle is the error that four in five back-tested estimates of the same kind fell
+within (`path.cone`: `deg`, the kind `by`, `n` tested): through closure areas, from a listed orbit, or from flown
+history by the fallback taken (`vehicle`, `corridor`, `site`, `nearby`). On the copies of 23 Dec 2026: 9 degrees either
+side through closure areas and from a listed orbit, 48 to 60 for the paths from flown history. A kind with too few
+back-tested estimates (a closure with no listed launch) takes the widest measured, and its card says so. The card's
+path line gives the cone and what it rests on. A cone is not a forecast, a hazard area or a ground track; no reading,
+tie or score uses it. Widths: `history/path_cones.json`, made by `tools/backtest_cones.py`; back-test
+`docs/validation/cones.md`.
+
 **Provider filter** (**launch-1.60**, 22 Dec 2026, `site_src/layers.js`, `menu.js`): the Live map shows, hides or shows
 alone each launch provider, by the name Launch Library 2 lists, with SpaceX first. A scheduled launch goes by its
 listed provider. A closure goes by the providers of the scheduled launches it is tied to (on the path or at the pad;

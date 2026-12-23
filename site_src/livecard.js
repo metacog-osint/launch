@@ -19,6 +19,7 @@
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
    Times stay UTC strings here; the page formats them in the viewer's zone. */
 
+import { coneText } from "./cones.js";
 import { noCall, word } from "./nocall.js";
 
 export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.test(u.trim()) ? u.trim() : null);
@@ -307,6 +308,7 @@ export function estimateFacts(u) {
   out.push(["Inclination", i ? `about ${i.inc}°, ${i.basis}; ${i.n === 1 ? "one launch" : `${i.n} launches, ${i.lo}° to ${i.hi}°`}`
     : "not estimated: the earlier launches on these areas have no inclination in GCAT"]);
   if (e.path && e.path.basis) out.push(["Path", `${e.path.nm} NM drawn: ${e.path.basis}`]);
+  if (e.path && coneText(e.path)) out.push(["Cone", coneText(e.path).replace(/^Cone: /, "")]);
   const far = (u.downrange || []).filter((d) => !d.ascent);
   if (far.length) out.push(["Far areas", far.map(downrangeText).join("; ")]);
   const asc = (u.downrange || []).filter((d) => d.ascent);
