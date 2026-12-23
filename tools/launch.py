@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
+from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
@@ -1691,6 +1691,11 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         nl = root / "data" / "nms-closures.json"
         files[leadtime.PATH] = dump(leadtime.build(cl_doc, json.loads(nl.read_text(encoding="utf-8")) if nl.exists() else None,
                                                    json.loads(files[predictions.PATH]) if predictions.PATH in files else None), compact=True)
+        # Launch's vehicle and payload calls against Launch Library 2's listing (launch/ll2lead.py), in data/scores.json.
+        if predictions.SCORES_PATH in files:
+            sc = json.loads(files[predictions.SCORES_PATH])
+            sc["lead_over_ll2"] = ll2lead.build(sc, cl_doc, json.loads(files[predictions.PATH]) if predictions.PATH in files else None)
+            files[predictions.SCORES_PATH] = dump(sc, compact=True)
     files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on
