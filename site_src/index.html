@@ -190,6 +190,7 @@
           <li data-key="pad"><span class="k k-pad"></span>Pad, launch in 14 days</li>
           <li data-key="recent"><span class="k k-recent"></span>Launched, past 7 days</li>
           <li class="key-zone" data-key="zone"><span class="k k-zone"></span>Recurring drop zone</li>
+          <li data-key="heat" title="Counted from History: each grey square is a quarter degree that two or more past launches from the site had a closure area over. Areas over about 25 square degrees (broad ocean hazard and reentry boxes) are left out. History, not a forecast: it does not say a part fell there or that a new closure is for a launch."><span class="k k-heat"></span><span id="key-heat-text">Past closures, darker where more launches closed the spot</span></li>
           <li data-key="empty" class="muted" hidden>Nothing drawn: the filters keep nothing on the map</li>
         </ul>
         <p class="legend small muted" id="map-colours" aria-label="Country colours">
@@ -213,7 +214,10 @@
             Rings are pads with a launch scheduled in the next 14 days; click a line or pad for the launch. Filled
             dots, when shown, are launches of the past seven days, and a dot inside a ring means both at one pad.
             Launches within 5 km share one marker, and its card lists each. Amber dashed areas are recurring drop
-            zones; purple is what you paste. Ctrl and scroll (or two fingers) to zoom; "Reset map" clears what you
+            zones; purple is what you paste. Grey squares, when Past closures is on, are quarter-degree cells that two
+            or more past launches from the chosen site (or any site, when none is chosen) had a closure area over,
+            darker where more did; areas over about 25 square degrees are left out. They are counted from History and
+            say where closures fell before, not what a new closure is for. Ctrl and scroll (or two fingers) to zoom; "Reset map" clears what you
             picked and goes back to the first view (Escape, or a click on empty map, clears the pick alone). Right-click
             the map (press and hold on a phone; the menu key or Shift+F10 on the focused map) for the closure areas
             that held a point before, past launches with paths like the nearest one, or a launch site's past paths
@@ -227,6 +231,8 @@
             <label><input type="checkbox" data-layer="pads"> Scheduled pads</label>
             <label><input type="checkbox" data-layer="recent"> Launches of the past 7 days</label>
             <label><input type="checkbox" id="show-zones" data-layer="zones"> Recurring drop zones</label>
+            <label><input type="checkbox" id="show-heat" data-layer="heat"> Past closures (the site chosen under
+              Scheduled launches, or every site): where earlier launches' closure areas fell</label>
             <label><input type="checkbox" id="show-off" data-layer="off"> Non-launch NOTAMs (exercises, airdrops and
               the like; missile firings have their own filter) <span id="off-count"></span></label>
           </fieldset>

@@ -231,7 +231,7 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
   map.addControl(new HomeControl(() => { if (onReset) onReset(); goHome(); }), "top-right");
   collapseAttribution(map);
   map.getCanvas().setAttribute("aria-label", "Map of launch and reentry closure areas. Every item on it is also listed on this page.");
-  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, cones: model.cones || EMPTY, pads: model.pads, recent: model.recent || EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
+  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, cones: model.cones || EMPTY, pads: model.pads, recent: model.recent || EMPTY, heat: EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
     ova: EMPTY, ovp: EMPTY, ovx: EMPTY,   // the menu's overlay (mapmenu.js): past areas, past paths, its points
     flown: EMPTY };   // a flown launch's predicted path (k "pred") and flown track (k "flown"), flown.js
   const note = (on) => {
@@ -245,6 +245,18 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
     const ink = css("--text"), panel = css("--panel"), accent = css("--accent"), warn = css("--warn");
     const actor = ["match", ["get", "group"], "us", g.us, "cn", g.cn, "ru", g.ru, g.other];
     for (const [k, v] of Object.entries(data)) map.addSource("la_" + k, { type: "geojson", data: v });
+    // Past closures (layers.js heatFc), under everything else, darker where more past launches closed a spot: a
+    // heat map of the cells' centres while the squares are too small to see, the squares themselves from zoom 6.
+    const inkA = (a) => { const h = /^#[0-9a-f]{6}$/i.test(ink) ? ink : "#808080";   // --text is a #rrggbb token
+      return `rgba(${[1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)).join(",")},${a})`; };
+    map.addLayer({ id: "heat-blur", type: "heatmap", source: "la_heat", maxzoom: 6.5, filter: ["==", ["geometry-type"], "Point"], paint: {
+      "heatmap-weight": ["interpolate", ["linear"], ["get", "n"], 2, 0.25, 10, 1],
+      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 0, 4, 3, 8, 6, 18],
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, inkA(0), 0.15, inkA(0.1), 0.5, inkA(0.25), 1, inkA(0.45)],
+      "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 5.5, 1, 6.5, 0] } });
+    map.addLayer({ id: "heat-fill", type: "fill", source: "la_heat", minzoom: 5.5, filter: ["==", ["geometry-type"], "Polygon"], paint: {
+      "fill-color": ink, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5.5, 0,
+        6.5, ["step", ["get", "n"], 0.1, 3, 0.17, 5, 0.26, 10, 0.36]] } });
     map.addLayer({ id: "zones-fill", type: "fill", source: "la_zones", paint: { "fill-color": warn, "fill-opacity": 0.14 } });
     map.addLayer({ id: "zones-line", type: "line", source: "la_zones", paint: { "line-color": warn, "line-width": 1, "line-dasharray": [2, 2] } });
     // A live area on a scheduled launch's estimated path takes that launch's country colour; any other stays grey.

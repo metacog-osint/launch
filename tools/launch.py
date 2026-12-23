@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
+from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
@@ -1645,6 +1645,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
              "data/patterns.json": dump(pat, compact=True),
              "data/world.geojson": dump(world_shapes(countries), compact=True),
              "data/launches.json": dump(index, compact=True), "data/ledger.json": dump(ledger, compact=True)}
+    # Where each site's past closure areas fell, for the Live map's heat layer (launch/dropheat.py).
+    files["data/dropheat.json"] = dump(dropheat.build(index["records"], charted), compact=True)
     files[reported.OUT] = dump(reported.published(rep_doc, rep_all))
     files["data/test_areas.json"] = dump(testareas.with_precedent(ta_doc, flights))
     files["data/test_claims.json"] = dump(claims_doc)

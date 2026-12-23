@@ -1068,7 +1068,7 @@ function quickSummary() {
   $("layers-reset").hidden = !q;
   $("qf-saved").textContent = q && restored ? " These are your filters from your last visit." : "";
   // The map key lists only what is drawn now.
-  const drawn = { ...liveM.drawn, zone: lay.show.includes("zones") ? 1 : 0 };
+  const drawn = { ...liveM.drawn, zone: lay.show.includes("zones") ? 1 : 0, heat: lay.show.includes("heat") ? 1 : 0 };
   let any = false;
   $("map-key").querySelectorAll("li[data-key]").forEach((li) => { if (li.dataset.key === "empty") return; li.hidden = !drawn[li.dataset.key]; any = any || !li.hidden; });
   $("map-key").querySelector('[data-key="empty"]').hidden = any;
@@ -1139,8 +1139,8 @@ let mapTab = null;
 function tabLayers(tab) {
   if (!map || !liveM) return;
   if (tab === "patterns") {
-    ["live", "paths", "tracks", "cones", "pads", "recent"].forEach((k) => map.set(k, null));
-    map.set("zones", allZones()); zonesDrawn = true;
+    ["live", "paths", "tracks", "cones", "pads", "recent", "heat"].forEach((k) => map.set(k, null));
+    map.set("zones", allZones()); zonesDrawn = true; heatShown = "";
     if (mapTab !== "patterns") map.home();
   } else if (mapTab === "patterns" || mapTab === null) { redraw(); if (mapTab === "patterns") map.home(); }
   else { ["paths", "tracks", "cones"].forEach((k) => map.set(k, tab === "live" ? liveM[k] : null)); } // the launch paths belong to the Live tab
@@ -1157,8 +1157,34 @@ function redraw() {
   const z = lay.show.includes("zones");
   if (z || zonesDrawn) map.set("zones", zonesFc());
   zonesDrawn = z;
+  drawHeat();
   quickSummary();
   liveTables(); board();
+}
+/* Past closures (layers.js heatFc, data/dropheat.json): the chosen site's, or every site's when none is chosen. The
+   file is read the first time the layer is turned on; `heatShown` is the site drawn ("*" for every site). */
+let heatLoad = null, heatShown = "";
+const heatDoc = () => (heatLoad = heatLoad || getJSON("data/dropheat.json").catch(() => { heatLoad = null; return null; }));
+function drawHeat() {
+  if (!lay.show.includes("heat") || document.body.dataset.tab === "patterns") {
+    if (heatShown) map.set("heat", null);
+    heatShown = "";
+    return;
+  }
+  const want = lay.site || "*";
+  if (heatShown === want) return;
+  $("key-heat-text").textContent = "Past closures: loading";
+  heatDoc().then((doc) => {
+    if (!lay.show.includes("heat") || (lay.site || "*") !== want) return;
+    if (!doc) { $("key-heat-text").textContent = "Past closures could not be loaded"; return; }
+    const { fc, about: a } = LY.heatFc(doc, lay.site);
+    map.set("heat", fc); heatShown = want;
+    const years = a.first && a.last ? ` (${a.first.slice(0, 4)} to ${a.last.slice(0, 4)})` : "";
+    $("key-heat-text").textContent = !fc.features.length
+      ? `Past closures: none on file from ${lay.site}`
+      : `Past closures from ${lay.site || `all ${a.sites} sites`}: ${a.launches.toLocaleString()} launches${years}; darker where more of them closed the spot`
+        + (a.left_out ? `. ${a.left_out.toLocaleString()} very large areas left out` : "");
+  });
 }
 
 /* ---------- patterns ---------- */
