@@ -6,6 +6,8 @@
      coincidence  the time fits but the place does not, with `why`
    None of the roles says an area is for the launch. */
 
+import { coneText } from "./cones.js";
+
 /* A scheduled launch whose estimated path runs through at least one live closure area. */
 export const hasLivePath = (r) => !!(r && r.status === "upcoming" && r.pad && r.path && r.path.az !== null
   && r.path.az !== undefined && r.path.nm && ((r.live || {}).closures || []).some((c) => c.role === "path"));
@@ -27,7 +29,8 @@ export function pathText(r) {
   const line = (via ? `through ${via} point${via === 1 ? "" : "s"}, then on ${p.az}°` : `azimuth ${p.az}°`)
     + `, drawn ${Math.round(p.nm).toLocaleString("en-US")} NM`;
   const lead = hasLivePath(r) ? "Estimated" : isWeak(r) ? "Weak estimate, from past flights" : "Estimated, with no closure area on it";
-  return `${lead}: ${line}. Basis: ${p.basis}.`;
+  const cone = coneText(p);
+  return `${lead}: ${line}. Basis: ${p.basis}.${cone ? " " + cone : ""}`;
 }
 
 /* The inclination the onward track (track.js onward) eases to: the payloads' when known, else a live path's reading

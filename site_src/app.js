@@ -16,6 +16,7 @@ import * as NL from "./nextlaunch.js";
 import * as OL from "./orbitlinks.js";
 import * as FL from "./flown.js";
 import * as TK from "./track.js";
+import * as CN from "./cones.js";
 import * as PF from "./prefs.js";
 import * as FR from "./fresh.js";
 import * as CL from "./changelog.js";
@@ -208,7 +209,14 @@ const nowIso = () => new Date().toISOString();
 const STACK_KM = 5;
 function liveModel() {
   const now = nowIso(), fc = () => ({ type: "FeatureCollection", features: [] });
-  const live = fc(), paths = fc(), tracks = fc(), pads = fc(), recent = fc(), marks = [];
+  const live = fc(), paths = fc(), tracks = fc(), cones = fc(), pads = fc(), recent = fc(), marks = [];
+  // The uncertainty cone round an estimated path (cones.js): how far past estimates of its kind were off.
+  const cone = (key, actor, line, path) => {
+    const ring = CN.coneRing(line, ((path || {}).cone || {}).deg);
+    if (!ring) return;
+    drawn.cone = 1;
+    cones.features.push({ type: "Feature", properties: { key, group: group(actor) }, geometry: { type: "Polygon", coordinates: [ring] } });
+  };
   const tied = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), vp = vehProv(), calls = provCalls();
   const only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), picked = (id) => !only || only.launches.has(id);
   let areasAll = 0;
@@ -230,6 +238,7 @@ function liveModel() {
     drawn.path = 1;
     if (on) drawn.track = 1;
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor) }, geometry: { type: "LineString", coordinates: line } });
+    cone(key, r.actor, line, r.path);
     // A far point taken from past launches (catalog._analog_path), not from a notice: its own open circle, placed on
     // the drawn line (which may run past 180 degrees of longitude).
     const fp = r.path.analog && r.path.analog.point;
@@ -247,7 +256,9 @@ function liveModel() {
     byKey.set(key, { kind: "launch", r });
     if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew, LY.providerOf(r, vp))) return;
     drawn.est = 1;
-    paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), est: 1 }, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } });
+    const line = N.estimatedLine(r.pad, r.path);
+    paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), est: 1 }, geometry: { type: "LineString", coordinates: line } });
+    cone(key, r.actor, line, r.path);
   });
   // A closure with no listed launch whose areas earlier launches used (launch/unlistedpath.py): its estimated path,
   // dashed like a listed launch's, until GCAT shows a launch flew in its window. Its card opens from the line.
@@ -257,7 +268,9 @@ function liveModel() {
     byKey.set(key, { kind: "unlisted", u, areas });
     if (!lay.show.includes("paths") || only || !LY.launchShown(u.estimate.actor, u.start, lay, now, "hour", [], false, LY.callProvider(u, vp))) return;
     drawn.path = 1;
-    paths.features.push({ type: "Feature", properties: { key, group: group(u.estimate.actor) }, geometry: { type: "LineString", coordinates: N.estimatedLine(u.estimate.pad, u.estimate.path) } });
+    const line = N.estimatedLine(u.estimate.pad, u.estimate.path);
+    paths.features.push({ type: "Feature", properties: { key, group: group(u.estimate.actor) }, geometry: { type: "LineString", coordinates: line } });
+    cone(key, u.estimate.actor, line, u.estimate.path);
   });
   const ups = upcomingRows();
   let launchesShown = 0;
@@ -291,7 +304,7 @@ function liveModel() {
   });
   if (pads.features.length) drawn.pad = 1;
   if (recent.features.some((f) => f.properties.recent)) drawn.recent = 1;
-  return { live, paths, tracks, pads, recent, drawn, counts: [live.features.length, areasAll, launchesShown, ups.length] };
+  return { live, paths, tracks, cones, pads, recent, drawn, counts: [live.features.length, areasAll, launchesShown, ups.length] };
 }
 // A non-launch NOTAM other than a missile firing or a test-range closure, while "Non-launch NOTAMs" is off: no filter
 // counts it.
@@ -1083,11 +1096,11 @@ let mapTab = null;
 function tabLayers(tab) {
   if (!map || !liveM) return;
   if (tab === "patterns") {
-    ["live", "paths", "tracks", "pads", "recent"].forEach((k) => map.set(k, null));
+    ["live", "paths", "tracks", "cones", "pads", "recent"].forEach((k) => map.set(k, null));
     map.set("zones", allZones()); zonesDrawn = true;
     if (mapTab !== "patterns") map.home();
   } else if (mapTab === "patterns" || mapTab === null) { redraw(); if (mapTab === "patterns") map.home(); }
-  else { map.set("paths", tab === "live" ? liveM.paths : null); map.set("tracks", tab === "live" ? liveM.tracks : null); } // the launch paths belong to the Live tab
+  else { ["paths", "tracks", "cones"].forEach((k) => map.set(k, tab === "live" ? liveM[k] : null)); } // the launch paths belong to the Live tab
   mapTab = tab;
 }
 const zoneHover = (k) => {
@@ -1097,8 +1110,7 @@ const zoneHover = (k) => {
 function redraw() {
   liveM = liveModel();
   ["live", "pads", "recent"].forEach((k) => map.set(k, liveM[k]));
-  map.set("paths", document.body.dataset.tab === "live" ? liveM.paths : null);
-  map.set("tracks", document.body.dataset.tab === "live" ? liveM.tracks : null);
+  ["paths", "tracks", "cones"].forEach((k) => map.set(k, document.body.dataset.tab === "live" ? liveM[k] : null));
   const z = lay.show.includes("zones");
   if (z || zonesDrawn) map.set("zones", zonesFc());
   zonesDrawn = z;

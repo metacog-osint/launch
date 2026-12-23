@@ -41,6 +41,9 @@ areas (launch-1.56), on Launch's snapshot of 22 Dec 2026.
 vehicle family and site, leaving one launch out at a time and as a live call (launch-1.61), from
 `tools/backtest_vehicle.py`.
 
+`cones.md`: widths of the Live map's uncertainty cones round estimated paths, by the kind of estimate (launch-1.62),
+from `tools/backtest_cones.py` on copies of `data/launches.json` and `data/scores.json` of 23 Dec 2026.
+
 `provider-filter.md`: what the Live map's provider filter keeps and what it cannot assign (launch-1.60), on Launch's
 snapshot of 23 Dec 2026.
 

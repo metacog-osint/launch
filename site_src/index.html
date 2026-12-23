@@ -173,6 +173,7 @@
           <li data-key="test"><span class="k k-test"></span>Closure in a missile test area</li>
           <li data-key="path"><span class="k k-path"></span>Estimated launch path, through closures</li>
           <li data-key="est"><span class="k k-est"></span>Estimate with no closure on it</li>
+          <li data-key="cone"><span class="k k-cone"></span>Cone: how far past estimates of that kind were off (four in five fell inside)</li>
           <li data-key="track"><span class="k k-track"></span>Onward ground track, modelled</li>
           <li data-key="pad"><span class="k k-pad"></span>Pad, launch in 14 days</li>
           <li data-key="recent"><span class="k k-recent"></span>Launched, past 7 days</li>
@@ -479,7 +480,10 @@
           nothing of its own to give a heading takes a weak estimate from past flights: its vehicle's last launch from
           the pad, else that corridor, else the bearing flown most from the pad, else the nearest site's in the same
           country. In a back-test about one in four of these ended within 5° of the heading flown. A launch with no
-          path says why. It is a great circle
+          path says why. On the Live map each estimated path sits in a faint cone: the error four in five back-tested
+          estimates of the same kind fell within, 9° either side for a path through closure areas or from a listed
+          orbit, 48 to 60° for one from past flights (<a href="https://github.com/metacog-osint/launch/blob/main/docs/validation/cones.md">back-test</a>).
+          A cone is not a forecast or a hazard area. It is a great circle
           from the pad, drawn to the farthest closure area or 1,500 NM; it ignores dog-legs. The thinner line that fades
           on from it is a modelled ground track of the first orbit: a circular orbit at a usual height for the orbit
           class (400 km for low orbits, 600 km for sun-synchronous and polar ones, a 250 km parking orbit drawn for a
