@@ -175,7 +175,8 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    more after NET, or, with no pass read, beyond 2,500 NM); or tied to nothing, 2,000 NM or more from every site GCAT
    shows a launch from since 2016, with windows of 6 h or less. The area carries `disposal` {by, ...}; the card says
    why. It names no launch the matching has not tied (`docs/validation/disposal.md`), except, from **launch-1.66**, the
-   one listed launch whose name or vehicle the notice gives, opening 30 minutes to 6 hours after its listed time.
+   one listed launch whose name or vehicle the notice gives, opening 30 minutes to 6 hours after its listed time; from
+   **launch-1.67** such an area joins no closure row with no listed launch.
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on

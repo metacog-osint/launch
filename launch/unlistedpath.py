@@ -41,7 +41,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from statistics import median
 
-from . import catalog, cones, history, live, notam, nocall, repeats, unlisted
+from . import catalog, cones, history, live, notam, nocall, noticename, repeats, unlisted
 
 NEAR_PAD_NM = unlisted.NEAR_PAD_NM
 INC_NOTE = "the median inclination of the earlier launches that used these areas (GCAT)"
@@ -136,11 +136,13 @@ def orbits_of(row: dict, areas: list[dict], flown: list[dict]) -> tuple[list[tup
 
 
 def downrange(rows: list[dict], areas: list[dict], matches: list[dict] | None, flown: list[dict],
-              now: datetime) -> int:
+              now: datetime, named: dict | None = None) -> int:
     """Far areas under a row's ground track or on its ascent line join the row (module docstring), in place. A joined
     notice carries `downrange` {inc, north, t_min, nm, from} or `ascent` {ascent, off_deg, along_nm, from}; the row's
     `downrange` lists both, each with its key. An area joins one row,
-    the one whose pass lies nearest it. Returns how many joined."""
+    the one whose pass lies nearest it. One whose notice, or its twin, names a vehicle is that launch's and joins none
+    (noticename.texts), nor does one that names a listed launch (`named`: live.disposal_named()'s, by area index).
+    Returns how many joined."""
     held = {n["key"] for r in rows for n in r.get("notices") or []}
     placed = {m.get("area") for m in matches or [] if m.get("level") != "time" or m.get("named")}
     plans = []
@@ -154,8 +156,11 @@ def downrange(rows: list[dict], areas: list[dict], matches: list[dict] | None, f
     if not plans:
         return 0
     best: dict[str, tuple] = {}
-    for a in areas:
+    said = noticename.texts(areas)
+    for i, a in enumerate(areas):
         k = _key(a)
+        if i in (named or {}) or set(noticename.vehicles(said[i][0])) - noticename.MAKERS:
+            continue
         if not k or k in held or k in placed or a.get("off_live") or len(a.get("ring") or []) < 3:
             continue
         allw = _wins(a, unlisted.LONG_WINDOW_H)

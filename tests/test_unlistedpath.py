@@ -98,6 +98,17 @@ class Downrange(unittest.TestCase):
         self.assertEqual(n, 0)
         self.assertNotIn("downrange", r)
 
+    def test_an_area_named_for_another_launch_stays_out(self):
+        """By a vehicle in its text, by its twin's text (the same window over the same ground), or as a listed launch's."""
+        wins = daily("2026-12-22", 5)
+        for text, twin, named, n in (("", None, None, 1), ("SPACE ROCKET LAUNCH VEGA-C VV31", None, None, 0),
+                                     ("", "SPACE ROCKET LAUNCH VEGA-C VV31", None, 0), ("", None, {2: {}}, 0)):
+            xs = self.areas(**{"E4713/26 YMMM": (E4713, wins)})
+            xs[2]["text"] = text
+            if twin:
+                xs.append({**area("R0245/26 SCIZ", E4713, wins), "text": twin})
+            self.assertEqual(unlistedpath.downrange([row()], xs, [], FLOWN, NOW, named), n, (text, twin, named))
+
     def test_held_or_placed_areas_stay(self):
         wins = daily("2026-12-22", 5)
         r = row()

@@ -36,6 +36,10 @@ The same reading hides closures already stored with the wrong launch from its re
 A far area whose notice names one listed launch, or its vehicle where only one listed launch fits, at least 1,000 NM from
 its pad and opening 30 minutes to 6 hours after its listed time, is shown as that launch's disposal area.
 
+From launch-1.67 such an area joins no closure row with no listed launch either (`unlistedpath.downrange()`). Freed from
+the Long March 4B, HYDROPAC 3753/26 and 3743/26 lay under the ground track read for an unlisted closure near Jiuquan and
+joined it for one run on 23 Dec 2026.
+
 ## Back-test
 
 `tools/backtest_names_vehicle.py --release DIR`, on the release `ledger` copies read 23 Dec 2026.
