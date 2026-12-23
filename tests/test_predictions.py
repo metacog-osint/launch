@@ -248,6 +248,42 @@ class Closures(unittest.TestCase):
         _, p = self.score(self.store(NO_CALL), [])                                 # nothing known to have flown yet
         self.assertEqual((p["n"], p["not_made"]), (0, 0))
 
+    def test_the_estimate_is_scored_apart(self):
+        """Inclination, azimuth and payload series frozen with the call: their own rows and counts."""
+        def store(lo=97.4, hi=97.5, az=191.0):
+            doc = self.store()
+            stamp = {k: doc["closures"][0]["readings"]["vehicle"][k] for k in ("predicted_at", "since", "method")}
+            doc["closures"][0]["readings"].update(
+                inclination={"made": True, "value": 97.45, "lo": lo, "hi": hi, **stamp}, azimuth={"made": True, "value": az, **stamp},
+                payload_series={"made": True, "value": "Yaogan", "p": 0.72, **stamp})
+            return doc
+
+        def verdicts(sc):
+            return [w["verdict"] for w in sc["closures"][0]["estimate"]]
+        yg = flew(inc=98.4, programmes=["Yaogan"])
+        sc, _ = self.score(store(), [yg])
+        inc, az, pay = sc["closures"][0]["estimate"]
+        self.assertEqual((inc["verdict"], inc["error"], inc["range"]), ("hit", 0.95, [97.4, 97.5]))
+        self.assertEqual((az["verdict"], abs(az["error"]) <= 5), ("hit", True))
+        self.assertEqual((pay["verdict"], pay["brier"]), ("hit", 0.078))
+        p = {x["key"]: x for x in sc["closure_estimates"]}
+        self.assertEqual([(p[k]["n"], p[k]["hits"]) for k in ("inclination", "azimuth", "payload_series")], [(1, 1)] * 3)
+        listed = {x["key"]: x for x in sc["predictions"]}
+        self.assertEqual((listed["inclination"]["n"], listed["payload_series"]["n"]), (0, 0))
+        sc, _ = self.score(store(), [flew(inc=98.6, programmes=["Gaofen"])])                    # 1.1 deg outside
+        self.assertEqual(verdicts(sc)[::2], ["miss", "miss"])
+        self.assertEqual(sc["closures"][0]["estimate"][0]["cause"]["id"], "unexplained")
+        sc, _ = self.score(store(az=170.0), [yg])
+        self.assertEqual(verdicts(sc)[1], "miss")
+        sc, _ = self.score(store(), [flew(kind="Suborbital")])
+        self.assertEqual(verdicts(sc)[:2], ["no orbit"] * 2)
+        self.assertEqual([x["n"] for x in sc["closure_estimates"]][:2], [0, 0])
+        sc, _ = self.score(store(), [], now="2026-12-18T12:00:00Z")
+        self.assertEqual(verdicts(sc), ["open"] * 3)
+        sc, _ = self.score(store(), [], now="2026-12-26T00:00:00Z")
+        self.assertEqual((verdicts(sc), [x["n"] for x in sc["closure_estimates"]], [x["no_launch"] for x in sc["closure_estimates"]]),
+                         (["no launch"] * 3, [0] * 3, [1] * 3))
+
     def test_one_launch_scores_one_closure(self):
         doc = self.run_at(None, "2026-12-17T06:11:00Z", snap_=closed("2026-12-17T06:11:00Z", keys=("A1/26 ZLHW",)))
         doc = self.run_at(doc, "2026-12-18T00:11:00Z", snap_=closed("2026-12-18T00:11:00Z"))   # the notice replaced

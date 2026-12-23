@@ -62,6 +62,7 @@ RULES = {
     "inclination": ("site-moved", "unexplained"),
     "node_time": ("site-moved", "notice-read-in-part", "window-moved", "liftoff-off", "inclination-off",
                   "unexplained"),
+    "azimuth": ("site-moved", "inclination-off", "unexplained"),   # a closure's estimate (predictions.ESTIMATES)
     "path": ("site-moved", "past-flights", "inclination-off", "orbit-assumed", "unexplained"),
     "vehicle": ("against-odds", "chance"),
     "payload_series": ("against-odds", "chance"),

@@ -191,9 +191,31 @@ Launch's own, which can differ from the listing's.
 - **Estimate** (launch-1.56, 22 Dec 2026): a closure whose areas earlier launches used also freezes, with the vehicle
   call, the estimate's inclination (the median of those launches' and their range), its azimuth from the pad and the
   payload series call (`readings.inclination`, `azimuth`, `payload_series` of the entry in `closures`). They are kept
-  as they stood when the first window opened and are not yet scored or counted. Far areas joined downrange are listed
-  apart (`downrange`) and add no window.
+  as they stood when the first window opened, and scored by the rules [below](#closure-estimates). Far areas joined
+  downrange are listed apart (`downrange`) and add no window.
 - **Upper-stage disposal** (launch-1.57) is a class on the Live map only: it changes no tie, reading or score.
+
+<a id="closure-estimates"></a>
+## The estimate of a closure with no listed launch
+
+The three figures frozen with the vehicle call since launch-1.56 are scored by the launch that flew in the closure's
+window, the same one that scores its vehicle call. The rules were written on 23 Dec 2026, before any of the figures
+was compared with what flew.
+- **Inclination, hit:** the flown inclination lies in the range of the earlier launches' inclinations, or within 1
+  degree of it. The range can be a single launch's, with no width of its own; 1 degree is the distance at which the
+  notice tie counts two launches as flying the same orbit (launch-1.50). The error is the flown inclination less the
+  estimate's median, in degrees.
+- **Azimuth, hit:** the estimate's bearing from the pad is within 5 degrees of the heading over the ground that the
+  flown inclination gives at the flown pad, going the way the first element set shows (north or south; before there is
+  one, the nearer). This is the flight path's rule, taken at the pad in place of the path's end. The error is the flown
+  heading less the estimate's, in degrees.
+- **Payload series, hit:** the launch's own series is the one named, settled as for a
+  [listed launch](#payload-series), with the call's probability and Brier score.
+- **Counted apart, never a miss:** a closure nothing flew in (no launch), one whose launch another closure scores
+  (duplicate), and, for the inclination and azimuth, one whose launch was suborbital (no orbit to compare).
+- **Kept apart:** `closure_estimates` in `data/scores.json` has each figure's counts with its n, and each closure its
+  rows (`estimate`). They are in no count of the listed launches' inclination, path or payload series, which are made
+  another way. The estimate rests on the areas earlier launches used and says nothing of whether a launch will come.
 
 <a id="lead-over-ll2"></a>
 ## Calls against Launch Library 2's listing

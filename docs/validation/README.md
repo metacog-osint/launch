@@ -41,6 +41,9 @@ areas (launch-1.56), on Launch's snapshot of 22 Dec 2026.
 vehicle family and site, leaving one launch out at a time and as a live call (launch-1.61), from
 `tools/backtest_vehicle.py`.
 
+`soyuz-plesetsk.md`: window length, time of day, pad, orbit and payload series as inputs to tell Soyuz-2.1a, 2.1b and
+2.1v apart at Plesetsk (none adopted), from `tools/backtest_soyuz.py` on the launch list of 23 Dec 2026.
+
 `cones.md`: widths of the Live map's uncertainty cones round estimated paths, by the kind of estimate (launch-1.62),
 from `tools/backtest_cones.py` on copies of `data/launches.json` and `data/scores.json` of 23 Dec 2026.
 
