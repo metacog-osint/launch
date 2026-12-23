@@ -20,7 +20,8 @@ From `tools/backtest_vehicle.py` on the launch list built 23 Dec 2026 04:38 UTC 
   more). As a live call they named the vehicle 99 times in 113 overall but 19 in 28 for Long March from Jiuquan, and
   drop distances cover those launches.
 - **Not measured here:** window length, time of day, pad, orbit and payload series as inputs. The two rules above use
-  where the areas lie and nothing else.
+  where the areas lie and nothing else. They were tried later for Soyuz-2 at Plesetsk and not adopted
+  ([soyuz-plesetsk.md](soyuz-plesetsk.md)).
 - **Limit:** every rate here is of naming the vehicle that flew, over all launches. No stored record says what the
   schedule listed before each of these launches, so how often a call that differs from the listing is right cannot be
   back-tested; the scores count it from launch-1.61 on (`agrees` on each vehicle row).
