@@ -37,6 +37,9 @@ areas (launch-1.56), on Launch's snapshot of 22 Dec 2026.
 
 `disposal.md`: upper-stage disposal areas (launch-1.57), on Launch's snapshot and launch ledger of 22 Dec 2026.
 
+`provider-filter.md`: what the Live map's provider filter keeps and what it cannot assign (launch-1.60), on Launch's
+snapshot of 23 Dec 2026.
+
 `plausible-paths.md`: the pad's flown corridor, the branch flown from the pad and no turning back (launch-1.54),
 from `tools/backtest_paths.py` on stored runs; Starship Flight 16's west-running path of 18-19 Dec 2026.
 

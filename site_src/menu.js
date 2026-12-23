@@ -5,7 +5,8 @@
    ctx: { now, areas: [{ a, i, launches }] (every live area with its index and the launches it lies on),
           launches: [{ id, actor, net, precision, rec }] (the scheduled launches; rec is the upcoming record, with
           `kind`), recent (launches of the past 7 days), records (the upcoming records, for layers.focus), matches,
-          unlisted (Set of notice keys) } */
+          unlisted (Set of notice keys), vp (layers.vehicleProviders), calls (layers.closureProviders) };
+          each of `launches` may carry `provider` (Launch Library 2's) */
 import * as L from "./layers.js";
 
 /* The closures and launches a state keeps, as two counts; `fa` and `fl` narrow what is counted. */
@@ -13,22 +14,25 @@ export function tally(s, ctx, fa = () => true, fl = () => true) {
   const only = L.focus(s, ctx.records, ctx.matches, (ctx.areas || []).map((x) => x.a));
   let areas = 0, launches = 0;
   (ctx.areas || []).forEach((x) => {
-    if (fa(x) && L.areaKept(x.a, x.launches, s, ctx.now, ctx.unlisted, x.i) && (!only || only.areas.has(x.i))) areas += 1;
+    if (fa(x) && L.areaKept(x.a, x.launches, s, ctx.now, ctx.unlisted, x.i, ctx.calls) && (!only || only.areas.has(x.i))) areas += 1;
   });
   (ctx.launches || []).forEach((x) => {
-    if (fl(x) && (!only || only.launches.has(x.id)) && L.launchShown(x.actor, x.net, s, ctx.now, x.precision, L.launchKinds(x.rec), !!x.isNew)) launches += 1;
+    if (fl(x) && (!only || only.launches.has(x.id)) && L.launchShown(x.actor, x.net, s, ctx.now, x.precision, L.launchKinds(x.rec), !!x.isNew, provOf(x, ctx))) launches += 1;
   });
   // Launches of the past 7 days count while their layer is on (layers.recentShown).
-  (ctx.recent || []).forEach((r) => { if (fl({ rec: r, actor: r.actor, recent: true }) && L.recentShown(r, s)) launches += 1; });
+  (ctx.recent || []).forEach((r) => { if (fl({ rec: r, actor: r.actor, recent: true }) && L.recentShown(r, s, ctx.vp)) launches += 1; });
   return { areas, launches };
 }
+/* The provider of one of ctx.launches, or of a past-week launch ({ rec, recent }). */
+const provOf = (x, ctx) => x.provider || L.providerOf(x.rec, ctx.vp);
 const NONE = () => false;
 const LAUNCH_KEYS = ["site", "pad", "veh", "orb"];
 
 /* Every choice's counts: "src-notam", "rel-tied", "cc-us", "kind-re", "open-6h", "iss-CN", "iss-fir:ZLHW",
    "stage-first", "site-<name>", "pad-<key>", "veh-<name>", "orb-<name>", "launch-<id>"; an empty value ("site-") is
    the "every" choice. Each counts what that choice would keep with every other choice as it is. `lists` holds the
-   values to count for iss (states), fir, site, pad, veh, orb and launch. */
+   values to count for iss (states), fir, site, pad, veh, orb, launch and prov. "prov-<name>" counts that provider's
+   closures and launches with the provider choices set aside; "prov-" the closures that have no provider. */
 export function facets(s, ctx, lists = {}) {
   const n = {};
   const put = (k, c) => { n[k] = c; };
@@ -39,6 +43,9 @@ export function facets(s, ctx, lists = {}) {
   // The parts of "Reentry and space debris", kept apart: an upper stage's disposal area (by where and when it lies);
   // else the text says reentry; else it says space debris.
   L.RE_PARTS.forEach((p) => put("kind-re-" + p, tally({ ...s, re: "only" }, ctx, (x) => L.reentryPart(x.a) === p, NONE)));
+  const anyProv = { ...s, prov: [], xprov: [] };
+  (lists.prov || []).forEach((v) => put("prov-" + v, tally(anyProv, ctx, (x) => L.areaProviders(x.a, x.launches, ctx.calls).includes(v), (x) => provOf(x, ctx) === v)));
+  put("prov-", tally(anyProv, ctx, (x) => !L.areaProviders(x.a, x.launches, ctx.calls).length, NONE));
   put("new-1", tally({ ...s, fresh: true }, ctx));
   L.OPEN.forEach((v) => put("open-" + v, tally({ ...s, open: v }, ctx)));
   ["", ...(lists.iss || []), ...(lists.fir || []).map((f) => "fir:" + f)].forEach((v) => put("iss-" + v, tally({ ...s, iss: v }, ctx)));
@@ -78,6 +85,8 @@ export function active(s, name = {}) {
   if (!same(s.src, D.src)) out.push("Closures: " + listWords(s.src, L.SRC, SRC_NAME));
   L.KINDS.forEach((k) => { if (s[k] !== D[k]) out.push(`${KIND_NAME[k]}: ${s[k] === "only" ? "only these" : s[k] === "hide" ? "hidden" : "shown"}`); });
   if (!same(s.rel, D.rel)) out.push("Standing: " + listWords(s.rel, L.REL, REL_NAME));
+  if ((s.prov || []).length) out.push("Provider: only " + s.prov.join(", "));
+  if ((s.xprov || []).length) out.push("Provider hidden: " + s.xprov.join(", "));
   if (s.fresh) out.push(name.since ? "New since " + name.since : "New since your last visit");
   if (s.open) out.push("Open: " + OPEN_NAME[s.open]);
   if (s.iss) out.push("Issued by: " + (name.iss ? name.iss(s.iss) : s.iss));
@@ -98,6 +107,7 @@ export function active(s, name = {}) {
    one value of several. */
 export function chipState(s, dim, val) {
   if (L.KINDS.includes(dim)) return s[dim];
+  if (dim === "prov") return (s.prov || []).includes(val) ? "only" : (s.xprov || []).includes(val) ? "hide" : "show";
   const all = { src: L.SRC, rel: L.REL, cc: L.CC }[dim], on = s[dim] || [];
   if (!on.includes(val)) return "hide";
   return on.length === 1 && all.length > 1 ? "only" : "show";
@@ -109,6 +119,11 @@ export function press(s, dim, val, part) {
     const cur = s[dim];
     const next = part === "only" ? (cur === "only" ? "show" : "only") : cur === "show" ? "hide" : "show";
     return { ...s, [dim]: next };
+  }
+  if (dim === "prov") {
+    const cur = chipState(s, dim, val), next = part === "only" ? (cur === "only" ? "show" : "only") : cur === "show" ? "hide" : "show";
+    const less = (xs) => (xs || []).filter((x) => x !== val);
+    return { ...s, prov: next === "only" ? [...less(s.prov), val] : less(s.prov), xprov: next === "hide" ? [...less(s.xprov), val] : less(s.xprov) };
   }
   const all = { src: L.SRC, rel: L.REL, cc: L.CC }[dim], on = s[dim] || [], st = chipState(s, dim, val);
   // "Everything again": the default choices and whatever else was on (a standing hidden by default, "flown", stays
@@ -135,6 +150,18 @@ export const CHIPS = {
     ["rel", "flown", "Flown, notice still open", "Tied to a launch that has since flown, while its notice (or its backup days) is still open: hidden at first"]],
   cc: [["cc", "us", "United States", ""], ["cc", "cn", "China", ""], ["cc", "ru", "Russia", ""], ["cc", "other", "Everyone else", ""]],
 };
+/* The provider chips for this run: [dim, value, label, title] for each provider the schedule lists, the first-named
+   one (layers.PROV_FIRST) leading whether or not it has a launch listed, then by name. */
+export const PROV_TITLE = "Scheduled launches Launch Library 2 lists under this provider, the closures tied to them, and closures with no listed launch where Launch's vehicle call is one of this provider's vehicles";
+export const provList = (found) => [L.PROV_FIRST, ...[...new Set((found || []).filter((p) => p && p !== L.PROV_FIRST))].sort((a, b) => a.localeCompare(b))];
+export const provChips = (list) => list.map((p) => ["prov", p, p, PROV_TITLE]);
+/* The line under the provider chips: how many closures have no provider, and what the choices do with them. */
+export function provNote(n, s) {
+  const k = ((n || {})["prov-"] || {}).areas || 0, only = ((s || {}).prov || []).length;
+  return `A closure tied to no launch cannot be given a provider${k ? ` (${k} now)` : ""}: `
+    + (only ? "none is shown while a provider is shown alone." : "it stays when a provider is hidden, and is left out when one is shown alone.");
+}
+
 /* A chip's title: its help text and what it would keep. "Reentry and space debris" names its parts apart
    (facets "kind-re-disposal", "kind-re-reentry", "kind-re-debris"). */
 export function chipTitle(dim, label, cnt, n = {}) {

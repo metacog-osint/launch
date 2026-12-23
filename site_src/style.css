@@ -498,6 +498,7 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
 .chip input { accent-color: var(--accent); margin: 0; }
 .chip .n, .chip-link .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .qf-sum { margin: 4px 0 0; }
+.qf-note { margin: 0 0 2px; }
 .qf-more > summary { cursor: pointer; font-size: 0.85rem; margin: 4px 0; }
 .cmp-row { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; margin: 6px 0 2px; }
 .chip-link { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--border); border-radius: 999px;

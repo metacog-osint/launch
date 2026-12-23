@@ -149,14 +149,16 @@ class LayersJsTest(unittest.TestCase):
                                           "cc": ["us", "cn", "ru", "other"], "open": "",
                                           "site": "", "launch": "", "match": "all", "rel": ["tied", "unlisted", "other"], "iss": "", "q": "",
                                           "veh": "", "orb": "", "pad": "", "stage": "",
-                                          "re": "show", "mt": "show", "mf": "hide", "mc": "show", "fresh": False})
+                                          "re": "show", "mt": "show", "mf": "hide", "mc": "show", "fresh": False,
+                                          "prov": [], "xprov": []})
         self.assertEqual(self.o["dq"], "")
 
     def test_the_address_round_trips_and_drops_unknown_names(self):
         self.assertEqual(self.o["parsed"], {"show": ["recent", "paths"], "src": ["tfr"], "cc": ["cn", "ru"], "open": "72h",
                                             "site": "", "launch": "", "match": "all", "rel": ["tied", "unlisted", "other"], "iss": "", "q": "",
                                             "veh": "", "orb": "", "pad": "", "stage": "",
-                                            "re": "show", "mt": "show", "mf": "hide", "mc": "show", "fresh": False})
+                                            "re": "show", "mt": "show", "mf": "hide", "mc": "show", "fresh": False,
+                                          "prov": [], "xprov": []})
         self.assertEqual(self.o["q"], "show=paths,recent&src=tfr&cc=cn,ru&open=72h")   # canonical order
         self.assertEqual(self.o["none"]["show"], [])
         self.assertEqual(self.o["noneQ"], "show=none")
