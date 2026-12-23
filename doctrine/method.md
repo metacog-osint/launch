@@ -597,6 +597,16 @@ breaks up, not where debris is expected. Measured on the NOTAMs kept to 21 Dec 2
 space debris or falling debris, and the 3 debris response areas are left out; all 18 live NGA "space debris" warnings
 count.
 
+**Time slider** (**launch-1.63**, 23 Dec 2026, `site_src/layers.js`, `app.js`): the Live map's time slider picks one
+hour of the next 14 days (336 hours, from the hour now falls in), shown in the viewer's zone with the zone named, and
+keeps what is open in that hour: a closure when one of its windows overlaps the hour (a window that ends as the hour
+starts does not), a scheduled launch when its Launch Library 2 window overlaps it, else when its NET falls in it. A
+NET coarser than a day is a placeholder, so that launch shows only with no hour chosen; a closure with no readable
+window stays, as with "Open". The play button steps an hour at a time. The hour is in the address
+(`#live?at=2026-12-24T15:00Z`, UTC) and is not kept for the next visit; an hour already past is dropped. The other
+filters apply as before. The slider shows when notices and listings say areas and windows are open, not when a
+launch will fly.
+
 **Uncertainty cones** (**launch-1.62**, 23 Dec 2026, `launch/cones.py`, `site_src/cones.js`): the Live map draws each
 estimated path, a listed launch's or a closure's with no listed launch, inside a faint wedge from the pad in the
 launch's country colour. Its half-angle is the error that four in five back-tested estimates of the same kind fell

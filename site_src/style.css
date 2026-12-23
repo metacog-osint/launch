@@ -488,6 +488,13 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
 .qf { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin: 0 0 8px; background: var(--panel); }
 .qf-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 2px 0; }
 .qf-k { font-weight: 600; font-size: 0.8rem; margin-right: 4px; }
+/* The time slider: a play button, the hour of the next 14 days and that hour in words. */
+.qf-time { flex-wrap: wrap; }
+.qf-time input[type="range"] { flex: 1 1 14rem; min-width: 8rem; max-width: 32rem; margin: 0; }
+.qf-time .at-play { min-width: 2.25rem; min-height: 2rem; padding: 0 8px; border: 1px solid var(--line, #8886); border-radius: 6px;
+  background: transparent; color: inherit; cursor: pointer; font-size: 0.9rem; line-height: 1; }
+.qf-time .at-play[aria-pressed="true"] { background: var(--line, #8883); }
+.qf-time .at-text { flex: 0 1 auto; font-variant-numeric: tabular-nums; }
 .qf-gap { width: 1px; align-self: stretch; background: var(--border); margin: 0 2px; }
 .qf label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; min-height: 28px; min-width: 0; }
 .qf select, .qf input[type="search"] { font: inherit; font-size: 0.85rem; max-width: 100%; min-width: 0; }
@@ -637,4 +644,7 @@ details.fold[open] > summary { margin-bottom: 6px; }
     scrollbar-width: thin; }
   .qf > .qf-row[role="group"] .tri, .qf > .qf-row[role="group"] .qf-k, .next-launch .cmp-row > * { flex: none; }
   .qf > .qf-row[role="group"] .qf-k { max-width: 6.5em; white-space: normal; line-height: 1.15; }
+  .qf > .qf-row.qf-time { flex-wrap: wrap; overflow: visible; }
+  .qf > .qf-row.qf-time input[type="range"] { flex: 1 1 8rem; }
+  .qf > .qf-row.qf-time .at-text { flex: 1 1 100%; }
 }

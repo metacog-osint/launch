@@ -134,11 +134,23 @@
               9, Falcon Heavy and Starship are always SpaceX). A closure tied to no launch cannot be given a provider:
               it stays when a provider is hidden, and is left out when one is shown alone. A tie is a fit in time and
               place, so a closure filed under a provider is not shown to be that provider's.</dd>
+            <dt>Time</dt><dd>One hour of the next 14 days, in your time zone: the map, the counts and the board keep
+              the closures with a window open in that hour and the scheduled launches whose listed window (else their
+              listed time) falls in it, so overlapping areas and backup days stand out. A launch listed only to the
+              week or month is left out while an hour is chosen. Play steps through the hours; the arrow keys move an
+              hour, Page Up and Page Down further. The hour goes in the page address, so a link opens on it.</dd>
             <dt>Stage role</dt><dd>For a closure on a launch's path: which part of the rocket most likely falls there,
               from where the same rocket's earlier launches from that site had their closures. History, not a finding
               that the closure is for that launch.</dd>
           </dl>
         </details>
+        <div class="qf-row qf-time" role="group" aria-labelledby="qf-tm">
+          <span class="qf-k" id="qf-tm">Time</span>
+          <button type="button" class="at-play" id="at-play" aria-pressed="false" aria-label="Play: step through the next 14 days an hour at a time">&#9654;</button>
+          <input type="range" id="at-range" min="-1" max="336" step="1" value="-1" aria-labelledby="qf-tm" aria-describedby="at-text">
+          <span class="at-text small" id="at-text" aria-live="off"></span>
+          <button type="button" class="linkish" id="at-clear" hidden>Any time</button>
+        </div>
         <details class="qf-more fold" id="qf-more" data-fold>
         <summary>More filters: when, issuer, stage role, words, and scheduled launches</summary>
         <div class="qf-row">

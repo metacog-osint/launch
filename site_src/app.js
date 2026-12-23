@@ -217,7 +217,7 @@ function liveModel() {
     drawn.cone = 1;
     cones.features.push({ type: "Feature", properties: { key, group: group(actor) }, geometry: { type: "Polygon", coordinates: [ring] } });
   };
-  const tied = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), vp = vehProv(), calls = provCalls();
+  const tied = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), vp = vehProv(), calls = provCalls(), wins = winMap();
   const only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), picked = (id) => !only || only.launches.has(id);
   let areasAll = 0;
   const drawn = {};   // what is drawn, by map-key entry: the key lists only those
@@ -233,7 +233,7 @@ function liveModel() {
   LP.livePathRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
-    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew, LY.providerOf(r, vp))) return;
+    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew, LY.providerOf(r, vp), wins.get(r.ll2) || null)) return;
     const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, ...LP.trackInc(r) });
     drawn.path = 1;
     if (on) drawn.track = 1;
@@ -254,7 +254,7 @@ function liveModel() {
   LP.estimateRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
-    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew, LY.providerOf(r, vp))) return;
+    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew, LY.providerOf(r, vp), wins.get(r.ll2) || null)) return;
     drawn.est = 1;
     const line = N.estimatedLine(r.pad, r.path);
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), est: 1 }, geometry: { type: "LineString", coordinates: line } });
@@ -266,7 +266,7 @@ function liveModel() {
     const key = u.id, areas = [];
     (snap.areas || []).forEach((a, i) => { if ((u.notices || []).some((n) => n.key === (a.key || a.id))) areas.push(i); });
     byKey.set(key, { kind: "unlisted", u, areas });
-    if (!lay.show.includes("paths") || only || !LY.launchShown(u.estimate.actor, u.start, lay, now, "hour", [], false, LY.callProvider(u, vp))) return;
+    if (!lay.show.includes("paths") || only || !LY.launchShown(u.estimate.actor, u.start, lay, now, "hour", [], false, LY.callProvider(u, vp), { start: u.start, end: u.end })) return;
     drawn.path = 1;
     const line = N.estimatedLine(u.estimate.pad, u.estimate.path);
     paths.features.push({ type: "Feature", properties: { key, group: group(u.estimate.actor) }, geometry: { type: "LineString", coordinates: line } });
@@ -276,7 +276,7 @@ function liveModel() {
   let launchesShown = 0;
   ups.forEach((u) => {
     const r = upcomingRecs().find((x) => x.ll2 === u.id) || null, cc = (r && r.actor) || (u.provider_countries || [])[0];
-    const shown = picked(u.id) && LY.launchShown(cc, u.net, lay, now, u.net_precision, LY.launchKinds(r), isNewLaunch(u.id), (r && r.provider) || u.provider || "");
+    const shown = picked(u.id) && LY.launchShown(cc, u.net, lay, now, u.net_precision, LY.launchKinds(r), isNewLaunch(u.id), (r && r.provider) || u.provider || "", wins.get(u.id) || null);
     if (shown) launchesShown += 1;
     if (u.lat === null || u.lat === undefined) return;
     const key = "pad:" + u.id;
@@ -311,6 +311,8 @@ function liveModel() {
 const offHidden = (a) => !!a.off_live && a.off_live !== "missile firing" && !LY.isTest(a) && !showOff();
 // The notices near a launch site while the schedule lists nothing from it (launch/unlisted.py), by key.
 const unlistedKeys = () => new Set((snap.unlisted || []).flatMap((u) => (u.notices || []).map((n) => n.key)));
+// Each scheduled launch's window (Launch Library 2's window_start to window_end) by its id, for the time slider.
+const winMap = () => new Map(upcomingRows().filter((u) => u.window_start && u.window_end).map((u) => [u.id, { start: u.window_start, end: u.window_end }]));
 // Providers (layers.js): each vehicle's provider from the schedule, and the closures that take one from a vehicle
 // call or a flown launch.
 const vehProv = () => LY.vehicleProviders(upcomingRecs());
@@ -923,8 +925,8 @@ function compareRow(r) {
 
 /* The upcoming-launch board (board.js): the map's country, how-far-ahead, site and launch choices apply. */
 function board() {
-  const now = nowIso(), only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), all = BD.boardRows(ix.records, sched);
-  const rows = all.filter((x) => (!only || only.launches.has(x.r.ll2)) && LY.launchShown(x.actor, x.net, lay, now, x.precision, LY.launchKinds(x.r), !!x.r.isNew, x.r.provider || ""));
+  const now = nowIso(), only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), all = BD.boardRows(ix.records, sched), wins = winMap();
+  const rows = all.filter((x) => (!only || only.launches.has(x.r.ll2)) && LY.launchShown(x.actor, x.net, lay, now, x.precision, LY.launchKinds(x.r), !!x.r.isNew, x.r.provider || "", wins.get(x.r.ll2) || null));
   const moved = (x) => {
     const s = el("span", "", BD.moveText(x));
     if (x.lastMove) s.append(el("br"), el("span", "muted small", BD.seenText(x.lastMove, fmt)));
@@ -957,7 +959,8 @@ function menuCtx() {
   const tied = LP.tiedAreas(upcomingRecs()), recs = upcomingRecs();
   return { now: nowIso(), records: recs, matches: snap.matches, unlisted: unlistedKeys(), vp: vehProv(), calls: provCalls(),
     areas: (snap.areas || []).map((a, i) => ({ a, i, launches: tied.get(i) || [] })),
-    launches: upcomingRows().map((u) => { const r = recs.find((x) => x.ll2 === u.id) || null; return { id: u.id, actor: (r && r.actor) || (u.provider_countries || [])[0], net: u.net, precision: u.net_precision, rec: r, isNew: isNewLaunch(u.id), provider: (r && r.provider) || u.provider || "" }; }),
+    launches: upcomingRows().map((u) => { const r = recs.find((x) => x.ll2 === u.id) || null; return { id: u.id, actor: (r && r.actor) || (u.provider_countries || [])[0], net: u.net, precision: u.net_precision, rec: r, isNew: isNewLaunch(u.id), provider: (r && r.provider) || u.provider || "",
+      win: u.window_start && u.window_end ? { start: u.window_start, end: u.window_end } : null }; }),
     recent: LP.pastWeek(ix.records, snap.generated_at) };
 }
 let facetN = {};
@@ -1025,6 +1028,7 @@ function chipsShow() {
 function layersUi() {
   const lists = upLists();
   lay = LY.settle(lay, siteNames(), upcomingRecs().map((r) => r.ll2), { veh: ["", ...lists.veh], orb: ["", ...lists.orb], pad: ["", ...lists.pad], iss: ["", ...lists.iss], fir: lists.fir, prov: lists.prov });
+  lay = { ...lay, at: LY.atSettle(lay.at, nowIso()) };
   chipsBuild();
   facetN = MN.facets(lay, menuCtx(), upLists());
   pickOptions(); chipsShow();
@@ -1054,7 +1058,8 @@ let restored = false;
 function quickSummary() {
   facetN = MN.facets(lay, menuCtx(), upLists());
   pickOptions(); chipsShow();
-  const q = LY.query(lay), on = MN.active(lay, { iss: issName, launch: launchName, since: sinceText() });
+  const q = LY.query(lay), on = MN.active(lay, { iss: issName, launch: launchName, since: sinceText(), at: atName });
+  atShow();
   $("layers-sum").textContent = LY.summary(...liveM.counts);
   $("qf-pv-note").textContent = MN.provNote(facetN, lay);
   const mf = (snap.areas || []).filter((a) => LY.areaKinds(a).includes("mf")).length;
@@ -1067,6 +1072,44 @@ function quickSummary() {
   let any = false;
   $("map-key").querySelectorAll("li[data-key]").forEach((li) => { if (li.dataset.key === "empty") return; li.hidden = !drawn[li.dataset.key]; any = any || !li.hidden; });
   $("map-key").querySelector('[data-key="empty"]').hidden = any;
+}
+/* The time slider (layers.js `at`): one hour of the next 14 days, in the viewer's zone (tic-time.js). The map, the
+   counts and the board keep what is open in that hour; the play button steps an hour at a time. Position -1 is no
+   hour chosen. */
+const atName = (at) => fmt(at, { weekday: true });
+const hoursText = (h) => (h === 0 ? "this hour" : h < 24 ? `in ${h} h` : `in ${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ""}`);
+function atShow() {
+  const r = $("at-range"), h = LY.atOffset(lay.at, nowIso());
+  r.value = String(h === null ? -1 : h);
+  const text = h === null ? "Any time. Move the slider to see what is open in one hour of the next 14 days."
+    : `${atName(lay.at)} to ${fmt(LY.atAt(h + 1, nowIso()), { date: false })} (${hoursText(h)})`;
+  $("at-text").textContent = text;
+  r.setAttribute("aria-valuetext", h === null ? "Any time" : text);
+  $("at-clear").hidden = h === null;
+}
+let atTimer = null, atFrame = 0;
+function atStop() {
+  if (!atTimer) return;
+  clearInterval(atTimer); atTimer = null;
+  const b = $("at-play");
+  b.setAttribute("aria-pressed", "false"); b.textContent = "\u25B6"; b.setAttribute("aria-label", "Play: step through the next 14 days an hour at a time");
+}
+function atSet(h) { lay = { ...lay, at: h < 0 ? "" : LY.atAt(h, nowIso()) }; redraw(); chose(); }
+function atSetup() {
+  $("at-range").max = String(LY.AT_HOURS);
+  $("at-range").addEventListener("input", () => { atStop(); cancelAnimationFrame(atFrame); atFrame = requestAnimationFrame(() => atSet(Number($("at-range").value))); });
+  $("at-clear").addEventListener("click", () => { atStop(); atSet(-1); $("at-range").focus(); });
+  $("at-play").addEventListener("click", () => {
+    if (atTimer) { atStop(); return; }
+    const h = LY.atOffset(lay.at, nowIso()), b = $("at-play");
+    atSet(h === null || h >= LY.AT_HOURS ? 0 : h + 1);
+    b.setAttribute("aria-pressed", "true"); b.textContent = "\u275A\u275A"; b.setAttribute("aria-label", "Pause");
+    atTimer = setInterval(() => {
+      const n = LY.atOffset(lay.at, nowIso());
+      if (document.body.dataset.tab !== "live" || n === null || n >= LY.AT_HOURS) { atStop(); return; }
+      atSet(n + 1);
+    }, 400);
+  });
 }
 function writeAddress() {
   if (document.body.dataset.tab !== "live") return;
@@ -1526,11 +1569,11 @@ async function main() {
   });
   if (document.body.dataset.tab !== "live") { map.set("paths", null); map.set("tracks", null); }
   patterns(); paste(); trajSetup(); savedSetup();
-  layersUi(); redraw(); mapTab = "live"; tabLayers(document.body.dataset.tab);
+  atSetup(); layersUi(); redraw(); mapTab = "live"; tabLayers(document.body.dataset.tab);
   const KINDS_OF = ["layers-site", "layers-pad", "layers-veh", "layers-orb"];
   $("map-card").addEventListener("change", (e) => {
     const id = (e.target || {}).id || "";
-    if (!e.target.closest || !e.target.closest("#qf, #layers") || id === "layers-q" || e.target.closest(".tri")) return;
+    if (!e.target.closest || !e.target.closest("#qf, #layers") || id === "layers-q" || id === "at-range" || e.target.closest(".tri")) return;
     // One launch and the kinds of launch (site, pad, vehicle, orbit) replace each other, so they never cancel out;
     // the map moves to what was chosen.
     const moved = id === "layers-launch" || KINDS_OF.includes(id);
@@ -1542,7 +1585,7 @@ async function main() {
   });
   let typing = null;
   $("layers-q").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { lay = layersRead(); redraw(); chose(); }, 200); });
-  $("layers-reset").addEventListener("click", () => { lay = LY.parse(""); layersUi(); redraw(); chose(); map.home(); });
+  $("layers-reset").addEventListener("click", () => { atStop(); lay = LY.parse(""); layersUi(); redraw(); chose(); map.home(); });
   // A chip's body hides or shows it; its "only" shows it alone (menu.js press).
   $("map-card").addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest(".tri button"), c = b && b.closest(".tri");
@@ -1556,6 +1599,6 @@ async function main() {
   });
   map.resize();
   await shown;
-  if (T && T.onChange) T.onChange(() => { dayFmt = null; tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (document.body.dataset.tab === "sources") unplaced(); if (methodLoad) methodLoad.then(drawMethod); if (openCard) launchCard(openCard, false); });
+  if (T && T.onChange) T.onChange(() => { dayFmt = null; atShow(); tiles(); nextCard(); pickOptions(); liveTables(); board(); sourcesBox(); if (document.body.dataset.tab === "sources") unplaced(); if (methodLoad) methodLoad.then(drawMethod); if (openCard) launchCard(openCard, false); });
 }
 main().catch((err) => { document.querySelector("main").prepend(el("p", "notice", "Launch could not load its data: " + err.message)); });

@@ -38,7 +38,56 @@ export const REL = ["tied", "unlisted", "other", "flown"];
    History's pad filter); like site and launch, each keeps those launches and the closures that coincide with them. */
 export const DEFAULT = Object.freeze({ show: ["areas", "paths", "pads"], src: [...SRC], cc: [...CC], open: "",
   site: "", launch: "", match: "all", rel: ["tied", "unlisted", "other"], iss: "", q: "", veh: "", orb: "", pad: "", stage: "",
-  re: "show", mt: "show", mf: "hide", mc: "show", fresh: false, prov: [], xprov: [] });
+  re: "show", mt: "show", mf: "hide", mc: "show", fresh: false, prov: [], xprov: [], at: "" });
+/* A moment on the time slider (launch-1.63): `at` is the start of one hour, UTC ("2026-12-24T15:00Z"), within the
+   next AT_HOURS hours. A closure shows when one of its windows is open in that hour; a scheduled launch when its
+   window (Launch Library 2's window_start to window_end) overlaps the hour, else when its NET falls in it. A NET
+   coarser than a day is a placeholder, so that launch shows only with no time chosen. A closure with no readable
+   window stays, as with "Open". In the address: at=2026-12-24T15:00Z. An hour already past, or past the slider's
+   end, is dropped (atSettle). */
+export const AT_HOURS = 336;
+const HOUR = 3600000;
+const atStr = (t) => new Date(t).toISOString().slice(0, 13) + ":00Z";
+/* The hour a value names, written one way ("" when it names none). Minutes and seconds are dropped. */
+export function atParse(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})(?::\d{2}(?::\d{2}(?:\.\d+)?)?)?Z$/.exec(String(v || "").trim());
+  if (!m) return "";
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4]);
+  return Number.isFinite(t) && atStr(t).slice(0, 13) === `${m[1]}-${m[2]}-${m[3]}T${m[4]}` ? atStr(t) : "";
+}
+/* The hour now falls in, and the slider's position (hours after it) for a chosen hour: null when none is chosen or
+   it lies outside the slider. */
+export const atNow = (now) => { const t = ms(now); return t === null ? null : Math.floor(t / HOUR) * HOUR; };
+export function atOffset(at, now) {
+  const t = ms(atParse(at)), t0 = atNow(now);
+  if (t === null || t0 === null) return null;
+  const h = Math.round((t - t0) / HOUR);
+  return h >= 0 && h <= AT_HOURS ? h : null;
+}
+/* The hour at a slider position. */
+export const atAt = (h, now) => { const t0 = atNow(now); return t0 === null ? "" : atStr(t0 + Math.max(0, Math.min(AT_HOURS, h)) * HOUR); };
+/* A chosen hour the slider still holds, else "". */
+export const atSettle = (at, now) => (atOffset(at, now) === null ? "" : atParse(at));
+/* Does a span (ISO start, end) overlap the hour from `at`? A span that ends as the hour starts does not; a moment
+   (start = end) does when it falls in the hour. null when the span is unreadable. */
+export function inHour(start, end, at) {
+  const a = ms(atParse(at)), s0 = ms(start), e0 = ms(end);
+  if (a === null || s0 === null || e0 === null) return null;
+  return s0 < a + HOUR && Math.max(e0, s0 + 1) > a;
+}
+/* Is a closure open in the chosen hour? With none chosen, or no readable window, yes. */
+export function openAt(a, at) {
+  if (!at) return true;
+  const ws = (a.windows || []).map((w) => inHour(w.start, w.end, at)).filter((x) => x !== null);
+  return !ws.length || ws.includes(true);
+}
+/* Is a scheduled launch's window open in the chosen hour? `win` ({ start, end }) is its window, where listed. */
+export function launchAt(at, net, precision, win) {
+  if (!at) return true;
+  if (coarseNet(precision)) return false;
+  const w = win ? inHour(win.start, win.end, at) : null;
+  return w !== null ? w : inHour(net, net, at) === true;
+}
 /* Launch providers (launch-1.60), each shown, hidden or shown alone: `prov` holds the providers shown alone, `xprov`
    the hidden ones, by the name Launch Library 2 lists ("SpaceX"). In the address: prov=SpaceX|Rocket Lab and
    xprov=SpaceX. A scheduled launch goes by the provider Launch Library 2 lists for it; a closure by the providers of
@@ -127,7 +176,7 @@ export function parse(query) {
     site: p.get("site") || "", launch: p.get("launch") || "", match: MATCH.includes(p.get("match")) ? p.get("match") : DEFAULT.match,
     rel: pick("rel", REL), iss: text("iss"), q: text("q"), veh: text("veh"), orb: text("orb"), pad: text("pad"),
     stage: Object.keys(STAGE).includes(p.get("stage")) ? p.get("stage") : "", re: tri("re"), mt: tri("mt"), mf: tri("mf"), mc: tri("mc"), fresh: p.get("new") === "1",
-    prov: names(p.get("prov")), xprov: names(p.get("xprov")).filter((x) => !names(p.get("prov")).includes(x)) };
+    prov: names(p.get("prov")), xprov: names(p.get("xprov")).filter((x) => !names(p.get("prov")).includes(x)), at: atParse(p.get("at")) };
 }
 
 /* The address query for a state: "" when it is the default. Lists keep their canonical order. */
@@ -143,6 +192,7 @@ export function query(s) {
   if (s.fresh) p.set("new", "1");
   TEXT.forEach((k) => { if (s[k] && s[k] !== DEFAULT[k]) p.set(k, s[k]); });
   ["prov", "xprov"].forEach((k) => { if ((s[k] || []).length) p.set(k, s[k].join("|")); });
+  if (s.at) p.set("at", s.at);
   return p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":").replace(/%7C/g, "|");
 }
 
@@ -270,12 +320,13 @@ export function areaKept(a, launches, s, now, unlisted, i, calls) {
   if (s.q && !found(a, s.q)) return false;
   if (s.stage && !stagesOf(i, launches).includes(s.stage)) return false;
   if (s.fresh && !a.isNew) return false;   // new since the last visit (fresh.js)
+  if (!openAt(a, s.at)) return false;   // the time slider
   return openBy(a, s.open, now);
 }
 /* Has the viewer narrowed the closures (anything but the layer switches)? */
 export const closuresNarrowed = (s) => !same(s.src, DEFAULT.src) || !same(s.cc, DEFAULT.cc) || !same(s.rel || DEFAULT.rel, DEFAULT.rel)
   || !!s.iss || !!s.q || !!s.open || !!s.stage || KINDS.some((k) => (s[k] || DEFAULT[k]) !== DEFAULT[k]) || narrowed(s)
-  || !!(s.prov || []).length || !!(s.xprov || []).length;
+  || !!(s.prov || []).length || !!(s.xprov || []).length || !!s.at;
 
 /* Which source filter an area answers to: FAA NOTAMs (NMS), FAA space-operations TFRs, or a navigational warning
    (NGA's via Cordon, or the ones Orbit reads). */
@@ -305,13 +356,15 @@ const FINE = ["", "second", "minute", "hour", "morning", "afternoon", "day", "cl
 export const coarseNet = (precision) => !FINE.includes(String(precision || "").toLowerCase());
 
 /* A scheduled launch shows when its country is on and its NET is before the horizon. A NET already passed (a launch
-   that slipped without word) still shows, as the schedule does, until the schedule drops it. */
-export function launchShown(actor, net, s, now, precision, kinds = [], isNew = false, provider = "") {
+   that slipped without word) still shows, as the schedule does, until the schedule drops it. With an hour on the
+   time slider, its window (`win`, { start, end }) must be open then (launchAt). */
+export function launchShown(actor, net, s, now, precision, kinds = [], isNew = false, provider = "", win = null) {
   if (!s.cc.includes(group(actor))) return false;
   if (!provKept(provider ? [provider] : [], s)) return false;
   if (s.fresh && !isNew) return false;   // new since the last visit (fresh.js)
   if (!kindKept(kinds, s)) return false;
   if (s.open && coarseNet(precision)) return false;
+  if (!launchAt(s.at, net, precision, win)) return false;
   const t = ms(net), t1 = horizon(now, s.open);
   return t === null || ms(now) === null || t <= t1;
 }
