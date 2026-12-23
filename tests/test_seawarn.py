@@ -192,6 +192,29 @@ class Forum(unittest.TestCase):
         self.assertEqual(S.sent("X 170937Z JUN 2016"), S.date(2016, 6, 17))
         self.assertIsNone(S.sent("CANCEL THIS MSG 221615Z JUN 16."))
 
+    def test_dtg_and_authority_forms(self):
+        en = ("<blockquote>NAVAREA XII 247/2012(18,21). (080950Z SEP 2012)<br />EASTERN NORTH PACIFIC.<br />MISSILES.<br />"
+              "1. HAZARDOUS OPERATIONS 100800Z TO 101200Z SEP<br />IN AREA BOUND BY:<br />A. 28-33N 080-30W<br />B. 29-00N 080-00W<br />"
+              "C. 28-00N 079-30W<br />2. CANCEL THIS MSG 101300Z SEP 12.</blockquote>")
+        (w,) = self.build(("1", 0, "09/12/2012 01:59 pm", "x", en))["warnings"]
+        self.assertEqual(w["dtg"], "2012-09-08T09:50:00Z")
+        self.assertNotIn("authority", w)
+        before = ("101730 UTC DEC 20<br />NAVAREA XX 175/20<br />LAPTEV SEA.<br />CHARTS RUS 10102.<br />1. ROCKET LAUNCHING 0100 TO 0600 UTC "
+                  "16 DEC<br />IN AREA BOUNDED BY:<br />83-00.0N 099-00.0E<br />83-00.0N 101-00.0E<br />82-00.0N 100-00.0E<br />"
+                  "2. CANCEL THIS MESSAGE 160700 DEC 20<br />")
+        (w,) = self.build(("1", 0, "12/12/2020 01:59 pm", "x", before))["warnings"]
+        self.assertEqual((w["id"], w["dtg"]), ("NAVAREA XX 175/20", "2020-12-10T17:30:00Z"))
+        ru = ("100700 UTC ДЕК 20<br />НАВАРЕА 200 175/20 КАРТА 10102<br />МОРЕ ЛАПТЕВЫХ.<br />1. ПУСКИ РАКЕТ 16 ДЕК С 0100 ДО 0600 UTC "
+              "В РАЙОНЕ<br />83-00.0С 099-00.0В<br />83-00.0С 101-00.0В<br />82-00.0С 100-00.0В<br />2. ОТМ ЭТОТ НР 160700 ДЕК<br />")
+        (w,) = self.build(("1", 0, "12/12/2020 01:59 pm", "x", ru))["warnings"]
+        self.assertEqual((w["id"], w["dtg"]), ("NAVAREA XX 175/20", "2020-12-10T07:00:00Z"))
+        auth = ("<blockquote>HYDROARC 314/21 (83)<br />ARCTIC.<br />1. ROCKET LAUNCHING 0100 TO 0600Z 16 DEC<br />IN AREA BOUNDED BY:<br />"
+                "83-00N 099-00E<br />83-00N 101-00E<br />82-00N 100-00E<br />Authority: NAVAREA XX 175/20 081236Z DEC 20.</blockquote>")
+        (w,) = self.build(("1", 0, "12/12/2021 01:59 pm", "x", auth))["warnings"]
+        self.assertEqual((w["authority"], w["dtg"]), ("NAVAREA XX 175/20", "2020-12-08T12:36:00Z"))
+        self.assertEqual(S.issuer("", "no dates here"), {})
+        self.assertEqual(S.issuer("x\n3113 JAN 20", "NAVAREA IV 1/20"), {})
+
     def test_a_number_only_mentioned_is_not_a_warning(self):
         self.assertEqual(self.build(("1", 0, "11/15/2021 01:59 pm", "x", "1. ROCKET LAUNCHING. Authority: NAVAREA XI 473/20 081236Z DEC 20."))["warnings"], [])
 
