@@ -342,6 +342,24 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    frozen when the first window opens and scored by the launch that flies in one
    ([predictions.md](predictions.md#vehicle)). From **launch-1.22** a closure whose site is unclear makes no call
    (Unclear), and the far areas of notices issued with a closure's own count among its areas.
+   **Vehicle call for a listed launch** (**launch-1.61**, 22 Dec 2026, `repeats.listed_vehicle`): a scheduled launch
+   with a closure area tied to it gets a vehicle call of Launch's own beside the listing's (`call.vehicle`, with
+   `listed` and, where made, `agrees`), so the two can differ. On 21 Dec 2026 Launch Library 2 listed a Kuaizhou-11
+   from Jiuquan, a Kuaizhou-1A flew, and Launch had only repeated the listing. Two rules, in order. Where earlier
+   launches used the launch's areas: the rule above, all of them flew one vehicle (86% after one earlier launch, 97%
+   after two or more). Where none did: stage drop distances. The earlier launches from the site whose closure areas
+   within 1,500 NM of the pad lie at the same distances from it as this launch's (each area of one within 10 NM of an
+   area of the other, whatever the bearing) must all have flown one vehicle; a stage falls about as far downrange
+   whichever way the launch heads. Tested on past launches with no shared area, each read from the launches before
+   it, that named the vehicle that flew 60 times in 74 (81%; 23 of 33 before 2023, where the 10 NM was chosen, and 37
+   of 41 since); confidence is low. It names Kuaizhou-1A for the launch of 21 Dec 2026 and was right on all five
+   Kuaizhou launches it read; between Long March vehicles it was right 44 times in 56, and Soyuz-2.1a and 2.1b share
+   areas at Plesetsk too often for either rule to say much there
+   ([validation](../docs/validation/vehicle-call.md)). The percentage is of naming the vehicle that flew, over all
+   past launches. How often Launch is right when it differs from the listing is not measured yet: the scores keep
+   `agrees` on each row so it can be. Where no call is made (different vehicles, or nothing to go on) the card shows
+   the listing's vehicle alone. Shown on the launch's card as "Launch Library 2 lists X; Launch's call: Y, likely,
+   N%"; frozen before liftoff and scored after it ([predictions.md](predictions.md#vehicle)).
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.

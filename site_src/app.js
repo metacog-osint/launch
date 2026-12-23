@@ -813,6 +813,8 @@ function launchCard(r, fit = true) {
   const head = el("h3", "", r.label); head.append(" ", mark(r.actor));
   card.appendChild(head);
   fact("Vehicle", r.ll2_vehicle || r.vehicle);
+  const vcall = LC.listedVehicleCall(r);
+  if (vcall) fact("Vehicle call", vcall.text, "vehicle");
   fact("Payload", r.payload);
   const again = LC.repeatNote(r), call = LC.payloadCall(r);
   if (again) fact("Area used before", usedBefore(again));

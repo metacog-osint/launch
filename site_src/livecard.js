@@ -215,6 +215,23 @@ export function vehicleCall(u) {
       `${c.value}. ${basis(c)}` };
 }
 
+/* The vehicle call of a scheduled launch beside the listing's (launch/repeats.py listed_vehicle, launch-1.61):
+   { made, agrees, short, text }, null where no call is made (the listing's vehicle then stands alone). */
+export const DROP_DISTANCES = "drop distances";   // launch/repeats.py DROP_INPUT
+export function listedVehicleCall(r) {
+  const c = ((r && r.call) || {}).vehicle;
+  if (!c || !c.made) return null;
+  const listed = c.listed || (r && r.vehicle) || "no vehicle", same = c.value === listed;
+  const how = (c.inputs || []).includes(DROP_DISTANCES)
+    ? `No earlier launch used its closure areas; ${earlier(c).replace(/^./, (x) => x.toLowerCase())} from this site with closure areas at the same distances from the pad (within ${c.tol_nm} NM) flew ${c.value}.`
+    : `${earlier(c)} on its closure areas flew ${c.value}.`;
+  return { made: true, agrees: same,
+    short: `LL2 lists ${listed}; Launch's call: ${c.value}, ${term(c.p).toLowerCase()}, ${pc(c.p)}%`,
+    text: `Launch Library 2 lists ${listed}; Launch's call: ${c.value}, ${term(c.p).toLowerCase()}, ${pc(c.p)}% ` +
+      `(${same ? "the same vehicle" : "a different vehicle"}). ${how} ${basis(c)}` +
+      (same ? "" : " That rate is for naming the vehicle that flew on all past launches; how often Launch is right when it differs from the listing is scored as such calls are made.") };
+}
+
 /* The site of a closure with no listed launch: { short, nm, text }. Where its areas fit no one launch site the row names
    none (`site` null): the word, the reason and each area's bearing and distance, nothing more. */
 export function siteNote(u) {

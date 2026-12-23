@@ -37,6 +37,10 @@ areas (launch-1.56), on Launch's snapshot of 22 Dec 2026.
 
 `disposal.md`: upper-stage disposal areas (launch-1.57), on Launch's snapshot and launch ledger of 22 Dec 2026.
 
+`vehicle-call.md`: the vehicle call for a listed launch, from shared closure areas and from stage drop distances, by
+vehicle family and site, leaving one launch out at a time and as a live call (launch-1.61), from
+`tools/backtest_vehicle.py`.
+
 `provider-filter.md`: what the Live map's provider filter keeps and what it cannot assign (launch-1.60), on Launch's
 snapshot of 23 Dec 2026.
 

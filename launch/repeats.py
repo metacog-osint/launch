@@ -26,6 +26,18 @@ how often such a call was right on past launches, read the same way (calibrate()
 launches before 2023 alone, as the lowest share whose calls were right at least twice as often as wrong there;
 docs/validation/near-repeat.md has the back-test, by overlap band and by region.
 
+The vehicle of a listed launch (`listed_vehicle`, launch-1.61): a scheduled launch gets a vehicle call of its own
+beside the listing's, so the two can differ. Where earlier launches used its areas, call_vehicle()'s rule: all of them
+flew one vehicle. Where none did, stage drop distances stand in (`by_drops`, `call_drop`): the earlier launches from
+the site whose closure areas within DROP_MAX_NM of the pad lie at the same distances from it as this launch's, each
+area of one within DROP_TOL_NM of an area of the other, whatever the bearing. A stage falls about as far downrange
+whichever way the launch heads, so the distances are the vehicle's more than the orbit's. All of them must have flown
+one vehicle. Its probability is how often such a call was right on past launches with no shared area, each read from
+the launches before it (calibrate()'s "vehicle_drop"). DROP_TOL_NM was set on launches before 2023 alone, as the
+smallest tolerance whose calls were right at least twice as often as wrong there; docs/validation/vehicle-call.md has
+the back-test, by vehicle family and site. The probability is of naming the vehicle that flew; how often Launch is
+right when it differs from the listing is a separate question the scores answer as such calls are made.
+
 What it cannot show: the same area can serve another payload on the same corridor, and that is how it misses. Launches
 of one series come in campaigns, so the counts are not independent draws and the ranges are too narrow. The count is
 over all sites: most sites have too few repeated areas for a rate of their own. A repeated area does not show that a
@@ -235,6 +247,106 @@ def call_vehicle(donors: list[dict], cal: dict | None) -> dict:
     return _call(names[0], donors, cal)
 
 
+# ---------- stage drop distances (launch-1.61) ----------
+
+DROP_MAX_NM = 1500   # farther areas are an upper stage's or follow the orbit, not a stage dropped during the climb
+DROP_TOL_NM = 10     # docs/validation/vehicle-call.md
+DROP_INPUT = "drop distances"
+WHY_DROP = ("it rests on how far the areas lie from the pad, not on the same areas, and such calls are right less "
+            "often")
+NO_PRECEDENT = ("no earlier launch from this site used these areas or had closure areas at the same distances from "
+                "the pad")
+
+
+def drops(pad, rings: list[list]) -> list[float]:
+    """How far each of `rings` lies from `pad` (centroid, NM), nearest first: those beyond NEAR_PAD_NM and within
+    DROP_MAX_NM."""
+    out = set()
+    for ring in rings:
+        la, lo = notam.centroid(ring)
+        d = notam.haversine_nm(pad[1], pad[0], la, lo)
+        if NEAR_PAD_NM < d <= DROP_MAX_NM:
+            out.add(round(d, 1))
+    return sorted(out)
+
+
+def alike(a: list[float], b: list[float], tol: float = DROP_TOL_NM) -> bool:
+    """Two launches' drop distances match: each distance of one lies within `tol` of a distance of the other."""
+    return bool(a) and bool(b) and all(any(abs(x - y) <= tol for y in b) for x in a) \
+        and all(any(abs(x - y) <= tol for x in a) for y in b)
+
+
+def by_drops(pad, areas: list[list], before: str, flown: list[tuple[dict, list[list]]],
+             tol: float = DROP_TOL_NM) -> list[dict]:
+    """The launches flown before `before` from within SITE_NM of `pad` whose drop distances match those of `areas`."""
+    mine = drops(pad, areas)
+    out = []
+    if not mine:
+        return out
+    for r, rs in flown:
+        if r["time"] >= before:
+            break
+        if notam.haversine_nm(pad[1], pad[0], r["pad"][1], r["pad"][0]) > SITE_NM:
+            continue
+        if alike(mine, drops(r["pad"], rs), tol):
+            out.append(r)
+    return out
+
+
+def call_drop(donors: list[dict], cal: dict | None) -> dict | None:
+    """The vehicle from by_drops() `donors`, or why none is made; None where there are none. `cal`: calibrate()'s
+    "vehicle_drop"."""
+    if not donors:
+        return None
+    names = [d.get("vehicle") or "?" for d in donors]
+    if len(set(names)) > 1:
+        return nocall.none(nocall.UNCLEAR, "earlier launches with closure areas at the same distances from the pad "
+                                           "flew different vehicles: " + _mix(names))
+    c = (cal or {}).get("all") or {}
+    if (c.get("n") or 0) < MIN_CASES:
+        return nocall.none(nocall.UNKNOWN, "too few past cases to give a probability")
+    return {"made": True, "value": names[0], "p": c["rate"], "lo": c["lo"], "hi": c["hi"], "right": c["k"],
+            "cases": c["n"], "shared_by": len(donors), "tol_nm": DROP_TOL_NM, "confidence": "low",
+            "why_confidence": WHY_DROP, "inputs": [DROP_INPUT]}
+
+
+def listed_vehicle(rec: dict, rings: list[list], hits: list[tuple], flown: list[tuple[dict, list[list]]],
+                   cal: dict | None) -> dict:
+    """The vehicle call for the scheduled launch `rec` from its tied areas `rings`: by the earlier launches that used
+    them (`hits`, earlier()'s), else by drop distances. `listed` is the schedule's vehicle; a call made says whether
+    it `agrees` with it. `cal`: calibrate()'s whole result."""
+    donors = [d for d, _ in hits]
+    if donors:
+        call = call_vehicle(donors, (cal or {}).get("vehicle"))
+    else:
+        call = call_drop(by_drops(rec["pad"], rings, rec.get("time") or "9999", flown), (cal or {}).get("vehicle_drop"))
+        if call is None:
+            call = nocall.none(nocall.UNKNOWN, NO_PRECEDENT)
+    call["listed"] = rec.get("vehicle")
+    if call["made"] and rec.get("vehicle"):
+        call["agrees"] = call["value"] == rec["vehicle"]
+    return call
+
+
+def cases_drop(records: list[dict], charted: dict, tol: float = DROP_TOL_NM, flown: list | None = None) -> list[dict]:
+    """One row for each flown launch no earlier launch shares an area with and by_drops() finds earlier launches for:
+    {said, right, shared_by, agree} under `vehicle`, as cases() gives them."""
+    flown = index(records, charted) if flown is None else flown
+    out = []
+    for r, rs in flown:
+        if not r.get("vehicle") or earlier(r["pad"], rs, r["time"], flown):
+            continue
+        cnt = Counter(d.get("vehicle") or "?" for d in by_drops(r["pad"], rs, r["time"], flown, tol))
+        if not cnt:
+            continue
+        top = min(cnt, key=lambda k: (-cnt[k], k))
+        out.append({"id": r["id"], "time": r["time"], "site": r.get("site"), "country": r.get("actor"),
+                    "label": r.get("label"), "vehicle_flown": r["vehicle"],
+                    "vehicle": {"said": top, "right": top == r["vehicle"], "shared_by": sum(cnt.values()),
+                                "agree": len(cnt) == 1, "named": True}})
+    return out
+
+
 # ---------- calibration: each past launch read from the launches before it ----------
 
 def cases(records: list[dict], charted: dict, tol: float = TOL_NM) -> list[dict]:
@@ -311,6 +423,8 @@ def calibrate(records: list[dict], charted: dict) -> dict:
     near_rows = [x for x in called(cases_near(records, charted), "series")
                  if region(x["country"], x["site"]) not in NEAR_EXCLUDE]
     out["near_series"] = {"iou": NEAR_IOU, "all": _rate(near_rows, "series")}
+    out["vehicle_drop"] = {"tol_nm": DROP_TOL_NM, "max_nm": DROP_MAX_NM,
+                           "all": _rate(called(cases_drop(records, charted), "vehicle"), "vehicle")}
     return out
 
 
@@ -338,7 +452,8 @@ NO_AREA = "no closure area away from its pad is tied to it"
 
 
 def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | None) -> int:
-    """Each upcoming orbital launch gains `call.payload_series` (call_series(), or why none is made) and, where an area
+    """Each upcoming orbital launch gains `call.payload_series` (call_series(), or why none is made), `call.vehicle`
+    where an area is tied to it (listed_vehicle()) and, where an area
     tied to it repeats an earlier launch's, `live.repeats`: [{area, n, launches}], newest launch first. Tied: on the
     launch's path, or matched in time and place (TIED); an area that only shares the hours says nothing of it. Any
     other upcoming launch (a suborbital one, or one with no pad) gets no call, and the reason.
@@ -379,7 +494,8 @@ def attach(records: list[dict], charted: dict, areas: list[dict], cal: dict | No
                 if call["made"]:
                     call["areas"] = [x["area"] for x in nears]
                 r.setdefault("live", {})["near"] = nears
-        r["call"] = {"payload_series": call}
+        r["call"] = {"payload_series": call,
+                     "vehicle": listed_vehicle(r, [ring for _, ring in tied], hits, flown, cal)}
         if reps:
             r.setdefault("live", {})["repeats"] = reps
             done += 1

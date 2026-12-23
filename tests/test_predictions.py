@@ -212,7 +212,7 @@ class Closures(unittest.TestCase):
         sc, p = self.score(self.store(), [flew()])
         [c] = sc["closures"]
         self.assertEqual((c["record"], c["rows"][0]["verdict"], c["rows"][0]["brier"]), ("gcat:2026-290", "hit", 0.001))
-        self.assertEqual((p["n"], p["hits"], p["not_made"], p["expected_rate"], p["last_changed"]), (1, 1, 0, 0.97, "launch-1.22"))
+        self.assertEqual((p["n"], p["hits"], p["not_made"], p["expected_rate"], p["last_changed"]), (1, 1, 0, 0.97, "launch-1.61"))
         self.assertEqual((p["newest"]["label"], p["by_site"][0]["site"]), ("Lijian-1 test", "Jiuquan"))
         _, p = self.score(self.store(), [flew(vehicle="Ceres-1")])
         self.assertEqual((p["misses"], p["brier"]), (1, 0.941))

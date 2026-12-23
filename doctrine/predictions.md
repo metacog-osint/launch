@@ -147,8 +147,24 @@ launch. With none of those it reads Unknown and no more.
 ## Vehicle
 
 From launch-1.19 (14 Dec 2026), for a closure near a launch site in whose windows no schedule lists a launch from that
-site. For a listed launch Launch shows the vehicle the schedule lists and makes no call of its own, so that row reads
-From the schedule; it keeps what was listed and what flew.
+site. For a listed launch Launch showed the vehicle the schedule lists and made no call of its own until launch-1.61;
+such a row reads From the schedule and keeps what was listed and what flew.
+
+**A listed launch** (launch-1.61, 22 Dec 2026): a scheduled launch with a closure area tied to it gets a call of
+Launch's own, which can differ from the listing's.
+- **Inputs:** the launch's tied closure areas away from the pad, and the earlier launches from the site: those that
+  used the same areas, else those whose areas within 1,500 NM of the pad lie at the same distances from it (each area
+  of one within 10 NM of an area of the other).
+- **The call:** made only when all of those earlier launches flew one vehicle. `inputs` says which rule it rested on
+  (`repeat areas` or `drop distances`), `listed` what the schedule named and `agrees` whether the two are the same.
+- **Calibration:** same areas, as below (86% and 97%). Drop distances: 81% (60 of 74) on past launches no earlier
+  launch shared an area with, each read from the launches before it; the 10 NM was chosen on launches before 2023
+  alone ([validation](../docs/validation/vehicle-call.md)). Both are rates of naming the vehicle that flew over all
+  launches, most of which the schedule also listed rightly. They are not the chance that Launch is right when it
+  differs from the listing; the rows' `agrees` lets that be counted as calls accumulate.
+- **Hit:** the vehicle named flew. A call that agrees with the listing and one that differs are scored alike.
+- **No figure:** where the earlier launches flew different vehicles or there is nothing to go on, the row reads From
+  the schedule, as before.
 
 - **Inputs:** the closure's areas more than 50 NM from the site's pad, and the areas of every earlier launch to orbit
   from within 30 NM of it (`launch/repeats.py`; the same test of two areas as the [payload series](#payload-series)).
