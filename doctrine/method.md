@@ -82,7 +82,7 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    charted history has; where that history rests on under 10 events, as at most US pads, also on the launch azimuth,
    +-5 degrees, of an inclination GCAT shows flown five or more times from the site, within 1,500 NM, added 24 Nov
    2026 after NG-25's and USSF-380's own areas read time only (from launch-1.50, 21 Dec 2026, launches within 1 degree
-   of the inclination count together, not in half-degree bins: [validation](../docs/validation/flown-near.md); from launch-1.51, 21 Dec 2026, an area whose notice names another listed launch and not this one is not placed for this one, by any of these: [validation](../docs/validation/names-other.md); from launch-1.52, 21 Dec 2026, a window of over a day and up to 7 days that opened at most 12 h before NET counts like a long window, with the place: [validation](../docs/validation/opening.md)); within 1,500 NM where the pad has neither; or, for a far area, under the launch's own ground
+   of the inclination count together, not in half-degree bins: [validation](../docs/validation/flown-near.md); from launch-1.51, 21 Dec 2026, an area whose notice names another listed launch and not this one is not placed for this one, by any of these: [validation](../docs/validation/names-other.md); from launch-1.66, 23 Dec 2026, nor is an area whose notice names a vehicle this launch does not fly on, or whose twin does, a notice with the same window over the same ground: [validation](../docs/validation/names-vehicle.md); from launch-1.52, 21 Dec 2026, a window of over a day and up to 7 days that opened at most 12 h before NET counts like a long window, with the place: [validation](../docs/validation/opening.md)); within 1,500 NM where the pad has neither; or, for a far area, under the launch's own ground
    track, on the orbit its farthest place-matched area implies, within 150 NM of the area at a time its window allows,
    10 to 110 minutes after NET, over a rotating earth: an upper stage's disposal area, added 24 Nov 2026 after
    NG-25's South Pacific areas read time only; a launch with no place match has no direction and gets none; from
@@ -174,7 +174,8 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    past the climb's first pass (its ground-track pass more than 20 minutes after NET, its window opening 30 minutes or
    more after NET, or, with no pass read, beyond 2,500 NM); or tied to nothing, 2,000 NM or more from every site GCAT
    shows a launch from since 2016, with windows of 6 h or less. The area carries `disposal` {by, ...}; the card says
-   why. It names no launch the matching has not tied (`docs/validation/disposal.md`).
+   why. It names no launch the matching has not tied (`docs/validation/disposal.md`), except, from **launch-1.66**, the
+   one listed launch whose name or vehicle the notice gives, opening 30 minutes to 6 hours after its listed time.
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on
