@@ -1334,10 +1334,12 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
                                          flown=recent_flown(ll2_led, datetime.now(timezone.utc)),
                                          long_fit=unlisted.place_fit(corridors, flown))
     # Far areas under a row's ground track (another state's debris notice for the same launch) join the row.
-    unlistedpath.downrange(snap["unlisted"], areas, snap["matches"], flown, datetime.now(timezone.utc))
+    # An area whose notice names a listed launch or its vehicle is that launch's, not a row's.
+    named = live.disposal_named(areas, ll2_upcoming(snap))
+    unlistedpath.downrange(snap["unlisted"], areas, snap["matches"], flown, datetime.now(timezone.utc), named)
     # Upper-stage disposal areas (live.disposal): far downrange of a launch or of such a row, or far from every site.
     live.disposal(snap["areas"], snap["matches"], snap["unlisted"], live.disposal_sites(led_rows),
-                  live.disposal_named(areas, ll2_upcoming(snap)))
+                  named)
     # An area in a row that names another site, or none, carries no expected time from the site nearest it.
     unlisted.settle(snap["areas"], snap["unlisted"])
     if store is not None and sched_ok and tim:
