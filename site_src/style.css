@@ -649,3 +649,5 @@ details.fold[open] > summary { margin-bottom: 6px; }
   .qf > .qf-row.qf-time input[type="range"] { flex: 1 1 8rem; }
   .qf > .qf-row.qf-time .at-text { flex: 1 1 100%; }
 }
+.watch-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; }
+.watch-row input { width: 7em; }
