@@ -30,6 +30,9 @@ Re-run: `python tools/backtest_repeats.py --launches <dir>/launches.json`. The r
   after one earlier launch, 87% (53 of 61) after two or more. These two rates are the probabilities a call carries.
 - **The gain is almost all in the calls that rest on one earlier launch** (72% against 48%). After two or more, the
   base rate is right about as often (85%), since a vehicle that keeps one area mostly keeps one payload.
+- **Rates carried since 23 Dec 2026** (`history/repeat_cal.json`, the History list read that day, 148 series calls):
+  73% (64 of 88) after one earlier launch and 87% (52 of 60) after two or more, against 49% and 85% for the base
+  rate. Brier gain +0.068, 95% range +0.002 to +0.131. The figures below are the first run's.
 - **The gain in Brier score is not settled.** It is 0.067 over 148 calls, and its 95% range, drawn by site and year,
   just includes zero (-0.007 to +0.130). More scored calls will settle it or not.
 - **The vehicle is the stronger reading:** where the earlier launches agree, right in 92% (233 of 253) against 33% for

@@ -67,7 +67,7 @@ export const ENTRIES = [
     calibrated: "Rules are replayed on stored notices and the launches that flew. The closures recorded on a " +
       "scheduled launch are checked against what flew: on 10 Dec 2026, of 79, 57 flew in their window, 2 outside it, " +
       "20 still pending. The vehicle's name alone tied 18 stored notices to 9 past launches, none to the wrong one.",
-    changed: "launch-1.52", doc: PRED + "notice-tie",
+    changed: "launch-1.66", doc: PRED + "notice-tie",
     reading: "A hit says the launch flew inside the window, not that the notice was issued for it. A notice tied by the vehicle's name alone says nothing of the orbit, so its area feeds no other figure here but the liftoff time. A launch with no notice tied is counted apart, not as a miss. For launches of 20 to 27 Nov 2026 only tied ones were kept, so the rate looks better than it was.",
   },
   {
@@ -120,7 +120,7 @@ export const ENTRIES = [
       "areas alone; 90% within 38.7 NM, against 65.6. A path from past flights alone, back-tested on 95 launches since " +
       "2016: 27% ended within 5° of the heading flown, the median 15° off. The Live map's cones: the error 80% of " +
       "back-tested estimates of each kind fell within (docs/validation/cones.md).",
-    changed: "launch-1.44", doc: PRED + "path",
+    changed: "launch-1.54", doc: PRED + "path",
     reading: "The score tests the path's heading where it ends. It does not say how far to one side the rocket flew, or where a stage fell.",
   },
   {
@@ -129,7 +129,8 @@ export const ENTRIES = [
       "the chance that the call is right. A call is made only where the closure's area repeats one that earlier " +
       "launches used and all of them flew on the same vehicle. Otherwise it reads Unknown (nothing to go on) or Unclear " +
       "(the earlier launches differ, or the closure's areas do not all fit a launch from one site), with the reason. " +
-      "For a listed launch the vehicle shown is the schedule's.",
+      "A listed launch with a closure area tied to it also gets a call of Launch's own, from the same areas or from " +
+      "drop distances; it can differ from the listing's. With no call, the listing's is shown.",
     from: "The closure's areas more than 50 NM from the site's pad, against the areas of every earlier launch to orbit " +
       "from within 30 NM of it. Two areas are the same when every corner of each lies within 1 NM of a corner of the " +
       "other. A closure whose windows all run over 6 h, up to a day, is read only where its area fits the site's past " +
@@ -137,7 +138,7 @@ export const ENTRIES = [
     calibrated: "Each past launch read only from the launches before it (253 calls, to 14 Dec 2026): right 86% of the " +
       "time after one earlier launch (100 of 116) and 97% after two or more (133 of 137). Those are the chances a " +
       "call carries. On the same launches, naming the vehicle the site had flown most was right 33% of the time.",
-    changed: "launch-1.19", doc: PRED + "vehicle",
+    changed: "launch-1.61", doc: PRED + "vehicle",
     reading: "The call is frozen when the closure's first window opens, and scored by the launch that flies in a window. A closure where nothing flew is counted apart, not as a miss. The chances are pooled over all sites, and 216 of the 253 past calls were Chinese launches. They come from launches that flew, so a call says nothing of whether one will.",
   },
   {
@@ -151,11 +152,11 @@ export const ENTRIES = [
       "launch from within 30 NM of that pad. Two areas are the same when every corner of each lies within 1 NM of a " +
       "corner of the other. Only earlier launches of the same vehicle with a known payload count, and a heading such " +
       "as \"Rideshare\" is not a series.",
-    calibrated: "Each past launch read only from the launches before it (148 calls, to 14 Dec 2026): right 72% of the " +
-      "time after one earlier launch (63 of 87) and 87% after two or more (53 of 61). Those are the chances a call " +
-      "carries. On the same launches, naming the series the vehicle had flown most from the site was right 48% and " +
-      "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.067, not yet " +
-      "settled: its 95% range, -0.007 to +0.130, includes no gain. A call from public claims carries the rate of " +
+    calibrated: "Each past launch read only from the launches before it (148 calls, to 23 Dec 2026): right 73% of the " +
+      "time after one earlier launch (64 of 88) and 87% after two or more (52 of 60). Those are the chances a call " +
+      "carries. On the same launches, naming the series the vehicle had flown most from the site was right 49% and " +
+      "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.068; its " +
+      "95% range, +0.002 to +0.131, only just leaves out no gain. A call from public claims carries the rate of " +
       "claims resting on the same thing in forum thread titles before lift-off: 90% for one reported by others (45 of " +
       "50) and 72% for one worked out or guessed (18 of 25). Claims from other kinds of source have no record of their own yet. " +
       "A call from base rates (launch-1.45), where nothing else gives one, carries the vehicle and site's rate, pulled " +
@@ -365,6 +366,10 @@ function longTable(head, rows) {
   wrap.appendChild(t);
   if (rows.length <= SHOW_ROWS) return wrap;
   wrap.classList.add("m-capped");
+  // A box that scrolls on its own takes the keyboard focus, so it can be scrolled without a pointer.
+  wrap.tabIndex = 0;
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", `Table of ${rows.length} rows: ${head.map((h) => h.label || h).join(", ")}`);
   const box = mk("div"), b = mk("button", "linkish", `Show all ${rows.length}`);
   b.type = "button";
   b.addEventListener("click", () => {

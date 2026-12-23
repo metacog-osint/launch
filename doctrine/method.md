@@ -1,4 +1,4 @@
-# Launch method (`launch-1.32`, 17 Dec 2026; `launch-1.31`, 17 Dec 2026; `launch-1.30`, 17 Dec 2026; `launch-1.29`, 17 Dec 2026; `launch-1.28`, 17 Dec 2026; `launch-1.27`, 17 Dec 2026; `launch-1.26`, 17 Dec 2026; `launch-1.25`, 17 Dec 2026; `launch-1.24`, 17 Dec 2026; `launch-1.23`, 17 Dec 2026; `launch-1.22`, 15 Dec 2026; `launch-1.21`, 14 Dec 2026; `launch-1.20`, 14 Dec 2026; `launch-1.19`, 14 Dec 2026; `launch-1.18`, 14 Dec 2026; `launch-1.17`, 14 Dec 2026; `launch-1.16`, 11 Dec 2026; `launch-1.15`, 10 Dec 2026; `launch-1.14`, 10 Dec 2026; `launch-1.13`, 10 Dec 2026; `launch-1.12`, 10 Dec 2026; `launch-1.11`, 10 Dec 2026; `launch-1.10`, 10 Dec 2026; `launch-1.9`, 10 Dec 2026; `launch-1.8`, 10 Dec 2026; `launch-1.7`, 10 Dec 2026; `launch-1.6`, 10 Dec 2026; `launch-1.5`, 10 Dec 2026; `launch-1.4`, 9 Dec 2026; `launch-1.3`, 9 Dec 2026; `launch-1.2`, 9 Dec 2026; `launch-1.1`, 8 Dec 2026; `launch-1.0`, 13 Nov 2026)
+# Launch method (`launch-1.67`, 23 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -331,7 +331,7 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    minute of arc that notices are written in. Tied: on the launch's path, or matched in time and place or by group; an
    area that only shares the hours says nothing of it. Where every earlier launch of the same vehicle on the area, its
    payload known, flew one payload series with a name of its own, the launch carries that series as Launch's call
-   (`call.payload_series`) with the rate at which such calls were right on past launches: 72% after one earlier launch,
+   (`call.payload_series`) with the rate at which such calls were right on past launches: 73% after one earlier launch,
    87% after two or more (148 calls, each read from the launches before it alone; `docs/validation/repeat-areas.md`).
    Otherwise it reads Unknown or Unclear (`state`), with the reason (`why`). Shown on the launch's card and
    in its feed item, where `measures` carries `repeat_areas` and `payload_call`; frozen before liftoff and scored after it

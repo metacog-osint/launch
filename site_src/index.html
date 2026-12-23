@@ -44,6 +44,7 @@
 </header>
 
 <main id="main" class="wrap">
+  <h1 class="visually-hidden">Launch and reentry closure areas</h1>
   <noscript><p class="noscript">This page needs JavaScript to draw its maps and lists.</p></noscript>
   <details class="notice small caution" id="caution">
     <summary><b>Not for navigation or flight planning.</b> Shapes and paths can be wrong, and NOTAMs from the FAA's
@@ -302,7 +303,7 @@
           verified them, and they change nothing in the table
           (<a href="data/test_claims.json">test_claims.json</a>).</p>
       </div>
-      <div class="tbl-wrap" id="test-table" tabindex="0" role="region" aria-labelledby="test-h"></div>
+      <div class="tbl-wrap" id="test-table" tabindex="0" role="region" aria-label="Closures in missile test areas, table"></div>
       <div id="test-claims"></div>
       </details>
       <details class="fold" id="f-reported" data-fold data-fold-count="#reported-table tbody tr">
@@ -362,7 +363,9 @@
       <details class="fold" id="f-unlisted" data-fold data-fold-count="#unlisted-table tbody tr">
         <summary><h3 class="sub-h" id="unlisted-h">Closures with no listed launch</h3> <span class="fold-n" data-fold-n></span></summary>
       <p class="muted small">A closure of six hours or less, in the next 14 days, near a site with launch-timing history,
-        when the schedule shows no launch from that site in its windows. Notices one state issued together are one row.
+        when the schedule shows no launch from that site in its windows. Windows up to a day are listed too where the
+        area fits the site's past launches in place, also at sites with 10 or more launches to orbit since 2016; those
+        rows give no expected liftoff. Notices one state issued together are one row.
         Where its areas do not all lie along one heading from the site, the site reads Unclear, with each area's bearing
         and distance, and there is no expected liftoff or vehicle call. This is a closure, not a confirmed launch:
         closures are also issued for tests and other activity, and some are cancelled. The vehicle call is for the launch,

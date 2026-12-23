@@ -8,9 +8,11 @@ https://launch.theintelligence.company.
 
 Sources: FAA temporary flight restrictions (tfr.faa.gov) and the FAA NOTAM Management Service (US Government works;
 not authoritative for non-US NOTAMs); NGA navigational warnings, read through Cordon (US public domain); GCAT (data
-from J. McDowell, planet4589.org/space/gcat, CC BY 4.0) and Launch Library 2 (The Space Devs), read through Orbit;
-NotamForChina (Apache 2.0) and Joey0609/notams (MIT), published with their own licence files; Internet Archive copies
-of FAA and NGA pages. Every source, with its terms, is in `doctrine/sources.json` and on the page's Sources tab.
+from J. McDowell, planet4589.org/space/gcat, CC BY 4.0), with its recent launches read through Orbit; Launch Library 2
+and Spaceflight News API headlines (The Space Devs); data by RocketLaunch.Live; NotamForChina (Apache 2.0) and
+Joey0609/notams (MIT), published with their own licence files; Russian Notices to Mariners (CC BY 4.0); Internet
+Archive copies of FAA and NGA pages, forums and the SeeSat-L list. Every source, with its terms, is in
+`doctrine/sources.json` and on the page's Sources tab.
 Map: MapLibre GL JS (BSD-3), Natural Earth, OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
 
 Feeds: `data/feed.geojson` (the suite's feed contract) and `data/closures.xml`, an Atom feed of each new closure
@@ -20,7 +22,7 @@ site of the closures within 100 NM of it, listed in `data/watch/index.json` (`la
 ## Commands
 
 ```bash
-python tools/launch.py collect         # live lanes (FAA TFRs, Orbit, Cordon, FAA NMS) -> data/snapshot.json
+python tools/launch.py collect         # live lanes (FAA TFRs, Orbit, Cordon, NMS, schedules, news) -> data/snapshot.json
 python tools/launch.py build           # build site/, with the privacy check
 python tools/launch.py check           # validate the registers, lint the feed, run the public and privacy checks
 python -m unittest discover -s tests   # offline tests
