@@ -1,4 +1,4 @@
-Flags: flag-icons 7.6.0 (https://github.com/lipis/flag-icons), 4x3 SVGs, copied unchanged for the countries GCAT owners and launch agencies use, plus French Guiana and the Marshall Islands (launch sites Launch Library 2 names) (13 Nov 2026).
+Flags: flag-icons 7.6.0 (https://github.com/lipis/flag-icons), 4x3 SVGs, copied unchanged for the countries GCAT owners and launch agencies use, plus French Guiana and the Marshall Islands (launch sites Launch Library 2 names) (13 Nov 2026); the EU, French Polynesia, Trinidad and Tobago and the other states in the NOTAM FIR table (23 Dec 2026).
 
 The MIT License (MIT)
 
