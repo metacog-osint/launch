@@ -88,10 +88,17 @@ const ORBIT = {
 // Long tables open in a window with the hub's tic-fold.js: about 10 rows tall, and 5 on a phone, where each row
 // stands as a card of its own (each table lists the soonest or largest first), then "Show all"; a find box over 25
 // or more. It re-applies when a table is redrawn. The History tab's list has its own paging and is left.
-const folds = (panel) => $(panel).querySelectorAll(".tbl-wrap > table").forEach((t) => {
-  t.setAttribute("data-tic-fold", "5 10");
-  t.setAttribute("data-tic-fold-find", "");
-});
+// tic-fold puts a table's find box and "Show all" bar beside its wrapper, so a redraw leaves the old pair behind,
+// working on a table that is gone: they are removed here.
+const folds = (panel) => {
+  document.querySelectorAll(".tic-fold-bar > button[aria-controls], .tic-fold-find > input[aria-controls]").forEach((c) => {
+    if (!document.getElementById(c.getAttribute("aria-controls"))) c.parentElement.remove();
+  });
+  $(panel).querySelectorAll(".tbl-wrap > table").forEach((t) => {
+    t.setAttribute("data-tic-fold", "5 10");
+    t.setAttribute("data-tic-fold-find", "");
+  });
+};
 const poly = (ring, props) => ({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [N.geodesic(ring)] } }); // edges as great circles
 
 async function getJSON(p) { const r = await fetch(p, { cache: "no-cache" }); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }
@@ -191,7 +198,7 @@ function laneNote() {
   const box = $("lane-note");
   if (!box) return;
   const n = LC.laneNotes(snap, nowIso()), parts = [];
-  if (n.old) parts.push(`This reading is ${n.reading_h} hours old: Launch reads its sources every 6 hours, so the latest runs have not published.`);
+  if (n.old) parts.push(`This reading is ${n.reading_h} hours old: Launch reads its sources every hour, so the latest runs have not published.`);
   n.lanes.forEach((x) => parts.push(x.kind === "waiting" ? `${x.name}: not read yet.`
     : x.kind === "failed" ? `${x.name}: the last read failed; ` + (x.at ? `shown from the last good copy, read ${fmt(x.at)} (${x.hours} h ago).` : "none shown.")
     : `${x.name}: shown from a copy read ${fmt(x.at)} (${x.hours} h ago).`));
@@ -613,7 +620,8 @@ function cardInView() {
   const info = $("map-info");
   if (!info || !info.firstChild) return;
   const top = info.getBoundingClientRect().top;
-  if (top > innerHeight - 80) scrollBy({ top: top - innerHeight * 0.4, behavior: "smooth" });
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (top > innerHeight - 80) scrollBy({ top: top - innerHeight * 0.4, behavior: still ? "auto" : "smooth" });
 }
 
 /* The selection on the map (mapctx.js relatedKeys): the picked item, and the closures tied to a launch or the

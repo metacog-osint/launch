@@ -30,7 +30,7 @@ export const LANE_NAMES = {
   nms: "NOTAMs (FAA NMS-API via Cordon)", schedule: "Launch Library 2 schedule", news: "launch news links",
   rll: "RocketLaunch.Live schedule",
 };
-export const STALE_H = 13; // a run every 6 hours: two missed runs and some slack
+export const STALE_H = 3; // a run every hour: two missed runs and some slack
 
 const hoursBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 3.6e6;
 

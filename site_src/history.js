@@ -1058,7 +1058,7 @@ function select(id, fly) {
   if (r) { const row = document.querySelector(`#h-list tr[data-id="${CSS.escape(r.id)}"]`); if (row) row.classList.add("sel"); }
   detail(r);
   writeHash();
-  if (r && window.matchMedia("(max-width: 1099px)").matches) $("h-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (r && window.matchMedia("(max-width: 1099px)").matches) $("h-detail").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
 }
 
 /* ---------- compare (sidebyside.js): up to four launches side by side ---------- */
@@ -1210,7 +1210,7 @@ function chartView() {
   const series = agg.series.map((s, i) => ({ s, cls: sCls(s, i) }));
   const max = Math.max(1, ...agg.cats.map((c) => c.total)), tk = CH.ticks(max), top = tk[tk.length - 1];
   const W = Math.max(320, box.clientWidth || 760);
-  const svg = svgEl("svg", { width: "100%", role: "img", class: "ch-svg",
+  const svg = svgEl("svg", { width: "100%", role: "group", class: "ch-svg",
     "aria-label": `Launches in your filters by ${by.label.toLowerCase()}` + (sp.get ? `, split by ${sp.label.toLowerCase()}` : "") + ". The table below gives every number." });
   const tip = (c) => `${label(c.key)}: ${c.total}` + (sp.get ? " (" + series.filter((x) => c.parts[x.s]).map((x) => `${sName(x.s)} ${c.parts[x.s]}`).join(", ") + ")" : "");
   const keyPick = (g, c) => {

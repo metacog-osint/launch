@@ -50,7 +50,7 @@ SRC_TFR = {"id": "faa-tfr", "publisher": "US Federal Aviation Administration", "
            "independence_group": "faa", "source_type": "official"}
 SRC_NMS = {"id": "faa-nms", "publisher": "NOTAMs read through the FAA NOTAM Management Service API",
            "title": "NOTAMs (NMS-API); not FAA data as published here, and not authoritative for non-US NOTAMs",
-           "url": "https://api-nms.aim.faa.gov/", "licence": "Redistribution allowed (FAA NMS-API terms of service)",
+           "url": "https://www.faa.gov/about/initiatives/notam", "licence": "Redistribution allowed (FAA NMS-API terms of service)",
            "grade": "A2", "independence_group": "faa", "source_type": "official"}
 SRC_ORBIT = {"id": "orbit-snapshot", "publisher": "Orbit, The Intelligence Company",
              "title": "GCAT launches (Orbit's published snapshot)",

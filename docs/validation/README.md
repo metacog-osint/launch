@@ -1,5 +1,7 @@
 # Validation
 
+`page-timing.md`: load times and main-thread blocking of the Live and History tabs, measured in headless Chrome.
+
 `inclination.md`: one inclination reading per launch, like-with-like calibration, stage roles (launch-1.12).
 
 `repeat-areas.md`: how often a closure area used before names the payload series and the vehicle (launch-1.18).

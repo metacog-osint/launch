@@ -248,7 +248,7 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   series with a name of its own. A series is the family: Yaogan, not Yaogan-50. "Rideshare" or "Communications
   (other)" is a heading, not a series.
 - **Its probability** (`p`): how often such a call was right on past launches, each read from the launches before it
-  alone: 72% after one earlier launch (63 of 87), 87% after two or more (53 of 61). Kept in `history/repeat_cal.json`;
+  alone: 73% after one earlier launch (64 of 88), 87% after two or more (52 of 60). Kept in `history/repeat_cal.json`;
   the back-test and its limits are in [repeat-areas.md](../docs/validation/repeat-areas.md). Confidence is given apart:
   low on one earlier launch, moderate on two or more.
 - **From public claims** (`launch/claimcall.py`, launch-1.32, 17 Dec 2026): only where the closure areas give no
