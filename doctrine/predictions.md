@@ -74,6 +74,8 @@ launch. With none of those it reads Unknown and no more.
   From launch-1.51 (21 Dec 2026) an area whose notice names another listed launch (its mission designator, or a
   Starlink group number after SPACEX) and not this one is not tied to this one by place or by the vehicle's name
   ([validation](../docs/validation/names-other.md)): on stored notices, 2 wrong ties taken out, none gained, no right one lost.
+  From launch-1.66 (23 Dec 2026) neither is an area whose notice, or its twin (the same window over the same ground),
+  names another vehicle ([validation](../docs/validation/names-vehicle.md)): 3 wrong ties taken out, no right one lost.
   From launch-1.52 (21 Dec 2026) a notice open for over a day and up to 7 days ties with the place where it opened
   at most 12 h before the listed time, as Russia's five-day notices opened 6.5 h before Rassvet-3 flew
   ([validation](../docs/validation/opening.md)): on stored notices, 3 ties gained, all Rassvet-3's own, none lost.

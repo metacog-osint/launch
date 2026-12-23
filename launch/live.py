@@ -58,7 +58,7 @@ import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
-from . import history, incbias, notam
+from . import history, incbias, notam, noticename
 
 TFR_LIST = "https://tfr.faa.gov/tfrapi/exportTfrList"
 TFR_SHAPES = ("https://tfr.faa.gov/geoserver/TFR/ows?service=WFS&version=1.1.0&request=GetFeature"
@@ -614,10 +614,12 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
     rows = []
     pats = [(x.get("id"), designators(x)) for x in upcoming]
     named_cache: dict[int, dict[str, str]] = {}
+    # Each area's text, or its twin's where its own names no vehicle and no listed launch (noticename.texts).
+    said = noticename.texts(areas, lambda t: any(p.search(t.upper()) for _, ps in pats for p in ps))
 
     def named_by_text(i: int) -> dict[str, str]:
         if i not in named_cache:
-            up, found = (areas[i].get("text") or "").upper(), {}
+            up, found = said[i][0].upper(), {}
             if up:
                 for lid, ps in pats:
                     for p in ps:
@@ -663,10 +665,16 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             rd = incbias.reading(u["lat"], u["lon"], az, bias, dist, area_bias)
             inc_est, inc_n = rd["inc"], rd["n"]
             place, place_basis = place_test(corridor, incs, u["lat"], az, dist)
-            other = None if name and name[1] == "mission" else names_other(u, named_by_text(i))
-            if other:
+            by_mission = bool(name and name[1] == "mission")
+            other = None if by_mission else names_other(u, named_by_text(i))
+            other_veh = None if by_mission or other else noticename.other_vehicle(u.get("vehicle"), said[i][0])
+            if other or other_veh:
                 place, name = False, None
-                place_basis = f"the notice names another listed launch ({other}), so its place is not read for this one"
+                twin = said[i][1]
+                who = f"{twin}, with the same window over the same area," if twin else "the notice"
+                what = f"another listed launch ({other})" if other else f"another vehicle ({other_veh})"
+                other = other or other_veh
+                place_basis = f"{who} names {what}, so its place is not read for this one"
             if long:
                 hours = (hit[1] - hit[0]).total_seconds() / 3600
                 if place and NO_HISTORY in place_basis:
@@ -798,12 +806,14 @@ def names_debris(area: dict) -> bool:
 
 # Upper-stage disposal (launch-1.57): an area of a launch's that lies beyond the ascent's first pass. Kept apart, under
 # the Live map's "Reentry and space debris" filter, from a notice whose text says reentry or debris (most say only
-# "rocket launching"). Three ways (disposal()), each naming no launch beyond what matching already tied:
+# "rocket launching"). Four ways (disposal()), each naming no launch beyond what matching already tied:
 #   downrange  a far area joined to a closure with no listed launch under its ground track (unlistedpath.downrange);
 #   tied       an area matched to a scheduled launch (placed() or named) at least DISPOSAL_MIN_NM from its pad, whose
 #              ground-track pass is more than ASCENT_MIN after NET, or whose window opens DISPOSAL_LATE_MIN or more
 #              after NET, or, with no pass read, beyond DISPOSAL_FAR_NM (no ascent area of a launch to orbit seen
 #              that far but on the first pass);
+#   named      an area whose notice names one listed launch or its vehicle, that far out and opening that late
+#              (disposal_named(): R0245/26, "VEGA-C VV31", opening 169 minutes after its NET);
 #   far        an area tied to nothing, DISPOSAL_SITE_NM or more from every site GCAT shows a launch from since
 #              DISPOSAL_SITES_SINCE, with windows of DISPOSAL_WINDOW_H or less (HYDROPAC 3682/26, a strip in the Indian
 #              Ocean 2,186 NM from the nearest site, open 76 minutes a day). A second stage's drop zone that far out on
@@ -818,6 +828,7 @@ ASCENT_MIN = 20             # ascent.FIRST_MIN: the first pass's ascent areas li
 DISPOSAL_SITE_NM = 2000
 DISPOSAL_SITES_SINCE = "2016"
 DISPOSAL_WINDOW_H = 6
+DISPOSAL_NAMED_H = 6        # hours after NET a notice naming the launch or its vehicle may open and be its disposal area
 
 
 def _disposal_tied(m: dict) -> dict | None:
@@ -852,10 +863,45 @@ def _far_from(a: dict, sites: list[tuple[float, float]]) -> int | None:
     return round(nm) if nm >= DISPOSAL_SITE_NM else None
 
 
+def disposal_named(areas: list[dict], upcoming: list[dict]) -> dict[int, dict]:
+    """{area index: {by "named", ...}} of the areas (with their texts) whose notice, or its twin (noticename.texts,
+    `via`), names one listed launch's mission or its vehicle, at least DISPOSAL_MIN_NM from its pad, with a window
+    opening DISPOSAL_LATE_MIN to DISPOSAL_NAMED_H after its NET. A vehicle's name counts only where one listed launch
+    fits, launches known only to the day or the month included; a maker's name (SPACEX) never does."""
+    listed = [(u, _dt(u["net"]), designators(u)) for u in upcoming if u.get("net") and u.get("lat") is not None]
+    said = noticename.texts(areas, lambda t: any(p.search(t.upper()) for _, _, ps in listed for p in ps))
+    out = {}
+    for i, a in enumerate(areas):
+        text, via = said[i]
+        wins = sorted(_windows_of(a))
+        fams = set(noticename.vehicles(text)) - noticename.MAKERS
+        if a.get("off_live") or not text or not wins or not a.get("ring"):
+            continue
+        by_name = [x for x in listed if any(p.search(text.upper()) for p in x[2])]
+        same = by_name or [x for x in listed if fams and x[0].get("vehicle")
+                           and not noticename.other_vehicle(x[0]["vehicle"], text)]
+        la, lo = notam.centroid(a["ring"])
+        hits, loose = [], 0
+        for u, net, _ in same:
+            if u.get("net_precision") not in FINE_PRECISION:
+                loose += any(s.strftime("%Y%m") == net.strftime("%Y%m") for s, _ in wins)
+                continue
+            after = next(((s - net).total_seconds() / 60 for s, _ in wins
+                          if timedelta(minutes=DISPOSAL_LATE_MIN) <= s - net <= timedelta(hours=DISPOSAL_NAMED_H)), None)
+            nm = notam.haversine_nm(u["lat"], u["lon"], la, lo)
+            if after is not None and nm >= DISPOSAL_MIN_NM:
+                hits.append({"by": "named", "launch": u["id"], "name": u.get("name"), "nm": round(nm),
+                             "after_min": round(after), **({"via": via} if via else {})})
+        if len(hits) == 1 and not loose:
+            out[i] = hits[0]
+    return out
+
+
 def disposal(areas: list[dict], matches: list[dict] | None, rows: list[dict] | None,
-             sites: list[tuple[float, float]] | None) -> int:
+             sites: list[tuple[float, float]] | None, named: dict[int, dict] | None = None) -> int:
     """Marks each area of an upper stage's disposal (the rules above) with `disposal` {by, ...}, in place. `rows`:
-    unlisted.closures' rows after unlistedpath.downrange; `sites`: disposal_sites(). Returns how many."""
+    unlisted.closures' rows after unlistedpath.downrange; `sites`: disposal_sites(); `named`: disposal_named().
+    Returns how many."""
     far, in_row = {}, set()
     for u in rows or []:
         for n in u.get("notices") or []:
@@ -880,7 +926,7 @@ def disposal(areas: list[dict], matches: list[dict] | None, rows: list[dict] | N
         key = a.get("key") or a.get("id")
         if a.get("off_live"):
             continue
-        d = far.get(key) or tied.get(i)
+        d = far.get(key) or tied.get(i) or (named or {}).get(i)
         if d is None and i not in held and key not in in_row:
             nm = _far_from(a, sites or [])
             d = {"by": "far", "site_nm": nm} if nm is not None else None

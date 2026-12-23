@@ -42,7 +42,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
-                    ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
+                    ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
                     reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
@@ -1336,7 +1336,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     # Far areas under a row's ground track (another state's debris notice for the same launch) join the row.
     unlistedpath.downrange(snap["unlisted"], areas, snap["matches"], flown, datetime.now(timezone.utc))
     # Upper-stage disposal areas (live.disposal): far downrange of a launch or of such a row, or far from every site.
-    live.disposal(snap["areas"], snap["matches"], snap["unlisted"], live.disposal_sites(led_rows))
+    live.disposal(snap["areas"], snap["matches"], snap["unlisted"], live.disposal_sites(led_rows),
+                  live.disposal_named(areas, ll2_upcoming(snap)))
     # An area in a row that names another site, or none, carries no expected time from the site nearest it.
     unlisted.settle(snap["areas"], snap["unlisted"])
     if store is not None and sched_ok and tim:
@@ -1480,6 +1481,8 @@ def changelog_doc(root: Path, snap: dict, records: list[dict] | None = None) -> 
     extra = [json.loads(f.read_text(encoding="utf-8")) for d in ("data", "history")
              for f in sorted((root / d / "changelog-events").glob("*.json"))]
     ledger = read("ledger.json")
+    if ledger:
+        ledger = shown_ledger(root, snap, ledger)
     if ledger and records:
         table = stages.zones(records, key=catalog._veh_key)
         by_ll2 = {r["ll2"]: r for r in records if r.get("ll2")}
@@ -1511,6 +1514,24 @@ def world_shapes(countries: dict, step: float = 0.1) -> dict:
             feats.append({"type": "Feature", "properties": {"cc": c["cc"]},
                           "geometry": {"type": "MultiPolygon", "coordinates": polys}})
     return {"type": "FeatureCollection", "source": countries["source"], "features": feats}
+
+
+def shown_ledger(root: Path, snap: dict, ledger: dict) -> dict:
+    """The launch ledger as the records read it: without the closures whose notice names another launch or another
+    vehicle than the one they are stored with (noticename.misnamed). The stored ledger, and its published copy, keep
+    every closure."""
+    path = root / "data" / "nms-closures.json"
+    if not ledger.get("closures") or not path.exists():
+        return ledger
+    names = [{"id": r.get("ll2"), "name": r.get("name") or r.get("payload"), "mission": r.get("mission") or r.get("payload"),
+              "vehicle": r.get("vehicle") or r.get("vehicle_raw")} for r in ledger.get("launches") or [] if r.get("source") == "ll2"]
+    names += [u for u in ll2_upcoming(snap) if u.get("id")]
+    led2 = root / "data" / STORE["ll2"]
+    if led2.exists():
+        names += json.loads(led2.read_text(encoding="utf-8")).get("launches") or []
+    bad = noticename.misnamed(ledger["closures"], nms.stored_areas(json.loads(path.read_text(encoding="utf-8"))),
+                              names, live.designators)
+    return {**ledger, "closures": [c for c in ledger["closures"] if c["id"] not in bad]} if bad else ledger
 
 
 def index_from(root: Path, snap: dict, ledger: dict) -> tuple[dict, dict]:
@@ -1588,7 +1609,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     if not led_path.exists():
         led_path = root / "history" / "ledger.json"
     ledger = json.loads(led_path.read_text(encoding="utf-8")) if led_path.exists() else {"launches": [], "sites": {}}
-    index, ctx = index_from(root, snap, ledger)
+    shown = shown_ledger(root, snap, ledger)
+    index, ctx = index_from(root, snap, shown)
     hist, pat, nfc_doc, joey_doc, sea_doc = ctx["hist"], ctx["pat"], ctx["nfc_doc"], ctx["joey_doc"], ctx["sea_doc"]
     countries, published, pad_fixes = ctx["countries"], ctx["published"], ctx["pad_fixes"]
     lic_path, jlic_path, slic_path = ctx["lic_path"], ctx["jlic_path"], ctx["slic_path"]
@@ -1634,7 +1656,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         rep_all, datetime.fromisoformat(snap["generated_at"].replace("Z", "+00:00")), reported.LIVE_DAYS))}
     # A live area tied to a launch while it was scheduled, whose launch has since flown (launch-1.53): `flown`, so the
     # Live map can leave it out by default while its notice is still open. Nothing is dropped from the snapshot.
-    live.mark_flown(snap.get("areas") or [], ledger.get("closures") or [], index["records"], snap.get("matches") or [],
+    live.mark_flown(snap.get("areas") or [], shown.get("closures") or [], index["records"], snap.get("matches") or [],
                     snap["generated_at"])
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),

@@ -13,6 +13,9 @@ were guesses, and what they add to the repeat-area call.
 `node.md`: which vehicles share a node offset, and node local time as mean solar time (launch-1.17); pads beyond the
 orbit's reach, and the node carried back with second-order terms (launch-1.20).
 
+`names-vehicle.md`: areas whose notice, or its twin, names another vehicle (launch-1.66), from
+`tools/backtest_names_vehicle.py`.
+
 `named.md`: notices tied to a launch by the vehicle's name alone (launch-1.21), from `tools/backtest_named.py`.
 
 `sea-warnings.md`: sea and coastal warnings joined to launches, against the same warnings with their windows moved

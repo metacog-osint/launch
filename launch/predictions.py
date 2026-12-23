@@ -96,7 +96,7 @@ KEYS = {
     "liftoff": ("Expected liftoff", "min", "Liftoff inside the band given: the window's opening plus the middle half of "
                 "past launches' times in their windows, to the whole minute.", 0.5, "launch-1.5"),
     "notice_tie": ("Notice tied to the launch", "min", "Liftoff inside a window of a notice tied to the launch by time "
-                   "and place, by group or by name.", None, "launch-1.55"),
+                   "and place, by group or by name.", None, "launch-1.66"),
     "inclination": ("Inclination", "deg", "Flown inclination inside the range given.", 0.85, "launch-1.12"),
     "node_time": ("Orbit plane (node)", "min", f"Flown orbit's node at liftoff inside the band given, or within "
                   f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.20"),

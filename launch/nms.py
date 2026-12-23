@@ -794,6 +794,16 @@ def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = Non
     return out
 
 
+def stored_areas(led: dict | None) -> list[dict]:
+    """The closure ledger's notices as areas with their texts, the latest version of each, cancellations left out."""
+    latest: dict[tuple, dict] = {}
+    for n in (led or {}).get("notices") or []:
+        k = (n.get("number"), n.get("fir"))
+        if n.get("type") != "cancel" and (k not in latest or (n.get("last_updated") or "") > (latest[k].get("last_updated") or "")):
+            latest[k] = n
+    return [{**x, "key": x["id"]} for x in areas({"notices": list(latest.values())})]
+
+
 # ---------- the ledger: every closure notice ever kept ----------
 
 def ledger_key(n: dict) -> str:
