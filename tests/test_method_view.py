@@ -53,6 +53,8 @@ out.causeWords = [M.causeWords(cs, M.scoreFor(cs, "liftoff")), M.causeWords(null
 const ll2 = { facts: { vehicle: { n: 0 }, payload_series: { n: 1, agree: 0, differ: 1, "Launch right": 1, "listing right": 0, neither: 0,
   open: 0, ahead: 1, behind: 0, measured: 1, median_h: 95.95 } } };
 out.ll2 = [M.ll2Line(ll2), M.ll2Line(null)];
+out.est = [{ label: "Inclination", unit: "deg", n: 0, hits: 0, misses: 0, open: 0, no_launch: 1 },
+  { label: "Azimuth from the pad", unit: "deg", n: 3, hits: 1, misses: 1, open: 1, median_abs_err: 4.5, no_orbit: 1 }].map(M.estimateLine);
 console.log(JSON.stringify(out));
 """
 
@@ -142,6 +144,11 @@ class MethodView(unittest.TestCase):
         self.assertEqual((rows["path"]["predicted"], rows["path"]["error"]), ("heading 192°", "-0.7°"))
         self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("Unknown", "LM-4B", "—"))   # this file has no `state`
         self.assertEqual(self.o["verdicts"], ["not known yet", "not scored", "odd"])
+
+    def test_the_estimate_of_a_closure_has_its_n(self):
+        self.assertEqual(self.o["est"], [
+            "Inclination: n = 0, no launch to score it yet; nothing flew in 1 closure, counted apart",
+            "Azimuth from the pad: 1 of 2 hit, median error 4.5°, 1 open; 1 flew suborbital, no orbit to compare"])
 
     def test_causes(self):
         """A miss shows its cause by name from the file's list (its id where the list lacks it); a hit shows none."""

@@ -15,7 +15,7 @@ each copy was written before the liftoff it is used for).
 Closures with no listed launch (`capture_closures`, launch-1.19): each row of the snapshot's `unlisted` list
 (unlisted.py) is read the same way for the vehicle (repeats.call_vehicle): the call, or why none is made. A row with
 precedent (unlistedpath.py, launch-1.56) also freezes its estimate's inclination (median and range), azimuth and payload
-series call; these are kept for scoring and not yet in the totals. Far areas joined downrange are listed apart
+series call, scored apart from the listed launches' (`closure_estimates`, launch-1.65). Far areas joined downrange are listed apart
 (`downrange`) and give no window. An
 entry keeps its id (`closure:<notice key>`) while any of its notices stays in a row. It holds the windows still ahead
 at the reading and freezes when the first of them opens, as it stood at the last run before; a notice in a frozen
@@ -58,6 +58,14 @@ Hit rules, fixed 14 Dec 2026 before the first score was computed:
                   its probability and Brier score as for the payload series. For a listed launch Launch shows the
                   listing's, so its verdict is "not made"; the row keeps what was listed and what flew.
     stage_roles   recorded, not scored: no source Launch reads says where a stage fell. Always open.
+
+The estimate of a closure with no listed launch (ESTIMATES), rules fixed 23 Dec 2026 before any was compared:
+
+    inclination   the flown inclination lies in the earlier launches' range or within EST_INC_DEG of it.
+    azimuth       the bearing from the pad is within PATH_DEG of the heading over the ground that the flown inclination
+                  gives at the flown pad.
+    payload_series   as above.
+    A suborbital launch in the window has no orbit: the first two are then "no orbit", in no count of calls.
 
 Standard library only; no request.
 """
@@ -105,6 +113,15 @@ KEYS = {
                     None, "launch-1.12"),
 }
 CHANGED = {k: v[4] for k, v in KEYS.items()}
+EST_INC_DEG = 1.0   # two launches this near in inclination count as one orbit (live.py, launch-1.50)
+# The estimate frozen with a closure's vehicle call (launch-1.56), as KEYS without the share.
+ESTIMATES = {
+    "inclination": ("Inclination", "deg", f"Flown inclination inside the range of the earlier launches' or within "
+                    f"{EST_INC_DEG:g} degree of it.", "launch-1.56"),
+    "azimuth": ("Azimuth from the pad", "deg", f"Bearing within {PATH_DEG:g} degrees of the heading the flown inclination "
+                "gives at the pad.", "launch-1.56"),
+    "payload_series": ("Payload series", None, "The payload series named flew.", "launch-1.56"),
+}
 
 
 def _dt(s) -> datetime | None:
@@ -650,9 +667,63 @@ def flew_in(e: dict, records: list[dict], flown: dict[str, dict]) -> tuple[dict 
     return {"record": r["id"], "label": r.get("label"), "time": t, "rec": r}, False
 
 
-def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now: str) -> list[dict]:
+def score_estimate(e: dict, rec: dict, time: str | None, first: dict | None) -> list[dict]:
+    """The rows of a frozen closure's estimate (ESTIMATES) against the launch that flew in its window (`rec`, {} until
+    one is known; `first`: its first element set). [] for a closure read before launch-1.56 or with no precedent."""
+    act = actuals(rec, {"time": time, "source": None} if time else None, first)
+    no_orbit = bool(rec) and nocall.suborbital(rec.get("kind"))
+    rows = []
+    for k in ESTIMATES:
+        x = e["readings"].get(k)
+        if not x:
+            continue
+        if k == "payload_series":
+            row = score_row(k, x, act)
+        else:
+            got = None if no_orbit else act.get("inclination")
+            row = {"key": k, "predicted": x.get("value"), "predicted_at": x.get("predicted_at"), "method": x.get("method"),
+                   "actual": None, "actual_source": None, "error": None, "verdict": "open" if x.get("made") else "not made"}
+            if x.get("lo") is not None:
+                row["range"] = [x["lo"], x["hi"]]
+            if not x.get("made"):
+                row["state"], row["why"] = x.get("state"), x.get("why")
+            elif no_orbit:
+                row["verdict"] = "no orbit"
+            elif got and k == "inclination":
+                row.update({"actual": got[0], "actual_source": got[1], "error": round(got[0] - x["value"], 2),
+                            "verdict": _verdict(x["lo"] - EST_INC_DEG <= got[0] <= x["hi"] + EST_INC_DEG)})
+            elif got and rec.get("pad"):
+                head = _flown_heading(got[0], rec["pad"][1], x["value"], act.get("branch"))
+                err = nt._wrap(head - x["value"])
+                row.update({"actual": round(head, 1), "actual_source": got[1], "error": round(err, 1),
+                            "verdict": _verdict(abs(err) <= PATH_DEG)})
+        rows.append(row)
+    return misscause.attach(rows, e, rec, {k: v[3] for k, v in ESTIMATES.items()})
+
+
+def estimate_totals(closures: list[dict]) -> list[dict]:
+    """data/scores.json `closure_estimates`: each figure's counts over the scored closures. `n` holds hits, misses and
+    open; `no_launch`, `duplicate`, `no_orbit` and `not_made` are apart."""
+    out = []
+    for k, (label, unit, rule, changed) in ESTIMATES.items():
+        rows = [w for c in closures for w in c.get("estimate") or [] if w["key"] == k]
+        count = lambda v: sum(1 for w in rows if w["verdict"] == v)
+        med, p90 = _stats([w["error"] for w in rows if w["verdict"] in ("hit", "miss") and w["error"] is not None])
+        chance = [w for w in rows if w.get("brier") is not None]
+        out.append({"key": k, "label": label, "unit": unit, "hit_rule": rule, "n": count("hit") + count("miss") + count("open"),
+                    "hits": count("hit"), "misses": count("miss"), "open": count("open"), "no_launch": count("no launch"),
+                    "duplicate": count("duplicate"), "no_orbit": count("no orbit"), "not_made": count("not made"),
+                    "median_abs_err": med, "p90_abs_err": p90,
+                    **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3),
+                        "expected_rate": round(sum(w["p"] for w in chance) / len(chance), 2)} if chance else {}),
+                    "last_changed": changed, "doc": "doctrine/predictions.md#closure-estimates"})
+    return out
+
+
+def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now: str,
+                   first_sets: dict | None = None) -> list[dict]:
     """The frozen closures against what flew in their windows, newest first (data/scores.json `closures`). A launch
-    scores one closure, the one read last before it."""
+    scores one closure, the one read last before it. `estimate`: the rows of its other frozen figures, where it has any."""
     out, taken = [], {}
     for e in sorted((c for c in store.get("closures") or [] if c.get("frozen")), key=lambda c: (c["read_at"], c["id"]),
                     reverse=True):
@@ -660,18 +731,26 @@ def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now
         r = (hit or {}).get("rec") or {}
         row = score_row("vehicle", e["readings"]["vehicle"], {"vehicle": actuals(r, None, None).get("vehicle")})
         misscause.attach([row], e, r, CHANGED)
+        est = score_estimate(e, r, (hit or {}).get("time"), (first_sets or {}).get(r.get("ll2")))
+        apart = None
         if hit and hit["record"] in taken:
+            apart = "duplicate"
             row.update({"verdict": "duplicate", "scored_as": taken[hit["record"]]})
             row.pop("brier", None)
             row.pop("cause", None)
         elif hit:
             taken[hit["record"]] = e["id"]
         elif not unsure and _dt(e["windows"][-1][1]) + timedelta(days=NO_LAUNCH_DAYS) <= _dt(now):
-            row["verdict"] = "no launch"
+            row["verdict"] = apart = "no launch"
+        for w in est if apart else ():
+            if w["verdict"] != "not made":
+                w["verdict"] = apart
+                w.pop("brier", None)
+                w.pop("cause", None)
         out.append({"id": e["id"], "site": e.get("site"), "notices": e["notices"], "windows": e["windows"],
                     "record": hit and hit["record"], "label": (hit or {}).get("label") or (f"Closure near {e['site']}" if e.get("site")
                                                            else "Closure, site unclear"),
-                    "time": hit["time"] if hit else e["opens"], "rows": [row]})
+                    "time": hit["time"] if hit else e["opens"], "rows": [row], **({"estimate": est} if est else {})})
     return sorted(out, key=lambda c: (c["time"], c["id"]), reverse=True)
 
 
@@ -718,7 +797,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             w["cause"] = {"id": rv["cause"], "inputs": rv["inputs"], "review": rv["reviewed_at"],
                           "current": misscause.current(w.get("method"), CHANGED["notice_tie"])}
     launches.sort(key=lambda x: x["time"] or "", reverse=True)
-    closures = score_closures(store, records, flown, now)
+    closures = score_closures(store, records, flown, now, first_sets)
     # A launch that flew in a closure's window carries that closure's call as its vehicle row. The rest are counted
     # on their own: those scored by a launch not in the list, and open calls. A closure nothing flew in is in no count.
     by_rec = {c["record"]: c for c in closures if c["record"] and c["rows"][0]["verdict"] != "duplicate"}
@@ -760,7 +839,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
                         for s, xs in sorted(sites.items(), key=lambda kv: (-len(kv[1]), kv[0]))]})
     return {"schema": SCORES_SCHEMA, "generated_at": now, "method": method, "record_began": store.get("began"),
             "predictions": preds, "causes": misscause.table(), "repeats": misscause.repeats([*launches, *apart], store, now),
-            "launches": launches, "closures": closures}
+            "closure_estimates": estimate_totals(closures), "launches": launches, "closures": closures}
 
 
 # ---------- recovery ----------

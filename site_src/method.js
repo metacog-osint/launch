@@ -543,7 +543,31 @@ export function render(box, scores, opts = {}) {
   learn.appendChild(ol);
   box.appendChild(learn);
   if (opts.lead !== undefined) box.appendChild(leadSection(opts.lead, fmt));
+  if (scores && (scores.closure_estimates || []).length) box.appendChild(estimateSection(scores));
   if (scores && scores.lead_over_ll2) box.appendChild(ll2Section(scores.lead_over_ll2));
+}
+
+/* The estimate of a closure with no listed launch (data/scores.json closure_estimates, launch/predictions.py ESTIMATES):
+   its inclination, azimuth and payload series against the launch that flew in the window. Every count with its n. */
+export function estimateLine(p) {
+  const n = num(p.n) || 0, done = (p.hits || 0) + (p.misses || 0), idle = p.no_launch || 0;
+  return `${p.label}: ` + (n ? hitWords({ n, hits: p.hits || 0, misses: p.misses || 0, expected: num(p.expected_rate),
+      rate: done ? (p.hits || 0) / done : null }) +
+      (num(p.median_abs_err) !== null ? `, median error ${withUnit(p.median_abs_err, p.unit)}` : "") +
+      (p.open && done ? `, ${p.open} open` : "") : "n = 0, no launch to score it yet") +
+    (idle ? `; nothing flew in ${idle} closure${idle === 1 ? "" : "s"}, counted apart` : "") +
+    (p.no_orbit ? `; ${p.no_orbit} flew suborbital, no orbit to compare` : "");
+}
+export function estimateSection(scores) {
+  const sec = mk("section", "card m-est"), ul = mk("ul", "small");
+  for (const p of scores.closure_estimates) ul.appendChild(mk("li", "", estimateLine(p) + "."));
+  sec.append(mk("h2", "", "Closures with no listed launch: the estimate"), ul,
+    mk("p", "small muted", "Where earlier launches used a closure's areas, Launch gives the orbit, bearing and payload series " +
+      "those launches point to. Each is kept as it stood when the first window opened and scored by the launch that " +
+      "flew in it. These are in no count of the listed launches above."));
+  const a = mk("a", "small", "The hit rules"); a.href = docUrl(scores.closure_estimates[0].doc);
+  sec.appendChild(a);
+  return sec;
 }
 
 /* Launch's own calls against Launch Library 2's listing (data/scores.json lead_over_ll2, launch/ll2lead.py). Every count

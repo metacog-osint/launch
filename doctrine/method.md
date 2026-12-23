@@ -607,6 +607,11 @@ window stays, as with "Open". The play button steps an hour at a time. The hour 
 filters apply as before. The slider shows when notices and listings say areas and windows are open, not when a
 launch will fly.
 
+**The estimate of a closure is scored** (**launch-1.65**, 23 Dec 2026, `launch/predictions.py`): the inclination, azimuth and
+payload series frozen for a closure with no listed launch are compared with the launch that flew in its window, by
+[rules written before the first was](predictions.md#closure-estimates). `data/scores.json` gains `closure_estimates` (the
+counts, with n) and an `estimate` on each closure; the Method tab shows the counts. No reading or earlier score changes.
+
 **Calls against Launch Library 2** (**launch-1.64**, 23 Dec 2026, `launch/ll2lead.py`): `data/scores.json` gains
 `lead_over_ll2`, Launch's vehicle and payload series calls beside Launch Library 2's listing, with who was right where
 they differed and the hours by which Launch's call came first ([predictions](predictions.md#lead-over-ll2)). The Method
