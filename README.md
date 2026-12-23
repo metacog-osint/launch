@@ -14,7 +14,8 @@ of FAA and NGA pages. Every source, with its terms, is in `doctrine/sources.json
 Map: MapLibre GL JS (BSD-3), Natural Earth, OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
 
 Feeds: `data/feed.geojson` (the suite's feed contract) and `data/closures.xml`, an Atom feed of each new closure
-with no listed launch and what became of it (`launch/atom.py`).
+with no listed launch and what became of it (`launch/atom.py`), and `data/watch/<site>.xml`, one Atom feed per launch
+site of the closures within 100 NM of it, listed in `data/watch/index.json` (`launch/watch.py`).
 
 ## Commands
 

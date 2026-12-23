@@ -24,6 +24,7 @@ import * as EX from "./examples.js";
 import * as MV from "./method.js";
 import * as MC from "./mapctx.js";
 import { setupMapMenu } from "./mapmenu.js";
+import * as WT from "./watch.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -1548,6 +1549,73 @@ function mapMenu() {
   });
 }
 
+/* The "Watch a site or area" fold (watch.js): each site's own Atom feed, read here too, and an area of the reader's
+   own, kept in this browser. Its data loads only when the fold is opened. */
+function setupWatch() {
+  const fold = $("f-watch");
+  if (!fold) return;
+  let idx = null, closures = null, started = false;
+  const ATOM = "http://www.w3.org/2005/Atom";
+  const empty = (box, text) => put(box, el("p", "muted small", text));
+  // Ten rows, then a button for the rest (a long list stays in a short window).
+  const putRows = (box, head, rows) => {
+    put(box, table(head, rows.slice(0, 10)));
+    if (rows.length <= 10) return;
+    const more = box.appendChild(el("button", "", `Show all ${rows.length}`));
+    more.type = "button";
+    more.addEventListener("click", () => put(box, table(head, rows)));
+  };
+  // A feed entry's lines for the page: what the closure is, and whether it was cancelled or is not shown as a launch
+  // closure. The notice text, the source note and the caveat stay in the feed (the caveat heads this fold).
+  const lines = (html) => [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("p")].map((p) => p.textContent)
+    .filter((t, i) => i === 0 || /^(Cancelled|Launch does not show)/.test(t)).join(" ");
+  async function showSite(slug) {
+    const box = $("watch-site-list"), a = $("watch-feed");
+    const s = ((idx && idx.sites) || []).find((x) => x.slug === slug);
+    if (!s) { a.hidden = true; box.textContent = ""; return; }
+    a.href = s.feed; a.hidden = false;
+    try {
+      const r = await fetch(s.feed, { cache: "no-cache" });
+      const doc = new DOMParser().parseFromString(await r.text(), "application/xml");
+      const es = [...doc.getElementsByTagNameNS(ATOM, "entry")];
+      if (!es.length) { empty(box, `No closure within ${idx.watch_nm} NM of ${s.name} first read in the last ${idx.feed_days} days.`); return; }
+      const txt = (e, k) => (e.getElementsByTagNameNS(ATOM, k)[0] || {}).textContent || "";
+      putRows(box, ["First read", "Closure", "What Launch read"], es.map((e) => ({ cells: [fmt(txt(e, "published")), txt(e, "title"), lines(txt(e, "content"))] })));
+    } catch (err) { empty(box, "The site's feed could not be read: " + err.message); }
+  }
+  async function showArea(w, now) {
+    const box = $("watch-area-list");
+    $("watch-clear").hidden = !w;
+    if (!w) { box.textContent = ""; return; }
+    try { closures = closures || await getJSON("data/nms-closures.json"); } catch (err) { empty(box, "Closures could not be read: " + err.message); return; }
+    const ms = WT.matches(closures, w, now);
+    if (!ms.length) empty(box, `No closure within ${w.nm} NM of ${w.lat}, ${w.lon} first read in the last ${WT.DAYS} days.`);
+    else putRows(box, ["First read", "NOTAM", { label: "NM", num: true }, "Window", "Note"], ms.map((m) => ({ cells: [
+      (m.isNew ? "New: " : "") + fmt(m.first), m.fir ? `${m.number} (${m.fir})` : m.number, m.nm, `${fmt(m.start)} to ${fmt(m.end)}`,
+      [m.cancelled ? "Cancelled" : "", m.offLive ? "Not shown as a launch closure: " + m.offLive : ""].filter(Boolean).join(". ")] })));
+    WT.store(WT.looked(w, now));
+  }
+  async function start() {
+    if (started) return; started = true;
+    try { idx = await getJSON("data/watch/index.json"); } catch { idx = { sites: [] }; }
+    const sel = $("watch-site");
+    idx.sites.forEach((s) => sel.appendChild(el("option", "", `${s.name} (${s.n})`)).value = s.slug);
+    sel.addEventListener("change", () => showSite(sel.value));
+    const w = WT.load();
+    if (w) { $("watch-lat").value = w.lat; $("watch-lon").value = w.lon; $("watch-nm").value = w.nm; }
+    showArea(w, new Date().toISOString());
+  }
+  fold.addEventListener("toggle", () => { if (fold.open) start(); });
+  if (fold.open) start();
+  $("watch-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const w = WT.clean({ lat: $("watch-lat").value, lon: $("watch-lon").value, nm: $("watch-nm").value });
+    if (!w) { empty($("watch-area-list"), "Give a latitude (-90 to 90), a longitude (-180 to 180) and a radius of 1 to 1000 NM."); return; }
+    WT.store(w); showArea(w, new Date().toISOString());
+  });
+  $("watch-clear").addEventListener("click", () => { try { localStorage.removeItem(WT.KEY); } catch { /* storage off */ } showArea(null); });
+}
+
 async function main() {
   // data/upcoming.json is the schedule's own record, for the board's NET moves. Without it the board still lists
   // every launch.
@@ -1558,6 +1626,7 @@ async function main() {
   if (hq) lay = LY.parse(hq[1]);
   else if (kept && (!location.hash || location.hash === "#live")) { lay = LY.parse(kept); restored = true; }
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
+  setupWatch();
   // New since the last visit: the saved list of ids stays in this browser (fresh.js); a first visit marks nothing.
   try {
     const cur = FR.idsOf(snap.areas, upcomingRecs()), base = FR.baseline(cur, nowIso()), nw = FR.newOnes(cur, base);

@@ -44,7 +44,7 @@ from launch import (asat, atom, baserates, catalog, changelog, claimcall, compar
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, reports, seawarn,
-                    reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, wayback)
+                    reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
@@ -1708,6 +1708,10 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     closure_recs = (json.loads(st_path.read_text(encoding="utf-8")).get("records") if st_path.exists()
                     else sch.get("records")) or []
     files[atom.PATH] = atom.feed(closure_recs, snap["generated_at"])
+    # One Atom feed per launch site of the closures that touch it, and their index (launch/watch.py).
+    wl = root / "data" / "nms-closures.json"
+    files.update(watch.files(index.get("sites") or [], json.loads(wl.read_text(encoding="utf-8")) if wl.exists() else None,
+                             snap, snap["generated_at"]))
     cmp_path = root / "data" / STORE["compare"]
     if cmp_path.exists():
         files["data/ascent-compare.json"] = cmp_path.read_text(encoding="utf-8")
@@ -1786,6 +1790,7 @@ def check_all(root: Path = ROOT) -> list[str]:
                 errs.append(f"{fid}: {std}: {msg}")
     # The closure feed as built: well-formed Atom with the elements a reader needs (launch/atom.py).
     errs += atom.problems(root / "site" / atom.PATH)
+    errs += watch.problems(root / "site")
     # The subscribable feeds as built: every file valid and listed in feeds/index.json (kit feeds --check).
     from tic_doctrine import feeds as tic_feeds
     errs += [f"site/feeds: {e}" for e in tic_feeds.check_dir(root / "site" / "feeds")]

@@ -373,6 +373,28 @@
         one, and what became of it, for a feed reader.</p>
       <div class="tbl-wrap" id="unlisted-table" tabindex="0" role="region" aria-labelledby="unlisted-h"></div>
       </details>
+      <details class="fold" id="f-watch" data-fold>
+        <summary><h3 class="sub-h" id="watch-h">Watch a site or area</h3></summary>
+      <p class="muted small">Follow the closures that touch one launch site, in a feed reader, or watch a point of your
+        own here. A closure counts when one of its areas comes within the radius of the site or point, or holds it
+        (100 NM for a site's feed). Closures from the last 30 days: FAA NMS-API notices Launch keeps, ended and cancelled
+        ones included, and, in a site's feed, NGA navigational warnings. A closure near a site is not a launch from it:
+        closures are also issued for tests, missile firings and other activity, and some are cancelled.</p>
+      <div class="watch-row">
+        <label for="watch-site">Site</label> <select id="watch-site"><option value="">Choose a site</option></select>
+        <a id="watch-feed" type="application/atom+xml" hidden>Subscribe to this site (Atom feed)</a>
+      </div>
+      <div class="tbl-wrap" id="watch-site-list" tabindex="0" role="region" aria-label="Closures near the chosen site"></div>
+      <form id="watch-form" class="watch-row">
+        <label for="watch-lat">Latitude</label> <input id="watch-lat" type="number" step="any" min="-90" max="90" required size="8">
+        <label for="watch-lon">Longitude</label> <input id="watch-lon" type="number" step="any" min="-180" max="180" required size="8">
+        <label for="watch-nm">Radius (NM)</label> <input id="watch-nm" type="number" min="1" max="1000" value="100" required size="5">
+        <button type="submit">Watch this area</button> <button type="button" id="watch-clear" hidden>Stop watching</button>
+      </form>
+      <p class="muted small" id="watch-note">Your area is kept in this browser only (nothing is sent anywhere). Each time
+        you open this fold, closures Launch first read since your last look are marked new.</p>
+      <div class="tbl-wrap" id="watch-area-list" tabindex="0" role="region" aria-label="Closures near your area"></div>
+      </details>
       <details class="fold" id="f-routes" data-fold data-fold-count="#route-table tbody tr">
         <summary><h3 class="sub-h" id="routes-h">Route notices</h3> <span class="fold-n" data-fold-n></span></summary>
       <p class="muted small">NOTAMs that close or change air routes, procedures or an aerodrome and give a space launch as
