@@ -209,7 +209,7 @@ const STACK_KM = 5;
 function liveModel() {
   const now = nowIso(), fc = () => ({ type: "FeatureCollection", features: [] });
   const live = fc(), paths = fc(), tracks = fc(), pads = fc(), recent = fc(), marks = [];
-  const tied = LP.tiedAreas(upcomingRecs()), un = unlistedKeys();
+  const tied = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), vp = vehProv(), calls = provCalls();
   const only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), picked = (id) => !only || only.launches.has(id);
   let areasAll = 0;
   const drawn = {};   // what is drawn, by map-key entry: the key lists only those
@@ -218,14 +218,14 @@ function liveModel() {
     const on = tied.get(i) || [];
     byKey.set(key, { kind: "live", a, launches: on });
     if (!offHidden(a)) areasAll += 1;
-    if (!LY.areaShown(a, on, lay, now, un, i) || (only && !only.areas.has(i))) return;
+    if (!LY.areaShown(a, on, lay, now, un, i, calls) || (only && !only.areas.has(i))) return;
     drawn[LY.isTest(a) ? "test" : on.length ? "tied" : "area"] = 1;
     live.features.push(poly(a.ring, { key, test: LY.isTest(a) ? 1 : 0, tied: on.length ? 1 : 0, isnew: a.isNew ? 1 : 0, group: on.length ? group(on[0].actor) : a.source === "faa-tfr" ? "us" : "other" }));
   });
   LP.livePathRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
-    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew)) return;
+    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew, LY.providerOf(r, vp))) return;
     const line = N.estimatedLine(r.pad, r.path), on = TK.onward(line, { orbit: r.orbit, ...LP.trackInc(r) });
     drawn.path = 1;
     if (on) drawn.track = 1;
@@ -245,7 +245,7 @@ function liveModel() {
   LP.estimateRecords(upcomingRecs()).forEach((r) => {
     const key = "path:" + r.id;
     byKey.set(key, { kind: "launch", r });
-    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew)) return;
+    if (!lay.show.includes("paths") || !picked(r.ll2) || !LY.launchShown(r.actor, r.time, lay, now, r.net_precision, LY.launchKinds(r), r.isNew, LY.providerOf(r, vp))) return;
     drawn.est = 1;
     paths.features.push({ type: "Feature", properties: { key, group: group(r.actor), est: 1 }, geometry: { type: "LineString", coordinates: N.estimatedLine(r.pad, r.path) } });
   });
@@ -255,7 +255,7 @@ function liveModel() {
     const key = u.id, areas = [];
     (snap.areas || []).forEach((a, i) => { if ((u.notices || []).some((n) => n.key === (a.key || a.id))) areas.push(i); });
     byKey.set(key, { kind: "unlisted", u, areas });
-    if (!lay.show.includes("paths") || only || !LY.launchShown(u.estimate.actor, u.start, lay, now, "hour", [], false)) return;
+    if (!lay.show.includes("paths") || only || !LY.launchShown(u.estimate.actor, u.start, lay, now, "hour", [], false, LY.callProvider(u, vp))) return;
     drawn.path = 1;
     paths.features.push({ type: "Feature", properties: { key, group: group(u.estimate.actor) }, geometry: { type: "LineString", coordinates: N.estimatedLine(u.estimate.pad, u.estimate.path) } });
   });
@@ -263,7 +263,7 @@ function liveModel() {
   let launchesShown = 0;
   ups.forEach((u) => {
     const r = upcomingRecs().find((x) => x.ll2 === u.id) || null, cc = (r && r.actor) || (u.provider_countries || [])[0];
-    const shown = picked(u.id) && LY.launchShown(cc, u.net, lay, now, u.net_precision, LY.launchKinds(r), isNewLaunch(u.id));
+    const shown = picked(u.id) && LY.launchShown(cc, u.net, lay, now, u.net_precision, LY.launchKinds(r), isNewLaunch(u.id), (r && r.provider) || u.provider || "");
     if (shown) launchesShown += 1;
     if (u.lat === null || u.lat === undefined) return;
     const key = "pad:" + u.id;
@@ -275,7 +275,7 @@ function liveModel() {
     if (!Array.isArray(r.pad)) return;
     const key = "recent:" + r.id;
     byKey.set(key, { kind: "recent", r });
-    if (!LY.recentShown(r, lay)) return;
+    if (!LY.recentShown(r, lay, vp)) return;
     drawn.recent = 1;
     marks.push({ key, kind: "recent", group: group(r.actor), at: r.pad });
   });
@@ -298,6 +298,12 @@ function liveModel() {
 const offHidden = (a) => !!a.off_live && a.off_live !== "missile firing" && !LY.isTest(a) && !showOff();
 // The notices near a launch site while the schedule lists nothing from it (launch/unlisted.py), by key.
 const unlistedKeys = () => new Set((snap.unlisted || []).flatMap((u) => (u.notices || []).map((n) => n.key)));
+// Providers (layers.js): each vehicle's provider from the schedule, and the closures that take one from a vehicle
+// call or a flown launch.
+const vehProv = () => LY.vehicleProviders(upcomingRecs());
+const provCalls = () => LY.closureProviders(snap.unlisted, snap.areas, ix.records, vehProv());
+const provNames = () => MN.provList([...upcomingRecs().map((r) => r.provider), ...upcomingRows().map((u) => u.provider),
+  ...LP.pastWeek(ix.records, snap.generated_at).map((r) => LY.providerOf(r, vehProv()))]);
 
 const SRC_LABEL = { "faa-tfr": "FAA TFR", "faa-nms": "NOTAM (FAA NMS-API)", "cordon-navwarn": "NGA navigational warning (via Cordon)" };
 const srcLabel = (a) => SRC_LABEL[a.source] || "Navigational warning";
@@ -424,7 +430,8 @@ function liveTables() {
   const off = (snap.areas || []).filter((a) => a.off_live && a.off_live !== "missile firing" && !LY.isTest(a)).length, every = rows.filter((r) => !offHidden(r.a));
   // The closure filters over the map narrow this list too (layers.js areaKept); a link lists every area again.
   const tiedTo = LP.tiedAreas(upcomingRecs()), un = unlistedKeys(), only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), now = nowIso();
-  const kept = every.filter((r) => { const i = Number(r.key.slice(r.key.lastIndexOf(":") + 1)); return LY.areaKept(r.a, tiedTo.get(i) || [], lay, now, un, i) && (!only || only.areas.has(i)); });
+  const calls = provCalls();
+  const kept = every.filter((r) => { const i = Number(r.key.slice(r.key.lastIndexOf(":") + 1)); return LY.areaKept(r.a, tiedTo.get(i) || [], lay, now, un, i, calls) && (!only || only.areas.has(i)); });
   const shown = listAll ? every : kept;
   $("off-count").textContent = `(${off})`;
   put($("area-table"), shown.length ? table(["Source", "Notice", "Where", { label: "Windows", how: shown.some((r) => r.a.expect) && "liftoff" }], shown, (r) => pickLive(r.key))
@@ -902,7 +909,7 @@ function compareRow(r) {
 /* The upcoming-launch board (board.js): the map's country, how-far-ahead, site and launch choices apply. */
 function board() {
   const now = nowIso(), only = LY.focus(lay, upcomingRecs(), snap.matches, snap.areas), all = BD.boardRows(ix.records, sched);
-  const rows = all.filter((x) => (!only || only.launches.has(x.r.ll2)) && LY.launchShown(x.actor, x.net, lay, now, x.precision, LY.launchKinds(x.r), !!x.r.isNew));
+  const rows = all.filter((x) => (!only || only.launches.has(x.r.ll2)) && LY.launchShown(x.actor, x.net, lay, now, x.precision, LY.launchKinds(x.r), !!x.r.isNew, x.r.provider || ""));
   const moved = (x) => {
     const s = el("span", "", BD.moveText(x));
     if (x.lastMove) s.append(el("br"), el("span", "muted small", BD.seenText(x.lastMove, fmt)));
@@ -927,15 +934,15 @@ const uniq = (xs) => [...new Set(xs.filter(Boolean))];
 const upLists = () => {
   const ups = upcomingRecs(), areas = (snap.areas || []).filter((a) => !offHidden(a));
   return { veh: uniq(ups.map(LY.vehOf)), orb: uniq(ups.map((r) => r.orbit || "Not known")), pad: uniq(ups.map(LY.padOf)),
-    iss: uniq(areas.map(LY.issuer)), fir: uniq(areas.map(LY.firOf)), site: siteNames(),
+    iss: uniq(areas.map(LY.issuer)), fir: uniq(areas.map(LY.firOf)), site: siteNames(), prov: provNames(),
     launch: upcomingRecs().filter((r) => r.ll2).sort((a, b) => ((a.time || "") < (b.time || "") ? -1 : 1)).map((r) => r.ll2) };
 };
 /* What menu.js counts over: every live area, the scheduled launches, the past week's. */
 function menuCtx() {
   const tied = LP.tiedAreas(upcomingRecs()), recs = upcomingRecs();
-  return { now: nowIso(), records: recs, matches: snap.matches, unlisted: unlistedKeys(),
+  return { now: nowIso(), records: recs, matches: snap.matches, unlisted: unlistedKeys(), vp: vehProv(), calls: provCalls(),
     areas: (snap.areas || []).map((a, i) => ({ a, i, launches: tied.get(i) || [] })),
-    launches: upcomingRows().map((u) => { const r = recs.find((x) => x.ll2 === u.id) || null; return { id: u.id, actor: (r && r.actor) || (u.provider_countries || [])[0], net: u.net, precision: u.net_precision, rec: r, isNew: isNewLaunch(u.id) }; }),
+    launches: upcomingRows().map((u) => { const r = recs.find((x) => x.ll2 === u.id) || null; return { id: u.id, actor: (r && r.actor) || (u.provider_countries || [])[0], net: u.net, precision: u.net_precision, rec: r, isNew: isNewLaunch(u.id), provider: (r && r.provider) || u.provider || "" }; }),
     recent: LP.pastWeek(ix.records, snap.generated_at) };
 }
 let facetN = {};
@@ -972,8 +979,12 @@ function pickOptions() {
 /* The chips (menu.js CHIPS): a body that hides or shows, and an "only" button. */
 function chipsBuild() {
   document.querySelectorAll("#map-card [data-chips]").forEach((box) => {
-    if (box.childElementCount) return;
-    MN.CHIPS[box.dataset.chips].forEach(([dim, val, label, title]) => {
+    // The provider chips follow this run's schedule: rebuilt when its providers change.
+    const rows = box.dataset.chips === "prov" ? MN.provChips(provNames()) : MN.CHIPS[box.dataset.chips], sig = rows.map((r) => r[1]).join("|");
+    if (box.childElementCount && box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.replaceChildren();
+    rows.forEach(([dim, val, label, title]) => {
       const c = el("span", "tri"), main = el("button", "tri-main"), only = el("button", "tri-only", "only");
       c.dataset.dim = dim; c.dataset.val = val; c.dataset.row = box.dataset.chips;
       main.type = only.type = "button";
@@ -998,7 +1009,7 @@ function chipsShow() {
 }
 function layersUi() {
   const lists = upLists();
-  lay = LY.settle(lay, siteNames(), upcomingRecs().map((r) => r.ll2), { veh: ["", ...lists.veh], orb: ["", ...lists.orb], pad: ["", ...lists.pad], iss: ["", ...lists.iss], fir: lists.fir });
+  lay = LY.settle(lay, siteNames(), upcomingRecs().map((r) => r.ll2), { veh: ["", ...lists.veh], orb: ["", ...lists.orb], pad: ["", ...lists.pad], iss: ["", ...lists.iss], fir: lists.fir, prov: lists.prov });
   chipsBuild();
   facetN = MN.facets(lay, menuCtx(), upLists());
   pickOptions(); chipsShow();
@@ -1030,6 +1041,7 @@ function quickSummary() {
   pickOptions(); chipsShow();
   const q = LY.query(lay), on = MN.active(lay, { iss: issName, launch: launchName, since: sinceText() });
   $("layers-sum").textContent = LY.summary(...liveM.counts);
+  $("qf-pv-note").textContent = MN.provNote(facetN, lay);
   const mf = (snap.areas || []).filter((a) => LY.areaKinds(a).includes("mf")).length;
   $("layers-active").textContent = on.length ? `Filters: ${on.join("; ")}.`
     : mf && lay.mf === "hide" ? `No filters set; the ${mf} missile firing${mf === 1 ? "" : "s"} with no purpose said ${mf === 1 ? "is" : "are"} hidden until you show ${mf === 1 ? "it" : "them"}.` : "No filters set.";

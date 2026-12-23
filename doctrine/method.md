@@ -579,6 +579,19 @@ breaks up, not where debris is expected. Measured on the NOTAMs kept to 21 Dec 2
 space debris or falling debris, and the 3 debris response areas are left out; all 18 live NGA "space debris" warnings
 count.
 
+**Provider filter** (**launch-1.60**, 22 Dec 2026, `site_src/layers.js`, `menu.js`): the Live map shows, hides or shows
+alone each launch provider, by the name Launch Library 2 lists, with SpaceX first. A scheduled launch goes by its
+listed provider. A closure goes by the providers of the scheduled launches it is tied to (on the path or at the pad;
+tied to launches of two providers, it stays while either shows). A closure tied to a launch that has flown goes by that
+launch's vehicle, and a closure with no listed launch by Launch's vehicle call, where one is made. A vehicle's provider
+is the one every scheduled launch of that vehicle lists in this run (two different providers: none); Falcon 9, Falcon
+Heavy and Starship are SpaceX's whatever the schedule holds. A closure tied to no launch, and one with no vehicle call,
+cannot be given a provider: it stays while a provider is hidden and is left out while one is shown alone, and the menu
+says so with the count. The choice is kept in the address (`prov=` shown alone, `xprov=` hidden, names joined by `|`)
+and in the browser's saved filters. A tie is a fit in time and place, so filing a closure under a provider does not
+show it is that provider's. This is a filter on what is shown; the feed, the matching and the scored readings are
+unchanged. Measured on the snapshot of 23 Dec 2026 03:46 UTC: `docs/validation/provider-filter.md`.
+
 **Flown, notice still open** (**launch-1.53**, 21 Dec 2026): a live area tied to a launch while it was scheduled (the launch
 ledger's `closures`: time and place, grouped, or named by its mission) gains `flown` at build when that launch has
 flown (`live.mark_flown`), and the Live map leaves it out by default under the standing "Flown, notice still open",

@@ -38,7 +38,60 @@ export const REL = ["tied", "unlisted", "other", "flown"];
    History's pad filter); like site and launch, each keeps those launches and the closures that coincide with them. */
 export const DEFAULT = Object.freeze({ show: ["areas", "paths", "pads"], src: [...SRC], cc: [...CC], open: "",
   site: "", launch: "", match: "all", rel: ["tied", "unlisted", "other"], iss: "", q: "", veh: "", orb: "", pad: "", stage: "",
-  re: "show", mt: "show", mf: "hide", mc: "show", fresh: false });
+  re: "show", mt: "show", mf: "hide", mc: "show", fresh: false, prov: [], xprov: [] });
+/* Launch providers (launch-1.60), each shown, hidden or shown alone: `prov` holds the providers shown alone, `xprov`
+   the hidden ones, by the name Launch Library 2 lists ("SpaceX"). In the address: prov=SpaceX|Rocket Lab and
+   xprov=SpaceX. A scheduled launch goes by the provider Launch Library 2 lists for it; a closure by the providers of
+   the scheduled launches it is tied to (on the path or at the pad); a closure tied to a launch that has flown by that
+   launch's vehicle; a closure with no listed launch by Launch's vehicle call, where one is made. A vehicle's provider
+   (vehicleProviders) is the one the schedule's launches of that vehicle all list; Falcon 9, Falcon Heavy and Starship
+   are SpaceX's whatever the schedule holds. A closure tied to no launch, and one whose vehicle is not called, has no
+   provider: it stays while a provider is hidden and is left out while one is shown alone. */
+export const PROV_FIRST = "SpaceX";
+const PROV_FIXED = { "Falcon 9": "SpaceX", "Falcon Heavy": "SpaceX", Starship: "SpaceX" };
+const names = (v) => [...new Set(String(v || "").split("|").map((x) => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 20);
+/* Vehicle name -> provider, from the scheduled launches (records with `provider`; both GCAT's and Launch Library 2's
+   vehicle names are keys). A vehicle the schedule lists under two providers gets none. */
+export function vehicleProviders(records) {
+  const seen = new Map();
+  (records || []).forEach((r) => {
+    if (!r || !r.provider) return;
+    [r.vehicle, r.ll2_vehicle].filter(Boolean).forEach((v) => { if (!seen.has(v)) seen.set(v, new Set()); seen.get(v).add(r.provider); });
+  });
+  const out = new Map(Object.entries(PROV_FIXED));
+  seen.forEach((ps, v) => { if (out.has(v)) return; if (ps.size === 1) out.set(v, [...ps][0]); });
+  return out;
+}
+/* A launch record's provider: the listed one, else its vehicle's (`vp`: vehicleProviders), else "". */
+export const providerOf = (r, vp) => (r && (r.provider || (vp && (vp.get(r.vehicle) || vp.get(r.ll2_vehicle))))) || "";
+/* The provider behind a closure row with no listed launch (snapshot `unlisted`): its vehicle call's, where made. */
+export const callProvider = (u, vp) => { const c = ((u || {}).call || {}).vehicle; return (c && c.made && c.value && vp && vp.get(c.value)) || ""; };
+/* Notice key -> [providers] for the closures that take a provider from something other than a scheduled launch: the
+   notices of a closure with no listed launch whose vehicle is called, and the closures tied to a launch that has
+   flown (`flown`: [{ id, ll2 }], looked up in `records`, every record of the page). */
+export function closureProviders(unlisted, areas, records, vp) {
+  const out = new Map(), add = (k, p) => { if (!k || !p) return; const xs = out.get(k) || []; if (!xs.includes(p)) xs.push(p); out.set(k, xs); };
+  (unlisted || []).forEach((u) => { const p = callProvider(u, vp); (u.notices || []).forEach((n) => add(n.key, p)); });
+  const byId = new Map();
+  (areas || []).forEach((a) => (a.flown || []).forEach((f) => {
+    if (!byId.size) (records || []).forEach((r) => { byId.set(r.id, r); if (r.ll2) byId.set("ll2:" + r.ll2, r); });
+    add(a.key || a.id, providerOf(byId.get(f.id) || byId.get("ll2:" + f.ll2), vp));
+  }));
+  return out;
+}
+/* A closure's providers: those of the scheduled launches it is tied to, else what `calls` (closureProviders) gives. */
+export function areaProviders(a, launches, calls) {
+  const out = [...new Set((launches || []).map((r) => r.provider).filter(Boolean))];
+  return out.length ? out : (calls && calls.get(a.key || a.id)) || [];
+}
+/* Do the provider choices keep a thing of these providers? With none of its own it stays unless a provider is shown
+   alone; else one shown alone must be among them, or one of them must not be hidden. */
+export function provKept(provs, s) {
+  const only = s.prov || [], hide = s.xprov || [];
+  if (!only.length && !hide.length) return true;
+  if (!provs.length) return !only.length;
+  return only.length ? provs.some((p) => only.includes(p)) : provs.some((p) => !hide.includes(p));
+}
 const TEXT = ["site", "launch", "match", "iss", "q", "veh", "orb", "pad", "stage"];
 export const vehOf = (r) => (r && (r.ll2_vehicle || r.vehicle)) || "";
 export const padOf = (r) => { const p = r && (r.pad_code || r.pad_name); return p ? (r.site ? `${r.site} · ${p}` : p) : ""; };
@@ -73,7 +126,8 @@ export function parse(query) {
   return { show: pick("show", SHOW), src: pick("src", SRC), cc: pick("cc", CC), open: OPEN.includes(open) ? open : DEFAULT.open,
     site: p.get("site") || "", launch: p.get("launch") || "", match: MATCH.includes(p.get("match")) ? p.get("match") : DEFAULT.match,
     rel: pick("rel", REL), iss: text("iss"), q: text("q"), veh: text("veh"), orb: text("orb"), pad: text("pad"),
-    stage: Object.keys(STAGE).includes(p.get("stage")) ? p.get("stage") : "", re: tri("re"), mt: tri("mt"), mf: tri("mf"), mc: tri("mc"), fresh: p.get("new") === "1" };
+    stage: Object.keys(STAGE).includes(p.get("stage")) ? p.get("stage") : "", re: tri("re"), mt: tri("mt"), mf: tri("mf"), mc: tri("mc"), fresh: p.get("new") === "1",
+    prov: names(p.get("prov")), xprov: names(p.get("xprov")).filter((x) => !names(p.get("prov")).includes(x)) };
 }
 
 /* The address query for a state: "" when it is the default. Lists keep their canonical order. */
@@ -88,7 +142,8 @@ export function query(s) {
   if (s.open) p.set("open", s.open);
   if (s.fresh) p.set("new", "1");
   TEXT.forEach((k) => { if (s[k] && s[k] !== DEFAULT[k]) p.set(k, s[k]); });
-  return p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":");
+  ["prov", "xprov"].forEach((k) => { if ((s[k] || []).length) p.set(k, s[k].join("|")); });
+  return p.toString().replace(/%2C/g, ",").replace(/%3A/g, ":").replace(/%7C/g, "|");
 }
 
 /* A site or launch the page's data no longer has (a launch that has flown, a mistyped name) is dropped, so an old
@@ -97,6 +152,7 @@ export function query(s) {
 export const settle = (s, sites, launches, lists = {}) => {
   const out = { ...s, site: sites.includes(s.site) ? s.site : "", launch: launches.includes(s.launch) ? s.launch : "" };
   ["veh", "orb", "pad", "iss"].forEach((k) => { if (lists[k] && !lists[k].includes(out[k]) && !(k === "iss" && out[k].startsWith("fir:") && lists.fir && lists.fir.includes(out[k].slice(4)))) out[k] = ""; });
+  if (lists.prov) ["prov", "xprov"].forEach((k) => { out[k] = (out[k] || []).filter((x) => lists.prov.includes(x)); });
   return out;
 };
 
@@ -203,9 +259,10 @@ export function openBy(a, open, now) {
    switch: the area list under the map follows these too. `i` is the closure's index in the live areas (for its stage
    roles). A non-launch NOTAM shows only with the "off" layer, except the missile firings, which their own kind
    choice governs. */
-export function areaKept(a, launches, s, now, unlisted, i) {
+export function areaKept(a, launches, s, now, unlisted, i, calls) {
   if (a.off_live && a.off_live !== "missile firing" && !isTest(a) && !s.show.includes("off")) return false;
   if (!kindKept(areaKinds(a), s)) return false;
+  if (!provKept(areaProviders(a, launches, calls), s)) return false;
   if (!s.src.includes(srcKind(a))) return false;
   if (!s.cc.includes(areaGroup(a, launches))) return false;
   if (s.rel && !s.rel.includes(relOf(a, launches, unlisted))) return false;
@@ -217,7 +274,8 @@ export function areaKept(a, launches, s, now, unlisted, i) {
 }
 /* Has the viewer narrowed the closures (anything but the layer switches)? */
 export const closuresNarrowed = (s) => !same(s.src, DEFAULT.src) || !same(s.cc, DEFAULT.cc) || !same(s.rel || DEFAULT.rel, DEFAULT.rel)
-  || !!s.iss || !!s.q || !!s.open || !!s.stage || KINDS.some((k) => (s[k] || DEFAULT[k]) !== DEFAULT[k]) || narrowed(s);
+  || !!s.iss || !!s.q || !!s.open || !!s.stage || KINDS.some((k) => (s[k] || DEFAULT[k]) !== DEFAULT[k]) || narrowed(s)
+  || !!(s.prov || []).length || !!(s.xprov || []).length;
 
 /* Which source filter an area answers to: FAA NOTAMs (NMS), FAA space-operations TFRs, or a navigational warning
    (NGA's via Cordon, or the ones Orbit reads). */
@@ -237,8 +295,8 @@ const horizon = (now, open) => (open ? ms(now) + Math.max(1, OPEN_H[open]) * 360
 /* An area shows when the closure layer is on and the closure choices keep it (areaKept). With "any time" every live
    area shows, as the map drew them before the filters. One with no readable window shows (the list says "see the
    notice"). */
-export function areaShown(a, launches, s, now, unlisted, i) {
-  return s.show.includes("areas") && areaKept(a, launches, s, now, unlisted, i);
+export function areaShown(a, launches, s, now, unlisted, i, calls) {
+  return s.show.includes("areas") && areaKept(a, launches, s, now, unlisted, i, calls);
 }
 
 /* NET precisions finer than a week: the how-far-ahead choice can test these against the horizon. A coarser NET (a
@@ -248,8 +306,9 @@ export const coarseNet = (precision) => !FINE.includes(String(precision || "").t
 
 /* A scheduled launch shows when its country is on and its NET is before the horizon. A NET already passed (a launch
    that slipped without word) still shows, as the schedule does, until the schedule drops it. */
-export function launchShown(actor, net, s, now, precision, kinds = [], isNew = false) {
+export function launchShown(actor, net, s, now, precision, kinds = [], isNew = false, provider = "") {
   if (!s.cc.includes(group(actor))) return false;
+  if (!provKept(provider ? [provider] : [], s)) return false;
   if (s.fresh && !isNew) return false;   // new since the last visit (fresh.js)
   if (!kindKept(kinds, s)) return false;
   if (s.open && coarseNet(precision)) return false;
@@ -270,8 +329,8 @@ export function stacks(marks, km) {
 }
 
 /* A launch of the past seven days shows on the map when that layer and its country are on. */
-export const recentShown = (r, s) => s.show.includes("recent") && s.cc.includes(group(r.actor))
-  && !s.launch && launchPicked(r, s) && kindKept(launchKinds(r), s);
+export const recentShown = (r, s, vp) => s.show.includes("recent") && s.cc.includes(group(r.actor))
+  && !s.launch && launchPicked(r, s) && kindKept(launchKinds(r), s) && provKept([providerOf(r, vp)].filter(Boolean), s);
 
 /* "Showing 12 of 65 areas and 4 of 10 scheduled launches" for the line under the controls. */
 export function summary(nAreas, ofAreas, nLaunches, ofLaunches) {
