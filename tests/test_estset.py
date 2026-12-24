@@ -50,6 +50,21 @@ class EstSet(unittest.TestCase):
         led2 = estset.ledger([led], [dict(e, raan=0.0)], {}, "later")
         self.assertEqual(led2["estimates"][0]["raan"], e["raan"])   # the first estimate stands
 
+    def test_altitude_from_the_plane_neighbours(self):
+        alt = {"Taiyuan|SSO": {"km": 502, "lo": 484, "hi": 537, "launches": 61}}
+        u = {"lat": PAD[1], "lon": PAD[0]}
+        nb = {"count": 7, "altitude": {"km": 535, "lo": 520, "hi": 548, "n": 7}}
+        e = estset.estimate(dict(ROW, neighbours=nb), u, alt)
+        self.assertEqual((e["altitude_km"], e["altitude_basis"]), (535, "neighbours"))
+        self.assertAlmostEqual(e["mean_motion"], estset.mean_motion(535), places=5)
+        self.assertIn("7 active satellites already in this plane (520-548 km)", e["inputs"]["altitude"])
+        few = {"count": 2, "altitude": {"km": 535, "lo": 520, "hi": 548, "n": 2}}
+        e = estset.estimate(dict(ROW, neighbours=few), u, alt)
+        self.assertEqual((e["altitude_km"], e["altitude_basis"]), (502, "site and band"))
+        self.assertIn("61 past launches", e["inputs"]["altitude"])
+        # an estimate is still made only where the site-and-band basis would make one
+        self.assertIsNone(estset.estimate(dict(ROW, neighbours=nb), u, {}))
+
     def test_no_estimate_for_wide_spread_or_high_orbit(self):
         alt = {"Taiyuan|SSO": {"km": 502, "lo": 300, "hi": 537, "launches": 61}}
         self.assertIsNone(estset.estimate(ROW, {"lat": PAD[1], "lon": PAD[0]}, alt))
