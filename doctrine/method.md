@@ -1,4 +1,4 @@
-# Launch method (`launch-1.74`, 24 Dec 2026)
+# Launch method (`launch-1.75`, 24 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -304,6 +304,11 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    basis names the launches and says the point is an estimate from past launches, not a notice, and the path carries
    `analog` (the point and the launches' ids). With no such launch the path is drawn as before and the basis says
    none was found. Paths of flown launches do not change. Back-test: `docs/validation/far-area.md`.
+   **launch-1.75** (24 Dec 2026): an earlier launch matches when it has an area point within 10 NM of this launch's
+   farthest area point; the nearer points no longer have to match as well. On 432 flown launches with the farthest
+   area removed, the rule applies to 273 in place of 256, and launches whose far area the path misses by 25 NM or
+   more fall from 70 to 67. The Taiyuan launch of 11 Dec 2026 would have taken its far point from the launches of
+   9 Mar 2023, 13 Nov 2024 and 16 Dec 2025 (miss 13.5 NM, against 44.4 for the line through its near areas).
    **Expected time** (`timing.expect`, `timing.settle`): an area within 450 NM of a site with launch-timing history
    carries that site's median time from a closure's opening to launch ("if a launch from there, around ..."):
    history, not a forecast. **launch-1.5**: an area that coincides in time and place with a listed launch (or names

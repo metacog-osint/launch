@@ -69,3 +69,46 @@ Each is compared with the rule as shipped on the launches where both apply.
 - The Taiyuan launch of 11 Dec 2026 itself had no match: no earlier launch has areas within 10 NM of both of its
   near points. The rule would not have changed that path.
 - The removed far point stands in for a notice not yet issued. Which notice is late in practice is not recorded.
+
+## launch-1.75: the farthest near point only (24 Dec 2026)
+
+From launch-1.75 an earlier launch matches when it has an area point within 10 NM of the live path's farthest area
+point; the nearer points no longer have to match as well. The rest of the rule is unchanged.
+
+**Data:** the History list rebuilt the same way from the published data of 24 Dec 2026 (5,301 records), giving
+432 flown orbital launches. The rule as it was scores as before on them: it applies to 256, with a median miss
+of 0.6 NM where it applies, and 70 of the 432 miss by 25 NM or more.
+
+| Rule (432 launches, farthest area removed) | Applies | Miss where it applies (median / 75th / 90th) | Worse by 10 NM or more | All launches: median / 75th / 90th | All launches, 25 NM or more / 50 NM or more |
+|---|---|---|---|---|---|
+| Every near point matches (launch-1.6) | 256 | 0.6 / 6.0 / 18.0 | 6 | 2.7 / 15.7 / 38.1 | 70 / 28 |
+| The farthest near point matches (launch-1.75) | 273 | 0.6 / 5.8 / 17.5 | 6 | 2.4 / 13.7 / 37.5 | 67 / 27 |
+
+The 17 extra launches all have two or more near points. Of the launches whose far point changes, ten move by
+10 NM or more, and all ten come closer to their far area. Among them are the Taiyuan launch of 11 Dec 2026, which
+had no match before and would have taken the median of the launches of 9 Mar 2023, 13 Nov 2024 and 16 Dec 2025
+(miss 13.5 NM, against 44.4 for the line through its near areas), and a PSLV launch of 26 Nov 2022 (454 NM to 43).
+By site, Taiyuan's launches that miss by 25 NM or more fall from 18 to 16 and Jiuquan's from 23 to 22; Xichang and
+Wenchang keep their counts with more launches covered.
+
+The changed `catalog.analog_far()`, replayed over the same launches, gives the same far points to within 0.001
+degree.
+
+### A live path with one area that the launch's later areas lie beyond
+
+The same back-test was run with two or more groups of areas removed (189 more cases), and on every live path left
+with one area point (435). A path with a single area can take as its far point another launch's second near area:
+the 335 NM area alone of the Taiyuan launch of 11 Dec 2026 takes the 535 NM areas of three earlier launches, well
+short of its 1,444 NM stage-2 area. Four ways of avoiding that were tried; none was kept.
+
+| Rule (435 live paths with one area point) | Applies | All launches: median / 75th / 90th | 25 NM or more | Path ends 100 NM or more short of the far area |
+|---|---|---|---|---|
+| As shipped | 285 | 3.5 / 17.9 / 40.4 | 80 | 142 |
+| No far point for a single area | 0 | 14.2 / 29.1 / 86.4 | 128 | 378 |
+| The far point at least 300 NM beyond the area | 226 | 3.9 / 18.5 / 38.7 | 80 | 167 |
+| The far point at least 500 NM beyond the area | 184 | 4.9 / 19.1 / 38.7 | 79 | 201 |
+| The farthest of the matches' far points, not their median | 285 | 2.6 / 16.4 / 40.0 | 76 | 132 |
+
+Leaving a single area with no far point, or setting a minimum distance beyond it, gives worse misses and shorter
+paths. Taking the farthest of the matches' points gains a little (76 against 80 of 25 NM or more), but it makes
+more launches worse by 10 NM or more (14 against 11), and it does not help the Taiyuan case. The median is kept.

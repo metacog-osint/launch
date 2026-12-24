@@ -52,7 +52,7 @@ of 6 hours or less, from `tools/backtest_long.py`.
 `frame.md`: headings from an inclination over a turning Earth (launch-1.8), and straight lines drawn to the
 farthest area point (launch-1.9).
 
-`far-area.md`: the back-test of the far point a live path takes from earlier launches (launch-1.6).
+`far-area.md`: the back-test of the far point a live path takes from earlier launches (launch-1.6, launch-1.75).
 
 `track-corridor.md`: an area the ground track alone ties near the pad must lie in the pad's flown corridor
 (launch-1.55), on one stored run a day from 29 Nov to 22 Dec 2026.
