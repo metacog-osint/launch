@@ -5,7 +5,7 @@
 import { envelope } from "./mynotes.js";
 
 export const SWITCH = "launch.desk";
-export const DESK = "https://launch-desk.theintelligence.company";
+export const DESK = "https://launch-desk.metacog.workers.dev";
 const store = (s) => s || localStorage;
 
 /* Whether this browser offers "Send to Launch". */
