@@ -385,6 +385,7 @@ details.layers select { min-width: 0; max-width: 100%; margin-left: 6px; }
 .map-key .k-area { border: 1.5px solid var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); opacity: 0.85; }
 .map-key .k-test { border: 2px solid var(--test); background: color-mix(in srgb, var(--test) 20%, transparent); }
 .map-key .k-path { height: 0; border-top: 2.5px dashed var(--g-us); }
+.map-key .k-mine { height: 0; border-top: 2.5px dashed var(--accent); }
 .map-key .k-est { height: 0; border-top: 2.5px dotted var(--g-us); opacity: 0.75; }
 .map-key .k-cone { clip-path: polygon(0 50%, 100% 0, 100% 100%); background: color-mix(in srgb, var(--g-us) 18%, transparent); }
 .map-key .k-pad { width: 12px; height: 12px; border-radius: 50%; border: 2.6px solid var(--g-us); background: var(--panel); }
@@ -652,3 +653,23 @@ details.fold[open] > summary { margin-bottom: 6px; }
 }
 .watch-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; }
 .watch-row input { width: 7em; }
+
+/* The reader's own assessment on a card (notecard.js). */
+.note-box { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin: 10px 0; max-width: 46rem; }
+.note-box h4 { margin: 0 0 6px; font-size: 0.95rem; }
+.note-box p { margin: 4px 0; overflow-wrap: anywhere; }
+.note-why { white-space: pre-wrap; }
+.note-table { border-collapse: collapse; margin: 0 0 6px; width: 100%; table-layout: fixed; }
+.note-table th, .note-table td { text-align: left; vertical-align: top; padding: 3px 10px 3px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; font-weight: 400; }
+.note-table thead th { color: var(--muted); }
+.note-table tbody th { color: var(--muted); }
+.note-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 12px; align-items: start; margin: 6px 0; }
+.note-row label { color: var(--muted); padding-top: 5px; }
+.note-row input, .note-row select, .note-row textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 5px 7px; border: 1px solid var(--border);
+  border-radius: 4px; background: var(--bg); color: var(--text); }
+.note-row select { width: auto; justify-self: start; }
+.note-form .badge-warn { padding: 4px 8px; border-radius: 4px; }
+@media (max-width: 640px) {
+  .note-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .note-row input, .note-row select, .note-row textarea { font-size: 16px; }
+}

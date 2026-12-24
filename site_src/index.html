@@ -185,6 +185,7 @@
           <li data-key="area"><span class="k k-area"></span>Closure on no path</li>
           <li data-key="test"><span class="k k-test"></span>Closure in a missile test area</li>
           <li data-key="path"><span class="k k-path"></span>Estimated launch path, through closures</li>
+          <li data-key="mine"><span class="k k-mine"></span>Your own assessment, from the site you named</li>
           <li data-key="est"><span class="k k-est"></span>Estimate with no closure on it</li>
           <li data-key="cone"><span class="k k-cone"></span>Cone: how far past estimates of that kind were off (four in five fell inside)</li>
           <li data-key="track"><span class="k k-track"></span>Onward ground track, modelled</li>
@@ -376,6 +377,18 @@
         <a href="data/closures.xml" type="application/atom+xml">Subscribe to these closures (Atom feed)</a>: each new
         one, and what became of it, for a feed reader.</p>
       <div class="tbl-wrap" id="unlisted-table" tabindex="0" role="region" aria-labelledby="unlisted-h"></div>
+      </details>
+      <details class="fold" id="f-notes" data-fold data-fold-count="#notes-table tbody tr">
+        <summary><h3 class="sub-h" id="notes-h">Your assessments</h3> <span class="fold-n" data-fold-n></span></summary>
+      <p class="muted small">Open a closure or a scheduled launch and choose "Add your assessment" to record the launch
+        site, vehicle or payload you think it is for, and why. If you name a site, the map draws a line from it through
+        the closure. Your assessments stay in this browser only: nobody else sees them, and Launch's readings, feeds and
+        scores do not use them. Clearing site data or closing a private window loses them, so export them to keep a copy.</p>
+      <div class="tbl-wrap" id="notes-table" tabindex="0" role="region" aria-labelledby="notes-h"></div>
+      <p class="small"><button type="button" id="notes-export" class="linkish">Export to a file</button> ·
+        <label class="linkish" for="notes-import">Import a file</label><input type="file" id="notes-import" accept=".json,application/json" class="visually-hidden"> ·
+        <button type="button" id="notes-clear" class="linkish">Remove all</button></p>
+      <p class="small" id="notes-msg" aria-live="polite"></p>
       </details>
       <details class="fold" id="f-watch" data-fold>
         <summary><h3 class="sub-h" id="watch-h">Watch a site or area</h3></summary>
