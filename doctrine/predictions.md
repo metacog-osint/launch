@@ -139,6 +139,9 @@ launch. With none of those it reads Unknown and no more.
   from an inclination alone takes the branch flown from the pad to about that inclination rather than an assumed
   north-going one; and no path turns back on itself. Readings frozen before launch-1.54 stand as made. The
   [back-test](../docs/validation/plausible-paths.md) replays every scored launch on its stored run.
+- **From launch-1.68** (24 Dec 2026) a launch with nothing to give it a bearing takes that of several areas open at its time
+  that lie on one line from the pad ([validation](../docs/validation/line-areas.md)): on 27 stored runs, ends within
+  5 degrees went from 47 to 51 of 76, all four of one launch, and none was lost.
 - **Hit:** the path's heading at its end within 5 degrees of the heading over the ground that the flown inclination
   gives at that place, going the way the element set shows (north or south; before there is one, the nearer).
 - **What it does not show:** how far to one side the track lay, or where a stage fell.

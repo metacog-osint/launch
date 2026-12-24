@@ -23,6 +23,9 @@ orbit's reach, and the node carried back with second-order terms (launch-1.20).
 `sea-warnings.md`: sea and coastal warnings joined to launches, against the same warnings with their windows moved
 (chance), from `tools/backtest_sea.py`.
 
+`line-areas.md`: a first bearing from several time-only areas on one line (launch-1.68), from `tools/backtest_paths.py` on stored
+runs and `tools/backtest_line.py`.
+
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 
