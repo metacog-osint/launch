@@ -92,6 +92,10 @@ launch. With none of those it reads Unknown and no more.
   From launch-1.69 (24 Dec 2026) a listing known only to the week, month, quarter or year ties no notice unless the
   notice names its mission: its date is a placeholder ([validation](../docs/validation/coarse-listings.md)): on 79
   stored runs, 66 placeholder ties taken out (8 by time and place), no notice named the mission, no scored reading changes.
+  From launch-1.72 (24 Dec 2026) the ground track ties no area beyond 1,500 NM whose notice names no space activity or
+  warns of an uncontrolled reentry ([validation](../docs/validation/far-text.md)): on 79 stored runs, 5 wrong areas taken
+  out, no right one lost. And a notice that says the launch is from a known place ties to the one listed launch from
+  there ([validation](../docs/validation/named-place.md)): 14 of Starship Flight 16's areas tied sooner, none wrong.
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
   with no tie has no figure, and those are the launches to look into: a notice Launch missed, or none published.

@@ -141,7 +141,8 @@ def downrange(rows: list[dict], areas: list[dict], matches: list[dict] | None, f
     notice carries `downrange` {inc, north, t_min, nm, from} or `ascent` {ascent, off_deg, along_nm, from}; the row's
     `downrange` lists both, each with its key. An area joins one row,
     the one whose pass lies nearest it. One whose notice, or its twin, names a vehicle is that launch's and joins none
-    (noticename.texts), nor does one that names a listed launch (`named`: live.disposal_named()'s, by area index).
+    (noticename.texts), nor does one beyond live.PLACE_NM whose words say it is no launch's debris area
+    (noticename.not_downrange), nor one that names a listed launch (`named`: live.disposal_named()'s, by area index).
     Returns how many joined."""
     held = {n["key"] for r in rows for n in r.get("notices") or []}
     placed = {m.get("area") for m in matches or [] if m.get("level") != "time" or m.get("named")}
@@ -180,6 +181,8 @@ def downrange(rows: list[dict], areas: list[dict], matches: list[dict] | None, f
                 if _timed(p, wins, aw) and k not in best:
                     best[k] = (r, {**p, "nm": 0, "along_nm": round(d_nm), "from": far["key"]}, a)
                 continue
+            if d_nm > live.PLACE_NM and noticename.not_downrange(a, said[i][0]):
+                continue   # its words say it is no launch's debris area
             for p in track_pass(r["pad"][1], r["pad"][0], orbits, a["ring"]):
                 if _timed(p, wins, aw) and (k not in best or p["nm"] < best[k][1]["nm"]):
                     best[k] = (r, {**p, "from": far["key"]}, a)

@@ -14,6 +14,12 @@ Two readings:
 
 A twin's text only ever says that an area is NOT a launch's. It never ties an area to the launch it names.
 
+Two more readings of the same text (docs/validation/far-text.md, docs/validation/named-place.md):
+
+  not_downrange()  why a far area is not a launch's debris area by its own words: they name no space activity (a test
+                   range's closure), or they warn of a reentry nobody controls.
+  launch_place()   the launch place a text names ("SPACE LAUNCH FROM BOCA CHICA") and where it is.
+
 Standard library only; no request.
 """
 from __future__ import annotations
@@ -80,6 +86,50 @@ def vehicles(text: str | None) -> dict[str, str]:
         out.setdefault("LM-" + m.group(1), m.group(0))
     named = {f: w for f, w in out.items() if f not in MAKERS}
     return named or out
+
+
+# What a notice for a launch, its debris or a reentry says at least one of. "STAGE" alone is left out (works have stages).
+ACTIVITY = re.compile(r"SPACE|ROCKET|LAUNCH|SATELLITE|\bORBIT|RE-?\s?ENTRY|SPLASH ?DOWN|DEBRIS|MISSILE|FALLING (?:OBJECTS|PARTS)"
+                      r"|\b(?:BOOSTER|FIRST|SECOND|THIRD|UPPER|1ST|2ND|3RD) STAGE")
+_AIRSPACE = re.compile(r"\bAIR ?SPACES?\b")   # says nothing of space
+# A warning that something may come down uncontrolled, filed over a whole region from the tracking services' forecasts
+# (C1096/26 EPWW and A1407/26 LCCC, both pointing to EU SST): no launch's planned debris area.
+UNCONTROLLED = re.compile(r"\bEU ?SST\b|\bUNCONTROLLED\b")
+
+
+def not_downrange(area: dict, text: str | None = None) -> str | None:
+    """Why an area far from every pad is not a launch's debris or disposal area, from its words (`text`: its own or its
+    twin's, noticename.texts), or None. Only a NOTAM's text is read: an NGA warning says its hazard and an FAA flight
+    restriction its class. Many states' notices for their own drop zones say nothing of what they are for (China,
+    Russia), so callers ask this only of areas beyond live.PLACE_NM."""
+    up = (text if text is not None else area.get("text") or "").upper()
+    if not up.strip() or area.get("hazard") or area.get("source") in ("cordon-navwarn", "faa-tfr"):
+        return None
+    if UNCONTROLLED.search(up):
+        return "its notice warns of a reentry nobody controls"
+    if ACTIVITY.search(_AIRSPACE.sub(" ", up)) or vehicles(up):
+        return None
+    return "its notice names no space activity"
+
+
+# (the place as notices write it, lat, lon of its orbital pads). Only places read in stored notices after "LAUNCH ... FROM".
+_PLACES = [(re.compile(r"\b(?:LAUN?CH\w*|LANUCH|ROCKET)\b[^.]{0,80}?(?:\b(?:FROM|FM)|\bSITE\s*:)\s+(?:THE\s+)?(" + p + ")"), la, lo)
+           for p, la, lo in (
+    (r"BOCA CHICA|STARBASE", 25.997, -97.157),
+    (r"SHAR\b|SRIHARIKOTA|SATISH DHAWAN", 13.726, 80.230),
+    (r"NARO SPACE CENT(?:ER|RE)", 34.432, 127.535),
+    (r"FRENCH GUIANA|CENTRE SPATIAL GUYANAIS|KOUROU", 5.236, -52.769),
+)]
+
+
+def launch_place(text: str | None) -> tuple[str, float, float] | None:
+    """(the place as the text writes it, lat, lon) when it says a launch is from one of the _PLACES, else None."""
+    up = re.sub(r"\s+", " ", (text or "").upper())
+    for rx, la, lo in _PLACES:
+        m = rx.search(up)
+        if m:
+            return m.group(1), la, lo
+    return None
 
 
 def _is(family: str, vehicle: str) -> bool:
