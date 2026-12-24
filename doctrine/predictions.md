@@ -89,6 +89,9 @@ launch. With none of those it reads Unknown and no more.
   within 60 degrees of a bearing flown from the pad: the track of a low orbit comes back near the pad after most of a
   revolution, and Starship Flight 16's had tied a Falcon 9 booster's area off Baja
   ([validation](../docs/validation/track-corridor.md)).
+  From launch-1.69 (24 Dec 2026) a listing known only to the week, month, quarter or year ties no notice unless the
+  notice names its mission: its date is a placeholder ([validation](../docs/validation/coarse-listings.md)): on 79
+  stored runs, 66 placeholder ties taken out (8 by time and place), no notice named the mission, no scored reading changes.
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
   with no tie has no figure, and those are the launches to look into: a notice Launch missed, or none published.
