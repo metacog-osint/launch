@@ -292,13 +292,20 @@ class FarAreaFromPastLaunchesTest(unittest.TestCase):
             self.assertNotIn("analog", p, d["id"])
             self.assertNotIn("via", p, d["id"])
             self.assertAlmostEqual(p["az"], 187.0, delta=0.5)
-            self.assertIn("no earlier launch from this site had areas within 10 NM", p["basis"])
+            self.assertIn("no earlier launch from this site had an area within 10 NM of the farthest", p["basis"])
             self.assertIn("nothing is added beyond them", p["basis"])
 
-    def test_every_live_point_has_to_match(self):
+    def test_the_farthest_live_point_has_to_match(self):
         areas = [area(self.TAIYUAN, 187.0, 335, "near"), area(self.TAIYUAN, 184.5, 535, "mid")]
         one = self.flown("2025-001", "2025-03-01T03:00:00Z")                      # no area near 535 NM
         self.assertNotIn("analog", self.live([one], areas)["path"])
+        # launch-1.75: an area near the farthest live point is enough; the nearer one need not match
+        apart = catalog.infer_path(self.TAIYUAN, "Taiyuan", [], areas=[
+            {"azimuth": 190.5, "downrange_nm": 335}, {"azimuth": 184.5, "downrange_nm": 535},
+            {"azimuth": 182.7, "downrange_nm": 1443}])
+        p = self.live([{**one, "id": "gcat:2025-003", "path": apart}], areas)["path"]
+        self.assertEqual(p["analog"]["launches"], ["gcat:2025-003"])
+        self.assertIn("of the farthest of these", p["basis"])
         path = catalog.infer_path(self.TAIYUAN, "Taiyuan", [], areas=[
             {"azimuth": 187.0, "downrange_nm": 335}, {"azimuth": 184.5, "downrange_nm": 535},
             {"azimuth": 182.7, "downrange_nm": 1443}])

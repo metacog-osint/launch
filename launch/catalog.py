@@ -944,7 +944,7 @@ LIVE_TIME_DEG = SPREAD_DEG      # a time-only match this near the launch's expec
 LIVE_NET_PRECISE = {None, "Second", "Minute", "Hour"}
 
 
-ANALOG_NM = 10        # an earlier launch is an analog when one of its area points lies this near each live point
+ANALOG_NM = 10        # an earlier launch is an analog when one of its area points lies this near the farthest live point
 ANALOG_LAST = 3       # the latest analogs set the far point (their median); one is enough
 ANALOG_SITE_NM = 30   # ... from a pad this near the launch's
 
@@ -955,9 +955,10 @@ def analog_far(pad, pts: list[list[float]], before: str | None, donors: list[dic
     7 Dec, the stage-2 area in Vietnam's FIR on 9 Dec), and the line through the near areas alone misses it. `pts`:
     the live path's area points in order of distance. `donors`: flown orbital records in time order whose path runs
     through two or more area points (`path._pts`). An analog was launched before `before` from within
-    ANALOG_SITE_NM of the pad, has a point (not its last) within ANALOG_NM of every one of `pts`, and its last point
-    lies farther out than the live path's by more than the width areas are clustered at. The point is the median
-    longitude and latitude of the last points of the latest ANALOG_LAST analogs."""
+    ANALOG_SITE_NM of the pad, has a point (not its last) within ANALOG_NM of the last of `pts` (launch-1.75; before,
+    of every one of them), and its last point lies farther out than the live path's by more than the width areas are
+    clustered at. The point is the median longitude and latitude of the last points of the latest ANALOG_LAST
+    analogs."""
     if not pts:
         return None
     reach = notam.haversine_nm(pad[1], pad[0], pts[-1][1], pts[-1][0])
@@ -968,7 +969,7 @@ def analog_far(pad, pts: list[list[float]], before: str | None, donors: list[dic
             continue
         if notam.haversine_nm(dpad[1], dpad[0], dp[-1][1], dp[-1][0]) - reach <= max(A.CLUSTER_NM, A.CLUSTER_FRAC * reach):
             continue
-        if all(min(notam.haversine_nm(p[1], p[0], q[1], q[0]) for q in dp[:-1]) <= ANALOG_NM for p in pts):
+        if min(notam.haversine_nm(pts[-1][1], pts[-1][0], q[1], q[0]) for q in dp[:-1]) <= ANALOG_NM:
             hits.append(d)
     hits = hits[-ANALOG_LAST:]
     if not hits:
@@ -983,8 +984,8 @@ def _analog_path(pad, p: dict, used: list[dict], found) -> dict:
     """The live path `p` with the analogs' far point added (analog_far()), or with a note that there is none."""
     aside = p.get("_aside") or ""
     if not found:
-        p["basis"] += (f"; no earlier launch from this site had areas within {ANALOG_NM} NM of each of these and one "
-                       "farther out, so nothing is added beyond them")
+        p["basis"] += (f"; no earlier launch from this site had an area within {ANALOG_NM} NM of the farthest of these "
+                       "and one farther out, so nothing is added beyond them")
         return p
     pf, hits = found
     via = list(p.get("via") or p["_pts"][-1:]) + [pf]
@@ -993,11 +994,11 @@ def _analog_path(pad, p: dict, used: list[dict], found) -> dict:
     out = f"{dists[0]:,}-{dists[-1]:,}" if dists[0] != dists[-1] else f"{dists[0]:,}"
     names = ", ".join(f"{h.get('vehicle') or 'launch'} of {h['time'][:10]} ({h['id']})" for h in hits)
     if len(hits) == 1:
-        whose = (f"the farthest closure area of an earlier launch from this site whose areas lay within {ANALOG_NM} NM "
-                 f"of each of these ({names})")
+        whose = (f"the farthest closure area of an earlier launch from this site with an area within {ANALOG_NM} NM "
+                 f"of the farthest of these ({names})")
     else:
         whose = (f"the median point of the farthest closure areas of the last {len(hits)} earlier launches from this "
-                 f"site whose areas lay within {ANALOG_NM} NM of each of these ({names})")
+                 f"site with an area within {ANALOG_NM} NM of the farthest of these ({names})")
     return {"kind": "estimated", "az": round(A.final_bearing(via[-2], pf), 1),
             "nm": round(A.legs_nm(pad, via) + max(100.0, 0.15 * far_nm)), "via": via,
             "analog": {"point": pf, "launches": [h["id"] for h in hits]},
