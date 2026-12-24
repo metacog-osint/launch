@@ -111,11 +111,14 @@ def settle(areas: list[dict], matches: list[dict], upcoming: list[dict], sites: 
     LISTED_NM of the site `expect` names. `expect` is only the nearest site with timing history, and a downrange
     area is often nearer another site than its own launch's (10 Dec 2026: Vietnam's stage-2 area for a Taiyuan
     launch, 288 NM from Wenchang, read "if a launch from Wenchang, around 03:15"). An area that coincides with no
-    listed launch, or with one from that site, keeps it. `matches` name areas by `area_i`, their place in `areas`;
+    listed launch, or with one from that site, keeps it. A reentry area tied by name alone (`named_return`) and placed for
+    no launch loses it too: a return's opening gives no liftoff. `matches` name areas by `area_i`, their place in `areas`;
     `upcoming`: {id, lat, lon}. Returns how many were dropped."""
     pads = {u.get("id"): (u["lat"], u["lon"]) for u in upcoming or []
             if u.get("lat") is not None and u.get("lon") is not None}
     placed: dict[int, list[tuple[float, float]]] = {}
+    back = {m.get("area_i") for m in matches or [] if m.get("named_return") and m.get("level") == "time"} \
+        - {m.get("area_i") for m in matches or [] if m.get("level") != "time"}
     for m in matches or []:
         i = m.get("area_i")
         if isinstance(i, int) and (m.get("level") != "time" or m.get("named")) and m.get("launch") in pads:
@@ -127,7 +130,7 @@ def settle(areas: list[dict], matches: list[dict], upcoming: list[dict], sites: 
         site = (sites or {}).get((x or {}).get("site"))
         if not x or not site:
             continue
-        if not any(notam.haversine_nm(la, lo, site["pad"][1], site["pad"][0]) <= LISTED_NM for la, lo in from_pads):
+        if i in back or not any(notam.haversine_nm(la, lo, site["pad"][1], site["pad"][0]) <= LISTED_NM for la, lo in from_pads):
             a["expect"] = None
             n += 1
     return n

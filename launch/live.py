@@ -38,7 +38,10 @@ placeholder says nothing: it takes only a notice whose text names its mission.
 None of these says an area is for a launch; each says which coincidence holds.
 
 Named, beside the level: the notice's text has the launch's mission designator (a word of letters and digits in
-LL2's mission name, hyphens ignored: NROL-136, VA271 if LL2 had it, LE-04), `named_by` "mission"; or the
+LL2's mission name, hyphens ignored: NROL-136, VA271 if LL2 had it, LE-04), `named_by` "mission"; the vehicle's
+name with the listing's own flight number after it (STARSHIP FLT-16), `named_by` "flight", wherever the area lies
+(launch-1.76; one tied by its vehicle's or flight's name alone that names a reentry carries `named_return`: it may be the
+return from an earlier day's attempt, so its window says nothing of the liftoff); or the
 vehicle's name (ARIANE 6 for an Ariane 64), `named_by` "vehicle", in an area that also fits in place, or, where the
 place does not fit, when only one listed launch of that vehicle falls in the notice's windows (only_one(), launch-1.21:
 the drop areas off Kourou lie well off the bearing of a sun-synchronous orbit, since the vehicle turns after liftoff).
@@ -386,6 +389,9 @@ def mission_words(u: dict) -> list[str]:
     return out
 
 
+VERSION = re.compile(r"[A-Z]|VC?\d+[A-Z]?")   # a vehicle's last word that notices leave out: Vega-C, Starship V3, Vulcan VC4S
+
+
 def vehicle_pattern(v: str | None) -> re.Pattern | None:
     """The vehicle's name as a notice writes it: its words up to the first number, and that number's first digit
     ("Ariane 64 Block 2" -> ARIANE 6, "Falcon 9 Block 5" -> FALCON 9, "Long March 2C" -> LONG MARCH 2C), at least
@@ -402,18 +408,44 @@ def vehicle_pattern(v: str | None) -> re.Pattern | None:
             break
     if sum(c.isalpha() for c in "".join(parts)) < 4:
         return None
-    if len(parts) > 1 and re.fullmatch(r"[A-Z]", parts[-1]) and len("".join(parts[:-1])) >= 4:
-        # A version letter is often left out ("ROCKET VEGA(VV31)" for a Vega-C): the name counts without it, unless
-        # another version follows.
+    if len(parts) > 1 and VERSION.fullmatch(parts[-1]) and len("".join(parts[:-1])) >= 4:
+        # A version is often left out ("ROCKET VEGA(VV31)" for a Vega-C, "STARSHIP FLT-16" for a Starship V3): the name
+        # counts without it, unless another version follows.
         base = r"[\s-]*".join(re.escape(x) for x in parts[:-1])
-        return re.compile(rf"\b{base}(?:[\s-]*{parts[-1]}\b|\b(?![\s-]*(?:[A-Z]|[IVX]+|\d+)\b))")
+        return re.compile(rf"\b{base}(?:[\s-]*{parts[-1]}\b|\b(?![\s-]*(?:[A-Z]|[IVX]+|\d+|VC?\d+[A-Z]?)\b))")
     tail = "" if parts[-1].isdigit() and len(parts[-1]) == 1 else r"\b"
     return re.compile(r"\b" + r"[\s-]*".join(re.escape(x) for x in parts) + tail)
 
 
+FLIGHT_NO = re.compile(r"(?i)\bflight(?:\s+test)?\s*#?(\d{1,3})\b")
+
+
+def flight_number(u: dict) -> int | None:
+    """The vehicle's flight number in the launch's name ("Starlink Group 31-3 (Starship Flight 16)" -> 16)."""
+    m = FLIGHT_NO.search(u.get("mission") or "") or FLIGHT_NO.search(u.get("name") or "")
+    return int(m.group(1)) if m else None
+
+
+def flight_pattern(v: str | None, n: int | None = None) -> re.Pattern | None:
+    """How a notice writes flight `n` of a vehicle, the number straight after its name ("STARSHIP FLT-16", "STARSHIP
+    'FLT- 8'", "STARSHIP FLIGHT 16"); any flight, its number as the one group, without `n`."""
+    p = vehicle_pattern(v)
+    return re.compile(p.pattern + r"""[\s'"().,-]*(?:INTEGRATED\s+|TEST\s+)?(?:FLIGHT(?:\s+TEST)?|FLT)[\s'"#.-]*"""
+                      r"(?:N[OR]\.?\s*)?0*" + (str(n) if n is not None else r"(\d{1,3})") + r"\b") if p else None
+
+
+def other_flight(u: dict, text: str | None) -> str | None:
+    """The words naming another flight of the launch's vehicle, when the listing gives its own flight number and the
+    text numbers only others. A notice held open for a flight's backup days outlives its launch on the schedule."""
+    n, p = flight_number(u), flight_pattern(u.get("vehicle"))
+    found = {int(m.group(1)): m.group(0) for m in p.finditer(text.upper())} if text and p and n is not None else {}
+    return next(iter(found.values())) if found and n not in found else None
+
+
 def named_in(u: dict, text: str | None) -> tuple[str, str] | None:
-    """(the words as the text writes them, "mission") when the text has a mission designator, (words, "vehicle") when
-    it has the vehicle's name, else None."""
+    """(the words as the text writes them, "mission") when the text has a mission designator, (words, "flight") when it
+    has the vehicle's name and this launch's flight number, (words, "vehicle") when it has the vehicle's name, else
+    None."""
     if not text:
         return None
     up = text.upper()
@@ -421,17 +453,26 @@ def named_in(u: dict, text: str | None) -> tuple[str, str] | None:
         m = re.search(r"\b" + "-?".join(re.escape(c) for c in w) + r"\b", up)
         if m:
             return m.group(0), "mission"
+    n = flight_number(u)
+    pat = flight_pattern(u.get("vehicle"), n) if n is not None else None
+    m = pat.search(up) if pat else None
+    if m:
+        return m.group(0), "flight"
     pat = vehicle_pattern(u.get("vehicle"))
     m = pat.search(up) if pat else None
     return (m.group(0), "vehicle") if m else None
 
 
 def designators(u: dict) -> list[re.Pattern]:
-    """How a notice names `u` alone: its mission designators (mission_words), and a group number of its name
-    ("Starlink Group 15-21") where the text writes it after SPACEX, STARLINK or GROUP ("SPACEX 15-21 STAGE 1")."""
+    """How a notice names `u` alone: its mission designators (mission_words), its vehicle's flight number
+    (flight_pattern), and a group number of its name ("Starlink Group 15-21") where the text writes it after SPACEX,
+    STARLINK, STLK or GROUP ("SPACEX 15-21 STAGE 1")."""
     pats = [re.compile(r"\b" + "-?".join(re.escape(c) for c in w) + r"\b") for w in mission_words(u)]
+    n = flight_number(u)
+    if n is not None and flight_pattern(u.get("vehicle"), n):
+        pats.append(flight_pattern(u.get("vehicle"), n))
     for g in re.findall(r"(?i)\bGROUP\s+(\d{1,2}-\d{1,2})\b", " ".join([u.get("mission") or "", u.get("name") or ""])):
-        p = re.compile(rf"\b(?:SPACEX|STARLINK|GROUP)[\s(]+{re.escape(g)}\b")
+        p = re.compile(rf"\b(?:SPACEX|STARLINK|STLK|GROUP)[\s(]+{re.escape(g)}\b")
         if p.pattern not in (x.pattern for x in pats):
             pats.append(p)
     return pats
@@ -695,12 +736,14 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             by_mission = bool(name and name[1] == "mission")
             other = None if by_mission else names_other(u, named_by_text(i))
             other_veh = None if by_mission or other else noticename.other_vehicle(u.get("vehicle"), said[i][0])
-            if other or other_veh:
+            other_flt = None if by_mission or other or other_veh else other_flight(u, said[i][0])
+            if other or other_veh or other_flt:
                 place, name = False, None
                 twin = said[i][1]
                 who = f"{twin}, with the same window over the same area," if twin else "the notice"
-                what = f"another listed launch ({other})" if other else f"another vehicle ({other_veh})"
-                other = other or other_veh
+                what = f"another listed launch ({other})" if other else \
+                    f"another vehicle ({other_veh})" if other_veh else f"another flight ({other_flt})"
+                other = other or other_veh or other_flt
                 place_basis = f"{who} names {what}, so its place is not read for this one"
             elif not place and not long:
                 at = noticename.launch_place(a.get("text"))
@@ -748,6 +791,7 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
                          "inclination_basis": incbias.basis(inc_n, rd["like"]), "grouped_with": grouped,
                          "named": name[0] if name else None, "named_by": name[1] if name else None, "track": None,
                          **({"named_place": at[0]} if by_place else {}),
+                         **({"named_return": True} if name and name[1] != "mission" and not place and names_reentry(a) else {}),
                          **({"long_window": True} if long else {}), **({"day_listing": True} if long and day else {}),
                          **({"names_other": other} if other else {})})
         rows += [r for r in on_track(u, net, mine, areas, incs, day, corridor, [t for t, _ in said])
@@ -923,7 +967,7 @@ def disposal_named(areas: list[dict], upcoming: list[dict]) -> dict[int, dict]:
             continue
         by_name = [x for x in listed if any(p.search(text.upper()) for p in x[2])]
         same = by_name or [x for x in listed if fams and x[0].get("vehicle")
-                           and not noticename.other_vehicle(x[0]["vehicle"], text)]
+                           and not noticename.other_vehicle(x[0]["vehicle"], text) and not other_flight(x[0], text)]
         la, lo = notam.centroid(a["ring"])
         hits, loose = [], 0
         for u, net, _ in same:

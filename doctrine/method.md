@@ -1,4 +1,4 @@
-# Launch method (`launch-1.75`, 24 Dec 2026)
+# Launch method (`launch-1.76`, 24 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -121,6 +121,11 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    lie off the orbit's bearing. Such a row stays at the level "time", and its area feeds no inclination, path, orbit
    plane or repeat-area call: the name says whose notice it is, not where the launch goes
    (docs/validation/named.md).
+   **launch-1.76** (24 Dec 2026): the version may be left out of the name ("STARSHIP" for a Starship V3), and a notice
+   that gives the listing's own flight number after the name ("STARSHIP FLT-16", `named_by` "flight") is that launch's
+   wherever its area lies. One that gives another flight's number is not tied to it by place or by name
+   (`live.other_flight()`). A reentry area tied by name alone (`named_return`) gives no expected liftoff and no window for
+   the notice tie, since it may be the return from an earlier day's attempt (docs/validation/flight-name.md).
    **Off the live view** (`nms.off_live()`, 22 Nov 2026): a kept NOTAM whose text says it is an amateur rocketry
    window, no longer in force or an aerodrome notice, or, without space words (space, satellite, orbit, reentry,
    debris, rocket launch), a missile firing, an airdrop or airlift, a military exercise, an explosives demolition, a navaid flight
