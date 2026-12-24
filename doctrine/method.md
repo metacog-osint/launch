@@ -524,7 +524,9 @@ GCAT or SWF's list.
 The report log (`launch/reports.py`, `data/reports.json`) keeps dated public reports about a launch, each graded by
 who published it, never by what it says: A an operator or agency, B an outlet or its reporter, C a named analyst or
 a forum or social post. A report never sets a match, a vehicle or a join; it is shown in the launch's change log
-beside the notices and updates.
+beside the notices and updates. The published log is in parts (24 Dec 2026), because the site takes at most 25 MiB
+a file: `data/reports/<year>.json` holds each year's records (the launch's year where a record gives one, else the
+year of the record's own earliest time), and `data/reports.json` holds the last three years and lists every part.
 The change log shows a report at the time its source gives for the post. Where the source gives none, the report
 stands at the earliest archived copy or read that shows it, and the log says **posted no later than** that time; such
 a time is an upper bound and is never used to say who reported first. A report read from an archived forum thread is

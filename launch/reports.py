@@ -1,5 +1,6 @@
 """A log of public reports that name or point at a launch: news headlines and forum thread titles, each graded by
-the kind of source it is, kept for good in data/reports.json.
+the kind of source it is, kept for good in data/reports.json. The site publishes it in parts, one file a year with
+data/reports.json holding the recent years and listing the parts (split()); the release copy is whole.
 
 Two inputs, both already read by other steps, so this log makes no request of its own:
 - the Spaceflight News API articles the `news` lane read this run (launch/news.py): headline, outlet, publication
@@ -115,6 +116,15 @@ OPERATORS = frozenset(s.lower() for s in (
     "Rocket Lab", "Arianespace", "Firefly Aerospace", "Northrop Grumman", "Relativity Space", "ABL Space Systems",
     "Virgin Galactic", "Virgin Orbit", "Boeing"))
 FORUM_PUBLISHER = "NASASpaceflight forum (from NotamForChina's list)"
+# The published log in parts (split()): data/reports.json and one file a year under data/reports/.
+INDEX_PATH = "data/reports.json"
+PART_PATH = "data/reports/{year}.json"
+RECENT_YEARS = 3
+UNDATED = "undated"
+_YEAR = re.compile(r"^(?:19|20)\d\d(?:-|$)")
+PARTS_ABOUT = ("This file holds the records of the years from `recent_since` on. Every record is also in its year's "
+               "file, listed in `parts`: the launch's year where the record gives one, else the year of the record's "
+               "own earliest time, else undated. Read every part for the whole log (`n_all` records).")
 
 
 def grade(publisher: str | None, kind: str) -> str:
@@ -216,6 +226,69 @@ def log(docs: list, fresh: list[dict], at: str) -> dict:
             "generated_at": at,
             "n": len(reports), "by_grade": {g: sum(1 for r in reports if r.get("grade") == g) for g in GRADES},
             "reports": reports}
+
+
+def year_of(r: dict) -> str:
+    """The year whose part of the published log holds a record: the launch's year where the record gives one (its
+    `launch_hint` date, else its GCAT tag), else the year of its own earliest time, else "undated"."""
+    hint = r.get("launch_hint") if isinstance(r.get("launch_hint"), dict) else {}
+    for v in (hint.get("date"), hint.get("gcat"), r.get("posted_utc"), r.get("published_utc"),
+              r.get("first_seen_utc"), r.get("captured_utc")):
+        if isinstance(v, str) and _YEAR.match(v):
+            return v[:4]
+    return UNDATED
+
+
+def _head(at: str | None) -> dict:
+    return {"program": "launch", "dataset": DATASET, "schema": SCHEMA, "about": ABOUT, "grades": GRADES,
+            "generated_at": at}
+
+
+def _counts(rows: list[dict]) -> dict:
+    return {"n": len(rows), "by_grade": {g: sum(1 for r in rows if r.get("grade") == g) for g in GRADES}}
+
+
+def split(doc: dict, recent_years: int = RECENT_YEARS) -> dict[str, dict]:
+    """The published form of the whole log `doc`: {site path: document}. Cloudflare Pages takes at most 25 MiB a
+    file, so every year's records go to data/reports/<year>.json (PART_PATH; records with no year to undated.json),
+    and data/reports.json (INDEX_PATH, the log's address since it began) keeps its form and holds the records of the
+    last `recent_years` years by the log's own date, with `parts` listing every year's file. A record is in its
+    year's part even when data/reports.json holds it too. Every id of `doc` is in exactly one part."""
+    at = doc.get("generated_at")
+    rows = [r for r in doc.get("reports") or [] if isinstance(r, dict)]
+    by_year: dict[str, list[dict]] = {}
+    for r in rows:
+        by_year.setdefault(year_of(r), []).append(r)
+    since = str(int((at or "0000")[:4]) - recent_years + 1) if (at or "")[:4].isdigit() else "0000"
+    parts = {PART_PATH.format(year=y): {**_head(at), "year": y, "index": INDEX_PATH, **_counts(rs), "reports": rs}
+             for y, rs in sorted(by_year.items())}
+    recent = [r for r in rows if year_of(r) != UNDATED and year_of(r) >= since]
+    index = {**_head(at), **_counts(recent), "recent_since": since,
+             "n_all": len(rows), "by_grade_all": _counts(rows)["by_grade"],
+             "parts_about": PARTS_ABOUT,
+             "parts": [{"path": p, "year": d["year"], "n": d["n"]} for p, d in parts.items()],
+             "reports": recent}
+    got = [r["id"] for d in parts.values() for r in d["reports"]]
+    if sorted(got) != sorted(r["id"] for r in rows):
+        raise ValueError("report log split: the parts do not hold each record exactly once")
+    return {INDEX_PATH: index, **parts}
+
+
+def part_paths(index: dict | None) -> list[str]:
+    """The year files a published data/reports.json lists (none for a copy from before the split)."""
+    return [p["path"] for p in (index or {}).get("parts") or [] if isinstance(p, dict) and p.get("path")]
+
+
+def joined(index: dict, parts: list[dict]) -> dict:
+    """The whole log from a published data/reports.json and the year files it lists: the records of every part and
+    of the index, one per id, in the log's order."""
+    seen: dict[str, dict] = {}
+    for d in [*parts, index]:
+        for r in (d or {}).get("reports") or []:
+            if isinstance(r, dict) and r.get("id"):
+                seen.setdefault(r["id"], r)
+    rows = sorted(seen.values(), key=lambda r: (r.get("first_seen_utc") or "", r.get("published_utc") or "", r["id"]))
+    return {**_head(index.get("generated_at")), **_counts(rows), "reports": rows}
 
 
 def unconfirmed_form(r: dict) -> bool:
