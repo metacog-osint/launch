@@ -16,7 +16,14 @@ of one activity as separate notices in the same few minutes, some far from any s
 every area fits a launch from it (`fits()`): the areas farther than NEAR_PAD_NM from its pad lie within SPAN_DEG of
 bearing of one another. One launch's areas run downrange along its heading (NotamForChina's 239 launches from
 Jiuquan, Xichang, Taiyuan and Wenchang with two or more such areas, 2012-2026: 43 degrees at most, 7.5 for 95 in 100;
-measured 15 Dec 2026, tools/backtest_together.py). Where several named sites fit, the one nearest an area is named.
+measured 15 Dec 2026, tools/backtest_together.py). Each of those areas also lies within HEADING_DEG of a heading a
+launch to orbit from the site has flown (`headings()`: the launch azimuths of the inclinations GCAT shows from within
+LISTED_NM, one launch enough). One heading is not enough by itself: A6679/26 (ZLHW) lies on bearing 238 from Jiuquan,
+where the nearest heading flown is 193. Left out one at a time, no launch of NotamForChina's 386 from the timed Chinese
+sites had an area more than 12 degrees off (docs/validation/site-heading.md, tools/backtest_site_heading.py). A
+missile's heading is not in GCAT, so a missile test on a heading no orbital launch flies reads unclear too. A sea
+launch's position moves, so its site has no headings and only the spread is tested.
+Where several named sites fit, the one nearest an area is named.
 Where none fits, the row's `site` is None, `site_call` says why in nocall's words ("unclear"), `geometry` gives each
 area's bearing and distance from each site its areas are near, and there is no `expect`: a site's timing says nothing
 about a closure that is not shown to be that site's.
@@ -67,6 +74,8 @@ SOURCE = "closure"   # the schedule store's source name for these rows
 EVIDENCE = "closure with no listing"
 ISSUED_MIN = 30      # notices from one state issued this close together, windows overlapping, are one row
 SPAN_DEG = 90        # one launch's areas past NEAR_PAD_NM lie within this much bearing of one another (43 at most, seen)
+HEADING_DEG = 25     # ... and within this much of a heading flown from the site (12 at most, left out one at a time)
+SEA_LAUNCH = "sea launch"   # a site name with this has no fixed pad, so no headings
 NEAR_PAD_NM = payloads.NEAR_PAD_NM   # nearer the pad than this: a pad closure, at any bearing
 PRECISION = "closure window"   # net is the window's opening, not a launch time
 
@@ -161,6 +170,27 @@ def place_fit(corridors: list[dict], flown: list[dict]):
     return fit
 
 
+def headings(flown: list[dict], sites: dict) -> dict[str, list[float]]:
+    """By site: the launch azimuths of every inclination GCAT shows flown from within LISTED_NM of its pad (`flown`:
+    {lat, lon, inc}), both branches, one launch enough. A site with none, or whose launches are at sea, is left out."""
+    from . import live
+    out = {}
+    for name, f in sites.items():
+        if SEA_LAUNCH in name.lower():
+            continue
+        lat, lon = f["pad"][1], f["pad"][0]
+        incs = live.flown_inclinations(flown, lat, lon, within_nm=LISTED_NM, min_n=1)
+        az = sorted({a for i in incs for a in live.launch_azimuths(lat, i)})
+        if az:
+            out[name] = az
+    return out
+
+
+def heading_off(bearing: float, flown: list[float] | None) -> float:
+    """Degrees from `bearing` to the nearest of a site's flown headings; 0 where it has none to test against."""
+    return min((abs((bearing - a + 180) % 360 - 180) for a in flown or []), default=0.0)
+
+
 def _nearest(ring: list, sites: dict) -> tuple[float, str] | None:
     """(distance NM, name) of the site whose pad lies nearest the area's centre, within timing.NEAR_NM, or None."""
     la, lo = notam.centroid(ring)
@@ -246,42 +276,52 @@ def geometry(site: str, rings: list[tuple[str, list]], sites: dict) -> list[dict
     return out
 
 
-def fits(site: str, rings: list[tuple[str, list]], sites: dict) -> bool:
+def fits(site: str, rings: list[tuple[str, list]], sites: dict, flown: dict[str, list[float]] | None = None) -> bool:
     """Every area fits one launch from `site`: those farther than NEAR_PAD_NM from its pad lie within SPAN_DEG of
-    bearing of one another."""
-    geo = geometry(site, rings, sites)
-    return span([g["bearing"] for g in geo if g["nm"] > NEAR_PAD_NM]) <= SPAN_DEG
+    bearing of one another, and each within HEADING_DEG of a heading flown from it (`flown`: headings())."""
+    bs = [g["bearing"] for g in geometry(site, rings, sites) if g["nm"] > NEAR_PAD_NM]
+    return span(bs) <= SPAN_DEG and all(heading_off(b, (flown or {}).get(site)) <= HEADING_DEG for b in bs)
 
 
-def _site_of(members: list[dict], sites: dict) -> tuple[str | None, list[dict]]:
+def _site_of(members: list[dict], sites: dict, flown: dict | None = None) -> tuple[str | None, list[dict]]:
     """(the site a row's areas all fit, else None; with None, each area's bearing and distance from each site named)."""
     rings = [(m["key"], m["ring"]) for m in members]
     named = sorted({m["site"] for m in members if m.get("site")} & set(sites))
     near = {s: min(g["nm"] for g in geometry(s, rings, sites)) for s in named}
-    ok = sorted((near[s], s) for s in named if fits(s, rings, sites))
+    ok = sorted((near[s], s) for s in named if fits(s, rings, sites, flown))
     if ok:
         return ok[0][1], []
     return None, [g for s in named for g in geometry(s, rings, sites)]
 
 
-def unclear_why(geo: list[dict]) -> str:
-    """The reason a row names no site, in geometry alone."""
-    parts = []
+def unclear_why(geo: list[dict], flown: dict[str, list[float]] | None = None) -> str:
+    """The reason a row names no site, in geometry alone: for each site near an area, the bearings too far apart for one
+    launch, else the bearing farthest off every heading flown from it."""
+    apart, off = [], []
     for s in dict.fromkeys(g["from"] for g in geo):
         bs = [g["bearing"] for g in geo if g["from"] == s and g["nm"] > NEAR_PAD_NM]
-        parts.append(f"from {s} they lie on bearings {round(span(bs))} degrees apart")
-    return ("its areas do not all fit a launch from one site: " + "; ".join(parts)
-            + f" (one launch's areas lie within {SPAN_DEG} degrees)")
+        if span(bs) > SPAN_DEG:
+            apart.append(f"from {s} they lie on bearings {round(span(bs))} degrees apart")
+        elif bs:
+            b = max(bs, key=lambda b: heading_off(b, (flown or {}).get(s)))
+            off.append(f"bearing {b} from {s} is {round(heading_off(b, (flown or {}).get(s)))} degrees off the nearest "
+                       "heading a launch to orbit has flown from there (GCAT)")
+    parts = []
+    if apart:
+        parts.append("its areas do not all fit a launch from one site: " + "; ".join(apart)
+                     + f" (one launch's areas lie within {SPAN_DEG} degrees)")
+    return "; ".join(parts + off)
 
 
 def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
              schedule_ok: bool = True, matches: list[dict] | None = None,
-             flown: list[dict] | None = None, long_fit=None) -> list[dict]:
+             flown: list[dict] | None = None, long_fit=None, site_headings: dict | None = None) -> list[dict]:
     """`matches` are live.match's rows: an area that already coincides in time and place with a listed launch from
     any site (a downrange area, say, nearer another site), or whose text names a listed launch, is that launch's to
     explain, so it is left out. An area marked `off_live` (its text says it is not a launch) is left out too.
     `long_fit` (place_fit()): with it, an area whose windows ahead are all over MAX_WINDOW_H, up to LONG_WINDOW_H, is
-    kept where it fits the nearest site in place; without it, such an area is left out as before."""
+    kept where it fits the nearest site in place; without it, such an area is left out as before. `site_headings`
+    (headings()): with it, a row names a site only where its areas lie on headings flown from there."""
     if not schedule_ok or not sites:
         return []
     records = [r for r in records if _listing(r)]
@@ -364,7 +404,7 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
         if not any(m.get("site") for m in g):   # no area near a site: not a closure near a launch site
             continue
         g = sorted(g, key=lambda m: (m["start"], m["key"] or ""))
-        site, geo = _site_of(g, sites)
+        site, geo = _site_of(g, sites, site_headings)
         first = next((m for m in g if m.get("site") == site), g[0]) if site else g[0]
         row = {"id": f"unlisted:{first['key']}", "evidence": "closure with no listing", "site": site,
                "start": _iso(min(m["start"] for m in g)), "end": _iso(max(m["end"] for m in g)),
@@ -380,7 +420,7 @@ def closures(areas: list[dict], records: list[dict], sites: dict, now: datetime,
         if ta:
             row["test_area"] = ta
         if not site:
-            row["site_call"] = nocall.none(nocall.UNCLEAR, unclear_why(geo))
+            row["site_call"] = nocall.none(nocall.UNCLEAR, unclear_why(geo, site_headings))
             row["geometry"] = geo
         for m in ([first] if site else []) + g:
             if m["key"] not in [n["key"] for n in row["notices"]]:

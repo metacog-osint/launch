@@ -1332,7 +1332,8 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
     snap["unlisted"] = unlisted.closures(areas, (snap.get("schedule") or {}).get("records") or [], places,
                                          datetime.now(timezone.utc), schedule_ok=sched_ok, matches=snap["matches"],
                                          flown=recent_flown(ll2_led, datetime.now(timezone.utc)),
-                                         long_fit=unlisted.place_fit(corridors, flown))
+                                         long_fit=unlisted.place_fit(corridors, flown),
+                                         site_headings=unlisted.headings(flown, places))
     # Far areas under a row's ground track (another state's debris notice for the same launch) join the row.
     # An area whose notice names a listed launch or its vehicle is that launch's, not a row's.
     named = live.disposal_named(areas, ll2_upcoming(snap))

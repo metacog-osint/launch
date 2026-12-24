@@ -136,6 +136,11 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    docs/validation/together.md). Where none fits, the site reads Unclear, with each area's bearing and distance from
    the site its areas are near (`unlisted[].site_call`, `geometry`), and there is no expected liftoff, on the row or
    on its areas, and no vehicle call.
+   **launch-1.71** (24 Dec 2026): each of those areas must also lie within 25 degrees of a heading a launch to orbit
+   has flown from the site (the launch azimuths of the inclinations GCAT shows from within 100 NM), or the site reads
+   Unclear, with the bearing and how far off it is. Left out one at a time, no launch of NotamForChina's 386 had an area
+   more than 12 degrees off. A missile's heading is not in GCAT, so a missile test on a heading no orbital launch flies
+   reads Unclear too. Sea launches, whose position moves, are not tested (docs/validation/site-heading.md).
    **launch-1.25** (17 Dec 2026): the review of an untied launch counts no notice whose window runs over 7 days, and
    a review made by an earlier method version is replaced by the next one.
    **launch-1.27** (17 Dec 2026): a review that finds no notice names where one would have been published: the FIRs

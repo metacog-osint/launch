@@ -34,6 +34,9 @@ from the stored runs.
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 
+`site-heading.md`: how far one launch's areas lie off the headings flown from its site, the second test of a closure's
+site (launch-1.71), from `tools/backtest_site_heading.py`.
+
 `long-windows.md`: how often a launch flew in a closure window of 6 to 24 hours near a launch site, against windows
 of 6 hours or less, from `tools/backtest_long.py`.
 

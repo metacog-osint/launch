@@ -286,6 +286,61 @@ class IssuedTogether(unittest.TestCase):
 
 
 
+class SiteHeading(unittest.TestCase):
+    """A row names a site only where its areas lie on a heading a launch to orbit has flown from there (headings())."""
+    A6238 = [[97.82972, 36.60806], [96.405, 36.73611], [96.42278, 36.8425], [97.83639, 36.64389], [97.82972, 36.60806]]
+    A6239 = [[88.98111, 38.75583], [88.18444, 39.23028], [88.41972, 39.465], [89.21167, 38.9925], [88.98111, 38.75583]]
+    A6679 = [[95.04222, 38.00833], [93.71028, 37.93556], [93.72444, 37.77472], [95.04222, 37.84667], [95.04222, 38.00833]]
+    A6149 = [[109.53333, 39.21667], [110.11667, 39.15], [110.08333, 38.9], [109.48333, 38.96667], [109.53333, 39.21667]]
+    A6150 = [[84.4, 39.65], [86.71667, 39.76667], [86.75, 39.18333], [84.4, 39.06667], [84.4, 39.65]]
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent / "history"
+        led = json.loads((root / "ledger.json").read_text(encoding="utf-8"))["launches"]
+        cls.sites = unlisted.places(led, json.loads((root / "timing.json").read_text(encoding="utf-8"))["sites"])
+        flown = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]} for x in led
+                 if x.get("kind") == "orbital" and x.get("inc") is not None and (x.get("site") or {}).get("lat") is not None]
+        cls.head = unlisted.headings(flown, cls.sites)
+
+    def rows(self, areas, start, end, issued, **kw):
+        a = [{"source": "faa-nms", "id": k, "ring": r, "windows": [{"start": start, "end": end}], "issued": issued,
+              "state": "CN"} for k, r in areas.items()]
+        now = datetime.fromisoformat(issued.replace("Z", "+00:00"))
+        return unlisted.closures(a, [], self.sites, now, **{"site_headings": self.head, **kw})
+
+    def test_two_areas_on_one_side_but_no_flown_heading(self):
+        """1 Dec 2026: 211 and 262 degrees from Jiuquan, 51 apart, so the spread alone let the site stand."""
+        args = ({"A6238/26 ZLHW": self.A6238, "A6239/26 ZWUQ": self.A6239}, "2026-12-01T02:15:00Z",
+                "2026-12-01T03:30:00Z", "2026-11-27T09:05:00Z")
+        self.assertEqual([r["site"] for r in self.rows(*args, site_headings=None)], ["Jiuquan"])
+        u, = self.rows(*args)
+        self.assertEqual((u["site"], u["expect"], u["site_call"]["state"]), (None, None, "unclear"))
+        self.assertIn("bearing 262 from Jiuquan is 69 degrees off", u["site_call"]["why"])
+        self.assertNotIn("degrees apart", u["site_call"]["why"])
+        self.assertEqual([g["bearing"] for g in u["geometry"]], [211, 262])
+
+    def test_a_single_area_off_every_heading(self):
+        u, = self.rows({"A6679/26 ZLHW": self.A6679}, "2026-12-24T08:20:00Z", "2026-12-24T11:00:00Z",
+                       "2026-12-23T02:20:00Z")
+        self.assertIsNone(u["site"])
+        self.assertIn("bearing 238 from Jiuquan is 45 degrees off", u["site_call"]["why"])
+
+    def test_a_westward_heading_that_is_flown_keeps_the_site(self):
+        """27 Nov 2026: 279 and 280 degrees from Taiyuan, which has flown west to 142-degree orbits since January."""
+        u, = self.rows({"A6149/26 ZBPE": self.A6149, "A6150/26 ZWUQ": self.A6150}, "2026-11-27T04:59:00Z",
+                       "2026-11-27T05:28:00Z", "2026-11-23T09:55:00Z")
+        self.assertEqual((u["site"], len(u["notices"])), ("Taiyuan", 2))
+
+    def test_no_heading_history_and_sea_launches_are_not_tested(self):
+        self.assertNotIn("Yellow Sea (sea launch)", self.head)
+        self.assertEqual(unlisted.heading_off(238, None), 0)
+        self.assertEqual(unlisted.heading_off(350, [10, 180]), 20)
+        self.assertEqual(unlisted.headings([], SITES), {})
+
+
 class TestAreas(unittest.TestCase):
     """launch-1.41: a closure in a missile test area is a row only where a launch to orbit could explain it too."""
     JILANTAI = {"id": "cn-jilantai", "name": "Jilantai", "state": "CN"}      # any_heights in history/test_areas.json
