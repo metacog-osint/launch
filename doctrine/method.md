@@ -1,4 +1,4 @@
-# Launch method (`launch-1.73`, 24 Dec 2026)
+# Launch method (`launch-1.74`, 24 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -238,6 +238,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    inclination reading (`inclination_est`), used only where past launches from the site corrected it
    (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
    path runs on at the last leg's heading. The basis says which.
+   **launch-1.74** (24 Dec 2026): a launch listed as sun-synchronous or polar with no payload inclination was aimed
+   at 97.6 degrees. It now aims at its programme's inclination when that programme's last 3 to 5 launches to 80-105
+   degrees agree within 2 degrees (`catalog.class_inc()`), in History and on the Live tab. OneWeb flies 86.5 to 87.9
+   degrees, and OneWeb L21 (7 Dec 2026) ended 9.6 degrees off. Where an assumed inclination lies more than 5 degrees
+   off the line of the launch's own closure areas, the basis says the heading beyond the areas is unclear.
+   [class-inclination.md](../docs/validation/class-inclination.md).
    **launch-1.69** (24 Dec 2026): a listing whose NET is known only to the week, the month, the quarter or the year
    (`live.coarse()`) carries a placeholder date (Launch Library 2 gives such a listing the last moment of its period,
    often 31 Dec 00:00 UTC), and a window that holds a placeholder says nothing. Such a listing now takes no match row

@@ -56,6 +56,14 @@ TURN_DEG = 5          # a straight path through its areas this far off its own i
 CROSS_DEG = 55        # an areas' bearing this far from both azimuths the record's own inclination allows gives way;
                       # nearer, it is a dog-leg (PSLV 39 deg, Jiuquan and Yellow Sea sun-synchronous 21-50, the Cape's
                       # polar corridor 36) and stands
+# A record listed in an orbit class (P.CLASS_INC) whose programme's last CLASS_RUN[0] to CLASS_RUN[1] launches to
+# inclinations in CLASS_BAND agree within CLASS_SPREAD_DEG aims at the latest of them in place of the class's typical
+# value (class_inc()). OneWeb flies 86.5-87.9 deg and Qianfan 89, both listed as polar: aimed at 97.6 deg, OneWeb L21
+# (7 Dec 2026) ended 9.6 deg off. Back-test on flown launches listed by LL2 as SSO or polar since 2024:
+# docs/validation/class-inclination.md.
+CLASS_RUN = (3, 5)
+CLASS_SPREAD_DEG = 2.0
+CLASS_BAND = (80.0, 105.0)
 MIN_AREA_NM = 50      # closure areas nearer the pad than this (a TFR round the pad) set no azimuth
 COARSE_MIN_NM = 150   # ... or than this from a coarse site point (a sea launch's platform is up to ~100 NM from it)
 SPREAD_DEG = 15       # areas within this of each other's bearing are one group (one ascent track)
@@ -590,16 +598,54 @@ def kept_first_az(pad, pts: list[list[float]]) -> float:
     return round(history.bearing(pad[1], pad[0], pts[0][1], pts[0][0]), 1)
 
 
-def _target_inc(inc, inc_note, orbit_code, orbit) -> tuple[float | None, str | None, bool]:
+def class_hist(items) -> dict[str, list[tuple[str, float]]]:
+    """Programme -> [(time, inclination)] in time order, from (programmes, time, inclination) of flown orbital
+    launches, kept only for inclinations in CLASS_BAND (a constellation's polar shells, not its others)."""
+    out: dict[str, list] = {}
+    for progs, t, inc in items:
+        if t and inc and CLASS_BAND[0] <= inc <= CLASS_BAND[1]:
+            for p in progs or []:
+                out.setdefault(p, []).append((t, inc))
+    for v in out.values():
+        v.sort()
+    return out
+
+
+def class_inc(hist: dict, progs, before: str | None) -> tuple[float, str] | None:
+    """(inclination, what it is) for a record listed in an orbit class with no inclination of its own: the latest of
+    its programme's last CLASS_RUN launches before `before`, when at least CLASS_RUN[0] of them agree within
+    CLASS_SPREAD_DEG (class_hist()). None when no programme's do."""
+    for p in progs or []:
+        prior = [x for x in hist.get(p, []) if x[0] < (before or "9999")][-CLASS_RUN[1]:]
+        if len(prior) >= CLASS_RUN[0] and max(i for _, i in prior) - min(i for _, i in prior) <= CLASS_SPREAD_DEG:
+            return prior[-1][1], (f"inclination {prior[-1][1]:g}° (the last {len(prior)} {p} launches to a polar "
+                                  f"orbit agree within {CLASS_SPREAD_DEG:g}°, GCAT; the listing gives only the orbit "
+                                  "class)")
+    return None
+
+
+def _target_inc(inc, inc_note, orbit_code, orbit, cls=None) -> tuple[float | None, str | None, bool]:
     """The inclination a path is aimed at, what it is, and whether it is the record's own (its payloads', its
-    station's or its orbit class's; not one borrowed from an earlier launch)."""
+    station's or its orbit class's, or for a class its programme's agreeing recent launches' (`cls`, class_inc());
+    not one borrowed from an earlier launch)."""
     if inc is not None and inc > 0:
         return inc, inc_note or f"payload inclination {inc:g}° (GCAT)", inc_note is None
     if orbit_code in P.STATION_INC:
         return P.STATION_INC[orbit_code], f"space station inclination {P.STATION_INC[orbit_code]:g}°", True
+    if orbit in P.CLASS_INC and cls:
+        return cls[0], cls[1], True
     if orbit in P.CLASS_INC:
         return P.CLASS_INC[orbit], f"sun-synchronous inclination, about {P.CLASS_INC[orbit]:g}°", True
     return None, None, False
+
+
+def _assumed_off(inc, off: float) -> str:
+    """What a path's basis adds when the inclination it turns onto is assumed (no payload inclination is known) and
+    lies more than TURN_DEG off the line of the launch's own closure areas."""
+    if inc is not None and inc > 0:
+        return ""
+    return (f"; no payload inclination is known, and the areas' own line lies {off:.0f}° off the orbit assumed, so "
+            "the heading beyond the areas is unclear")
 
 
 def _going_north(pad, az: float, inc: float, site: str | None) -> bool | None:
@@ -618,7 +664,7 @@ def _going_north(pad, az: float, inc: float, site: str | None) -> bool | None:
 
 def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None, inc_note=None,
                orbit_code=None, orbit=None, suborbital=False, coarse=False, time=None, others=None,
-               used: list | None = None, orbit_km=None) -> dict | None:
+               used: list | None = None, orbit_km=None, cls_inc=None) -> dict | None:
     """{kind, az, nm, basis} for a record, or None; kind is always "estimated". `areas`: [{azimuth, downrange_nm}],
     optionally with centroid, tie, notice, windows and schedule (`ascent.select()`). A path through its closure
     areas that bends (`ascent.bends()`) has `via` ([[lon, lat]], the ascent areas in order of distance) and runs on
@@ -634,8 +680,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
     (ascent.select()). `used`: a list that gains the areas a path was drawn through (live_paths()). An internal `_by`
     key ("areas", "inc", ...) is popped by build_index, and so are `_pts` (the area points within AREA_NM, for
     analog_far()) and `_aside` on a path through areas. `orbit_km`: GCAT's [perigee, apogee] for the launch, for the
-    later-pass test (ascent.Orbit). An area may carry `onward_inc` (live_paths(): the inclination its bearing
-    gives, corrected on the site's past launches): when the record has no inclination of its own, a path that bends
+    later-pass test (ascent.Orbit). `cls_inc`: class_inc() for a record listed in an orbit class. An area may carry
+    `onward_inc` (live_paths(): the inclination its bearing gives, corrected on the site's past launches): when the record has no inclination of its own, a path that bends
     runs on from its farthest area on that inclination's heading there, in place of the last leg's."""
     if not pad:
         return None
@@ -648,7 +694,7 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
             used.append(far)
         return {"kind": "estimated", "az": far["azimuth"], "nm": round(far["downrange_nm"]),
                 "basis": "bearing from the pad to its farthest closure area, drawn to it (a suborbital flight)"}
-    target, what, own = _target_inc(inc, inc_note, orbit_code, orbit)
+    target, what, own = _target_inc(inc, inc_note, orbit_code, orbit, cls_inc)
     lo_nm = COARSE_MIN_NM if coarse else MIN_AREA_NM
     near = [x for x in ar if lo_nm <= x["downrange_nm"] <= AREA_NM]
     beyond = [x for x in ar if x["downrange_nm"] > AREA_NM]
@@ -688,6 +734,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                     best = min(t_opts, key=lambda o: _adiff(o, leg))
                     if t_direct and _adiff(best, leg) <= 45:
                         head, how = best, f"the heading of {what} there"
+                        if _adiff(best, leg) > TURN_DEG:
+                            how += _assumed_off(inc, _adiff(best, leg))
                 elif est is not None:
                     # No inclination of the record's own (an upcoming launch with an unlisted payload): the farthest
                     # area's own reading sets the heading. Taiyuan, 11 Dec 2026: the last leg arrived on 181 deg,
@@ -730,7 +778,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                             "nm": round(A.legs_nm(pad, pts[-1:]) + max(100.0, 0.15 * far["downrange_nm"])),
                             "via": pts[-1:], "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside,
                             "basis": basis + f", then on the heading of {what} there ({_adiff(best, leg):.0f}° off the "
-                                             "areas' line: a dog-leg)" + set_aside}
+                                             "areas' line: a dog-leg)" + _assumed_off(inc, _adiff(best, leg))
+                                     + set_aside}
             return {"kind": "estimated", "az": line_az, "nm": round(max(200, far["downrange_nm"] * 1.15)),
                     "basis": basis + set_aside, "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside}
     elif aside:
@@ -1061,6 +1110,8 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         by.setdefault(m.get("launch"), []).append(m)
     zones = stages.zones(recs, key=_veh_key)
     flown = flown_bearings(recs)
+    cls_hist = class_hist((d.get("programmes"), d.get("time"), d.get("inc")) for d in recs
+                          if d.get("status") == "launched" and d.get("kind") == P.ORBITAL)
     held: dict[int, set] = {}     # the areas a scheduled launch holds by place or by its mission's name
     for m in matches or []:
         if m.get("level") != "time" or m.get("named_by") == "mission":
@@ -1116,9 +1167,11 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         if not rows:
             continue
         used: list[dict] = []
+        cls = (class_inc(cls_hist, r.get("programmes"), r.get("time"))
+               if not sub and r.get("orbit") in P.CLASS_INC else None)
         p = infer_path(pad, r.get("site"), bands_by_site.get(r.get("site") or "", []), areas=cands,
                        orbit=None if sub else r.get("orbit"), suborbital=sub,
-                       time=r.get("time") if precise else None, used=used) if cands else None
+                       time=r.get("time") if precise else None, used=used, cls_inc=cls) if cands else None
         if p and used:
             for c in used:
                 c["_row"]["role"] = "path"
@@ -2485,6 +2538,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             for p in gi["progs"]:
                 inc_hist.setdefault(("p", gi["site"], p), []).append((gi["time"], g["inc"]))
             inc_hist.setdefault(("v", gi["site"], gi["vehicle"]), []).append((gi["time"], g["inc"]))
+    cls_hist = class_hist((g_info[g["id"]]["progs"], g_info[g["id"]]["time"], g.get("inc")) for g in gcat
+                          if g_info[g["id"]]["kind"] == P.ORBITAL)
 
     def borrowed_inc(site, progs, veh, before):
         for p in progs or []:
@@ -2646,14 +2701,16 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                        or orbit_code in P.STATION_INC)
         if not inc and r["status"] != "notice" and not known_class:
             inc, note = borrowed_inc(site, r.get("programmes"), r.get("vehicle"), r.get("time") or "9999")
+        cls = (class_inc(cls_hist, r.get("programmes"), r.get("time") or "9999")
+               if not inc and r.get("orbit") in P.CLASS_INC else None)
         others: list[dict] = []
         path = infer_path(r.get("pad"), site, bands_by_site.get(site or "", []), areas=areas, inc=inc,
                           inc_note=note, orbit_code=orbit_code, orbit=r.get("orbit"),
                           coarse=coarse_site(r) and r.get("pad_basis") != "chart",
                           time=r.get("time") if r.get("time_basis") == "time" else None, others=others,
-                          orbit_km=r.get("orbit_km"))
+                          orbit_km=r.get("orbit_km"), cls_inc=cls)
         if path:
-            path["_inc"] = _target_inc(inc, note, orbit_code, r.get("orbit"))[0]
+            path["_inc"] = _target_inc(inc, note, orbit_code, r.get("orbit"), cls)[0]
             r["path"] = path
             if world is not None:
                 over = overfly.overflight(world, r)

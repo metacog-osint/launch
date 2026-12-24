@@ -34,6 +34,9 @@ from the stored runs.
 `far-text.md`, `named-place.md`: a far area whose words are not a launch's, and a notice that names the launch place
 (launch-1.72), from `tools/backtest_far_text.py`.
 
+`class-inclination.md`: a launch listed as sun-synchronous or polar aimed at its programme's agreeing recent
+inclination (launch-1.74), from `tools/backtest_class_inc.py` and `tools/backtest_paths.py`.
+
 `altitude.md`: the estimated set's altitude from the active satellites already in the plane (launch-1.73), from
 `tools/backtest_altitude.py`.
 
