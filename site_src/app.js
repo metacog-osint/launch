@@ -856,6 +856,8 @@ function launchCard(r, fit = true) {
   }
   fact("NET", netText(r.time, r.net_precision) + (r.ll2_status ? ` · ${r.ll2_status}` : ""));
   if (u.window_start && u.window_end) fact("Window", span(u.window_start, u.window_end));
+  const lift = LC.liftoffNote(r, snap, fmt, span);
+  if (lift) fact("Expected liftoff", lift.text, "liftoff");
   fact("Pad", [r.pad_name, r.site].filter(Boolean).join(", "));
   const cl = (r.live || {}).closures || [];
   const sourceNames = [...new Set(cl.map((c) => SRC_LABEL[c.source] || c.source))];

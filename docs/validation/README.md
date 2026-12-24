@@ -67,6 +67,12 @@ heading (launch-1.44), from `tools/backtest_fallback.py`.
 `base-rates.md`: the base-rate payload call and its settings, fixed on launches before 2023 and tested on those since
 (launch-1.45), from `tools/backtest_baserates.py`.
 
+`vehicle-rates.md`: the private vehicle rates for a closure with no listing (vehicles-0.2), settings fixed before 2023 and
+tested since, from `tools/backtest_vehicles.py`.
+
+`liftoff.md`: a listed launch time against the window band on the same launches, by hours ahead, from
+`tools/backtest_liftoff.py`.
+
 `plane.md`: whether the launches already in the orbit plane a launch reached name its series. Not adopted: no region
 qualified. From `tools/backtest_plane.py`.
 

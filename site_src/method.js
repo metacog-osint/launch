@@ -44,7 +44,8 @@ export const ENTRIES = [
     key: "liftoff", title: "Liftoff time",
     says: "When a launch from a site would lift off in a closure's window, if one comes. A closure area near a launch " +
       "site carries that site's usual liftoff time: \"if a launch from there, around 03:12\". For a scheduled launch " +
-      "whose areas match in time and place, the liftoff band is the middle half of the site's past launches.",
+      "whose areas match in time and place, the liftoff band is the middle half of the site's past launches. With 2 hours or less to go, a time listed " +
+      "to the minute or second stands beside it, marked From the schedule. It is the listing's, so it is not scored here.",
     from: "The opening of the nearest closure (a NOTAM, a Notice to Air Missions, or a navigational warning for " +
       "shipping) plus the site's median minutes from opening to liftoff, over its past launches whose notice lay " +
       "within 450 NM of the pad with a window of 6 h or less. A site needs 5 such launches.",

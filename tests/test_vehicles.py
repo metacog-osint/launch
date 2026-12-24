@@ -12,7 +12,7 @@ PAD = [100.29, 40.96]
 
 def past(i, veh, inc, t):
     return {"id": f"gcat:{i}", "status": "launched", "kind": "Orbital", "time": t, "site": "Jiuquan", "pad": PAD,
-            "vehicle": veh, "inc": inc, "mtype": "Earth observation"}
+            "actor": "CN", "vehicle": veh, "inc": inc, "mtype": "Earth observation"}
 
 
 def ring(lat, lon, d=0.2):
@@ -36,6 +36,21 @@ class Vehicles(unittest.TestCase):
         inc = next(s for s in res["steps"] if s["step"] == "inclination")
         self.assertEqual([x["class"] for x in inc["vehicles"]], ["Long March 2D"])
         self.assertEqual(res["forecast_step"], "inclination")
+        f = res["forecast"]
+        self.assertEqual(f["vehicles"][0]["class"], "Long March 2D")          # the site alone names the Kuaizhou
+        self.assertGreater(f["vehicles"][1]["rate"], 0)                       # which keeps a share
+        self.assertAlmostEqual(sum(x["rate"] for x in f["vehicles"]) + f["other"], 1, 3)
+
+    def test_mix(self):
+        site, near = [("A", 0.0)] * 6 + [("B", 0.0)] * 2, [("B", 0.0)] * 4
+        p, o = vehicles.mix(site, [near], "China inland", 2.0, (4.0, 0.5), None)
+        self.assertEqual((p, o), ({"A": 0.3, "B": (4 + 4 * 0.2) / 8}, 0.1))
+        self.assertEqual(vehicles.mix(site, [near], "US", 2.0, (4.0, 0.5), None), ({"A": 0.6, "B": 0.2}, 0.2))   # not narrowed
+        self.assertAlmostEqual(vehicles.mix([("A", 0.0), ("B", 3.0)], [], "US", 0.0)[0]["B"], 0.2689, 3)          # recent count more
+
+    def test_a_new_vehicle_is_a_class_of_its_own(self):
+        self.assertAlmostEqual(vehicles.brier({"A": 0.7, "B": 0.2}, 0.1, "A"), 0.09 + 0.04 + 0.01)
+        self.assertAlmostEqual(vehicles.brier({"A": 0.7, "B": 0.2}, 0.1, "C"), 0.49 + 0.04 + 0.81)
 
     def test_score_once_when_a_launch_flies_in_the_window(self):
         res = vehicles.build(SNAP, RECS, {}, [])

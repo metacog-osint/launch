@@ -18,7 +18,7 @@ A. Live joins against what flew. A1: every closure the live ledger recorded on a
 B. The window join rule (catalog.joey_window_join, also the rule NGA warnings follow) against independent labels: a
    Joey0609 notice that NotamForChina or the charted notices list for a launch (join "by notam") is joined again by
    window and place alone, and the result compared with the listed launch.
-C. Precedent, leave one out: for each past orbital launch with notice areas, only earlier launches are used.
+C. Precedent, walk-forward: for each past orbital launch with notice areas, only earlier launches are used.
    Vehicle: ranked by count from the same site (pad within payloads.SITE_NM), then narrowed by the inclination the
    launch's farthest area implies (incbias), then by closure signature (payloads.SIG_NM). Payload series, the vehicle
    given: payloads.step's classes for the same steps (with payloads.TAU_YEARS' recency weights). Top 1 and top 3, by
@@ -231,7 +231,15 @@ def part_b(recs: list[dict], joey_doc: dict, led: dict, signature: bool = True) 
     return {"rows": rows}
 
 
-# ---------------------------------------------------------------- C. precedent, leave one out
+# ---------------------------------------------------------------- C. precedent, walk-forward
+def vehicle_aware(r: dict) -> bool:
+    """Whether the launch's notices may have been joined to it by its vehicle or a past signature: a charted event, a
+    join the closure signature decided, or a window join with several launches to choose from."""
+    joins = [n.get("join") for k in payloads.NOTICE_KEYS for n in r.get(k) or []]
+    return bool(r.get("chart")) or any(isinstance(j, dict) and (j.get("signature") or (j.get("candidates") or 1) > 1)
+                                       for j in joins)
+
+
 def _centres_cache(recs, charted):
     return {r["id"]: payloads.centres(r, charted) for r in recs}
 
@@ -260,6 +268,7 @@ def _steps(pool, inc, tc, cc, key):
 def part_c(recs: list[dict], charted: dict, bias) -> dict:
     past_all = payloads._past(recs, None)
     cc = _centres_cache(past_all, charted)
+    dated = [(r["time"], s) for r in recs if r.get("status") == "launched" and (s := incbias.sample(r))]
     rows = []
     for r in past_all:
         if not r.get("pad") or len(r["pad"]) < 2 or not cc[r["id"]]:
@@ -270,22 +279,26 @@ def part_c(recs: list[dict], charted: dict, bias) -> dict:
         site = [p for p in prior if payloads._same_site(p, r)]
         if not site:
             continue
-        inc = None
+        inc = before = None
         if far:
             d, c = max(far, key=lambda x: x[0])
             az = history.bearing(r["pad"][1], r["pad"][0], c[0], c[1])
             inc, _ = incbias.implied(r["pad"][1], r["pad"][0], az, bias)
+            before, _ = incbias.implied(r["pad"][1], r["pad"][0], az, [s for u, s in dated if u < t])
         tc = [c for _, c in far]
         row = {"id": r["id"], "time": t, "site": r.get("site"), "region": region(r.get("actor"), r.get("site")),
                "vehicle": r.get("vehicle"), "series": payloads.series(r) if payloads.known(r) else None,
-               "inc": r.get("inc"), "implied": inc, "sources": sorted(set(k for k in payloads.NOTICE_KEYS if r.get(k))
+               "inc": r.get("inc"), "implied": inc, "implied_before": before, "aware": vehicle_aware(r), "sources": sorted(set(k for k in payloads.NOTICE_KEYS if r.get(k))
                                                                          | ({"chart"} if r.get("chart") else set()))}
         # vehicle
         vs = _steps(site, inc, tc, cc, "vehicle")
         row["veh"] = {}
         for name, pool in vs:
             rk = _rank(Counter(p.get("vehicle") for p in pool))
-            row["veh"][name] = {"n": len(pool), "top1": rk[:1] == [r.get("vehicle")], "top3": r.get("vehicle") in rk[:3]}
+            n = len(pool)
+            row["veh"][name] = {"n": n, "top1": rk[:1] == [r.get("vehicle")], "top3": r.get("vehicle") in rk[:3],
+                                "brier": payloads.brier({k: v / n for k, v in Counter(p.get("vehicle") for p in pool).items()},
+                                                        r.get("vehicle")) if n else None}
         used = [n for n, p in vs if len(p) >= payloads.MIN_N]
         row["veh_used"] = used[-1] if used else None
         # payload series, vehicle given
@@ -352,7 +365,7 @@ def _score(probs, actual):
 
 def part_c2(recs: list[dict], best_tau: float | None = payloads.TAU_YEARS) -> dict:
     """Every past orbital launch with a known series and an earlier known launch of the same vehicle and site, scored
-    leave-one-out (only earlier launches) under: counts (payloads-0.2), recency weights at each of TAUS, and, on top of
+    walk-forward (only earlier launches) under: counts (payloads-0.2), recency weights at each of TAUS, and, on top of
     `best_tau`'s weights, batch runs and the series' own cadence (an overdue series counts more)."""
     past = [r for r in payloads._past(recs, None) if payloads.known(r)]
     by_series = defaultdict(list)
@@ -458,6 +471,19 @@ def c2_render(c2) -> list[str]:
     return L
 
 
+def _cluster(rows, gains, draws=2000):
+    """95% range of the mean gain, whole site-years drawn."""
+    by = defaultdict(list)
+    for r, g in zip(rows, gains):
+        by[(r.get("site"), r["time"][:4])].append(g)
+    keys, rng, out = sorted(by, key=str), random.Random(1), []
+    for _ in range(draws):
+        pick = [x for k in rng.choices(keys, k=len(keys)) for x in by[k]]
+        out.append(sum(pick) / len(pick))
+    out.sort()
+    return out[int(0.025 * draws)], out[int(0.975 * draws)]
+
+
 def _gain(rows, m, base):
     if m == base or len(rows) < 2:
         return ["", "", ""]
@@ -526,6 +552,16 @@ def render(a1, a2, b, c, s, inputs, c2=None) -> str:
                   _med([r["lead_recorded_h"] for r in v if r.get("lead_recorded_h") is not None and r["outcome"] == "flew in window"]),
                   _med([r["lead_issued_h"] for r in v if r.get("lead_issued_h") is not None and r["outcome"] == "flew in window"])]
                  for k, v in _groups(rows, "region")]) + [""]
+    per = defaultdict(list)
+    for r in rows:
+        per[r["ll2"]].append(r["outcome"])
+    flew = [v for v in per.values() if any(o.startswith("flew") for o in v)]
+    L += ["By launch, since closures on one launch pass or fail together:", ""]
+    L += _table(["launches with a closure", "flown", "every closure held liftoff", "some did", "none did"],
+                [[len(per), len(flew), sum(all(o == "flew in window" for o in v) for v in flew),
+                  sum(len({o == "flew in window" for o in v}) == 2 for v in flew),
+                  sum(all(o != "flew in window" for o in v) for v in flew)]]) + ["",
+          "The lead times above are of closures that were joined and flew in their window, no others.", ""]
     odd = [r for r in rows if r["outcome"] != "flew in window" or r.get("nearer_flown")]
     if odd:
         L += ["Closures not confirmed by a launch inside their window, or with a nearer flown launch:", ""]
@@ -571,8 +607,9 @@ def render(a1, a2, b, c, s, inputs, c2=None) -> str:
           f"{sum(1 for x in br if x['lead_h'] is not None)}): median {s['b']['lead_h_median']} h.", ""]
     # C
     cr = c["rows"]
-    L += ["## C. Precedent, leave one out", "",
-          f"{len(cr)} past orbital launches with notice areas and at least one earlier launch from the same site. "
+    L += ["## C. Precedent, walk-forward", "",
+          f"{len(cr)} past orbital launches with notice areas and at least one earlier launch from the same site, each read from "
+          "the launches before it alone. "
           "Steps: base (same site; for payload, same vehicle and site), inclination (within "
           f"{payloads.INC_TOL:g} deg of the farthest area's implied inclination), signature (a past area within "
           f"{payloads.SIG_NM} NM of one of the launch's areas beyond {payloads.NEAR_PAD_NM} NM). 'used' is the narrowest "
@@ -594,6 +631,22 @@ def render(a1, a2, b, c, s, inputs, c2=None) -> str:
                      _rate(sum(x["top1"] for x in u), len(u)), _rate(sum(x["top3"] for x in u), len(u))])
     L += ["### Vehicle from the closure's site and shape", ""]
     L += _table(["group", "n", "site only top 1", "site only top 3", "used step top 1", "used step top 3"], body) + [""]
+    L += ["The same launches under both, where a narrower or the site step has enough launches. Brier: lower is better. The "
+          "range is a site-by-year bootstrap's 95% (2,000 draws). The forecast's own rates are tested in "
+          "[vehicle-rates.md](vehicle-rates.md).", ""]
+    free = [r for r in cr if not r["aware"]]
+    body = []
+    for label, sel in [("all", cr), ("all, no join that knew the vehicle", free)] + _groups(cr, "region"):
+        sel = [r for r in sel if r.get("veh_used")]
+        if len(sel) < 10:
+            continue
+        b0, u = [r["veh"]["base"] for r in sel], used(sel, "veh", "veh_used")
+        g = [x["brier"] - y["brier"] for x, y in zip(b0, u)]
+        body.append([label, len(sel), _rate(sum(x["top1"] for x in b0), len(b0)), _rate(sum(x["top1"] for x in u), len(u)),
+                     f"{statistics.mean(x['brier'] for x in b0):.3f}", f"{statistics.mean(x['brier'] for x in u):.3f}",
+                     f"{statistics.mean(g):+.3f}", "{:+.3f} to {:+.3f}".format(*_cluster(sel, g))])
+    L += _table(["group", "n", "site only top 1", "used step top 1", "site only Brier", "used step Brier", "gain", "95% range"],
+                body) + [""]
     body = []
     for label, sel in [("all", cr)] + [(f"{k}", v) for k, v in _groups(cr, "region")]:
         sel = [r for r in sel if r.get("pay")]
@@ -627,9 +680,12 @@ def render(a1, a2, b, c, s, inputs, c2=None) -> str:
         L += ["Paired Brier gain of the narrowest used step over vehicle and site, by site (20 or more launches; "
               "positive is better; payloads.py forecasts from vehicle and site unless a site is in NARROW_SITES):", ""]
         L += _table(["site", "n", "mean gain", "standard error", "z"], body) + [""]
-    inc_err = [abs(r["implied"] - r["inc"]) for r in cr if r.get("implied") is not None and r.get("inc") is not None]
-    L += [f"Implied inclination against GCAT's (n={len(inc_err)}): median error {_med(inc_err)} deg; within "
-          f"{payloads.INC_TOL:g} deg {_rate(sum(e <= payloads.INC_TOL for e in inc_err), len(inc_err))}.", ""]
+    body = []
+    for label, key in (("every past launch, as live", "implied"), ("earlier launches alone (walk-forward)", "implied_before")):
+        err = [abs(r[key] - r["inc"]) for r in cr if r.get(key) is not None and r.get("inc") is not None]
+        body.append([label, len(err), _med(err), _rate(sum(e <= payloads.INC_TOL for e in err), len(err))])
+    L += ["Implied inclination against GCAT's, by the past launches its correction is read from (`launch/incbias.py`):", ""]
+    L += _table(["corrected on", "n", "median error, deg", f"within {payloads.INC_TOL:g} deg"], body) + [""]
     if c2:
         L += c2_render(c2)
     L += ["## Not measured here", "",
