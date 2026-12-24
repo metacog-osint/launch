@@ -96,6 +96,10 @@ launch. With none of those it reads Unknown and no more.
   warns of an uncontrolled reentry ([validation](../docs/validation/far-text.md)): on 79 stored runs, 5 wrong areas taken
   out, no right one lost. And a notice that says the launch is from a known place ties to the one listed launch from
   there ([validation](../docs/validation/named-place.md)): 14 of Starship Flight 16's areas tied sooner, none wrong.
+  From launch-1.76 (24 Dec 2026) a notice names the vehicle without its version, and names the launch by its flight number
+  ("STARSHIP FLT-16"), which also rules out another flight of that vehicle ([validation](../docs/validation/flight-name.md)):
+  on 79 stored runs, 13 of Flight 16's areas tied sooner, none wrong. A reentry area tied by name alone gives no window
+  here and no expected liftoff, since it may be the return from an earlier day's attempt.
 - **Hit:** liftoff inside a window of a tied notice. The error is the minutes outside the nearest one.
 - **What it does not show:** a hit says the launch flew in the window, not that the notice was issued for it. A launch
   with no tie has no figure, and those are the launches to look into: a notice Launch missed, or none published.

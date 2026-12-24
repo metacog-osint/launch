@@ -96,7 +96,7 @@ KEYS = {
     "liftoff": ("Expected liftoff", "min", "Liftoff inside the band given: the window's opening plus the middle half of "
                 "past launches' times in their windows, to the whole minute.", 0.5, "launch-1.5"),
     "notice_tie": ("Notice tied to the launch", "min", "Liftoff inside a window of a notice tied to the launch by time "
-                   "and place, by group or by name.", None, "launch-1.72"),
+                   "and place, by group or by name.", None, "launch-1.76"),
     "inclination": ("Inclination", "deg", "Flown inclination inside the range given.", 0.85, "launch-1.12"),
     "node_time": ("Orbit plane (node)", "min", f"Flown orbit's node at liftoff inside the band given, or within "
                   f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.20"),
@@ -141,7 +141,9 @@ def _iso(t: datetime) -> str:
 # ---------- capture ----------
 
 def _tied(m: dict) -> bool:
-    return m.get("level") in TIED or bool(m.get("named_by"))
+    """By place, group or name; not a reentry area tied by name alone (`named_return`), whose window may be the return
+    from an earlier day's attempt."""
+    return m.get("level") in TIED or bool(m.get("named_by")) and not m.get("named_return")
 
 
 def _out_yet(r: dict, ms: list[dict]) -> bool:
