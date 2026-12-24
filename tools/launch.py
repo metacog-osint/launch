@@ -247,7 +247,9 @@ def run_forums(a) -> int:
     recs = json.loads(rec_path.read_text(encoding="utf-8"))["records"]
     held = forums.hold(forums.Archive(raw, log=print), src)
     at = fetch.now_utc()
-    doc, rows = forums.build(src, held, recs, extra, at=at, since=a.since)
+    private = privacy.private_terms()
+    doc, rows = forums.build(src, held, recs, extra, at=at, since=a.since,
+                             withheld=lambda title: bool(privacy.hits(title, private)))
     name = f"{a.source}-wayback"
     out = reports.add(None, rows, name, at, forums.source_note(src))   # rebuilt whole from the raw pages each time
     (ROOT / "history" / f"{a.source}_wayback.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
