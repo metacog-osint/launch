@@ -60,6 +60,12 @@ launch. With none of those it reads Unknown and no more.
 - **Reading it:** the band holds the middle half of past launches, so about half should hit. A rate far from 50%
   either way says the band is wrong. The error is liftoff less the median, in minutes.
 - **No figure** where no notice is tied to the launch or the site's past launches give no usual time in such a window.
+- **From the schedule** (23 Dec 2026): where the listing gives the time to the minute or second and was read 2 hours or
+  less before it, the launch's card shows that time first, marked From the schedule, with Launch's own band beside it.
+  Not where the listed time lies outside the closure's window. With 2 hours to go such a time was within 5 minutes in
+  157 of 218 past launches; the band's median was, in 33 of 103 launches from Florida
+  ([validation](../docs/validation/liftoff.md)). Further ahead the listing is no better than the band. The band, its frozen
+  readings and the hit rule are unchanged, and a listed time is never scored as Launch's own.
 
 <a id="notice-tie"></a>
 ## Notice tied to the launch

@@ -242,6 +242,38 @@ export function siteNote(u) {
   return { short: word(c.state), nm: null, text: noCall(c) + "." + (geo.length ? " " + geo.join("; ") + "." : "") };
 }
 
+/* Expected liftoff of the scheduled launch `r`: Launch's own band (launch/predictions.py `_liftoff`: the plane row's, else
+   the nearest tied closure whose site has usual times), and, where the listing gives the time to the minute or second and
+   was read LISTED_H hours or less before it, that time, From the schedule. LISTED: what a listing that near was worth on
+   past launches (docs/validation/liftoff.md). Only the band is Launch's own, and only the band is scored.
+   { schedule, text }, null where there is neither. */
+export const LISTED_H = 2, LISTED = { min: 5, right: 157, cases: 218 };
+const FINE = { Second: "second", Minute: "minute" };
+export function liftoffNote(r, snap, fmt, span) {
+  if (!r || !r.ll2 || !snap) return null;
+  const areas = snap.areas || [], p = (snap.planes || []).find((x) => x.launch === r.ll2);
+  let band = p && p.liftoff_band, near = null, win = null;
+  const tied = ((r.live || {}).closures || []).filter((c) => c.level === "time and place" || c.level === "grouped" || c.named)
+    .sort((a, b) => (a.nm || 0) - (b.nm || 0));
+  for (const c of tied) {
+    const x = (areas[c.i] || {}).expect, t = Date.parse((c.window || [])[0]);
+    if (!x || !Number.isFinite(t)) continue;
+    near = x; win = c.window;
+    if (!band) band = [x.q1_min, x.q3_min].map((m) => new Date(t + m * 60000).toISOString().slice(0, 19) + "Z");
+    break;
+  }
+  const net = Date.parse(r.time), read = Date.parse(snap.generated_at), lead = (net - read) / 3600000;
+  // A listed time outside the closure's window is not taken over the band: one of the two is out of date.
+  const listed = FINE[r.net_precision] && lead >= 0 && lead <= LISTED_H && (!win || (net >= Date.parse(win[0]) && net <= Date.parse(win[1])));
+  const n = near ? near.launches : p && (p.timing || {}).launches;
+  const own = band ? `${span(band[0], band[1])}, the middle half of ${n ? n + " " : ""}past launches from the site, counted from the closure's opening` : "";
+  if (listed) {
+    return { schedule: true, text: `From the schedule: ${fmt(r.time)}, listed to the ${FINE[r.net_precision]}. With ${LISTED_H} hours to go such a ` +
+      `listing was within ${LISTED.min} minutes in ${LISTED.right} of ${LISTED.cases} past launches.` + (own ? ` Launch's own estimate: ${own}.` : "") };
+  }
+  return own ? { schedule: false, text: `${own[0].toUpperCase()}${own.slice(1)}.` } : null;
+}
+
 /* The plane of the scheduled launch `r` in words, from the snapshot's `planes` and `planes_unread`; null where it has
    neither, and for a launch that is not to orbit. */
 export function planeNote(r, snap) {
