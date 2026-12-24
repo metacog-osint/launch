@@ -34,6 +34,9 @@ from the stored runs.
 `far-text.md`, `named-place.md`: a far area whose words are not a launch's, and a notice that names the launch place
 (launch-1.72), from `tools/backtest_far_text.py`.
 
+`altitude.md`: the estimated set's altitude from the active satellites already in the plane (launch-1.73), from
+`tools/backtest_altitude.py`.
+
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 

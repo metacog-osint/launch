@@ -5,7 +5,8 @@ catalogued element set exists.
 
 Built from a `nodetime.plane` row: the inclination from the bearing of the farthest matched area, the node at the
 median liftoff time, and the median mean altitude of past launches from the same site in the same inclination band
-(GCAT's perigee and apogee). Assumed: a circular orbit, the epoch at the median liftoff time, and the
+(GCAT's perigee and apogee), or from launch-1.73 the median mean altitude of the active satellites already in that
+plane where at least NEIGHBOUR_ALT_MIN are there. Assumed: a circular orbit, the epoch at the median liftoff time, and the
 object at the pad's own place in the plane at that epoch (its argument of latitude), so the set gives the plane and the
 period, not where along the orbit an object is. Scored after the launch against the first catalogued set kept in
 data/node-sets.json: inclination, node at liftoff (minutes) and mean altitude (km). Standard library only.
@@ -22,6 +23,10 @@ from . import programs as P
 MIN_ALT = 5   # past launches in the key with a GCAT orbit before an altitude is taken from them
 FLOOR_KM = 150   # a mean altitude below this is a transatmospheric flight, not an orbit an object stays in
 MAX_SPREAD_KM = 150   # no estimate where the key's past altitudes spread wider than this (upper less lower quartile)
+# From launch-1.73 the altitude is the median mean altitude of the active satellites already in the plane (the plane
+# row's neighbours) where at least this many are there, else the site-and-band median. Back-test:
+# docs/validation/altitude.md. An estimate is still made only where the site-and-band basis would make one.
+NEIGHBOUR_ALT_MIN = 3
 LABEL = "Estimate"
 # Orbit classes (programs.orbit_class) whose GCAT orbit is the payload's own low orbit. GTO and GEO launches carry a
 # parking orbit (about 180 x 300 km) in the History list, and higher orbits are not near-circular: no altitude is
@@ -101,17 +106,25 @@ def estimate(p: dict, u: dict, altitudes: dict) -> dict | None:
     uarg = math.degrees(math.asin(max(-1.0, min(1.0, s))))
     if p["branch"] == "south":
         uarg = 180 - uarg
-    n = mean_motion(alt["km"])
+    nb = (p.get("neighbours") or {}).get("altitude")
+    if nb and nb.get("n", 0) >= NEIGHBOUR_ALT_MIN:
+        km, basis = nb["km"], "neighbours"
+        alt_line = (f"median of {nb['n']} active satellites already in this plane ({nb['lo']}-{nb['hi']} km), "
+                    f"from Orbit's element sets")
+    else:
+        km, basis = alt["km"], "site and band"
+        alt_line = (f"median of {alt['launches']} past launches from the site in this inclination band "
+                    f"({alt['lo']}-{alt['hi']} km)")
+    n = mean_motion(km)
     return {"label": LABEL, "launch": p["launch"], "launch_name": p.get("launch_name"),
             "epoch": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "inclination": round(inc, 2), "raan": round(raan, 2),
-            "eccentricity": 0.0, "mean_motion": round(n, 6), "altitude_km": alt["km"],
+            "eccentricity": 0.0, "mean_motion": round(n, 6), "altitude_km": km, "altitude_basis": basis,
             "arg_latitude": round(uarg % 360, 1), "tle": tle(t, inc, raan, n, uarg),
             "inputs": {"inclination": f"bearing of closure area {p.get('bearing_area')}",
                        "liftoff": f"opening of closure area {p.get('area')} and {p['timing']['launches']} past launches'"
                                   f" times in their windows (median {p['timing']['median_min']} min)",
                        "node": f"offset measured on {p['calibration']['count']} past launches",
-                       "altitude": f"median of {alt['launches']} past launches from the site in this inclination band "
-                                   f"({alt['lo']}-{alt['hi']} km)"},
+                       "altitude": alt_line},
             "assumptions": ["circular orbit", "epoch at the median liftoff time",
                             "object at the pad's place in the plane at the epoch: the set gives the plane and the "
                             "period, not where along the orbit an object is"]}

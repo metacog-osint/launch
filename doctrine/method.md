@@ -1,4 +1,4 @@
-# Launch method (`launch-1.72`, 24 Dec 2026)
+# Launch method (`launch-1.73`, 24 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -350,6 +350,16 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    collected. Back-test of the altitude basis at launch-1.15, against the 12 first sets kept so far whose key has an
    altitude: median error 144 km (0 to 545), the estimate lower in 10 of 12 (GCAT's orbit is the insertion orbit;
    payloads raise theirs, and a kept first set can be weeks after launch). The period is the weakest figure.
+   **From launch-1.73** (24 Dec 2026) the altitude is the median mean altitude of the active satellites already in
+   the plane (the plane row's neighbours, from Orbit's element sets: within 1 degree of inclination and 5 minutes of
+   the node band) where at least 3 are there, and the site-and-band median otherwise. The input line says which basis
+   was used. An estimate is still made only where the site-and-band basis would make one, so the labelling and the
+   cases above are unchanged. Back-test (`docs/validation/altitude.md`): with the plane taken from the launch's own
+   set, on the launches where the site-and-band basis makes an estimate and at least 3 neighbours are there, the
+   median error was 48 km against 92 km on 7 first sets, and 51 km against 104 km on 22 calibration launches. With the
+   plane moved 15 minutes in node or 0.7 degree in inclination, the neighbours' median still had the smaller error in
+   all 12 cases tried. The site-and-band median was low in every case, by a median of 72 to 116 km. The neighbours'
+   bias ran from 64 km low to 44 km high.
    **Repeat areas** (`launch/repeats.py`, **launch-1.18**, 14 Dec 2026): a scheduled orbital launch whose tied closure
    area, more than 50 NM from its pad, is the same as one an earlier launch from within 30 NM of that pad used carries
    those launches (`live.repeats`). The same: every corner of each ring within 1 NM of a corner of the other, the

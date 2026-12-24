@@ -1,4 +1,5 @@
 """The plane a launch window points at (launch/nodetime.py). Offline."""
+import math
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -321,6 +322,8 @@ class Plane(unittest.TestCase):
         self.assertEqual(r["liftoff_band"], ["2026-12-11T03:11:00Z", "2026-12-11T03:12:00Z"])
         self.assertEqual(r["neighbours"]["count"], 1)
         self.assertEqual(r["neighbours"]["by_series"], {"YAOGAN": 1})
+        self.assertEqual(r["neighbours"]["altitude"]["n"], 1)
+        self.assertAlmostEqual(r["neighbours"]["altitude"]["km"], (nt.MU / (15.2 * 2 * math.pi / 86400) ** 2) ** (1 / 3) - nt.RE, delta=1)
         self.assertEqual(r["calibration"]["vehicle"], "*")
         self.assertEqual((r["calibration"]["family"], r["calibration"]["family_samples"]), ("LM-2D", 3))
         self.assertEqual(r["node_local"], ["10:19", "10:21"])
