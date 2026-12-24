@@ -23,6 +23,8 @@ orbit's reach, and the node carried back with second-order terms (launch-1.20).
 `sea-warnings.md`: sea and coastal warnings joined to launches, against the same warnings with their windows moved
 (chance), from `tools/backtest_sea.py`.
 
+`day-join.md`: notices for a flight GCAT gives a date and no time (launch-1.XX), from `tools/backtest_day_join.py`.
+
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 
