@@ -33,6 +33,8 @@ takes, by the same long-window rule, any window up to LONG_WINDOW_MAX_H that ope
 by the short rule (its NET's midnight would match whatever window happened to hold it). The place must fit near the
 pad, or the area lie under the ground track timed from the opening of the launch's own farthest placed window that
 day (the earliest its own notices allow), since the listing gives no time of day.
+A listing known only to the week, the month or coarser (coarse()) carries a placeholder date, and a window that holds the
+placeholder says nothing: it takes only a notice whose text names its mission.
 None of these says an area is for a launch; each says which coincidence holds.
 
 Named, beside the level: the notice's text has the launch's mission designator (a word of letters and digits in
@@ -74,6 +76,7 @@ WINDOW_MAX_H = 6
 LONG_WINDOW_MAX_H = 24   # a window up to a day long counts only with the place (or the ground track)
 DAY_PRECISION = {"Day"}  # a NET known only to its UTC day: any window opening that day, by the long-window rule
 FINE_PRECISION = {None, "Second", "Minute", "Hour"}   # a NET with a time of day to test against a window
+DAY_PARTS = ("Morning", "Afternoon", "Night")   # a NET known to a part of its day
 NO_HISTORY = "(no history for this pad)"
 NAMED_MAX_DAYS = 7
 OPENING_H = 12         # hours after a several-day window opens that a launch in it may tie with the place (opening_match)
@@ -443,6 +446,11 @@ def names_other(u: dict, named: dict[str, str]) -> str | None:
     return next(iter(named.values()))
 
 
+def coarse(precision: str | None) -> bool:
+    """Whether a NET of this precision is known only to the week, the month or coarser, so its date is a placeholder."""
+    return precision not in FINE_PRECISION and precision not in DAY_PRECISION and not precision.startswith(DAY_PARTS)
+
+
 def only_one(u: dict, upcoming: list[dict], text: str | None, windows: list[tuple[datetime, datetime]]) -> bool:
     """Whether `u` is the one listed launch that a notice naming its vehicle can be for: its NET, known to the hour or
     better, lies inside a window of WINDOW_MAX_H or less, and no other listed launch of a vehicle the text names falls in
@@ -635,6 +643,7 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             continue
         net = _dt(u["net"])
         day = u.get("net_precision") in DAY_PRECISION
+        vague = coarse(u.get("net_precision"))
         corridor = corridor_of(corridors, u["lat"], u["lon"])
         incs = flown_inclinations(flown, u["lat"], u["lon"])
         mine: list[dict] = []
@@ -644,6 +653,8 @@ def match(upcoming: list[dict], areas: list[dict], corridors: list[dict], recent
             wins = _windows_of(a)
             hit = None if day else time_match(net, wins)
             name = named_in(u, a.get("text"))
+            if vague and not (name and name[1] == "mission"):
+                continue
             if not hit and name and name[1] == "mission":
                 # A notice naming the mission counts over its whole B) to C) span, not only its D) windows.
                 span = a.get("span") or {}

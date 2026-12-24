@@ -26,6 +26,9 @@ orbit's reach, and the node carried back with second-order terms (launch-1.20).
 `line-areas.md`: a first bearing from several time-only areas on one line (launch-1.68), from `tools/backtest_paths.py` on stored
 runs and `tools/backtest_line.py`.
 
+`coarse-listings.md`: a listing known only to the week or coarser ties no notice through its placeholder date (launch-1.69),
+from the stored runs.
+
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 

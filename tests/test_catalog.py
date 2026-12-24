@@ -334,9 +334,14 @@ class StoredClosures(unittest.TestCase):
         self.assertEqual(len(catalog.closures_holding([c], "2026-11-20T12:00:00Z", "Minute")), 1)
         self.assertEqual(catalog.closures_holding([c], "2026-11-20T11:00:00Z", "Minute"), [])
 
-    def test_coarse_time_cannot_rule_a_closure_out(self):
+    def test_coarse_listing_keeps_only_closures_naming_its_mission(self):
         c = self.closure("u1|A", self.R1, "2026-11-20T12:30:00Z", "2026-11-20T13:00:00Z")
-        self.assertEqual(len(catalog.closures_holding([c], "2026-11-01T00:00:00Z", "Month")), 1)
+        # A Month or Year listing's date is a placeholder: a window holding it says nothing.
+        self.assertEqual(catalog.closures_holding([c], "2026-11-30T00:00:00Z", "Month"), [])
+        self.assertEqual(catalog.closures_holding([c], "2026-12-31T00:00:00Z", "Year"), [])
+        named = {**c, "named": "Demo Flight"}
+        self.assertEqual(catalog.closures_holding([named], "2026-12-31T00:00:00Z", "Year"), [named])
+        self.assertEqual(len(catalog.closures_holding([c], "2026-11-20T12:00:00Z", None)), 1)
         self.assertEqual(len(catalog.closures_holding([c], "2026-11-20T00:00:00Z", "Day")), 1)
         self.assertEqual(catalog.closures_holding([c], "2026-11-25T00:00:00Z", "Day"), [])
 
