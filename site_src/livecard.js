@@ -118,6 +118,7 @@ export function hoverText(x, fmt) {
     return `${r.label || u.name || "Scheduled launch"} · NET ${fmt(r.time || u.net)} · click for the launch`;
   }
   if (x.kind === "recent") return `${x.r.label || x.r.payload || x.r.id} · launched ${fmt(x.r.time)} · click for details`;
+  if (x.kind === "mine") return `Your assessment: ${x.n.about.label}, from ${x.at.name} · click for the card`;
   if (x.kind === "stack") return `${x.keys.length} launches at this pad · click to list them`;
   if (x.kind === "unlisted") return `Estimated path: closure with no listed launch near ${x.u.site} · opens ${fmt(x.u.start)} · click for details`;
   return "";

@@ -231,7 +231,7 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
   map.addControl(new HomeControl(() => { if (onReset) onReset(); goHome(); }), "top-right");
   collapseAttribution(map);
   map.getCanvas().setAttribute("aria-label", "Map of launch and reentry closure areas. Every item on it is also listed on this page.");
-  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, cones: model.cones || EMPTY, pads: model.pads, recent: model.recent || EMPTY, heat: EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
+  const data = { live: model.live, paths: model.paths || EMPTY, tracks: model.tracks || EMPTY, cones: model.cones || EMPTY, mine: model.mine || EMPTY, pads: model.pads, recent: model.recent || EMPTY, heat: EMPTY, zones: EMPTY, paste: EMPTY, traj: EMPTY, trajpad: EMPTY,
     ova: EMPTY, ovp: EMPTY, ovx: EMPTY,   // the menu's overlay (mapmenu.js): past areas, past paths, its points
     flown: EMPTY };   // a flown launch's predicted path (k "pred") and flown track (k "flown"), flown.js
   const note = (on) => {
@@ -292,6 +292,12 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
     map.addLayer({ id: "hl-path-glow", type: "line", source: "la_paths", filter: ["all", isLine, keyIn([])], layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 11, "line-blur": 5, "line-opacity": 0.45 } });
     map.addLayer({ id: "hl-path", type: "line", source: "la_paths", filter: ["all", isLine, keyIn([])], layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 3.4 } });
     map.addLayer({ id: "path-far", type: "circle", source: "la_paths", filter: ["==", ["get", "far"], 1], paint: { "circle-radius": 4, "circle-color": panel, "circle-opacity": 0, "circle-stroke-color": actor, "circle-stroke-width": 1.6 } });
+    // The reader's own assessments (mynotes.js): a line from the site they name, and that site.
+    const mineLine = { source: "la_mine", type: "line", filter: isLine, layout: { "line-cap": "round" } };
+    map.addLayer({ ...mineLine, id: "mine-hit", paint: { "line-color": ink, "line-width": 16, "line-opacity": 0.001 } });
+    map.addLayer({ ...mineLine, id: "mine-casing", paint: { "line-color": panel, "line-width": 5 } });
+    map.addLayer({ ...mineLine, id: "mine-line", paint: { "line-color": accent, "line-width": 2.4, "line-dasharray": [3.5, 1.8, 0.2, 1.8] } });
+    map.addLayer({ id: "mine-site", type: "circle", source: "la_mine", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 5, "circle-color": accent, "circle-stroke-color": panel, "circle-stroke-width": 1.8 } });
     map.addLayer({ id: "paste-fill", type: "fill", source: "la_paste", paint: { "fill-color": accent, "fill-opacity": 0.2 } });
     map.addLayer({ id: "paste-line", type: "line", source: "la_paste", paint: { "line-color": accent, "line-width": 2 } });
     // Launches of the past seven days (off unless the viewer turns them on): a filled dot in the country's colour.
@@ -337,7 +343,7 @@ export async function createMap(container, model, { onPick, onHover, home, onRes
   }
   map.on("style.load", addLayers);
   dark.addEventListener("change", async () => { const n = await buildStyle(); note(n.fellBack); map.setStyle(n.style, { diff: false }); });
-  const CLICK = ["pads", "recent", "path-far", "path-hit", "live-fill", "zones-fill", "paste-fill", "track-hit"]; // in the order a click prefers them
+  const CLICK = ["pads", "recent", "mine-site", "path-far", "mine-hit", "path-hit", "live-fill", "zones-fill", "paste-fill", "track-hit"]; // in the order a click prefers them
   // Every key within px of the point, in the order a click prefers them.
   const pickAll = (pt, px = 6) => {
     const f = map.queryRenderedFeatures([[pt.x - px, pt.y - px], [pt.x + px, pt.y + px]], { layers: CLICK.filter((l) => map.getLayer(l)) });

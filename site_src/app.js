@@ -25,6 +25,9 @@ import * as MV from "./method.js";
 import * as MC from "./mapctx.js";
 import { setupMapMenu } from "./mapmenu.js";
 import * as WT from "./watch.js";
+import * as NT from "./mynotes.js";
+import * as NC from "./notecard.js";
+import { word as callWord } from "./nocall.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -280,6 +283,18 @@ function liveModel() {
     paths.features.push({ type: "Feature", properties: { key, group: group(u.estimate.actor) }, geometry: { type: "LineString", coordinates: line } });
     cone(key, u.estimate.actor, line, u.estimate.path);
   });
+  // The reader's own assessments (mynotes.js) that name a site: a line through the closures now on the map.
+  const mine = fc(), onMap = new Set(live.features.map((f) => f.properties.key));
+  if (lay.show.includes("paths")) NT.load().forEach((n) => {
+    const t = noteTarget(n), at = NT.place(n.site, ix.sites);
+    if (!t || !at || (t.r && NT.samePlace(at, t.r.pad)) || !t.at.some((i) => onMap.has(areaKeyOf(i)))) return;
+    const ln = NT.line(at, t.at.map((i) => snap.areas[i])), key = "mine:" + n.id;
+    if (!ln) return;
+    byKey.set(key, { kind: "mine", n, at });
+    drawn.mine = 1;
+    mine.features.push({ type: "Feature", properties: { key }, geometry: { type: "LineString", coordinates: N.geodesic(ln.path) } },
+      { type: "Feature", properties: { key }, geometry: { type: "Point", coordinates: ln.pad } });
+  });
   const ups = upcomingRows();
   let launchesShown = 0;
   ups.forEach((u) => {
@@ -312,7 +327,7 @@ function liveModel() {
   });
   if (pads.features.length) drawn.pad = 1;
   if (recent.features.some((f) => f.properties.recent)) drawn.recent = 1;
-  return { live, paths, tracks, cones, pads, recent, drawn, counts: [live.features.length, areasAll, launchesShown, ups.length] };
+  return { live, paths, tracks, cones, mine, pads, recent, drawn, counts: [live.features.length, areasAll, launchesShown, ups.length] };
 }
 // A non-launch NOTAM other than a missile firing or a test-range closure, while "Non-launch NOTAMs" is off: no filter
 // counts it.
@@ -661,6 +676,7 @@ function pickLive(key) {
   if (map) map.set("flown", null);
   if (x.kind === "launch" || (x.kind === "pad" && x.r)) { launchCard(x.r); return; }
   if (x.kind === "unlisted") { unlistedCard(x.u); return; }
+  if (x.kind === "mine") { openNote(x.n); return; }
   highlight(key);
   openCard = null; openArea = null;
   const box = $("map-info"); box.textContent = "";
@@ -760,7 +776,7 @@ function areaCard(key, x, full) {
     b.addEventListener("click", () => launchCard(r));
     fact("On the path of", b);
   });
-  card.appendChild(dl);
+  card.append(dl, notes.section(areaNoteCtx(a, x)));
   if (c.text) { const d = el("details", "notam"); d.open = true; d.append(el("summary", "", "The notice's text"), el("pre", "", c.text)); card.appendChild(d); }
   else if (a.source === "faa-nms") card.appendChild(el("p", "small muted", full === false ? "The notice's full text could not be read here." : "Reading the notice's full text…"));
   const links = el("p", "small");
@@ -810,7 +826,7 @@ function unlistedCard(u) {
     ns.append(...(j ? [document.createTextNode(", "), b] : [b]));
   });
   fact("Notices", ns);
-  card.appendChild(dl);
+  card.append(dl, notes.section(rowNoteCtx(u)));
   box.replaceChildren(card);
   // The view: the drawn path and the row's own areas (far areas downrange would widen it to half the globe).
   if (map && LC.estimates([u]).length) {
@@ -818,6 +834,92 @@ function unlistedCard(u) {
     map.fit({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: N.estimatedLine(u.estimate.pad, u.estimate.path) } },
       ...own.map((a) => poly(a.ring, {}))] });
   }
+}
+
+/* ---------- the reader's own assessments (mynotes.js, notecard.js): in this browser only ---------- */
+const rowOfArea = (a) => (snap.unlisted || []).find((u) => (u.notices || []).some((n) => n.key === (a.key || a.id)));
+const areasOf = (keys) => (snap.areas || []).flatMap((a, i) => (keys.includes(a.key || a.id) && (a.ring || []).length >= 3 ? [i] : []));
+// The areas a line is drawn through: a row's own, without the far ones joined under its ground track.
+const lineKeys = (keys) => {
+  const far = new Set((snap.unlisted || []).flatMap((u) => (u.notices || []).filter((n) => n.downrange).map((n) => n.key)));
+  const near = keys.filter((k) => !far.has(k));
+  return near.length ? near : keys;
+};
+const pathAreas = (r) => ((r.live || {}).closures || []).filter((c) => c.role === "path").map((c) => c.i);
+const callShort = (c) => (!c ? "" : c.made ? c.value : callWord(c.state));
+function closureCtx(keys, start, end, launch) {
+  return { about: { kind: "closure", keys, label: keys[0] + (keys.length > 1 ? ` and ${keys.length - 1} more` : ""), start, end },
+    areas: areasOf(lineKeys(keys)).map((i) => snap.areas[i]), launch };
+}
+const rowNoteCtx = (u) => closureCtx(u.notices.map((n) => n.key), u.start, u.end,
+  { site: LC.siteNote(u).short, vehicle: callShort((u.call || {}).vehicle), payload: callShort((u.call || {}).payload_series) });
+function areaNoteCtx(a, x) {
+  const row = rowOfArea(a), w = (a.windows || [])[0] || {}, on = (k) => uniq((x.launches || []).map((r) => r[k])).join("; ");
+  return row ? rowNoteCtx(row) : closureCtx([a.key || a.id], w.start, w.end, { site: on("site"), vehicle: on("vehicle"), payload: on("payload") });
+}
+const launchNoteCtx = (r) => ({ about: { kind: "launch", ll2: r.ll2, record: r.id, label: r.label, start: r.time },
+  areas: pathAreas(r).map((i) => snap.areas[i]), launch: { site: r.site, vehicle: r.ll2_vehicle || r.vehicle, payload: r.payload } });
+/* Where a note's closure or launch is now: { at: its areas' places in snap.areas, r: the scheduled launch }, or null
+   once the closure has ended or the launch has left the schedule. */
+function noteTarget(n) {
+  if (n.about.kind === "launch") {
+    const r = upcomingRecs().find((x) => NT.forLaunch([n], x));
+    return r ? { r, at: pathAreas(r) } : null;
+  }
+  const at = areasOf(lineKeys(n.about.keys));
+  return at.length ? { at } : null;
+}
+const notes = NC.setup({ el, fmt, sites: () => ix.sites, changed: (n) => {
+  redraw();
+  const x = n && byKey.get("mine:" + n.id), t = x && noteTarget(n);
+  if (t && map) map.fit({ type: "FeatureCollection", features: [...liveM.mine.features.filter((f) => f.properties.key === "mine:" + n.id), ...t.at.map((i) => poly(snap.areas[i].ring, {}))] });
+} });
+function openNote(n) {
+  const t = noteTarget(n);
+  if (t && t.r) { launchCard(t.r); return; }
+  if (t) { pickLive(areaKeyOf(t.at[0])); return; }
+  // Ended or flown: the note on a card of its own, with the launch's record where it has one.
+  clearPick();
+  const card = el("div", "launch-card"), r = flownOf(n);
+  card.append(el("h3", "", n.about.label), el("p", "small", r ? `Launched ${fmt(r.time)}. ` : n.about.kind === "launch" ? "This launch is no longer on the schedule Launch reads."
+    : `This closure is no longer on the map${n.about.end ? `. Its window ended ${fmt(n.about.end)}` : ""}.`));
+  if (r) { const a = el("a", "", "Open in History"); a.href = LP.historyHref(r); card.lastChild.append(a); }
+  card.append(notes.section({ about: n.about, areas: [], launch: r ? { site: r.site, vehicle: r.vehicle, payload: r.payload } : null }));
+  $("map-info").replaceChildren(card);
+}
+const flownOf = (n) => (n.about.kind === "launch" ? ix.records.find((r) => r.status === "launched" && NT.forLaunch([n], r)) : null);
+function notesTable() {
+  const list = NT.load().sort((a, b) => b.changed.localeCompare(a.changed));
+  put($("notes-table"), list.length ? table(["About", "Launch site", "Vehicle", "Payload", "Confidence", "Now", "Saved"], list.map((n) => {
+    const r = flownOf(n);
+    return { n, cells: [n.about.label, n.site || "—", n.vehicle || "—", n.payload || "—", n.sure || "—",
+      noteTarget(n) ? "Open" : r ? `Launched ${fmt(r.time)}` : "Ended", fmt(n.changed)] };
+  }), (x) => { openNote(x.n); cardInView(); }) : muted("None yet."));
+  $("notes-export").disabled = $("notes-clear").disabled = !list.length;
+}
+function notesSetup() {
+  const fill = (id, xs) => { const d = el("datalist"); d.id = id; xs.forEach((x) => d.append(new Option(x))); document.body.append(d); };
+  fill("note-sites", ix.sites.map((s) => s.name).sort((a, b) => a.localeCompare(b)));
+  fill("note-vehicles", uniq(ix.records.map((r) => r.vehicle)).filter((v) => v !== "Not known").sort((a, b) => a.localeCompare(b)));
+  const say = (t) => { $("notes-msg").textContent = t; };
+  $("notes-export").addEventListener("click", () => {
+    const a = el("a"); a.href = URL.createObjectURL(new Blob([NT.toFile(NT.load())], { type: "application/json" }));
+    a.download = "launch-assessments.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  $("notes-import").addEventListener("change", async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    try {
+      const got = NT.merge(NT.load(), NT.fromFile(await f.text()));
+      if (got.list.length > NT.LIMIT) { say(`That would make ${got.list.length} assessments, and this browser keeps ${NT.LIMIT}. Nothing was imported.`); return; }
+      if (!NT.store(got.list)) { say("This browser would not save: its storage is off or full."); return; }
+      say(`${got.changed} assessment${got.changed === 1 ? "" : "s"} added or updated.`); redraw();
+    } catch (err) { say("Could not read that file: " + err.message + "."); }
+  });
+  $("notes-clear").addEventListener("click", () => {
+    if (!confirm("Remove every assessment from this browser? Export them first to keep a copy.")) return;
+    NT.store([]); clearPick(); redraw(); say("Removed.");
+  });
 }
 
 /* livecard.js repeatNote() as a line: the areas, then each earlier launch linked to History. */
@@ -882,7 +984,7 @@ function launchCard(r, fit = true) {
   const plane = LC.planeNote(r, snap);
   if (plane) fact("Orbit plane", plane, "node_time");
   if (LP.hasLivePath(r)) fact("Onward", TK.words(TK.onward(N.estimatedLine(r.pad, r.path), { orbit: r.orbit, ...LP.trackInc(r) })).replace(/^Onward ground track, modelled: /, "Modelled ground track: "));
-  card.appendChild(dl);
+  card.append(dl, notes.section(launchNoteCtx(r)));
   const cmp = compareRow(r);
   if (cmp) card.appendChild(cmp);
   const more = el("a", "", "Open in History"); more.href = LP.historyHref(r);
@@ -1150,11 +1252,11 @@ let mapTab = null;
 function tabLayers(tab) {
   if (!map || !liveM) return;
   if (tab === "patterns") {
-    ["live", "paths", "tracks", "cones", "pads", "recent", "heat"].forEach((k) => map.set(k, null));
+    ["live", "paths", "tracks", "cones", "mine", "pads", "recent", "heat"].forEach((k) => map.set(k, null));
     map.set("zones", allZones()); zonesDrawn = true; heatShown = "";
     if (mapTab !== "patterns") map.home();
   } else if (mapTab === "patterns" || mapTab === null) { redraw(); if (mapTab === "patterns") map.home(); }
-  else { ["paths", "tracks", "cones"].forEach((k) => map.set(k, tab === "live" ? liveM[k] : null)); } // the launch paths belong to the Live tab
+  else { ["paths", "tracks", "cones", "mine"].forEach((k) => map.set(k, tab === "live" ? liveM[k] : null)); } // the launch paths belong to the Live tab
   mapTab = tab;
 }
 const zoneHover = (k) => {
@@ -1164,13 +1266,13 @@ const zoneHover = (k) => {
 function redraw() {
   liveM = liveModel();
   ["live", "pads", "recent"].forEach((k) => map.set(k, liveM[k]));
-  ["paths", "tracks", "cones"].forEach((k) => map.set(k, document.body.dataset.tab === "live" ? liveM[k] : null));
+  ["paths", "tracks", "cones", "mine"].forEach((k) => map.set(k, document.body.dataset.tab === "live" ? liveM[k] : null));
   const z = lay.show.includes("zones");
   if (z || zonesDrawn) map.set("zones", zonesFc());
   zonesDrawn = z;
   drawHeat();
   quickSummary();
-  liveTables(); board();
+  liveTables(); notesTable(); board();
 }
 /* Past closures (layers.js heatFc, data/dropheat.json): the chosen site's, or every site's when none is chosen. The
    file is read the first time the layer is turned on; `heatShown` is the site drawn ("*" for every site). */
@@ -1655,8 +1757,8 @@ async function main() {
   const shown = showTab();
   const model = liveM = liveModel();
   try {
-    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack|unlisted):/.test(k)) { pickLive(k); cardInView(); } },
-      onHover: (k) => (/^(live|pad|path|recent|stack|unlisted):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints,
+    map = await createMap($("map"), model, { onPick: (k) => { if (/^(live|pad|path|recent|stack|unlisted|mine):/.test(k)) { pickLive(k); cardInView(); } },
+      onHover: (k) => (/^(live|pad|path|recent|stack|unlisted|mine):/.test(k) ? LC.hoverText(byKey.get(k), fmt) : /^zone:\d+$/.test(k) ? zoneHover(k) : ""), home: homePoints,
       onReset: () => { if (menu) { menu.close(); menu.clear(); } clearPick(); },
       onEmpty: () => { if (menu && (menu.active() || menu.justClosed())) return; clearPick(); },
       onContext: (info) => menu && menu.open(info) });
@@ -1672,8 +1774,8 @@ async function main() {
     else if (openCard || openArea || ($("map-info").firstChild && !menu.active())) clearPick();
     else if (menu.active()) menu.clear();
   });
-  if (document.body.dataset.tab !== "live") { map.set("paths", null); map.set("tracks", null); }
-  patterns(); paste(); trajSetup(); savedSetup();
+  if (document.body.dataset.tab !== "live") ["paths", "tracks", "mine"].forEach((k) => map.set(k, null));
+  patterns(); paste(); trajSetup(); savedSetup(); notesSetup();
   atSetup(); layersUi(); redraw(); mapTab = "live"; tabLayers(document.body.dataset.tab);
   const KINDS_OF = ["layers-site", "layers-pad", "layers-veh", "layers-orb"];
   $("map-card").addEventListener("change", (e) => {
