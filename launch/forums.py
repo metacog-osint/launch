@@ -1025,7 +1025,7 @@ def _moved(prev: dict | None, x: dict) -> bool:
 
 
 def build(src: Source, h: Held, recs: list[dict], extra: list[str] | None = None, run: str | None = None,
-          at: str | None = None, since: str | None = None) -> tuple[dict, list[dict]]:
+          at: str | None = None, since: str | None = None, withheld=None) -> tuple[dict, list[dict]]:
     """(doc, report records) from what the folder holds. doc: every launch thread (a launch board's thread with a
     launch title, and each thread in `extra`) with its link, board, title history, first post time, the launch it
     joins, and the posts that carry a notice number, a scrub or slip word or a link to another thread's post. The
@@ -1034,12 +1034,15 @@ def build(src: Source, h: Held, recs: list[dict], extra: list[str] | None = None
     the title says so, else other; `_moved`), one per notice-carrying post, and one per scrub or slip post written
     before the launch. Everything is rebuilt from the raw pages each time, so a rerun after a longer fetch takes in the new captures.
     `since` (YYYY-MM-DD) leaves out threads of launches before that day, by the joined launch's time, else the latest
-    title's date, else the first post; `counts.before_since` says how many. A thread with none of the three stays."""
+    title's date, else the first post; `counts.before_since` says how many. A thread with none of the three stays.
+    `withheld` (a function of a title, true when the title may not be published) leaves out a thread that makes no
+    record (no launch joined, no date in its title) when one of its titles fails it; `counts.withheld` says how many."""
     eng, run = src.engine, run or f"{src.name}-wayback"
     cands = launch_candidates(recs)
     extra_set = set(extra or [])
     threads, records = [], []
-    counts = {"threads_held": len(h.threads), **({"before_since": 0} if since else {}), "launch_threads": 0,
+    counts = {"threads_held": len(h.threads), **({"before_since": 0} if since else {}),
+              **({"withheld": 0} if withheld else {}), "launch_threads": 0,
               "dated": 0, "joined": 0, "titles": 0,
               "title_changes": 0, "posts_read": 0, "posts_kept": 0, "records": 0}
 
@@ -1071,6 +1074,9 @@ def build(src: Source, h: Held, recs: list[dict], extra: list[str] | None = None
         day = (rec["time"] if rec else None) or lx["date"] or (first["t"] if first else None)
         if since and day and day[:10] < since:
             counts["before_since"] += 1
+            continue
+        if withheld and not rec and not lx["date"] and any(withheld(x) for x in [latest] + [x["title"] for x in hist]):
+            counts["withheld"] += 1
             continue
         counts["launch_threads"] += 1
         counts["posts_read"] += len(posts)

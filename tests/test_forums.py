@@ -289,6 +289,16 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(by["exw:702@3"], ("other", "2024-05-18T05:28:00Z", None))
         self.assertEqual(by["exw:702@4"], ("slip", "2024-05-18T06:28:00Z", "2024-05-18T05:28:00Z"))
 
+    def test_withheld_leaves_out_a_thread_with_no_record_only(self):
+        plain = smf_page("703", "55", "Electron launch updates NET summer", [("1", 0, "05/10/2024 10:00 am", "Electron launch updates NET summer", "a")])
+        h = held_from([("20240520000000", "700", self.page()), ("20240520000000", "703", plain)])
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z")
+        self.assertEqual([t["thread"] for t in doc["threads"]], ["700", "703"])
+        self.assertNotIn("withheld", doc["counts"])
+        kept, rows2 = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z", withheld=lambda title: True)
+        self.assertEqual(([t["thread"] for t in kept["threads"]], kept["counts"]["withheld"]), (["700"], 1))
+        self.assertEqual(rows2, rows)
+
     def test_since_leaves_out_threads_of_earlier_launches(self):
         h = held_from([("20240520000000", "700", self.page())])
         doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z", since="2024-05-19")
