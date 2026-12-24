@@ -45,7 +45,7 @@ from . import asat as ASAT
 from . import cones, gcat, history, incbias, notam, overfly, pads, seawarn, stages
 from . import nfc as NFC
 from . import programs as P
-from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, time_match
+from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, coarse as live_coarse, time_match
 
 LEDGER_SINCE = "2012-01-01"
 MISSILES_SINCE = "2009-01-01"      # missile tests go back further: the notices read for them do
@@ -299,8 +299,11 @@ def _keep_closure(store: dict, key, c: dict) -> None:
 def closures_holding(cl: list[dict], time: str | None, precision: str | None = None) -> list[dict]:
     """The stored closures that are still this launch's: a window holds its time by live.match()'s rule, and `window`
     is set to that one. The rest stay in the ledger and are left off the record (a slipped launch's old closures).
-    A time known only to the day takes a window within 24 h of it. With a coarser time, no time or an unreadable
-    window, nothing can be tested and the closure stays."""
+    A time known only to the day takes a window within 24 h of it. A listing known only to the week or coarser
+    (live.coarse()) has a placeholder for a date, and keeps only the closures whose notice names its mission. With no time
+    or an unreadable window, nothing can be tested and the closure stays."""
+    if live_coarse(precision):
+        return [c for c in cl if c.get("named")]
     t = _dt(time)
     if not t or (precision not in LIVE_NET_PRECISE and precision != "Day"):
         return list(cl)

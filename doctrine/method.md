@@ -224,6 +224,14 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    inclination reading (`inclination_est`), used only where past launches from the site corrected it
    (`inclination_n` on the match row, new) or a ground track gave it; before, and still without such a reading, the
    path runs on at the last leg's heading. The basis says which.
+   **launch-1.69** (24 Dec 2026): a listing whose NET is known only to the week, the month, the quarter or the year
+   (`live.coarse()`) carries a placeholder date (Launch Library 2 gives such a listing the last moment of its period,
+   often 31 Dec 00:00 UTC), and a window that holds a placeholder says nothing. Such a listing now takes no match row
+   and keeps no stored closure unless the notice names its mission; a day, a part of a day (Morning, Afternoon, Night)
+   and a time are unchanged. On 79 stored runs (27 Nov to 23 Dec 2026), 66 launch-area pairs had been tied through a
+   placeholder, 8 of them "time and place", on 5 listings (Globalstar 2-R Mission 2, USSF-31, Mir Demo Flight,
+   Ariane 62 Metop-SG B1, Vega-C IRIDE 1); no notice named its mission, so all 66 go. See
+   `docs/validation/coarse-listings.md`.
    **launch-1.10** (10 Dec 2026): a listing whose NET is known only to the day (Launch Library 2 precision "Day")
    has no time of day to test. It now takes, by the long-window rule, any window up to 24 h that opens on its NET's
    UTC day, where the area fits in place near the pad, or lies under the ground track timed from the opening of the

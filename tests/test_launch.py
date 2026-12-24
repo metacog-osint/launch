@@ -157,6 +157,23 @@ class History(unittest.TestCase):
 
 
 class Matching(unittest.TestCase):
+    def test_coarse_listing_ties_nothing_through_its_placeholder(self):
+        # Mir "Demo Flight" (Jeju, NET "Year", placeholder 2026-12-31 00:00Z) took P6410/26 RJJJ areas 1 and 2 (19 Dec
+        # 2026): their 00:00-04:00Z window held only the placeholder. A listing coarser than a day ties no notice that
+        # does not name its mission; a day, a part of a day and a time still do.
+        pad = {"lat": 33.2, "lon": 126.3}
+        area = {"key": "P6410/26 RJJJ|1", "text": "ROCKET LAUNCHING",
+                "ring": [[126.9, 32.4], [127.2, 32.4], [127.2, 32.1], [126.9, 32.1], [126.9, 32.4]],
+                "windows": [{"start": "2026-12-31T00:00:00Z", "end": "2026-12-31T04:00:00Z"}]}
+        corr = [{"pad": [126.3, 33.2], "bands": [{"from": 140, "to": 160, "downrange_nm": [20, 200]}]}]
+        up = {"id": "u1", "name": "Mir | Demo Flight", "net": "2026-12-31T00:00:00Z", **pad}
+        for prec in ("Year", "Month", "Quarter", "Week"):
+            self.assertEqual(live.match([{**up, "net_precision": prec}], [area], corr, []), [], prec)
+        for prec in ("Day", "Morning", "Minute", None):
+            self.assertTrue(live.match([{**up, "net_precision": prec}], [area], corr, []), prec)
+        self.assertFalse(live.coarse(None))
+        self.assertTrue(live.coarse("Year"))
+
     def test_levels(self):
         pad = {"lat": 38.8491, "lon": 111.6085}
         area = {"key": "x", "ring": [[112.0, 36.0], [112.3, 36.0], [112.3, 35.7], [112.0, 35.7], [112.0, 36.0]],
