@@ -981,6 +981,56 @@ def _cand(a: dict, m: dict, row: dict, la: float, lo: float, az: float, nm: floa
             "_row": row}
 
 
+# A launch with nothing of its own to give a heading takes one from its time-only areas when several of them lie on one line
+# from the pad (launch-1.68, docs/validation/line-areas.md). Vega-C IRIDE 1, 23 Dec 2026: four areas at 244 and 996 NM on
+# 50 and 44 deg, and the path drawn was the last Vega C's, 16.6 deg. A bearing taken from an earlier launch to the same
+# inclination is not given up for a line: the areas of another launch in the same window lie on one too (Starship Flight
+# 16's, from Vandenberg, on 18 Dec 2026).
+
+LINE_MIN = 2            # areas on one line, at distances of their own, that give a first bearing ...
+LINE_GAP_NM = 100       # ... each this much farther out than the last
+LINE_FAR_NM = 500       # ... the farthest at least this far: a first drop area alone can lie well off the orbit's bearing
+
+
+def no_bearing(r: dict) -> bool:
+    """Whether nothing gives the record a first bearing: no estimate, only the site's usual corridor, or the
+    north-going one of two branches because nothing chose between them (ASSUMED)."""
+    p = r.get("path") or {}
+    return not p or p.get("fallback") == "corridor" or ASSUMED in (p.get("basis") or "")
+
+
+def line_areas(pts: list[tuple]) -> list[tuple]:
+    """Of `pts` ((bearing, NM, ...) of a launch's time-only areas), the largest group within LIVE_TIME_DEG of one of
+    their bearings that holds LINE_MIN areas at least LINE_GAP_NM apart in distance and reaches LINE_FAR_NM, nearest
+    first; of two the same size the one that reaches farther; else []."""
+    best: list = []
+    for az, *_ in pts:
+        g = sorted((x for x in pts if _adiff(x[0], az) <= LIVE_TIME_DEG), key=lambda x: x[1])
+        steps, last = 0, None
+        for x in g:
+            if last is None or x[1] - last >= LINE_GAP_NM:
+                steps, last = steps + 1, x[1]
+        if steps >= LINE_MIN and g[-1][1] >= LINE_FAR_NM and (not best or (len(g), g[-1][1]) > (len(best), best[-1][1])):
+            best = g
+    return best
+
+
+def _time_only(r: dict, ms: list[dict], areas: list[dict], held: dict[int, set], cor: dict | None) -> list[tuple]:
+    """(bearing, NM) of the areas a launch's time alone ties, MIN_AREA_NM to AREA_NM from its pad and inside the
+    pad's flown corridor, that name no other launch or vehicle and that no other scheduled launch holds (`held`)."""
+    pad, out = r["pad"], []
+    for m in ms:
+        i = m.get("area_i")
+        a = areas[i] if isinstance(i, int) and 0 <= i < len(areas) else None
+        if not a or not a.get("ring") or m.get("level") != "time" or m.get("names_other") or held.get(i, set()) - {r["ll2"]}:
+            continue
+        la, lo = notam.centroid(a["ring"])
+        az, nm = history.bearing(pad[1], pad[0], la, lo), notam.haversine_nm(pad[1], pad[0], la, lo)
+        if MIN_AREA_NM <= nm <= AREA_NM and corridor_off(cor, az) <= CORRIDOR_ASIDE_DEG:
+            out.append((az, nm))
+    return out
+
+
 def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_by_site: dict, world=None) -> int:
     """Each upcoming record with live.match() rows gains `live.closures`: every coinciding area with its role, `path`
     (the estimate runs through it), `pad` (nearer the pad than MIN_AREA_NM) or `coincidence` (with `why`). When any
@@ -995,6 +1045,8 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     reading, else the farthest area's) for the onward track (site_src/track.js). Each closure row gains `stage`, the
     likely role of an area at its distance and bearing (stages.role()), where the vehicle's past launches from the
     site support one. Flown paths through areas keep `pts`, the area points they were read from.
+    A launch with nothing to give it a first bearing (no_bearing()) takes the bearing of the farthest of its time-only
+    areas that lie on one line from the pad (line_areas()), and the basis says so.
     A launch listed only to the day has no time of day to test an area's window against: only the areas live.match()
     placed for it (`day_listing` rows) count, the path is read from them without the window test, and the basis
     says so.
@@ -1006,6 +1058,10 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         by.setdefault(m.get("launch"), []).append(m)
     zones = stages.zones(recs, key=_veh_key)
     flown = flown_bearings(recs)
+    held: dict[int, set] = {}     # the areas a scheduled launch holds by place or by its mission's name
+    for m in matches or []:
+        if m.get("level") != "time" or m.get("named_by") == "mission":
+            held.setdefault(m.get("area_i"), set()).add(m.get("launch"))
     n = 0
     for r in recs:
         if r.get("status") != "upcoming" or not r.get("pad") or r.get("ll2") not in by:
@@ -1016,6 +1072,9 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         sub = r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN)
         # Orbital launches only (the corridor is read from them), from a pad that is not a coarse point.
         cor = None if sub or coarse_site(r) else pad_corridor(pad, r.get("time"), flown)
+        line = line_areas(_time_only(r, by[r["ll2"]], areas, held, cor)) if precise and not sub and no_bearing(r) else []
+        if line:
+            expected = line[-1][0]
         rows, cands, aside = [], [], {}
         for m in by[r["ll2"]]:
             i = m.get("area_i")
@@ -1041,7 +1100,7 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
                 row["why"] = (("the notice names the vehicle" if m.get("named") else "the time fits")
                               + ", and nothing listed for the launch gives an expected bearing to test the place against")
             elif m.get("level") == "time" and m.get("named_by") != "mission" and _adiff(az, expected) > LIVE_TIME_DEG:
-                row["why"] = f"{'the notice names the vehicle' if m.get('named') else 'the time fits'}, but it lies {_adiff(az, expected):.0f}\u00b0 off the launch's expected bearing"
+                row["why"] = f"{'the notice names the vehicle' if m.get('named') else 'the time fits'}, but it lies {_adiff(az, expected):.0f}\u00b0 off {'the line of the other areas that fit it' if line else "the launch's expected bearing"}"
             # An area near the launch's own expected bearing stays, whatever the corridor: a pad's corridor can be
             # thin (Cape Canaveral's SLC-40 had four launches read from their own areas, 88-152 deg, and Cygnus
             # NG-25's areas lay on 46 deg, the station's heading).
@@ -1067,6 +1126,9 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
             one = None if sub else launch_reading(pad, used)
             if one:
                 r.setdefault("live", {})["inclination"] = one
+            if line and any(c["_m"].get("level") == "time" and c["_m"].get("named_by") != "mission" for c in used):
+                p["basis"] += ("; nothing listed for the launch gives a heading, and these areas count because their "
+                               "windows hold its time and they lie on one line from the pad")
             if not precise:
                 p["basis"] += ("; the listing gives only the day, so these areas count because their windows open "
                                "that UTC day and the place fits, not by a time of day")

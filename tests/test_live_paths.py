@@ -76,6 +76,43 @@ class LivePathsTest(unittest.TestCase):
         self.assertNotIn("path", r)
         self.assertIn("nothing listed for the launch gives an expected bearing", r["live"]["closures"][0]["why"])
 
+    # Vega-C IRIDE 1 (23 Dec 2026): no heading listed, and its notices' areas at 244 and 996 NM on 50 and 44 degrees.
+    KOUROU = [-52.77, 5.24]
+
+    def iride(self, path=None, spec=((49.9, 244), (43.9, 997), (325.3, 2096)), **kw):
+        areas = [area(self.KOUROU, az, nm, f"a{i}") for i, (az, nm) in enumerate(spec)]
+        r = rec(pad=self.KOUROU, site="Kourou", **kw)
+        r["path"] = path
+        return r, areas
+
+    def test_areas_on_one_line_set_the_path_where_nothing_gives_a_heading(self):
+        r, areas = self.iride()
+        self.assertEqual(self.run_one(r, areas), 1)
+        self.assertEqual(roles(r), {"a0": "path", "a1": "path", "a2": "coincidence"})
+        self.assertAlmostEqual(r["path"]["az"], 44.4, delta=2)
+        self.assertIn("they lie on one line from the pad", r["path"]["basis"])
+        self.assertIn("off the line of the other areas that fit it", r["live"]["closures"][-1]["why"])
+
+    def test_a_line_outranks_an_assumed_bearing_and_not_one_from_an_earlier_launch(self):
+        assumed = {"kind": "estimated", "az": 130.0, "nm": 1500, "basis": f"inclination 40\u00b0; {catalog.ASSUMED}"}
+        r, areas = self.iride(dict(assumed))
+        self.assertEqual(self.run_one(r, areas), 1)
+        r, areas = self.iride(dict(assumed, basis="the path of the Vega C of 2026-05-19", borrowed="gcat:2026-109"))
+        self.assertEqual(self.run_one(r, areas), 0)
+        self.assertEqual(r["path"]["az"], 130.0)
+
+    def test_what_is_no_line(self):
+        for why, spec in {"one area": ((49.9, 997),), "one distance": ((49.9, 600), (48.0, 640)),
+                          "none far enough": ((49.9, 120), (48.0, 440)), "two headings": ((49.9, 244), (90.0, 997))}.items():
+            with self.subTest(why):
+                r, areas = self.iride(spec=spec)
+                self.assertEqual(self.run_one(r, areas), 0)
+
+    def test_another_launchs_areas_make_no_line(self):
+        r, areas = self.iride()
+        ms = [row(i, a) for i, a in enumerate(areas)] + [row(1, areas[1], "time and place", launch="other")]
+        self.assertEqual(catalog.live_paths([r], ms, areas, {}), 0)
+
     def test_time_and_place_sets_the_path_off_the_site_estimate(self):
         # Taiyuan's 255-degree drop zone (the Yaogan-50 launches) against a corridor estimate of 172.5
         taiyuan = [111.608, 38.849]
@@ -372,7 +409,8 @@ class PlausibleAscentTest(unittest.TestCase):
         recs = self.flown() + [self.scheduled()]        # 72.5 deg, as on 18 Dec: the time-only areas stay off
         a, ms = self.areas()
         catalog.live_paths(recs, ms, a, {})
-        self.assertAlmostEqual(recs[-1]["path"]["az"], 114.9, delta=0.5)   # B5979 area 1, not B5691 off Baja
+        # the line its areas share (launch-1.68; it flew 112.4), not B5691 off Baja
+        self.assertAlmostEqual(recs[-1]["path"]["az"], 113.0, delta=0.5)
 
     def test_areas_near_the_launchs_expected_bearing_are_never_set_aside(self):
         # a station launch on a heading the pad's few launches read from their areas have not flown
@@ -384,13 +422,13 @@ class PlausibleAscentTest(unittest.TestCase):
         catalog.live_paths(recs, ms, a, {})
         self.assertEqual(set(roles(recs[-1]).values()), {"path"})
 
-    def test_a_pad_with_too_little_history_keeps_the_old_reading(self):
+    def test_a_pad_with_too_little_history_takes_the_line_its_areas_share(self):
         recs = self.flown(n=catalog.CORRIDOR_MIN - 1) + [self.scheduled()]
         a, ms = self.areas()
         catalog.live_paths(recs, ms, a, {})
         r = recs[-1]
-        self.assertAlmostEqual(r["path"]["az"], 285.6, delta=0.5)   # as Launch drew it on 18 Dec
-        self.assertEqual({c["area"]: c["role"] for c in r["live"]["closures"]}["B5691/26 MMFR"], "path")
+        self.assertAlmostEqual(r["path"]["az"], 113.0, delta=0.5)   # 285.6 as Launch drew it on 18 Dec
+        self.assertEqual({c["area"]: c["role"] for c in r["live"]["closures"]}["B5691/26 MMFR"], "coincidence")
 
     def test_the_corridor_is_read_from_launches_before_this_one_only(self):
         later = self.flown()

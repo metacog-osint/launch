@@ -180,7 +180,10 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    **Live paths** (`catalog.live_paths()`, 21 Nov 2026): a scheduled launch's estimated path runs through the matched
    areas within 2,500 NM of its pad, by the same rule as History's paths. A time-only match counts only within 15
    degrees of the launch's expected bearing, and a NET known only to the day ties nothing (from launch-1.14, nothing but its day-listing rows). A launch with no area on
-   its ascent had no line on the Live map until launch-1.44.
+   its ascent had no line on the Live map until launch-1.44. From **launch-1.68** (24 Dec 2026) a launch with nothing to give it
+   a bearing (no estimate, only the site's usual corridor, or an assumed branch) takes that of two or more time-only areas
+   on one line from the pad, 100 NM or more apart and one 500 NM or more out (`catalog.line_areas()`,
+   [line-areas.md](../docs/validation/line-areas.md)).
    **launch-1.44** (19 Dec 2026): every scheduled launch has a path or says why not (`catalog.fill_paths()`). One with no
    closure area on its path, and nothing listed that gives a heading, takes a path from flown history: its vehicle's last
    launch from the pad, else the site's most-used charted corridor, else the bearing flown most from the pad, else that
