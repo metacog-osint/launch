@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
-                    repeats, reports, seawarn,
+                    readernotes, repeats, reports, seawarn,
                     reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -1941,6 +1941,12 @@ def main(argv=None) -> int:
     bf.add_argument("--data", default=str(ROOT / "site" / "data"),
                     help="folder with launches.json, ledger.json and predictions.json as published (default site/data)")
     sub.add_parser("check")
+    rn = sub.add_parser("readernotes", help="read sent assessments (desk/) against the published data: prints a report "
+                        "and writes nothing to the site (launch/readernotes.py)")
+    rn.add_argument("rows", help="JSON rows of the desk's store, as wrangler d1 execute --json prints them")
+    rn.add_argument("--data", default="https://launch.theintelligence.company/data",
+                    help="folder or address of snapshot.json and launches.json (default: the live site's)")
+    rn.add_argument("--sql", help="write the statements that store the verdicts to this file")
     dg = sub.add_parser("digest", help="running counts of the reviews' causes by cause, site and country "
                                        "(launch/digest.py), from the published scores and change log, as Markdown")
     dg.add_argument("--data", help="read scores.json and changelog*.json from this folder, not the published site")
@@ -2030,6 +2036,21 @@ def main(argv=None) -> int:
         except ValueError as exc:
             print(exc)
             return 1
+        return 0
+    if a.cmd == "readernotes":
+        def published(name: str) -> dict:
+            web = a.data.startswith("https://")
+            return json.loads(fetch.get(f"{a.data}/{name}") if web else (Path(a.data) / name).read_bytes())
+        rows = json.loads(Path(a.rows).read_text(encoding="utf-8-sig"))
+        if not readernotes.read(rows):
+            print("No assessments have been sent.")
+            return 0
+        hist = json.loads((ROOT / "history" / "history.json").read_text(encoding="utf-8"))
+        done = readernotes.run(rows, readernotes.Evidence(published("snapshot.json"), published("launches.json"),
+                                                          {e["id"]: e for e in catalog.chart_events(hist)}))
+        print(readernotes.report(done))
+        if a.sql:
+            Path(a.sql).write_text(readernotes.sql(done, fetch.now_utc()), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "social":
         if a.source == "faa" and not a.args:
