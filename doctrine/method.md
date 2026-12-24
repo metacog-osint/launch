@@ -16,6 +16,10 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    first: an earlier launch of that vehicle with a notice area within 60 NM of one of this notice's areas (a notice
    NotamForChina lists for it, or one a first window pass joins to it). With none, the rule stands. Back-test part B
    (700 notices NotamForChina or the charted notices list): right 612 to 617, wrong 15 to 10.
+   **launch-1.70** (24 Dec 2026): a notice from Joey0609 or a forum that no timed launch joins goes to the one flight of its own
+   state that GCAT dates that day with no time (`catalog.day_join()`): open 24 h or less from that UTC date, an area
+   within 5,000 NM of the pad and 1.25 times the range GCAT gives. Such a join is marked `day_only`. Five notices join
+   two missile flights, against 0.46 by chance ([day-join.md](../docs/validation/day-join.md)).
    **Sea and coastal warnings** (`launch/seawarn.py`, 18 Dec 2026): NAVAREA, NAVIP and coastal (PRIP) warnings that
    name rocket launching, missile firing or falling rocket parts, from the Russian weekly Notices to Mariners, and
    warnings quoted on two forums (NGA's, NAVAREA, NAVTEX). Days and times are read only in listed forms and checked

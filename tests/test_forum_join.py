@@ -94,5 +94,47 @@ class ForumJoin(unittest.TestCase):
         self.assertNotIn("ring", nfc[0])
 
 
+LAPTEV = [[99.0, 83.0], [99.0, 80.5], [106.83, 78.67], [106.83, 78.33], [109.67, 77.83], [121.67, 77.33], [134.5, 76.0],
+          [137.0, 77.17], [137.0, 83.0], [99.0, 83.0]]
+NUDOL = {"id": "gcat:2019-S84", "tag": "2019-S84", "time": None, "date": "2019-11-15", "country": "RU", "range_km": 3000.0}
+
+
+class DayJoin(unittest.TestCase):
+    """The Nudol' flight of 15 Nov 2019, which GCAT gives a date and no time, and its two NOTAMs (catalog.day_join)."""
+
+    def notice(self, number="P3777/19", **kw):
+        return dict(notice("9", number, None, "2019-11-15T03:00:00Z", "2019-11-15T04:00:00Z", 0, 0),
+                    **{"locations": [], "rings": [LAPTEV], **kw})
+
+    def join(self, *notices, flights=(NUDOL,)):
+        info = {g["id"]: {"time": g.get("time") or f"{g['date']}T00:00:00Z", "pad": PLESETSK, "vehicle": "Nudol'",
+                          "kind": "Missile test"} for g in flights}
+        return catalog.forum_targets({"notices": list(notices)}, list(flights), info, {"RU"}, {}, {})
+
+    def test_both_notices_join_the_flight(self):
+        by, counts = self.join(self.notice(), self.notice("Q6435/19"))
+        got = by["gcat:2019-S84"]
+        self.assertEqual([n["number"] for n in got], ["P3777/19", "Q6435/19"])
+        self.assertEqual((got[0]["join"]["by"], got[0]["join"]["day_only"], counts["by_window"]), ("window", True, 2))
+        self.assertAlmostEqual(got[0]["join"]["nm"], 1594, delta=15)
+        self.assertNotIn("after_start_h", got[0]["join"])
+
+    def test_nothing_else_that_day_may_be_the_flight(self):
+        second = dict(NUDOL, id="gcat:2019-S85", tag="2019-S85")
+        self.assertEqual(self.join(self.notice(), flights=(NUDOL, second))[0], {})
+        timed = dict(second, time="2019-11-15T03:20:00Z")      # a timed launch in the window has the notice
+        (tag,) = self.join(self.notice(), flights=(NUDOL, timed))[0]
+        self.assertEqual(tag, "gcat:2019-S85")
+
+    def test_what_the_date_alone_does_not_join(self):
+        for why, kw in {"another day": {"start": "2019-11-14T03:00:00Z", "end": "2019-11-14T04:00:00Z"},
+                        "open over a day": {"end": "2019-11-16T04:00:00Z"},
+                        "another state's": {"issuing_state": "KZ"},
+                        "no area": {"rings": []},
+                        "past the flight's range": {"rings": [ring(57.5, 161.0), ring(50.0, 170.0)]}}.items():
+            with self.subTest(why):
+                self.assertEqual(self.join(self.notice(**kw))[0], {})
+
+
 if __name__ == "__main__":
     unittest.main()
