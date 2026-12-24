@@ -1,4 +1,4 @@
-# Launch method (`launch-1.67`, 23 Dec 2026)
+# Launch method (`launch-1.72`, 24 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -94,7 +94,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    degrees of a bearing flown from the pad, a launch azimuth of an inclination GCAT shows flown five or more times
    from the site or one of its charted bands, else it stays time only and its row says why (`track_aside`): a low
    orbit's track comes back near the pad after most of a revolution, and Starship Flight 16's had tied a Falcon 9
-   booster's area off Baja, 1,121 NM west of Starbase, about 90 minutes after NET: [validation](../docs/validation/track-corridor.md)); grouped (GCAT has since dated a launch from that site inside the window).
+   booster's area off Baja, 1,121 NM west of Starbase, about 90 minutes after NET: [validation](../docs/validation/track-corridor.md); from
+   **launch-1.72**, 24 Dec 2026, nor does the track tie an area beyond 1,500 NM whose NOTAM names no space activity and no
+   vehicle, or warns of a reentry nobody controls (`noticename.not_downrange()`): [validation](../docs/validation/far-text.md)); or, also from
+   launch-1.72, where the notice says the launch is from a known place ("SPACE LAUNCH FROM BOCA CHICA",
+   `noticename.launch_place()`) and one listed launch from within 30 NM of it, its time known to the hour or better, falls in the
+   notice's windows (`named_place`; such an area gives the orbit only where no other does): [validation](../docs/validation/named-place.md); grouped (GCAT has since dated a launch from that site inside the window).
    None says an area is for a launch.
    **Windows** (launch-1.1, 8 Dec 2026): an NMS notice's windows are its D) schedule read as dated windows
    (`notam.schedule_windows`: "15 2325-2359, 16 0000-0040", "16-20 0500-1900", "DLY 1500-0300", "BTN 0435-0530 ON

@@ -1,4 +1,4 @@
-# A far area whose words are not a launch's (launch-1.XX)
+# A far area whose words are not a launch's (launch-1.72)
 
 An area far from the pad is tied to a launch when the launch's ground track passes it while its window is open
 (`live.on_track`). Nothing asked what the notice says. Test ranges and restricted areas on another continent were tied

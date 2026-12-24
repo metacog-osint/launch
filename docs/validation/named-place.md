@@ -1,4 +1,4 @@
-# A notice that names the launch place (launch-1.XX)
+# A notice that names the launch place (launch-1.72)
 
 Cuba's notices for Starship Flight 16 read "DANGER ZONE NOTICE DUE TO SPACE LAUNCH FROM BOCA CHICA" and name no vehicle.
 The first was issued on 8 Dec 2026. The area lies outside the azimuths charted for Starbase, so it stayed at "time" until
@@ -27,6 +27,17 @@ limit the Cuban area moved Starship's reading from 26.5 to 27 degrees and three 
 - **Forum notices since 2012** that name one of these places (77): 25 with a window of 6 h or less held exactly one
   launch from there. In 20 the text names the vehicle, and it is the one that flew in all 20; 5 name none. 14 held no
   launch, and 38 have only longer windows and are not read.
+
+## The drawn path
+
+The Cuban ring joins several boxes, so its middle could have pulled the path sideways. Ten stored runs of 15 to 21 Dec 2026
+were replayed through `catalog.live_paths()` with the rule off and on. The path goes through the same points in all ten:
+the Cuban areas were already on it, as areas open at the launch's time within 15 degrees of its expected bearing, at 107 to
+108 degrees between neighbours at 111 and 105. No other launch's path changed.
+
+In 4 of the 10, 15 to 18 Dec, the heading at the path's end changes, because the farthest area now has a corrected
+inclination reading. The flown heading there was 120.7 degrees: the path's was 112.0 (three runs) and 116.0, and is
+118.0 (one run) and 116.7.
 
 ## Limits
 
