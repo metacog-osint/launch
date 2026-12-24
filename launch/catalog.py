@@ -1544,6 +1544,8 @@ def _nfc_join(doc: dict | None, gcat_recs: list[dict], g_info: dict) -> tuple[di
 #      within JOEY_SIG_NM of one of the notice's areas, on a notice NotamForChina lists for, or a first window pass
 #      joins to, an earlier launch of that vehicle); with none, all stay (9 Dec 2026; back-test part B, 700 notices:
 #      right 612 -> 617, wrong 15 -> 10).
+#      One no launch joins goes to the one flight, missile or sounding rocket, GCAT dates that day with no time, when
+#      the flight's own state issued it (day_join(), marked `day_only`).
 #   3. else it joins nothing and is counted (`joey_unjoined`); no record is made for it.
 # On a record the charted text comes first: a Joey notice that is also charted is a check under it (`chart`, and
 # `gap_nm` from the charted area) and its area is not drawn. NotamForChina's notice that Joey also holds becomes the
@@ -1663,6 +1665,37 @@ def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: se
                             "candidates": n_cands, **({"signature": True} if signed else {})}
 
 
+DAY_JOIN_H = 24        # a notice open longer than this says too little of a flight GCAT dates only to the day
+DAY_JOIN_REACH = 1.25  # ... and its nearest area lies no farther out than this times the range GCAT gives the flight
+
+
+def day_join(n: dict, noticed: list[dict], g_info: dict):
+    """(GCAT tag, join) for a notice no timed launch joined (joey_window_join) and a flight GCAT gives a date and no time,
+    or (None, reason). The notice has an area, is open DAY_JOIN_H or less, opens on that UTC date, and was issued by the
+    flight's own state; the pad lies within JOEY_NM of the area and, where GCAT gives a range, within DAY_JOIN_REACH times
+    it. The flight must be the only one of that state the notice could be for: a second flight that day, or a timed one
+    in the window within JOEY_NM, joins nothing. `noticed`: the GCAT launches announced by notices (none fired in combat)."""
+    start, end = _dt(n.get("start")), _dt(n.get("end"))
+    centres, state = _ring_centres(n), n.get("issuing_state")
+    if not (start and end and centres and state) or not timedelta(0) < end - start <= timedelta(hours=DAY_JOIN_H):
+        return None, "no launch in the window"
+    tol, cands = timedelta(hours=JOEY_TOL_HOURS), []
+    for g in noticed:
+        gi = g_info[g["id"]]
+        if g.get("country") != state or not gi["pad"]:
+            continue
+        t = _dt(gi["time"])
+        if not t or not (start - tol <= t <= end + tol if g.get("time") else t.date() == start.date()):
+            continue
+        d = min(notam.haversine_nm(la, lo, gi["pad"][1], gi["pad"][0]) for la, lo in centres)
+        if d <= min(JOEY_NM, DAY_JOIN_REACH * g["range_km"] / 1.852 if g.get("range_km") else JOEY_NM):
+            cands.append((d, g))
+    if len(cands) != 1 or cands[0][1].get("time"):
+        return None, "several launches in the window" if len(cands) > 1 else "no launch in the window"
+    d, g = cands[0]
+    return g["tag"], {"by": "window", "nm": round(d), "candidates": 1, "day_only": True}
+
+
 def joey_notices(xs: list[dict], chart_events: list[dict]) -> list[dict]:
     """A record's Joey notices for the page, each once; one that is charted is a check (`chart`, `gap_nm`)."""
     chart_idx: dict[str, dict] = {}
@@ -1729,7 +1762,8 @@ def joey_over_nfc(nfc_nn: list[dict], joey_nn: list[dict]) -> int:
 #      launch or missile qualifies only for a notice its own state issued (`own_state_sub`): without that, an orbital
 #      launch's downrange notice (another state's FIR, often naming the launching state), its launch slipped past the
 #      window, went to any sounding rocket or missile within JOEY_NM in it (18 Dec 2026: 22 of 24 such joins wrong,
-#      and 6 of 8 when a state the text names counted);
+#      and 6 of 8 when a state the text names counted). A notice none joins goes to a flight GCAT gives a date and
+#      no time (day_join());
 #   3. else it joins nothing and is counted (`unjoined`, by year and reason).
 
 FORUM_MAX_DAYS = 62    # joey.MAX_DAYS: longer than this is not one launch's notice
@@ -1765,6 +1799,7 @@ def forum_targets(doc: dict | None, gcat_recs: list[dict], g_info: dict, launchi
         else:
             xs.append(n)
     wins = signature_joins(xs, gcat_recs, g_info, launching, listed, own_state_sub=True)
+    wins = [w if w[0] or w[1] != "no launch in the window" else day_join(n, gcat_recs, g_info) for n, w in zip(xs, wins)]
     kind_of = {g["tag"]: g_info[g["id"]].get("kind") for g in gcat_recs}
     time_of = {"gcat:" + g["tag"]: _dt(g_info[g["id"]].get("time")) for g in gcat_recs}
 
@@ -2248,6 +2283,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             for k in nfc_notice_keys(x):
                 nfc_tags.setdefault(k[0], {}).setdefault(k[1], set()).add(tag)
     joey_win = signature_joins(joey_list, gcat_orbital, g_info, launching, nfc_tags)
+    joey_win = [w if w[0] or w[1] != "no launch in the window" else day_join(n, gcat_noticed, g_info)
+                for n, w in zip(joey_list, joey_win)]
     joey_tags: dict[str, dict] = {}
     for n, (tag, _) in zip(joey_list, joey_win):
         if tag:

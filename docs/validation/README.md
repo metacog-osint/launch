@@ -29,6 +29,8 @@ runs and `tools/backtest_line.py`.
 `coarse-listings.md`: a listing known only to the week or coarser ties no notice through its placeholder date (launch-1.69),
 from the stored runs.
 
+`day-join.md`: notices for a flight GCAT gives a date and no time (launch-1.70), from `tools/backtest_day_join.py`.
+
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 
