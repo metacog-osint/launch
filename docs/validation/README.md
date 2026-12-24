@@ -31,6 +31,9 @@ from the stored runs.
 
 `day-join.md`: notices for a flight GCAT gives a date and no time (launch-1.70), from `tools/backtest_day_join.py`.
 
+`far-text.md`, `named-place.md`: a far area whose words are not a launch's, and a notice that names the launch place
+(launch-1.XX), from `tools/backtest_far_text.py`.
+
 `together.md`: how widely one launch's areas spread in bearing from its pad, the test of a closure's site
 (launch-1.22), from `tools/backtest_together.py`.
 
