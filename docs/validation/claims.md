@@ -1,4 +1,4 @@
-# Forum thread titles: how often they named the payload and the vehicle before launch (24 Dec 2026)
+# Forum thread titles: how often they named the payload and the vehicle before launch (25 Dec 2026)
 
 Members of two launch forums write what they think a launch will carry, and on which vehicle, in the title of its
 thread, and rewrite it as they learn more. `launch/claims.py` reads those titles as they stood before lift-off. This
@@ -12,6 +12,13 @@ leading "LIVE" or "SCRUBBED", reads a launch company's name before the vehicle, 
 spellings of Russian sites, and reads X-37B as a US Space Force payload instead of the Chinese reusable spacecraft.
 The rates a claim carries moved from 90% to 84% for one reported by others and from 72% to 74% for one worked out
 (launch-1.77).
+
+**Run again on 25 Dec 2026.** A Novosti Kosmonavtiki thread whose replies show one title no longer dates that title
+by its first reply. A rename can be shown on every reply, so the time of the first reply can be months or years
+before the title was set. Such a title now counts only where an archived copy of the page from before lift-off
+shows it. This took out 14 of the forum's titles on 14 launches. One more stays, since its copy predates lift-off.
+1,673 launches now have a title shown to have stood before lift-off. The right rates did not move, and neither did
+the rates a claim carries.
 
 ## Results
 
@@ -27,18 +34,18 @@ The rates a claim carries moved from 90% to 84% for one reported by others and f
 
 - **A guess is right about 3 times in 4.** Claims a member worked out were right in 74%. Claims with a question mark,
   in all countries, were right in 60 of 80 for the payload (75%) and 78 of 119 for the vehicle (66%).
-- **All claims together**, Starlink left out: the payload claim was right in 98% (942 of 963) against 35% for the base
-  rate, and the vehicle claim in 97% (1,176 of 1,212) against 51%. On Chinese launches the payload claim was right in
+- **All claims together**, Starlink left out: the payload claim was right in 98% (937 of 958) against 35% for the base
+  rate, and the vehicle claim in 97% (1,170 of 1,206) against 51%. On Chinese launches the payload claim was right in
   94% (323 of 344) against 38%, and the vehicle claim in 95% (460 of 486) against 34%.
-- **A quarter of recent launches have no claim on file.** 316 of the 1,122 launches flown from 2023 to 2026 have none,
+- **A quarter of recent launches have no claim on file.** 320 of the 1,122 launches flown from 2023 to 2026 have none,
   most of them from 2026, which the archived pages barely reach yet. Where a Chinese launch has a title, it names no
   payload in 29%. Of 120 Chinese military launches with a title, 39 titles named no payload, and 70 of the 78 claims
   that did were right.
 - **Claims add little to a repeat-area call, and a lot where there is none.** A day ahead, the repeat-area calls are
   right in 116 of 148. Putting a claim first makes it 120 of 148. The two named different series on 6 launches, and the
-  claim was right on 5 of them. Among the claims read as reported by others or worked out, the repeat areas were right on 5 of 5 and the claims on 4 of 5. On the 359 launches with a
+  claim was right on 5 of them. Among the claims read as reported by others or worked out, the repeat areas were right on 5 of 5 and the claims on 4 of 5. On the 357 launches with a
   series claimed a day ahead and no repeat-area call, Starlink left out, the claim was right in 91% and the base rate
-  in 40%.
+  in 39%.
 
 ## Launches whose payload the schedule did not name
 
@@ -140,7 +147,7 @@ that separate their parts with commas or double spaces. A missed claim is left o
   Tianlian launches have no series. Claims on them were settled by hand here, but the strict call test counts them as
   misses.
 - **Four threads tied to the wrong launch are left out.** Put back, with two titles about other launches, the payload claims are
-  right in 1,284 of 1,305 instead of 1,283 of 1,304, and the vehicle claims in 1,518 of 1,554 instead of 1,517 of 1,553. A Starlink thread
+  right in 1,279 of 1,300 instead of 1,278 of 1,299, and the vehicle claims in 1,512 of 1,548 instead of 1,511 of 1,547. A Starlink thread
   tied to another Starlink launch would not show in that check.
 - Only the first page of most Novosti Kosmonavtiki threads is archived, so a correction made later can be missing.
 - "Kosmos" is the name every Russian military satellite gets. Claiming it is right and says little, so one row leaves it out.
@@ -148,31 +155,31 @@ that separate their parts with commas or double spaces. A missed claim is left o
 
 ## Tables: the claims
 
-launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a thread tied to them, 1679 a title shown to have stood before lift-off (the first 2012-01-09).
+launches.json generated 2026-12-25T08:46:30Z. 1932 orbital launches have a thread tied to them, 1673 a title shown to have stood before lift-off (the first 2012-01-09).
 
 ### How much is on file
 
 | year | flown | title on file | vehicle named | payload named | no claim on file |
 |---|---|---|---|---|---|
 | 2023 | 223 | 201/223 (90%) | 197/223 (88%) | 167/223 (75%) | 22/223 (10%) |
-| 2024 | 263 | 238/263 (90%) | 235/263 (89%) | 202/263 (77%) | 25/263 (10%) |
+| 2024 | 263 | 234/263 (89%) | 231/263 (88%) | 199/263 (76%) | 29/263 (11%) |
 | 2025 | 330 | 269/330 (82%) | 268/330 (81%) | 221/330 (67%) | 61/330 (18%) |
 | 2026 | 306 | 98/306 (32%) | 96/306 (31%) | 83/306 (27%) | 208/306 (68%) |
-| all | 1122 | 806/1122 (72%) | 796/1122 (71%) | 673/1122 (60%) | 316/1122 (28%) |
+| all | 1122 | 802/1122 (71%) | 792/1122 (71%) | 670/1122 (60%) | 320/1122 (29%) |
 
 ### Payload
 
 | launches | with a title on file | title names none | claims scored | claim right | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|---|
-| all | 1679 | 233/1679 (14%) | 1304 | 1283/1304 (98%) | 677/1304 (52%) | +46 (+42 to +52) |
-| all but Starlink | 1337 | 232/1337 (17%) | 963 | 942/963 (98%) | 340/963 (35%) | +63 (+58 to +67) |
+| all | 1673 | 232/1673 (14%) | 1299 | 1278/1299 (98%) | 673/1299 (52%) | +47 (+42 to +52) |
+| all but Starlink | 1331 | 231/1331 (17%) | 958 | 937/958 (98%) | 336/958 (35%) | +63 (+58 to +68) |
 | China | 535 | 155/535 (29%) | 344 | 323/344 (94%) | 130/344 (38%) | +56 (+50 to +62) |
-| Russia | 204 | 51/204 (25%) | 142 | 142/142 (100%) | 85/142 (60%) | +40 (+30 to +51) |
+| Russia | 199 | 50/199 (25%) | 138 | 138/138 (100%) | 81/138 (59%) | +41 (+31 to +52) |
 | United States | 670 | 15/670 (2%) | 599 | 599/599 (100%) | 380/599 (63%) | +37 (+31 to +45) |
 | United States but Starlink | 328 | 14/328 (4%) | 258 | 258/258 (100%) | 43/258 (17%) | +83 (+76 to +89) |
-| other countries | 270 | 12/270 (4%) | 219 | 219/219 (100%) | 82/219 (37%) | +63 (+55 to +70) |
+| other countries | 269 | 12/269 (4%) | 218 | 218/218 (100%) | 82/218 (38%) | +62 (+56 to +69) |
 | NASASpaceflight forum | 1591 | 213/1591 (13%) | 1232 | 1214/1232 (99%) | 648/1232 (53%) | +46 (+41 to +52) |
-| Novosti Kosmonavtiki forum | 388 | 123/388 (32%) | 259 | 249/259 (96%) | 119/259 (46%) | +50 (+43 to +57) |
+| Novosti Kosmonavtiki forum | 374 | 121/374 (32%) | 247 | 237/247 (96%) | 113/247 (46%) | +50 (+42 to +57) |
 | China, stated | 535 | 155/535 (29%) | 296 | 286/296 (97%) | 111/296 (38%) | +59 (+52 to +65) |
 | China, guessed | 535 | 155/535 (29%) | 48 | 37/48 (77%) | 19/48 (40%) | +38 (+21 to +56) |
 | China, a series named | 535 | 155/535 (29%) | 278 | 260/278 (94%) | 115/278 (41%) | +52 (+45 to +59) |
@@ -193,14 +200,14 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | all but Starlink: days before | with a title on file | title names none | claims scored | claim right | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|---|
-| at lift-off | 1337 | 232/1337 (17%) | 963 | 942/963 (98%) | 340/963 (35%) | +63 (+58 to +67) |
-| 1 h | 1334 | 235/1334 (18%) | 957 | 936/957 (98%) | 338/957 (35%) | +62 (+58 to +67) |
-| 6 h | 1330 | 234/1330 (18%) | 953 | 932/953 (98%) | 337/953 (35%) | +62 (+58 to +67) |
-| 1 d | 1318 | 252/1318 (19%) | 937 | 913/937 (97%) | 334/937 (36%) | +62 (+57 to +67) |
-| 3 d | 1259 | 235/1259 (19%) | 893 | 869/893 (97%) | 316/893 (35%) | +62 (+57 to +67) |
-| 7 d | 1139 | 190/1139 (17%) | 822 | 808/822 (98%) | 284/822 (35%) | +64 (+59 to +69) |
-| 14 d | 1033 | 159/1033 (15%) | 750 | 742/750 (99%) | 249/750 (33%) | +66 (+60 to +71) |
-| 30 d | 887 | 120/887 (14%) | 652 | 649/652 (100%) | 208/652 (32%) | +68 (+62 to +72) |
+| at lift-off | 1331 | 231/1331 (17%) | 958 | 937/958 (98%) | 336/958 (35%) | +63 (+58 to +68) |
+| 1 h | 1328 | 234/1328 (18%) | 952 | 931/952 (98%) | 334/952 (35%) | +63 (+58 to +67) |
+| 6 h | 1324 | 233/1324 (18%) | 948 | 927/948 (98%) | 333/948 (35%) | +63 (+58 to +67) |
+| 1 d | 1312 | 251/1312 (19%) | 932 | 908/932 (97%) | 330/932 (35%) | +62 (+57 to +67) |
+| 3 d | 1254 | 234/1254 (19%) | 889 | 865/889 (97%) | 313/889 (35%) | +62 (+57 to +67) |
+| 7 d | 1136 | 189/1136 (17%) | 820 | 806/820 (98%) | 283/820 (35%) | +64 (+59 to +69) |
+| 14 d | 1030 | 158/1030 (15%) | 748 | 740/748 (99%) | 248/748 (33%) | +66 (+61 to +71) |
+| 30 d | 884 | 119/884 (13%) | 650 | 647/650 (100%) | 207/650 (32%) | +68 (+62 to +73) |
 
 | China, titles with a sure time only: days before | with a title on file | title names none | claims scored | claim right | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|---|
@@ -217,19 +224,19 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | launches | firmness | right | made a day or more ahead | made in the last day |
 |---|---|---|---|---|
-| all | stated | 1624/1654 (98%) | 1559/1589 (98%) | 65/65 (100%) |
+| all | stated | 1619/1649 (98%) | 1554/1584 (98%) | 65/65 (100%) |
 | all | guessed | 60/80 (75%) | 51/68 (75%) | 9/12 (75%) |
-| all but Starlink | stated | 1283/1313 (98%) | 1218/1248 (98%) | 65/65 (100%) |
+| all but Starlink | stated | 1278/1308 (98%) | 1213/1243 (98%) | 65/65 (100%) |
 | all but Starlink | guessed | 59/79 (75%) | 50/67 (75%) | 9/12 (75%) |
 | China | stated | 350/373 (94%) | 332/355 (94%) | 18/18 (100%) |
 | China | guessed | 44/62 (71%) | 35/50 (70%) | 9/12 (75%) |
-| Russia | stated | 208/210 (99%) | 192/194 (99%) | 16/16 (100%) |
+| Russia | stated | 204/206 (99%) | 188/190 (99%) | 16/16 (100%) |
 | Russia | guessed | 4/5 (80%) | 4/5 (80%) | 0/0 |
 | United States | stated | 699/702 (100%) | 692/695 (100%) | 7/7 (100%) |
 | United States | guessed | 4/5 (80%) | 4/5 (80%) | 0/0 |
 | United States but Starlink | stated | 358/361 (99%) | 351/354 (99%) | 7/7 (100%) |
 | United States but Starlink | guessed | 3/4 (75%) | 3/4 (75%) | 0/0 |
-| other countries | stated | 367/369 (99%) | 343/345 (99%) | 24/24 (100%) |
+| other countries | stated | 366/368 (99%) | 342/344 (99%) | 24/24 (100%) |
 | other countries | guessed | 8/8 (100%) | 8/8 (100%) | 0/0 |
 
 #### Payload claims that stood at lift-off and were wrong: 21
@@ -262,15 +269,15 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | launches | with a title on file | title names none | claims scored | claim right | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|---|
-| all | 1679 | 126/1679 (8%) | 1553 | 1517/1553 (98%) | 964/1553 (62%) | +36 (+29 to +43) |
-| all but Starlink | 1337 | 125/1337 (9%) | 1212 | 1176/1212 (97%) | 623/1212 (51%) | +46 (+40 to +51) |
+| all | 1673 | 126/1673 (8%) | 1547 | 1511/1547 (98%) | 962/1547 (62%) | +35 (+29 to +43) |
+| all but Starlink | 1331 | 125/1331 (9%) | 1206 | 1170/1206 (97%) | 621/1206 (51%) | +46 (+40 to +51) |
 | China | 535 | 49/535 (9%) | 486 | 460/486 (95%) | 163/486 (34%) | +61 (+53 to +68) |
-| Russia | 204 | 34/204 (17%) | 170 | 169/170 (99%) | 90/170 (53%) | +46 (+37 to +56) |
+| Russia | 199 | 34/199 (17%) | 165 | 164/165 (99%) | 88/165 (53%) | +46 (+36 to +56) |
 | United States | 670 | 10/670 (1%) | 660 | 653/660 (99%) | 552/660 (84%) | +15 (+11 to +22) |
 | United States but Starlink | 328 | 9/328 (3%) | 319 | 312/319 (98%) | 211/319 (66%) | +32 (+25 to +40) |
-| other countries | 270 | 33/270 (12%) | 237 | 235/237 (99%) | 159/237 (67%) | +32 (+24 to +41) |
+| other countries | 269 | 33/269 (12%) | 236 | 234/236 (99%) | 159/236 (67%) | +32 (+23 to +41) |
 | NASASpaceflight forum | 1591 | 130/1591 (8%) | 1461 | 1436/1461 (98%) | 927/1461 (63%) | +35 (+29 to +43) |
-| Novosti Kosmonavtiki forum | 388 | 17/388 (4%) | 371 | 350/371 (94%) | 139/371 (37%) | +57 (+49 to +64) |
+| Novosti Kosmonavtiki forum | 374 | 17/374 (5%) | 357 | 336/357 (94%) | 133/357 (37%) | +57 (+49 to +64) |
 | China, stated | 535 | 49/535 (9%) | 436 | 420/436 (96%) | 149/436 (34%) | +62 (+54 to +70) |
 | China, guessed | 535 | 49/535 (9%) | 50 | 40/50 (80%) | 14/50 (28%) | +52 (+37 to +65) |
 
@@ -289,14 +296,14 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | all but Starlink: days before | with a title on file | title names none | claims scored | claim right | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|---|
-| at lift-off | 1337 | 125/1337 (9%) | 1212 | 1176/1212 (97%) | 623/1212 (51%) | +46 (+40 to +51) |
-| 1 h | 1334 | 126/1334 (9%) | 1208 | 1174/1208 (97%) | 621/1208 (51%) | +46 (+41 to +51) |
-| 6 h | 1330 | 126/1330 (9%) | 1204 | 1169/1204 (97%) | 619/1204 (51%) | +46 (+40 to +51) |
-| 1 d | 1318 | 114/1318 (9%) | 1204 | 1169/1204 (97%) | 625/1204 (52%) | +45 (+40 to +50) |
-| 3 d | 1259 | 113/1259 (9%) | 1146 | 1111/1146 (97%) | 608/1146 (53%) | +44 (+39 to +49) |
-| 7 d | 1139 | 103/1139 (9%) | 1036 | 1000/1036 (97%) | 562/1036 (54%) | +42 (+38 to +47) |
-| 14 d | 1033 | 101/1033 (10%) | 932 | 897/932 (96%) | 515/932 (55%) | +41 (+36 to +46) |
-| 30 d | 887 | 98/887 (11%) | 789 | 756/789 (96%) | 433/789 (55%) | +41 (+36 to +46) |
+| at lift-off | 1331 | 125/1331 (9%) | 1206 | 1170/1206 (97%) | 621/1206 (51%) | +46 (+40 to +51) |
+| 1 h | 1328 | 126/1328 (9%) | 1202 | 1168/1202 (97%) | 619/1202 (51%) | +46 (+40 to +51) |
+| 6 h | 1324 | 126/1324 (10%) | 1198 | 1163/1198 (97%) | 617/1198 (52%) | +46 (+40 to +51) |
+| 1 d | 1312 | 114/1312 (9%) | 1198 | 1163/1198 (97%) | 623/1198 (52%) | +45 (+40 to +50) |
+| 3 d | 1254 | 113/1254 (9%) | 1141 | 1106/1141 (97%) | 606/1141 (53%) | +44 (+39 to +49) |
+| 7 d | 1136 | 103/1136 (9%) | 1033 | 997/1033 (97%) | 561/1033 (54%) | +42 (+37 to +47) |
+| 14 d | 1030 | 101/1030 (10%) | 929 | 894/929 (96%) | 514/929 (55%) | +41 (+36 to +46) |
+| 30 d | 884 | 98/884 (11%) | 786 | 753/786 (96%) | 432/786 (55%) | +41 (+36 to +46) |
 
 | China, titles with a sure time only: days before | with a title on file | title names none | claims scored | claim right | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|---|
@@ -313,19 +320,19 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | launches | firmness | right | made a day or more ahead | made in the last day |
 |---|---|---|---|---|
-| all | stated | 1492/1583 (94%) | 1466/1554 (94%) | 26/29 (90%) |
+| all | stated | 1486/1577 (94%) | 1460/1548 (94%) | 26/29 (90%) |
 | all | guessed | 78/119 (66%) | 74/113 (65%) | 4/6 (67%) |
-| all but Starlink | stated | 1151/1242 (93%) | 1125/1213 (93%) | 26/29 (90%) |
+| all but Starlink | stated | 1145/1236 (93%) | 1119/1207 (93%) | 26/29 (90%) |
 | all but Starlink | guessed | 78/119 (66%) | 74/113 (65%) | 4/6 (67%) |
 | China | stated | 416/474 (88%) | 398/453 (88%) | 18/21 (86%) |
 | China | guessed | 64/102 (63%) | 60/96 (62%) | 4/6 (67%) |
-| Russia | stated | 186/194 (96%) | 183/191 (96%) | 3/3 (100%) |
+| Russia | stated | 181/189 (96%) | 178/186 (96%) | 3/3 (100%) |
 | Russia | guessed | 6/7 (86%) | 6/7 (86%) | 0/0 |
 | United States | stated | 654/669 (98%) | 654/669 (98%) | 0/0 |
 | United States | guessed | 0/1 (0%) | 0/1 (0%) | 0/0 |
 | United States but Starlink | stated | 313/328 (95%) | 313/328 (95%) | 0/0 |
 | United States but Starlink | guessed | 0/1 (0%) | 0/1 (0%) | 0/0 |
-| other countries | stated | 236/246 (96%) | 231/241 (96%) | 5/5 (100%) |
+| other countries | stated | 235/245 (96%) | 230/240 (96%) | 5/5 (100%) |
 | other countries | guessed | 8/9 (89%) | 8/9 (89%) | 0/0 |
 
 #### Vehicle claims that stood at lift-off and were wrong: 36
@@ -373,7 +380,7 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | at lift-off: the claim was | claims scored | claim right | 95% range | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|
-| announced | 30 | 29/30 (97%) | 83 to 100% | 8/30 (27%) | +70 (+53 to +85) |
+| announced | 29 | 28/29 (97%) | 82 to 100% | 8/29 (28%) | +69 (+52 to +85) |
 | reported | 37 | 37/37 (100%) | 91 to 100% | 14/37 (38%) | +62 (+47 to +74) |
 | worked out | 23 | 17/23 (74%) | 52 to 90% | 8/23 (35%) | +39 (+19 to +62) |
 | not stated | 34 | 34/34 (100%) | 90 to 100% | 17/34 (50%) | +50 (+32 to +70) |
@@ -382,7 +389,7 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | 1 d: the claim was | claims scored | claim right | 95% range | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|
-| announced | 31 | 30/31 (97%) | 83 to 100% | 9/31 (29%) | +68 (+50 to +84) |
+| announced | 30 | 29/30 (97%) | 83 to 100% | 9/30 (30%) | +67 (+48 to +84) |
 | reported | 34 | 34/34 (100%) | 90 to 100% | 12/34 (35%) | +65 (+51 to +77) |
 | worked out | 23 | 16/23 (70%) | 47 to 87% | 7/23 (30%) | +39 (+20 to +62) |
 | not stated | 31 | 30/31 (97%) | 83 to 100% | 16/31 (52%) | +45 (+26 to +65) |
@@ -393,15 +400,15 @@ launches.json generated 2026-12-25T00:46:15Z. 1932 orbital launches have a threa
 
 | launches | left out: payload right | vehicle right | put back: payload right | vehicle right |
 |---|---|---|---|---|
-| all | 1283/1304 (98%) | 1517/1553 (98%) | 1284/1305 (98%) | 1518/1554 (98%) |
-| all but Starlink | 942/963 (98%) | 1176/1212 (97%) | 942/963 (98%) | 1176/1212 (97%) |
+| all | 1278/1299 (98%) | 1511/1547 (98%) | 1279/1300 (98%) | 1512/1548 (98%) |
+| all but Starlink | 937/958 (98%) | 1170/1206 (97%) | 937/958 (98%) | 1170/1206 (97%) |
 | China | 323/344 (94%) | 460/486 (95%) | 323/344 (94%) | 460/486 (95%) |
-| Russia | 142/142 (100%) | 169/170 (99%) | 142/142 (100%) | 169/170 (99%) |
+| Russia | 138/138 (100%) | 164/165 (99%) | 138/138 (100%) | 164/165 (99%) |
 | United States | 599/599 (100%) | 653/660 (99%) | 600/600 (100%) | 654/661 (99%) |
 | United States but Starlink | 258/258 (100%) | 312/319 (98%) | 258/258 (100%) | 312/319 (98%) |
-| other countries | 219/219 (100%) | 235/237 (99%) | 219/219 (100%) | 235/237 (99%) |
+| other countries | 218/218 (100%) | 234/236 (99%) | 218/218 (100%) | 234/236 (99%) |
 
-Launches with a title in both forums: 300; both name a payload in 197, one alone in 47, neither in 56.
+Launches with a title in both forums: 292; both name a payload in 190, one alone in 46, neither in 56.
 
 Payload claims neither rule settles, to judge by hand:
 
@@ -1673,17 +1680,17 @@ Payload claims neither rule settles, to judge by hand:
 
 | launches | n | repeat areas right | with claims right | gain, points (95% range) | Brier without / with | Brier gain (95% range) |
 |---|---|---|---|---|---|---|
-| at lift-off: every repeat-area call | 148 | 116/148 (78%) | 120/148 (81%) | +3 (+1 to +6) | 0.177 / 0.134 | +0.043 (+0.027 to +0.063) |
-| at lift-off: those with a claim too | 82 | 76/82 (93%) | 80/82 (98%) | +5 (+1 to +11) | 0.116 / 0.038 | +0.078 (+0.054 to +0.106) |
-| 1 d: every repeat-area call | 148 | 116/148 (78%) | 120/148 (81%) | +3 (+0 to +6) | 0.177 / 0.133 | +0.043 (+0.024 to +0.067) |
-| 1 d: those with a claim too | 80 | 74/80 (92%) | 78/80 (98%) | +5 (+0 to +12) | 0.116 / 0.035 | +0.080 (+0.047 to +0.117) |
-| 3 d: every repeat-area call | 148 | 116/148 (78%) | 119/148 (80%) | +2 (-1 to +5) | 0.177 / 0.136 | +0.041 (+0.020 to +0.063) |
-| 3 d: those with a claim too | 73 | 68/73 (93%) | 71/73 (97%) | +4 (-1 to +11) | 0.116 / 0.034 | +0.082 (+0.046 to +0.123) |
+| at lift-off: every repeat-area call | 148 | 116/148 (78%) | 120/148 (81%) | +3 (+1 to +6) | 0.177 / 0.134 | +0.042 (+0.026 to +0.062) |
+| at lift-off: those with a claim too | 80 | 74/80 (92%) | 78/80 (98%) | +5 (+1 to +11) | 0.117 / 0.039 | +0.078 (+0.054 to +0.106) |
+| 1 d: every repeat-area call | 148 | 116/148 (78%) | 120/148 (81%) | +3 (+0 to +6) | 0.177 / 0.134 | +0.043 (+0.023 to +0.066) |
+| 1 d: those with a claim too | 78 | 72/78 (92%) | 76/78 (97%) | +5 (+0 to +12) | 0.117 / 0.036 | +0.081 (+0.047 to +0.118) |
+| 3 d: every repeat-area call | 148 | 116/148 (78%) | 119/148 (80%) | +2 (-1 to +5) | 0.177 / 0.137 | +0.040 (+0.019 to +0.063) |
+| 3 d: those with a claim too | 72 | 67/72 (93%) | 70/72 (97%) | +4 (-1 to +11) | 0.116 / 0.034 | +0.082 (+0.046 to +0.123) |
 | 7 d: every repeat-area call | 148 | 116/148 (78%) | 118/148 (80%) | +1 (-3 to +5) | 0.177 / 0.140 | +0.036 (+0.010 to +0.063) |
 | 7 d: those with a claim too | 61 | 57/61 (93%) | 59/61 (97%) | +3 (-7 to +12) | 0.113 / 0.025 | +0.088 (+0.032 to +0.132) |
 | 1 d, titles with a sure time only | 72 | 66/72 (92%) | 70/72 (97%) | +6 (-1 to +13) | 0.120 / 0.034 | +0.086 (+0.048 to +0.128) |
 
-One day ahead the two name the same series on 74 launches, right on 73; different ones on 6, where the claim was right on 5 and the repeat areas on 1.
+One day ahead the two name the same series on 72 launches, right on 71; different ones on 6, where the claim was right on 5 and the repeat areas on 1.
 
 | launch | site | repeat areas said | claim said | flew |
 |---|---|---|---|---|
@@ -1698,15 +1705,15 @@ One day ahead the two name the same series on 74 launches, right on 73; differen
 
 | launches | n | base rate right | with claims right | gain, points (95% range) | Brier without / with | Brier gain (95% range) |
 |---|---|---|---|---|---|---|
-| at lift-off: all but Starlink | 370 | 142/370 (38%) | 343/370 (93%) | +54 (+48 to +61) | 0.228 / 0.065 | +0.163 (+0.125 to +0.200) |
+| at lift-off: all but Starlink | 368 | 141/368 (38%) | 341/368 (93%) | +54 (+48 to +61) | 0.227 / 0.066 | +0.161 (+0.122 to +0.198) |
 | at lift-off: China | 212 | 61/212 (29%) | 188/212 (89%) | +60 (+52 to +67) | 0.231 / 0.097 | +0.134 (+0.079 to +0.189) |
-| 1 d: all but Starlink | 359 | 142/359 (40%) | 326/359 (91%) | +51 (+45 to +58) | 0.223 / 0.082 | +0.141 (+0.103 to +0.182) |
+| 1 d: all but Starlink | 357 | 141/357 (39%) | 324/357 (91%) | +51 (+45 to +58) | 0.221 / 0.082 | +0.139 (+0.099 to +0.180) |
 | 1 d: China | 203 | 59/203 (29%) | 174/203 (86%) | +57 (+49 to +64) | 0.224 / 0.123 | +0.101 (+0.040 to +0.166) |
-| 3 d: all but Starlink | 341 | 135/341 (40%) | 310/341 (91%) | +51 (+44 to +58) | 0.229 / 0.081 | +0.147 (+0.109 to +0.190) |
+| 3 d: all but Starlink | 339 | 134/339 (40%) | 308/339 (91%) | +51 (+44 to +58) | 0.227 / 0.082 | +0.145 (+0.106 to +0.187) |
 | 3 d: China | 190 | 55/190 (29%) | 163/190 (86%) | +57 (+48 to +65) | 0.231 / 0.123 | +0.109 (+0.046 to +0.174) |
-| 7 d: all but Starlink | 294 | 117/294 (40%) | 272/294 (93%) | +53 (+45 to +60) | 0.237 / 0.069 | +0.168 (+0.127 to +0.210) |
+| 7 d: all but Starlink | 293 | 117/293 (40%) | 271/293 (92%) | +53 (+45 to +60) | 0.235 / 0.069 | +0.166 (+0.123 to +0.207) |
 | 7 d: China | 152 | 45/152 (30%) | 134/152 (88%) | +59 (+48 to +68) | 0.241 / 0.106 | +0.136 (+0.059 to +0.208) |
-| 1 d: all but Starlink and unnamed Kosmos | 326 | 116/326 (36%) | 294/326 (90%) | +55 (+48 to +62) | 0.233 / 0.086 | +0.147 (+0.100 to +0.193) |
+| 1 d: all but Starlink and unnamed Kosmos | 325 | 116/325 (36%) | 293/325 (90%) | +54 (+48 to +61) | 0.231 / 0.086 | +0.145 (+0.100 to +0.191) |
 
 ### China, by what the claim rested on, one day ahead
 
@@ -1752,26 +1759,26 @@ One day ahead the two name the same series on 74 launches, right on 73; differen
 
 | launches | flown | repeat-area call | a series claimed a day ahead | either |
 |---|---|---|---|---|
-| all but Starlink | 759 | 95/759 (13%) | 133/759 (18%) | 194/759 (26%) |
+| all but Starlink | 759 | 95/759 (13%) | 130/759 (17%) | 193/759 (25%) |
 | China | 324 | 78/324 (24%) | 67/324 (21%) | 121/324 (37%) |
 
 ### Rates a claim would carry (Starlink left out)
 
 | days before | firmness | launches | right | 95% range |
 |---|---|---|---|---|
-| at lift-off | stated | all | 385/404 (95%) | 93 to 97% |
+| at lift-off | stated | all | 381/400 (95%) | 93 to 97% |
 | at lift-off | stated | China | 223/239 (93%) | 89 to 96% |
 | at lift-off | guessed | all | 32/42 (76%) | 61 to 88% |
 | at lift-off | guessed | China | 29/39 (74%) | 58 to 87% |
-| 1 d | stated | all | 371/396 (94%) | 91 to 96% |
+| 1 d | stated | all | 367/392 (94%) | 91 to 96% |
 | 1 d | stated | China | 212/233 (91%) | 87 to 94% |
 | 1 d | guessed | all | 27/37 (73%) | 56 to 86% |
 | 1 d | guessed | China | 24/34 (71%) | 53 to 85% |
-| 3 d | stated | all | 354/378 (94%) | 91 to 96% |
+| 3 d | stated | all | 351/375 (94%) | 91 to 96% |
 | 3 d | stated | China | 201/221 (91%) | 86 to 94% |
 | 3 d | guessed | all | 21/30 (70%) | 51 to 85% |
 | 3 d | guessed | China | 18/27 (67%) | 46 to 83% |
-| 7 d | stated | all | 309/325 (95%) | 92 to 97% |
+| 7 d | stated | all | 308/324 (95%) | 92 to 97% |
 | 7 d | stated | China | 167/179 (93%) | 89 to 96% |
 | 7 d | guessed | all | 16/24 (67%) | 45 to 84% |
 | 7 d | guessed | China | 13/21 (62%) | 38 to 82% |
