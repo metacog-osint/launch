@@ -1,4 +1,4 @@
-# Launch method (`launch-1.81`, 25 Dec 2026)
+# Launch method (`launch-1.82`, 25 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -556,24 +556,34 @@ beside its grade. The mark says who posted and how that account has done, measur
 change the grade and it does not make the claim checked. `check` says that: an outcome is confirmed by Launch
 Library 2 at the time it gave the result; a notice claim stays unchecked until a notice Launch holds bears it out. The register (`history/watchers.json`)
 lists public analysts, reporters, outlets and long-standing pen names only, each with the accounts checked on each
-platform (Bluesky by its DID) and its measured record: own posts on Bluesky from 19 Nov to 10 Dec 2026, replies and
-reposts left out, counted by hand on 11 Dec 2026 against the 21 launches flown in the change log in those dates.
-Delay runs from lift-off as the change log gives it to the first post that reports the launch; a first is a date
-for a launch given before Launch Library 2 listed it. Three weeks on one platform: a description, not a rating.
-X accounts are not listed until they are read there, and no X post is read by script.
+platform (Bluesky by its DID) and its measured record: own posts from 19 Nov to 10 Dec 2026, reposts left out,
+counted by hand against the 20 launches flown in the change log in those dates. Bluesky was counted on 11 Dec 2026
+with replies left out. X was counted on 14 Dec 2026 with replies included, so its post counts run higher. A post that
+reports several launches counts for each. Delay runs from lift-off as the change log gives it to the first post that
+reports the launch; a first is a date for a launch given before Launch Library 2 listed it. Three weeks: a
+description, not a rating.
 
-| Name | Kind | Bluesky | Covers | Record |
-|---|---|---|---|---|
-| Jonathan McDowell | analyst | planet4589.bsky.social | every orbital launch after the fact: lift-off minute, payloads, orbit; catalogue changes | 65 posts; 14 of 21 launches reported; median 13 h after lift-off (3 min to 3.5 days); 0 firsts |
-| T.S. Kelso (CelesTrak) | analyst | tskelso.bsky.social | element sets for each launch's objects, usually 1 to 2 days after launch | 30 posts; 13 of 21 launches reported; median 21 h after lift-off (4 h to 39 h); 0 firsts |
-| Anatoly Zak (RussianSpaceWeb) | reporter | anatolyzak.bsky.social | Russian launches live; reads Russian navigational and air warnings | 29 posts; 1 of 21 launches reported, 51 s after lift-off (Progress MS-36); 1 first: on 2 Dec 2026 read warnings as a Soyuz launch from Plesetsk, 2 h 22 min before Launch Library 2 listed it |
-| NASASpaceflight.com | outlet | nasaspaceflight.com | US launches live, and articles | 136 posts; 11 of 21 launches reported; median 25 min after lift-off (10 min to 37 min, one article at 4.3 h); 0 firsts |
-| Cosmic Penguin (pen name) | analyst | cosmicpenguinov103.bsky.social | Chinese and Russian launches and their closure notices | 3 posts; 1 of 21 launches reported, 6.3 h after lift-off (3 Dec 2026, Plesetsk); posts mainly on X, not yet measured there |
-| Marco Langbroek | analyst | marcolangbroek.bsky.social | navigational warnings for missile tests and reentries, reentry forecasts, tracking of classified payloads | 40 posts; none of the change log's launches reported: his subjects (missile tests, reentries) are not launches in the change log, so not measurable on it |
+**X accounts (launch-1.82, 25 Dec 2026).** Four rows now list the account's X handle, each checked on X. X is read by
+hand in a signed-in browser and never by script; a record from X is dated from its post number and links the post in
+the form that carries no handle. Where a post on X repeats one already filed from the same account's Bluesky feed
+(same launch, same claim, within 3 minutes), only the Bluesky record is kept. The Bluesky figures were corrected the
+same day: 20 launches flew in the dates, not 21 (the 21st flew on 11 Dec), and McDowell's count rose from 14 to 18
+because each launch in a batch post is now counted.
 
-Where McDowell's or CelesTrak's lift-off minute differs from Launch Library 2's, the two agree with each other on all
-three launches both timed (Yaogan 49, Kinetica 1, Kuaizhou 11), and Launch's History takes GCAT's time on joined
-records. Posts are read by hand through Bluesky's public AppView (`public.api.bsky.app`, no account; its robots.txt
+| Name | Kind | Bluesky | X | Covers | Record on Bluesky | Record on X |
+|---|---|---|---|---|---|---|
+| Jonathan McDowell | analyst | planet4589.bsky.social | planet4589 | every orbital launch after the fact: lift-off minute, payloads, orbit; catalogue changes | 65 posts; 18 of 20 launches reported; median 14 h after lift-off (3 min to 3.5 days); 0 firsts | about 91 posts; 18 of 20 launches reported; median 14 h; repeats his Bluesky posts within 3 minutes; nothing before lift-off |
+| T.S. Kelso (CelesTrak) | analyst | tskelso.bsky.social | not read | element sets for each launch's objects, usually 1 to 2 days after launch | 30 posts; 13 of 20 launches reported; median 22 h after lift-off (4 h to 39 h); 0 firsts | |
+| Anatoly Zak (RussianSpaceWeb) | reporter | anatolyzak.bsky.social | RussianSpaceWeb | Russian launches live; reads Russian navigational and air warnings | 29 posts; 1 of 20 launches reported, 51 s after lift-off (Progress MS-36); 1 first: on 2 Dec 2026 read warnings as a Soyuz launch from Plesetsk, 2 h 22 min before Launch Library 2 listed it | about 65 posts; both Russian launches reported (36 s and 1.1 h after lift-off); the same first, and the Progress MS-36 time 16 min before Launch Library 2's update |
+| NASASpaceflight.com | outlet | nasaspaceflight.com | not read | US launches live, and articles | 136 posts; 11 of 20 launches reported; median 25 min after lift-off (10 min to 37 min, one article at 4.3 h); 0 firsts | |
+| Cosmic Penguin (pen name) | analyst | cosmicpenguinov103.bsky.social | Cosmic_Penguin | Chinese and Russian launches and their closure notices | 3 posts; 1 of 20 launches reported, 6.3 h after lift-off (3 Dec 2026, Plesetsk) | about 133 posts; 9 of 20 launches reported, Chinese and Russian only; median 1 h after lift-off (6 min to 6.3 h); vehicle or payload stated before lift-off for 8 launches, all 8 right on the vehicle or family, one satellite number off by one; named Yaogan for the 9 Dec Long March 4B 5 h before lift-off, before Launch Library 2 |
+| Marco Langbroek | analyst | marcolangbroek.bsky.social | Marco_Langbroek | navigational warnings for missile tests and reentries, reentry forecasts, tracking of classified payloads | 40 posts; none of the change log's launches reported: his subjects (missile tests, reentries) are not launches in the change log, so not measurable on it | about 80 posts; none of the change log's launches reported |
+
+A stated lift-off minute is compared with the lift-off time the change log gives for the flown launch, not with the
+time planned beforehand. On that comparison McDowell matches on 17 of 17 launches where he states a minute and
+CelesTrak on 13 of 13, on Bluesky; an earlier version of this table compared with the planned time and so showed
+both as a few minutes late on Chinese launches. Launch's History takes GCAT's time on joined
+records. Bluesky posts are read by hand through Bluesky's public AppView (`public.api.bsky.app`, no account; its robots.txt
 allows crawling the public API): `python tools/launch.py social bsky --picks FILE` dates each picked post from the
 platform's own time, and a person writes its claim and description in Launch's words. No post text is kept.
 

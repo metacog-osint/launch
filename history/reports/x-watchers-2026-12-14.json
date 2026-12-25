@@ -1,0 +1,1911 @@
+{
+ "schema": "reports/2",
+ "run": "x-watchers-2026-12-14",
+ "generated_at": "2026-12-25T22:54:33Z",
+ "source_note": "X posts by launch watchers read by hand in a signed-in browser on 14 Dec 2026, 19:05 to 19:26 and 20:30 to 21:25 UTC, launch-word searches and then whole feeds; each dated from its post number; descriptions in Launch's words, no post text",
+ "n": 52,
+ "reports": [
+  {
+   "id": "x:2120806539451605494",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2120806539451605494",
+   "title": "Cosmic Penguin names Kuaizhou 11 for a launch that later moved to 2 December",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-11-12T09:10:56Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-12T09:10:56Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "e2523821-9760-4cb4-ad1f-7ce2e30419bd"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-02T15:19:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2123706692492042738",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2123706692492042738",
+   "title": "Cosmic Penguin expects a Long March 8A with SatNet satellites from Wenchang on 20 November",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-11-20T11:59:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-11-20T09:15:06Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-20T09:15:06Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2975167-7c6f-4403-99e1-b40df17c8140"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-20T16:14:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2123749377118552429",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2123749377118552429",
+   "title": "Cosmic Penguin reports that Long March 8A SatNet LEO Group 30 has flown, no time given",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-20T12:04:43Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-20T12:04:43Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2975167-7c6f-4403-99e1-b40df17c8140"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-20T16:14:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2123818425051119808",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2123818425051119808",
+   "title": "Cosmic Penguin reports the launch of Long March 8A SatNet LEO Group 30, lift-off 11:59 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-20T11:59:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-20T16:39:05Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-20T16:39:05Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2975167-7c6f-4403-99e1-b40df17c8140"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-20T16:14:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2124280775680077964",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2124280775680077964",
+   "title": "Jonathan McDowell reports the launch of Long March 8A SatNet LEO Group 30, lift-off 11:59 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-20T11:59:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-21T23:16:18Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-21T23:16:18Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2975167-7c6f-4403-99e1-b40df17c8140"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-20T16:14:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2124280806579351605",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2124280806579351605",
+   "title": "Jonathan McDowell reports the launch of Falcon 9 USSF-317, lift-off 04:20 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-21T04:20:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-21T23:16:26Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-21T23:16:26Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "76617033-4dc0-4448-b50c-e5b0d5a18539"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-21T06:26:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2124586343107842235",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Anatoly Zak (RussianSpaceWeb)",
+   "author_kind": "reporter",
+   "grade": "B",
+   "url": "https://x.com/i/status/2124586343107842235",
+   "title": "Anatoly Zak gives 10:13 UTC for Progress MS-36, from a source, against a time of 05:03 listed elsewhere",
+   "title_kind": "ours",
+   "claim": "announcement",
+   "extract": {
+    "net_utc": "2026-11-24T10:13:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-11-22T19:30:31Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-22T19:30:31Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8dd5de11-831b-445f-86f0-bffefe0550d9"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-24T10:29:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "zak"
+  },
+  {
+   "id": "x:2124622398448087057",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2124622398448087057",
+   "title": "Jonathan McDowell reports the launch of Falcon 9 NROL-136, lift-off 12:23 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-22T12:23:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-22T21:53:48Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-22T21:53:48Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "951a341f-236b-42fe-a667-4ab2fcf36eac"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-22T14:41:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2125381619129168339",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2125381619129168339",
+   "title": "Cosmic Penguin relays an ignition time of 00:18:49 for Shenzhou 24, eight minutes ahead",
+   "title_kind": "ours",
+   "claim": "announcement",
+   "extract": {
+    "net_utc": "2026-11-25T00:18:49Z",
+    "net_precision": "second"
+   },
+   "posted_utc": "2026-11-25T00:10:40Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-25T00:10:40Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "c9605b67-8a53-4239-a8ae-577fe3b79799"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-25T00:40:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2125387119728197907#266",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2125387119728197907",
+   "title": "Jonathan McDowell reports the launch of Falcon 9 USSF-266, lift-off 16:08 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-24T16:08:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-25T00:32:31Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-25T00:32:31Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "460d9db7-eaf6-4cd9-b095-cff433534c09"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-24T18:12:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2125387119728197907#ar64",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2125387119728197907",
+   "title": "Jonathan McDowell reports the launch of Ariane 64 Amazon Leo LE-04, lift-off 11:14 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-24T11:14:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-25T00:32:31Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-25T00:32:31Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "7bdc412b-c965-4517-a131-f57a01189803"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-24T13:31:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2125387119728197907#prog",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2125387119728197907",
+   "title": "Jonathan McDowell reports the launch of Progress MS-36, lift-off 10:17 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-24T10:17:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-25T00:32:31Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-25T00:32:31Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8dd5de11-831b-445f-86f0-bffefe0550d9"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-24T10:29:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2125389469247291422",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2125389469247291422",
+   "title": "Cosmic Penguin reports the launch of Shenzhou 24, lift-off 00:18 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-25T00:18:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-25T00:41:51Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-25T00:41:51Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "c9605b67-8a53-4239-a8ae-577fe3b79799"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-25T00:40:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2125842624045273539",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2125842624045273539",
+   "title": "Cosmic Penguin reads drop zones as a Long March 2D with a classified payload from Xichang",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-11-26T09:35:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-11-26T06:42:32Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-26T06:42:32Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "b00f0e9a-48d6-4f26-9cb5-7d19169ff7c4"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-26T11:19:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2125917058877571357",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2125917058877571357",
+   "title": "Cosmic Penguin reports the launch of Long March 2D Yaogan 49 Group 01, lift-off 09:38 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-26T09:38:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-26T11:38:19Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-26T11:38:19Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "b00f0e9a-48d6-4f26-9cb5-7d19169ff7c4"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-26T11:19:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2126210084891992153",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126210084891992153",
+   "title": "Cosmic Penguin reads drop zones as a Long March 6A with a Yaogan 50 satellite from Taiyuan",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-11-27T13:00:00Z",
+    "net_precision": "hour"
+   },
+   "posted_utc": "2026-11-27T07:02:41Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-27T07:02:41Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a6421db3-7c8a-4cf7-a659-cec195140f7f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-27T17:47:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2126210084891992153#number",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126210084891992153",
+   "title": "Cosmic Penguin numbers that Long March 6A payload Yaogan 50-03; it was 50-04",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-11-27T07:02:41Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-27T07:02:41Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a6421db3-7c8a-4cf7-a659-cec195140f7f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "contradicted",
+    "by": "ll2",
+    "at": "2026-11-27T17:47:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2126377624616468833",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126377624616468833",
+   "title": "Cosmic Penguin reports the launch of Long March 6A Yaogan 50-04, lift-off 13:05 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-27T13:05:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-27T18:08:26Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-27T18:08:26Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a6421db3-7c8a-4cf7-a659-cec195140f7f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-27T17:47:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2126818681661603858",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126818681661603858",
+   "title": "Cosmic Penguin reads a track from Taiyuan as the third Long March 6C",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-11-29T03:50:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-11-28T23:21:02Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-28T23:21:02Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "13270554-4bdb-42ae-916f-1bb54492204f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-29T04:42:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2126837339372548308#2d",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126837339372548308",
+   "title": "Jonathan McDowell reports the launch of Long March 2D Yaogan 49 Group 01, lift-off 09:38 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-26T09:38:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-29T00:35:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-29T00:35:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "b00f0e9a-48d6-4f26-9cb5-7d19169ff7c4"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-26T11:19:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2126837339372548308#6a",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126837339372548308",
+   "title": "Jonathan McDowell reports the launch of Long March 6A Yaogan 50-04, lift-off 13:05 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-27T13:05:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-29T00:35:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-29T00:35:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a6421db3-7c8a-4cf7-a659-cec195140f7f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-27T17:47:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2126837339372548308#strix",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126837339372548308",
+   "title": "Jonathan McDowell reports the launch of Electron StriX, lift-off 00:15 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-27T00:15:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-29T00:35:11Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-29T00:35:11Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "2093e4fc-ac8c-4296-a1b5-deececee6a72"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-27T04:48:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2126901689198547405",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2126901689198547405",
+   "title": "Cosmic Penguin reports the launch of Long March 6C, four satellites, lift-off 03:53 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-11-29T03:53:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-11-29T04:50:53Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-29T04:50:53Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "13270554-4bdb-42ae-916f-1bb54492204f"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-11-29T04:42:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2127538371593675013",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2127538371593675013",
+   "title": "Cosmic Penguin says the launch off Guangdong is a Kinetica 1",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-12-01T01:45:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-11-30T23:00:50Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-30T23:00:50Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-01T02:35:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2127539157043929528",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2127539157043929528",
+   "title": "Cosmic Penguin expects a sun-synchronous rideshare of three or more satellites, not named",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-11-30T23:03:57Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-30T23:03:57Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-01T02:35:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2127539157043929528#yellow-sea",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2127539157043929528",
+   "title": "Cosmic Penguin says a second Kinetica 1 sea launch is planned, from the Yellow Sea; no date or payload",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-11-30T23:03:57Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-30T23:03:57Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "987c220c-0e1f-41ed-95b4-5980efa8e907"
+    ],
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2127588864722383210",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "CAS Space",
+   "author_kind": "operator",
+   "grade": "A",
+   "url": "https://x.com/i/status/2127588864722383210",
+   "title": "CAS Space reports its Kinetica 1 Y17 launched from the sea off Guangdong with the three satellites of Tiangang Group 01",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-01T02:21:28Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-01T02:21:28Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-01T02:35:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser"
+  },
+  {
+   "id": "x:2127589211062567166",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2127589211062567166",
+   "title": "Cosmic Penguin reports the launch of Kinetica 1 Tiangang Group 01, lift-off 01:49 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-01T01:49:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-01T02:22:51Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-01T02:22:51Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8b46d360-6b3b-423f-9036-d5568e485624"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-01T02:35:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2127832715693081050",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2127832715693081050",
+   "title": "Cosmic Penguin expects Kuaizhou 11 with AZSPACE experiment spacecraft on 2 December",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-12-02T11:55:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-12-01T18:30:27Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-01T18:30:27Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "e2523821-9760-4cb4-ad1f-7ce2e30419bd"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-02T15:19:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2128149194388943220",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2128149194388943220",
+   "title": "Cosmic Penguin reports the launch of Kuaizhou 11 DEAR-6 and DEAR-11, lift-off 11:56 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-02T11:56:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-02T15:28:01Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-02T15:28:01Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "e2523821-9760-4cb4-ad1f-7ce2e30419bd"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-02T15:19:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2128347348623401291",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Anatoly Zak (RussianSpaceWeb)",
+   "author_kind": "reporter",
+   "grade": "B",
+   "url": "https://x.com/i/status/2128347348623401291",
+   "title": "Anatoly Zak relays TASS on a Soyuz launch from Plesetsk for the defence ministry",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-03T04:35:25Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-03T04:35:25Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a7943bb6-c5b4-4c16-b2c1-b2fc1dbae9ef"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-03T09:43:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "zak"
+  },
+  {
+   "id": "x:2129353142739296668",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2129353142739296668",
+   "title": "Jonathan McDowell reports the launch of Falcon 9 CHORUS, lift-off 12:55 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-04T12:55:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-05T23:12:05Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-05T23:12:05Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8bf5f61e-a7e1-41e6-aede-7b87e4beebab"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-04T18:58:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2130050256708702548",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2130050256708702548",
+   "title": "Cosmic Penguin reports Starlink 15-21 moved to 18 December",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-18T00:00:00Z",
+    "net_precision": "day"
+   },
+   "posted_utc": "2026-12-07T21:22:10Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-07T21:22:10Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "vehicle": "Falcon 9",
+    "payload": "Starlink 15-21",
+    "date": "2026-12-18",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2130728313609982076",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2130728313609982076",
+   "title": "Cosmic Penguin reads drop zones as a Long March 4B with a Yaogan payload from Jiuquan",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-12-09T23:25:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-12-09T18:16:31Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-09T18:16:31Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "269aaac7-1875-4fd8-88df-dadfdea16c50"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-10T00:11:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2130731989305033190",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2130731989305033190",
+   "title": "Cosmic Penguin expects a Long March 4 series launch from Taiyuan on 11 December",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-12-11T03:10:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-12-09T18:31:07Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-09T18:31:07Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "4fa7ff46-0475-41a1-ab4b-3eeea7386f54"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T03:41:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2130731989305033190#payload",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2130731989305033190",
+   "title": "Cosmic Penguin guesses that launch's payload is not a public one; it was Gaofen 7-02",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-12-09T18:31:07Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-09T18:31:07Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "4fa7ff46-0475-41a1-ab4b-3eeea7386f54"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "contradicted",
+    "by": "ll2",
+    "at": "2026-12-11T03:41:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2130820576025760199",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2130820576025760199",
+   "title": "Cosmic Penguin reports the launch of Long March 4B Yaogan 56-22 to 27, lift-off 23:27 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-09T23:27:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-10T00:23:08Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-10T00:23:08Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "269aaac7-1875-4fd8-88df-dadfdea16c50"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-10T00:11:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2131073731250602428",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2131073731250602428",
+   "title": "Cosmic Penguin relays an Angara 1.2 from Plesetsk as early as 11 December, perhaps four imaging satellites",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2026-12-11T00:00:00Z",
+    "net_precision": "day"
+   },
+   "posted_utc": "2026-12-10T17:09:05Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-10T17:09:05Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2987e9d-6996-4d39-a386-4de61b3f122d"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2131076782384464265",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2131076782384464265",
+   "title": "Cosmic Penguin reads Electron drop zones as a launch of the sixth BlackSky Gen-3 satellite",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "posted_utc": "2026-12-10T17:21:13Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-10T17:21:13Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "548df42c-ae26-4cc9-921a-f0042941911a"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-14T14:09:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2131144620935393737",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2131144620935393737",
+   "title": "Cosmic Penguin reads notices as the BlackSky Electron moving to 12 December",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-12T00:00:00Z",
+    "net_precision": "day"
+   },
+   "posted_utc": "2026-12-10T21:50:47Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-10T21:50:47Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "548df42c-ae26-4cc9-921a-f0042941911a"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2131374173549441234",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Anatoly Zak (RussianSpaceWeb)",
+   "author_kind": "reporter",
+   "grade": "B",
+   "url": "https://x.com/i/status/2131374173549441234",
+   "title": "Anatoly Zak reports witness signs of an Angara launch, not yet confirmed officially",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launch seen by witnesses"
+   },
+   "posted_utc": "2026-12-11T13:02:56Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-11T13:02:56Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2987e9d-6996-4d39-a386-4de61b3f122d"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T15:59:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "zak"
+  },
+  {
+   "id": "x:2131397408189972643",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Anatoly Zak (RussianSpaceWeb)",
+   "author_kind": "reporter",
+   "grade": "B",
+   "url": "https://x.com/i/status/2131397408189972643",
+   "title": "Anatoly Zak relays TASS confirming the Angara 1.2 launch",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-11T14:35:16Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-11T14:35:16Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2987e9d-6996-4d39-a386-4de61b3f122d"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T15:59:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "zak"
+  },
+  {
+   "id": "x:2131412981007470730",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2131412981007470730",
+   "title": "Jonathan McDowell reports the launch of Long March 4B Yaogan 56-22 to 27, lift-off 23:27 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-09T23:27:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-11T15:37:09Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-11T15:37:09Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "269aaac7-1875-4fd8-88df-dadfdea16c50"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-10T00:11:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2131413059570700382",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2131413059570700382",
+   "title": "Jonathan McDowell reports an Angara 1.2 launch from Plesetsk, time not yet known",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-11T00:00:00Z",
+    "net_precision": "day",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-11T15:37:27Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-11T15:37:27Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "a2987e9d-6996-4d39-a386-4de61b3f122d"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T15:59:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2131413098938630266",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2131413098938630266",
+   "title": "Jonathan McDowell reports the launch of Falcon 9 NROL-53, lift-off 14:00 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-11T14:00:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-11T15:37:37Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-11T15:37:37Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "8fca9e92-5fe8-405e-8713-a4c9ccff9c95"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-11T15:41:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2131481345436324286",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2131481345436324286",
+   "title": "Cosmic Penguin reads the BlackSky Electron as moving to 13 December",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-13T00:00:00Z",
+    "net_precision": "day"
+   },
+   "posted_utc": "2026-12-11T20:08:48Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-11T20:08:48Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "548df42c-ae26-4cc9-921a-f0042941911a"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2132095329386242532",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2132095329386242532",
+   "title": "Cosmic Penguin reports the BlackSky Electron scrub and a 14 December date",
+   "title_kind": "ours",
+   "claim": "scrub",
+   "extract": {
+    "net_utc": "2026-12-14T12:00:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-12-13T12:48:33Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-13T12:48:33Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "548df42c-ae26-4cc9-921a-f0042941911a"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2132226452271866276",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2132226452271866276",
+   "title": "Cosmic Penguin reads notices as a Rocket Lab HASTE launch moving to 15 December",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-15T00:00:00Z",
+    "net_precision": "day",
+    "reason": "bad weather on the 14th",
+    "reason_kind": "weather"
+   },
+   "posted_utc": "2026-12-13T21:29:35Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-13T21:29:35Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "vehicle": "HASTE",
+    "date": "2026-12-15",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2132329043013861765",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2132329043013861765",
+   "title": "Cosmic Penguin expects a Long March 12, probably with SatNet satellites, from Wenchang on 14 December",
+   "title_kind": "ours",
+   "claim": "speculation",
+   "extract": {
+    "net_utc": "2026-12-14T07:25:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2026-12-14T04:17:15Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-14T04:17:15Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5ce59e3a-c343-430f-ae4e-e608ba536754"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-14T12:22:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  },
+  {
+   "id": "x:2132388803218121005",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2132388803218121005",
+   "title": "Jonathan McDowell reports the launch of Falcon 9 USSF-321, lift-off 02:10 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-14T02:10:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-14T08:14:43Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-14T08:14:43Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "204d06d4-dc38-4551-9f8b-129db30504c5"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-14T03:56:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2132388848139149333",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Jonathan McDowell",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2132388848139149333",
+   "title": "Jonathan McDowell reports the launch of Long March 12 SatNet LEO Group 31, lift-off 07:25 UTC",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "net_utc": "2026-12-14T07:25:00Z",
+    "net_precision": "minute",
+    "outcome": "launched"
+   },
+   "posted_utc": "2026-12-14T08:14:53Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-14T08:14:53Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "5ce59e3a-c343-430f-ae4e-e608ba536754"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "ll2",
+    "at": "2026-12-14T12:22:00Z"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "mcdowell"
+  },
+  {
+   "id": "x:2132557443007955413",
+   "kind": "social",
+   "platform": "x",
+   "publisher": "Cosmic Penguin",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://x.com/i/status/2132557443007955413",
+   "title": "Cosmic Penguin reads notices as the Wallops HASTE launch moving to no earlier than 16 December",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "net_utc": "2026-12-16T00:00:00Z",
+    "net_precision": "day"
+   },
+   "posted_utc": "2026-12-14T19:24:50Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-14T19:24:50Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "ll2": [
+     "04522dea-1450-48f5-bc9d-2d7f1e637f9b"
+    ],
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "x-watchers-2026-12-14",
+   "via": "browser",
+   "watcher": "cosmic-penguin"
+  }
+ ]
+}
