@@ -469,6 +469,25 @@ Rules for scoring from the log:
 - Records from research runs (`history/reports/`, `reports/2`) are never used in an accuracy rate; they can inform a
   review and nothing else. Forum titles (`retro`) carry no first-seen time and are never scored for lead.
 
+## How the rates are rebuilt
+
+From launch-1.81 (25 Dec 2026). The repeat-area rates (`history/repeat_cal.json`: the payload series and the vehicle
+after one earlier launch or two and more, near repeats, drop distances) are rebuilt once a month by
+`tools/launch.py rerate --write` (`launch/rerate.py`). A rebuild reads every launch flown so far, so a scored launch
+counts once GCAT lists it. Each run appends to `history/rerate_log.json`: the rates before and after, which changed,
+the stored rates scored on the calls they had not seen, the back-test, and the scored calls in `data/scores.json`.
+
+- **The back-test:** over the two years before the read, each call is scored with its class's rate fixed at the start
+  and with the rate rebuilt each month from the calls before it.
+- **When a rebuild ships:** a rebuild ships unless rebuilding is clearly worse, which means that the call-by-call
+  difference in Brier score has a 95% range wholly above zero. Otherwise the stored rates stay, and the log says why.
+- **The scores:** Launch's scored calls are reported beside the back-test in each entry as a check. They do not
+  decide a rebuild, because they hold too few calls with a probability (one payload call on 25 Dec 2026).
+- Figures quoted on the page and in this file carry their date. The latest rates are in `history/repeat_cal.json` and
+  the log ([rerate.md](../docs/validation/rerate.md)).
+
+A change to the rule itself is not a rebuild. It is accepted as below.
+
 ## How a method change is accepted
 
 1. It starts from a scored miss (a [repeat](#causes) above all), or from a gain measured on stored launches.

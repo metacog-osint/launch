@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
-                    repeats, reports, seawarn,
+                    repeats, rerate, reports, seawarn,
                     reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -1986,6 +1986,14 @@ def main(argv=None) -> int:
                                         "by past launches -> history/repeat_cal.json")
     ra.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
                     help="the History list to read (default: the built site/data/launches.json)")
+    rr = sub.add_parser("rerate", help="rebuild the repeat-area rates from every launch flown so far, back-test "
+                                       "rebuilding against fixed rates, log before and after -> history/rerate_log.json")
+    rr.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
+                    help="the History list to read (default: the built site/data/launches.json)")
+    rr.add_argument("--scores", default=str(ROOT / "data" / "scores.json"),
+                    help="Launch's scored calls, read as a check (default: data/scores.json; skipped if missing)")
+    rr.add_argument("--write", action="store_true",
+                    help="append the run to the log, and write history/repeat_cal.json when the rebuild ships")
     nd = sub.add_parser("nodetime", help="node calibration baseline: the built site/data/launches.json and Orbit's "
                                          "active satellites -> history/node_cal.json")
     nd.add_argument("--sats", help="Orbit's sats.json, saved (default: read it from Orbit's site)")
@@ -2110,6 +2118,28 @@ def main(argv=None) -> int:
                **repeats.calibrate(src["records"], {e["id"]: e for e in catalog.chart_events(hist)})}
         print("Repeat areas:", {k: doc[k]["groups"] for k in ("payload_series", "vehicle")})
         (ROOT / "history" / "repeat_cal.json").write_text(dump(doc), encoding="utf-8", newline="\n")
+        return 0
+    if a.cmd == "rerate":
+        src = json.loads(Path(a.launches).read_text(encoding="utf-8"))
+        hist = json.loads((ROOT / "history" / "history.json").read_text(encoding="utf-8"))
+        charted = {e["id"]: e for e in catalog.chart_events(hist)}
+        cal_path, log_path = ROOT / "history" / "repeat_cal.json", ROOT / "history" / "rerate_log.json"
+        old = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else None
+        scores = json.loads(Path(a.scores).read_text(encoding="utf-8")) if Path(a.scores).exists() else None
+        new = {"rule": " ".join(repeats.__doc__.split()), "launches_read": src.get("generated_at"),
+               **repeats.calibrate(src["records"], charted)}
+        entry = rerate.run(old, new, rerate.calls(src["records"], charted), scores, src.get("generated_at") or "")
+        bt = entry["backtest"]
+        print(f"Back-test from {bt['start']}: {bt['n']} calls, Brier fixed {bt['fixed']}, rebuilt {bt['refit']}")
+        for k in entry["changed"]:
+            print(f"  {k}: {entry['before'].get(k)} -> {entry['after'].get(k)}")
+        print("Since the stored rates:", entry["since"], "| ledger:", entry["ledger"])
+        print("Ships:" if entry["shipped"] else "Does not ship:", entry["why"])
+        if a.write:
+            log = json.loads(log_path.read_text(encoding="utf-8")) if log_path.exists() else None
+            log_path.write_text(dump(rerate.append(log, entry)), encoding="utf-8", newline="\n")
+            if entry["shipped"]:
+                cal_path.write_text(dump(new), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "nodetime":
         recs = json.loads(Path(a.launches).read_text(encoding="utf-8"))["records"]

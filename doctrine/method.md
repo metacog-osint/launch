@@ -1,4 +1,4 @@
-# Launch method (`launch-1.80`, 25 Dec 2026)
+# Launch method (`launch-1.81`, 25 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -425,6 +425,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    964 unjoined forum notices, among them F3482/21 YMMM south of Tasmania to Tundra #5 (2021-113). Tried on launches
    of other states in the same windows, the track fits 6 of 108 (6%), which puts about 2 of the 59 down to chance
    ([validation](../docs/validation/far-debris-history.md)).
+   **Rates rebuilt** (`launch/rerate.py`, **launch-1.81**, 25 Dec 2026): once a month the repeat-area rates are read
+   again on every launch flown so far (`tools/launch.py rerate --write`), and each run is logged with the rates before
+   and after in `history/rerate_log.json`. A rebuild ships unless a two-year back-test finds rebuilding month by month
+   clearly worse than keeping the rates fixed. Launch's scored calls are reported beside it as a check. The first run
+   added one vehicle call after one earlier launch (101 of 117). Every rate stayed as it was
+   ([rerate.md](../docs/validation/rerate.md), [predictions.md](predictions.md#how-the-rates-are-rebuilt)).
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.
