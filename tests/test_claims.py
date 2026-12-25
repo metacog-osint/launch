@@ -48,6 +48,20 @@ class Reading(unittest.TestCase):
         p, v = both("SpaceX F9 : Starlink group TBD : Florida : NET April 2025")
         self.assertEqual((p["series"], v["names"]), (["Starlink"], ["Falcon 9"]))
 
+    def test_older_titles(self):
+        p, v = both("LIVE: ULA Delta IV - WGS 4 - January 19, 2012")
+        self.assertEqual((p["name"], v["names"]), ("WGS 4", ["Delta IV Heavy"]))    # programs.py names every Delta IV this way
+        self.assertEqual(both("SCRUBBED: Ariane VA 210 - Star One C3 - now November 10, 2012")[0]["name"], "Star One C3")
+        self.assertEqual(both("LIVE Atlas V 401 - GPS IIF-12 - Canaveral SLC-41, February 5, 2016")[0]["name"], "GPS IIF-12")
+        self.assertEqual(both("Soyuz-2.1A/Fregat - Vostochniy - Kanopus-V n.º 3 and 4 - March, 2018")[0]["name"],
+                         "Kanopus-V n.º 3 and 4")
+        self.assertEqual(both("Electron - Flight 16 - LC-1 NET Nov 15 2020")[0]["firm"], C.NONE)
+        self.assertEqual(both("Unknown SC -- Unknown LV -- Jiuquan -- 25.01.2022 after 23:00 UTC")[0]["firm"], C.NONE)
+
+    def test_x37b_is_the_us_spaceplane(self):
+        p = C.payload_claim("USSF-52 (X-37B OTV-7)")
+        self.assertEqual((p["series"], p["programmes"]), ([], ["US Space Force"]))
+
     def test_russian_names(self):
         p, v = both("Яогань-36 (Yaogan-36) – CZ-2D – Сичан (XSLC) – 24.11.2022", C.NK)
         self.assertEqual((p["series"], v["names"]), (["Yaogan"], ["LM-2D"]))
@@ -130,6 +144,26 @@ class Rested(unittest.TestCase):
         self.assertAlmostEqual(CC.miss(("Yaogan", 0.9, True), x), 0.02)
         self.assertAlmostEqual(CC.miss(("Gaofen", 0.2, False), x), 0.04 + 0.16 + 0.36)
 
+
+
+class NkOneTitle(unittest.TestCase):
+    """A Novosti Kosmonavtiki thread whose replies show one title does not date it by the first reply."""
+
+    def thread(self, titles, captured):
+        rec = {"id": "L1", "gcat": "G1", "status": "launched", "time": "2024-05-03T09:27:00Z"}
+        nk = {"threads": [{"topic": "1", "url": "u", "gcat": "G1", "captured_utc": captured,
+                           "titles": [{"title": t, "first_reply_utc": at, "msg": 1} for t, at in titles]}]}
+        return C.threads(None, nk, [rec])[0]["titles"]
+
+    def test_one_title_keeps_only_the_capture(self):
+        got = self.thread([("Chang'e-6 - CZ-5 - 01.05.2024", "2021-01-01T00:00:00Z")], "2024-06-01T00:00:00Z")
+        self.assertEqual([x["at"] for x in got], [None])
+        self.assertEqual(C.timeline(got, "2024-05-03T09:27:00Z", C.NK), [])
+
+    def test_two_titles_keep_their_reply_times(self):
+        got = self.thread([("A - 01.05.2024", "2024-01-01T00:00:00Z"), ("A - 03.05.2024", "2024-04-01T00:00:00Z")],
+                          "2024-06-01T00:00:00Z")
+        self.assertEqual([x["at"] for x in got], ["2024-01-01T00:00:00Z", "2024-04-01T00:00:00Z"])
 
 if __name__ == "__main__":
     unittest.main()

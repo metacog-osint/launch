@@ -84,13 +84,13 @@ def latin(text: str | None) -> str:
 
 
 # ---------- a title's parts ----------
-_OUTCOME = re.compile(r"(?i)^\s*(?:(?:FAI?L+I?URE|SUCCESS(?:FUL)?|SCRUB|PARTIAL \w+|(?:DEORBIT )?ANOMALY)\s*:\s*)+")
+_OUTCOME = re.compile(r"(?i)^\s*(?:(?:FAI?L+I?URE|SUCCESS(?:FUL)?|SCRUB(?:BED)?|LIVE|PARTIAL \w+|(?:DEORBIT )?ANOMALY)\s*:\s*|LIVE\s+(?=[A-Z]))+")
 _NOTE = re.compile(r"(?i)^\s*\((?:отмена|перенос)\w*\)\s*")    # "(put off)", before the title proper
 _AFTER = re.compile(r"(?i)\b(?:FAI?L+I?URE|FAILED|SUCCESS(?:FUL)?|ANOMALY)\b|авари[яи]|неудач|успех|успешн")
-_VEH_START = re.compile(r"(?i)(?:SPACEX )?(?:F9|FH|FALCON|ELECTRON|ARIANE|ATLAS|VULCAN|DELTA|VEGA|LVM3|GSLV|PSLV|SSLV|KSLV|H3|H-?II|"
+_VEH_START = re.compile(r"(?i)(?:SPACEX |ULA |ORBITAL(?: ATK)? |ARIANESPACE |INDIAN |JAXA |ROCKET LAB )?(?:F9|FH|FALCON|ELECTRON|ARIANE|ATLAS|VULCAN|DELTA|VEGA|LVM3|GSLV|PSLV|SSLV|KSLV|H3|H-?II|"
                         r"SOYUZ|PROTON|ANGARA|NEW GLENN|MINOTAUR|ANTARES|ALPHA|STARSHIP|FIREFLY|SPECTRUM|HANBIT|KAIROS|NURI|LONG MARCH|CZ-?\d)")
 _SITE = re.compile(r"(?i)^(?:CCS?FS|VSFB|KSC|SLC|LC-|LC\b|Florida|Starbase|Tanegashima|SLP|Jiuquan|JSLC|Xichang|XSLC|Taiyuan|TSLC|"
-                   r"Wenchang|WSLC|Hainan|HCSLS|Yellow Sea|YS\b|South China Sea|Plesetsk|GIK|Baikonur|Vostochny|Semnan|"
+                   r"Wenchang|WSLC|Hainan|HCSLS|Yellow Sea|YS\b|South China Sea|Plesetsk|GIK|Bai?ykonur|Vostochn\w*|Semnan|"
                    r"Alc[aâ]ntara|Sohae|Kourou|\? ?$)")
 _MON = r"(?:jan|feb|mar|apr|apir|may|jun|jul|aug|sep|spt|oct|nov|dec)[a-z]*\.?"
 _WHEN = re.compile(rf"(?i)\b(?:NET\b|TBD\b|ASAP\b|Q[1-4]\b|FY\d\d|early\b|late\b|mid\b)|\b\d{{1,2}}(?:\s*[-/]\s*\d{{1,2}})?[\s-]+{_MON}|"
@@ -113,7 +113,7 @@ def split(title: str, forum: str) -> tuple[str, str]:
             parts = [p.strip() for p in re.split(r"\s{2,}", html.unescape(title)) if p.strip()]
         parts = parts[:1] + [p for p in parts[1:] if not _WHEN.search(p) or re.search(r"(?i)\b(?:Launch \d|NROL|VA\d|Starlink|Kosmos)", p)]
         if _VEH_START.match(parts[0]) and not re.match(r"(?i)soyuz MS", parts[0]):
-            rest = [p for p in parts[1:] if not _SITE.match(p) and not re.match(r"(?i)^SLC|^VV\d+$", p)]
+            rest = [p for p in parts[1:] if not _SITE.match(p) and not re.match(r"(?i)^SLC|^VV\d+$|^C\d+$|^\(?Flight \d+\)?$", p)]
             parts = [rest[0] if rest else "", parts[0]]
         else:
             parts = [parts[0], parts[1] if len(parts) > 1 else ""]
@@ -181,7 +181,7 @@ def vehicle_right(names: list[str], flown: str | None) -> bool:
 # ---------- the payload ----------
 _COUNT = r"(?:\d+\s*[xх×]?|[xх×]\s*\d+|пять|группа(?: связных)?|несколько)"
 _NAMELESS = re.compile(
-    r"(?i)^(?:[\W_]*$|неиз\w*\.?\s*(?:м?ка|пн|.*)?\W*(?:[xх]\s*\d+)?$|TBA$|TBD$|unk\w*$|\(?г[вм]м.*$|имитатор пн$|sats?\b.*$|satellites?$|"
+    r"(?i)^(?:[\W_]*$|unknown (?:SC|payload|sat\w*)$|неиз\w*\.?\s*(?:м?ка|пн|.*)?\W*(?:[xх]\s*\d+)?$|TBA$|TBD$|unk\w*$|\(?г[вм]м.*$|имитатор пн$|sats?\b.*$|satellites?$|"
     rf"{_COUNT}\s*(?:sats?|satellites|ка|мка|спутник\w*)\W*$|(?:ка|мка|спутники?)\s*(?:[xх×]?\s*\d+)?\W*$|GTO-1$|payload$|"
     r"экспериментальный аппарат|xxx|китайская космическая станция|ничего не известно|хрен знает.*|а кто это.*|запуски.*|ежегодник.*|зоопарк.*|первый пуск.*|экспериментальный носитель|"
     r"первый испытательный.*|5x satellites|updates$|rocket lab launch schedule|северная корея.*)")
@@ -213,7 +213,7 @@ def payload_claim(words: str) -> dict:
 _EXTRA = [(re.compile(p, re.I), v) for p, v in (   # spellings only the forums use
     (r"\bTJS?W\b|\bTongxin Jishu", "TJS"), (r"\bWHJS\b|\bWH Jishu|\bXW Jishu|\bG60\b.*\bQianfan|\bXingwang|\bWHJSW", "Guowang (SatNet)"),
     (r"\bYaohan", "Yaogan"), (r"\bWHGW", "Satellite internet (GEO)"), (r"high-orbit (?:internet|satellite)|internet high-orbit", "Satellite internet (GEO)"),
-    (r"\bGaojing", "SuperView"), (r"\bKechongfu", "Reusable spacecraft (CSSHQ)"), (r"X-37B", "Reusable spacecraft (CSSHQ)"),
+    (r"\bGaojing", "SuperView"), (r"\bKechongfu", "Reusable spacecraft (CSSHQ)"),
     (r"\bTianwang-0", "Zhihui Tianwang"), (r"\bSoyuz MS", "Soyuz MS"), (r"\bJili\b|\bGeely", "Chinese commercial"),
     (r"\bHongtu", "Chinese commercial"), (r"\bKosmos", "Kosmos (Russian military)"), (r"\bKuiper|\bAmazon Leo", "Amazon Leo (Kuiper)"),
     (r"\bBureau 1440|\bRassvet", "Rassvet"), (r"\bEscaPADE", "Science (other)"), (r"\bStarpool|\bXingchi", "Chinese commercial"),
@@ -349,8 +349,12 @@ def threads(nsf: dict | None, nk: dict | None, records: list[dict]) -> list[dict
     for t in (nk or {}).get("threads") or []:
         r = by_gcat.get(t.get("gcat"))
         if r and r.get("status") == "launched":
+            # A thread whose replies show one title does not date it: a rename can be shown on every reply
+            # (forum_nk.SUBJECTS_FROM). Only the archived copy can then show that the title stood before lift-off.
+            one = len({x["title"] for x in t["titles"]}) < 2
             out.append({"forum": NK, "thread": t["topic"], "url": t["url"], "launch": r, "titles": [
-                {"title": x["title"], "at": x["first_reply_utc"], "captured": t["captured_utc"]} for x in t["titles"]]})
+                {"title": x["title"], "at": None if one else x["first_reply_utc"], "captured": t["captured_utc"]}
+                for x in t["titles"]]})
     return out
 
 

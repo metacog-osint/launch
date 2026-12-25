@@ -52,6 +52,7 @@ const NFC = {
 };
 const NUMBER = "Notice: same NOTAM number and FIR";
 const WINDOW = "Notice: its window holds the launch";
+const TRACK = "Notice: far area under the ground track";
 
 export const JOIN_NOTES = {
   [CHART[0]]: "A charted NOTAM has the number and FIR of one NotamForChina lists for this launch, or of one Joey0609/notams' window places on it.",
@@ -64,6 +65,7 @@ export const JOIN_NOTES = {
   [NFC.slip]: "Same vehicle and site, within 72 h of NotamForChina's time (a launch that slipped).",
   [NUMBER]: "A notice whose number and FIR match one already on the launch.",
   [WINDOW]: "A notice whose window holds the launch time and whose area is near enough the pad.",
+  [TRACK]: "A notice over 5,000 NM from the pad, naming the launching state, whose window holds the launch and whose area lies under its ground track.",
 };
 
 export function joinedBy(r) {
@@ -77,6 +79,7 @@ export function joinedBy(r) {
     const by = (n.join || {}).by;
     if (by === "notam") out.add(NUMBER);
     else if (by === "window") out.add(WINDOW);
+    else if (by === "track") out.add(TRACK);
   });
   if ((r.forum || []).length) out.add("Forum thread");
   if ((r.closures || []).length) out.add("Live closure coincided");

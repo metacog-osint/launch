@@ -136,5 +136,57 @@ class DayJoin(unittest.TestCase):
                 self.assertEqual(self.join(self.notice(**kw))[0], {})
 
 
+TASMANIA = [[162.46667, -55.2], [163.0, -54.86667], [163.0, -54.25], [147.66667, -44.28333], [146.71667, -44.83333],
+            [162.46667, -55.2]]
+TUNDRA = {"id": "gcat:2021-113", "tag": "2021-113", "time": "2021-11-25T01:09:13Z", "country": "RU", "inc": 63.8}
+KUAIZHOU = {"id": "gcat:2021-112", "tag": "2021-112", "time": "2021-11-24T23:41:00Z", "country": "CN", "inc": 97.45}
+JIUQUAN = [100.29, 40.96]
+
+
+class FarJoin(unittest.TestCase):
+    """F3482/21 YMMM, a debris area south of Tasmania 8,683 NM from Plesetsk, and Tundra #5 (catalog.far_join)."""
+
+    def notice(self, **kw):
+        base = notice("10", "F3482/21", "YMMM", "2021-11-25T00:30:00Z", "2021-11-26T02:30:00Z", 0, 0)
+        return dict(base, **{"rings": [TASMANIA], "issuing_state": "AU", "named_states": ["RU"],
+                             "schedule": "DAILY 0030/0230", **kw})
+
+    def join(self, *notices, flights=(TUNDRA, KUAIZHOU)):
+        pads = {"gcat:2021-112": JIUQUAN}
+        info = {g["id"]: {"time": g["time"], "pad": pads.get(g["id"], PLESETSK), "vehicle": "Soyuz-2.1b",
+                          "kind": catalog.P.ORBITAL} for g in flights}
+        return catalog.forum_targets({"notices": list(notices)}, list(flights), info, {"RU", "CN", "AU"}, {}, {})
+
+    def test_the_debris_area_joins_its_launch(self):
+        by, counts = self.join(self.notice())
+        (got,) = by["gcat:2021-113"]
+        j = got["join"]
+        self.assertEqual((j["by"], j["candidates"], counts["by_track"]), ("track", 1, 1))
+        self.assertAlmostEqual(j["nm"], 8683, delta=20)
+        self.assertEqual((j["track"]["inc"], j["track"]["north"]), (63.8, False))
+        self.assertLess(j["track"]["nm"], 150)
+        self.assertTrue(20 <= j["track"]["t_min"] <= 60)
+
+    def test_what_the_track_does_not_join(self):
+        for why, kw, flights in (
+                ("names no state", {"named_states": []}, (TUNDRA,)),
+                ("names another state", {"named_states": ["CN"]}, (TUNDRA,)),
+                ("window misses the launch", {"start": "2021-11-25T04:00:00Z", "end": "2021-11-25T06:00:00Z",
+                                              "schedule": None}, (TUNDRA,)),
+                ("track misses the area", {"rings": [ring(-30.0, 60.0, 1.0)]}, (TUNDRA,)),
+                ("no inclination", {}, (dict(TUNDRA, inc=None),)),
+                ("two launches fit", {}, (TUNDRA, dict(TUNDRA, id="gcat:2021-X1", tag="2021-X1",
+                                                       time="2021-11-25T01:20:00Z")))):
+            with self.subTest(why):
+                self.assertEqual(self.join(self.notice(**kw), flights=flights)[0], {})
+
+    def test_a_near_launch_is_the_window_joins(self):
+        """A pad within JOEY_NM is the window join's to judge: the track join leaves it alone."""
+        near = self.notice(rings=[ring(63.0, 45.0)], schedule=None)
+        by, counts = self.join(near, flights=(TUNDRA,))
+        self.assertEqual(by["gcat:2021-113"][0]["join"]["by"], "window")
+        self.assertEqual(counts.get("by_track", 0), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

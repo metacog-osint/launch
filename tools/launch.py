@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
-                    readernotes, repeats, reports, seawarn,
+                    readernotes, repeats, rerate, reports, seawarn,
                     reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -133,7 +133,8 @@ def release_get(tag: str, name: str, data_dir: Path, getter=None, source_id: str
 
 def _ledger_tag() -> str:
     return ll2ledger.RELEASE.rstrip("/").rsplit("/", 1)[1]
-SITE_DATA = "https://launch.theintelligence.company/data/"
+SITE_ROOT = "https://launch.theintelligence.company/"
+SITE_DATA = SITE_ROOT + "data/"
 # Payload reference rates and their scoring ledger: git-ignored, never published, never pruned (payloads.py).
 PAYLOADS_DIR = ROOT / "history" / "payloads_source"
 # Folders that exist only on the machine that runs these commands go to the private archive (tools/tic_archive.py,
@@ -246,13 +247,15 @@ def run_forums(a) -> int:
     recs = json.loads(rec_path.read_text(encoding="utf-8"))["records"]
     held = forums.hold(forums.Archive(raw, log=print), src)
     at = fetch.now_utc()
-    doc, rows = forums.build(src, held, recs, extra, at=at, since=a.since)
+    private = privacy.private_terms()
+    doc, rows = forums.build(src, held, recs, extra, at=at, since=a.since,
+                             withheld=lambda title: bool(privacy.hits(title, private)))
     name = f"{a.source}-wayback"
     out = reports.add(None, rows, name, at, forums.source_note(src))   # rebuilt whole from the raw pages each time
     (ROOT / "history" / f"{a.source}_wayback.json").write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
     dest = ROOT / reports.RECORDS_DIR / f"{name}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(dump(out), encoding="utf-8", newline="\n")
+    dest.write_text(dump_records(out), encoding="utf-8", newline="\n")
     print("Forums build:", doc["counts"], "->", dest.relative_to(ROOT))
     return 0
 
@@ -261,6 +264,15 @@ def dump(obj, compact: bool = False) -> str:
     if compact:
         return json.dumps(obj, separators=(",", ":"), ensure_ascii=False) + "\n"
     return json.dumps(obj, indent=1, ensure_ascii=False) + "\n"
+
+
+def dump_records(doc: dict) -> str:
+    """A record file of history/reports/ written by a forum build: one compact record a line, so a large file stays
+    small and a rebuild's diff still shows which records changed."""
+    head = {k: v for k, v in doc.items() if k != "reports"}
+    body = json.dumps(head, indent=1, ensure_ascii=False)[:-2]
+    rows = ",\n".join(json.dumps(r, separators=(",", ":"), ensure_ascii=False) for r in doc.get("reports") or [])
+    return body + (',\n "reports": [\n' + rows + "\n ]\n}\n" if rows else ',\n "reports": []\n}\n')
 
 
 def build_history(kml: Path, root: Path = ROOT) -> dict:
@@ -836,8 +848,21 @@ def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -
     try:
         body, _ = fetch.fetch("launch-reports", reports.LOG_URL, data_dir / "raw", "json", getter=getter)
         published = gnss.published_json(body)
+        # Since the split (reports.split) the published data/reports.json holds the recent years and lists every
+        # year's file: the published copy is all of them. One part that cannot be read makes the copy unreadable,
+        # 404 included, since the index says it is there.
+        paths = reports.part_paths(published)
+        if paths:
+            parts = []
+            for p in paths:
+                pbody, _ = fetch.fetch("launch-reports-" + Path(p).stem, SITE_ROOT + p, data_dir / "raw", "json",
+                                       getter=getter)
+                parts.append(gnss.published_json(pbody))
+            published = reports.joined(published, parts)
     except Exception as exc:  # noqa: BLE001
-        pub_exc = exc
+        if published is not None:   # the index was read and a part was not
+            exc = RuntimeError(f"a part of the published report log is unreadable ({type(exc).__name__}: {exc})")
+        published, pub_exc = None, exc
     released, rel_exc = release_copy(RELEASE_COPY["reports"], data_dir, getter)
     unreadable = [e for e in (pub_exc, rel_exc) if e is not None and getattr(e, "code", None) != 404]
     if published is None and released is None and unreadable:
@@ -1462,7 +1487,11 @@ DATASETS = [
     {"path": predictions.SCORES_PATH, "schema": predictions.SCORES_SCHEMA,
      "about": "Those numbers scored against what flew, by launch and by prediction (doctrine/predictions.md)."},
     {"path": "data/reports.json",
-     "about": "Public reports that name a launch, graded by the kind of source (launch/reports.py)."},
+     "about": "Public reports that name a launch, graded by the kind of source (launch/reports.py): the recent "
+              "years, and a list of the year files that hold the whole log."},
+    {"path": "data/reports/<year>.json",
+     "about": "One year of the report log: the launch's year where a record gives one, else the record's own "
+              "earliest year (undated.json: no year)."},
     {"path": "data/nms-closures.json", "about": "Every FAA NMS closure notice Launch kept (launch/nms.py)."},
     {"path": "data/upcoming.json", "schema": schedule.SCHEMA,
      "about": "Scheduled launches, Launch's own multi-source record (launch/schedule.py)."},
@@ -1703,10 +1732,12 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # (launch/faults.py, launch/misscause.py); never stops the build.
     files[faults.PATH] = dump(faults.collect(snap.get("areas") or [], snap.get("generated_at") or "",
                                              json.loads(files[predictions.SCORES_PATH]).get("repeats")))
-    # The graded report log (launch/reports.py), kept for good; nothing on the page reads it.
+    # The graded report log (launch/reports.py), kept for good; nothing on the page reads it. Published in parts, one
+    # a year, with data/reports.json holding the recent years (reports.split); the release copy stays whole.
     rp_path = root / "data" / "reports.json"
     if rp_path.exists():
-        files["data/reports.json"] = rp_path.read_text(encoding="utf-8")
+        for p, d in reports.split(json.loads(rp_path.read_text(encoding="utf-8"))).items():
+            files[p] = dump(d, compact=True)
     # Each launch's dated events from the kept stores (launch/changelog.py): the Live card and History read it.
     cl_doc = changelog_doc(root, snap, index["records"])
     if cl_doc:
@@ -1961,6 +1992,14 @@ def main(argv=None) -> int:
                                         "by past launches -> history/repeat_cal.json")
     ra.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
                     help="the History list to read (default: the built site/data/launches.json)")
+    rr = sub.add_parser("rerate", help="rebuild the repeat-area rates from every launch flown so far, back-test "
+                                       "rebuilding against fixed rates, log before and after -> history/rerate_log.json")
+    rr.add_argument("--launches", default=str(ROOT / "site" / "data" / "launches.json"),
+                    help="the History list to read (default: the built site/data/launches.json)")
+    rr.add_argument("--scores", default=str(ROOT / "data" / "scores.json"),
+                    help="Launch's scored calls, read as a check (default: data/scores.json; skipped if missing)")
+    rr.add_argument("--write", action="store_true",
+                    help="append the run to the log, and write history/repeat_cal.json when the rebuild ships")
     nd = sub.add_parser("nodetime", help="node calibration baseline: the built site/data/launches.json and Orbit's "
                                          "active satellites -> history/node_cal.json")
     nd.add_argument("--sats", help="Orbit's sats.json, saved (default: read it from Orbit's site)")
@@ -2100,6 +2139,28 @@ def main(argv=None) -> int:
                **repeats.calibrate(src["records"], {e["id"]: e for e in catalog.chart_events(hist)})}
         print("Repeat areas:", {k: doc[k]["groups"] for k in ("payload_series", "vehicle")})
         (ROOT / "history" / "repeat_cal.json").write_text(dump(doc), encoding="utf-8", newline="\n")
+        return 0
+    if a.cmd == "rerate":
+        src = json.loads(Path(a.launches).read_text(encoding="utf-8"))
+        hist = json.loads((ROOT / "history" / "history.json").read_text(encoding="utf-8"))
+        charted = {e["id"]: e for e in catalog.chart_events(hist)}
+        cal_path, log_path = ROOT / "history" / "repeat_cal.json", ROOT / "history" / "rerate_log.json"
+        old = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else None
+        scores = json.loads(Path(a.scores).read_text(encoding="utf-8")) if Path(a.scores).exists() else None
+        new = {"rule": " ".join(repeats.__doc__.split()), "launches_read": src.get("generated_at"),
+               **repeats.calibrate(src["records"], charted)}
+        entry = rerate.run(old, new, rerate.calls(src["records"], charted), scores, src.get("generated_at") or "")
+        bt = entry["backtest"]
+        print(f"Back-test from {bt['start']}: {bt['n']} calls, Brier fixed {bt['fixed']}, rebuilt {bt['refit']}")
+        for k in entry["changed"]:
+            print(f"  {k}: {entry['before'].get(k)} -> {entry['after'].get(k)}")
+        print("Since the stored rates:", entry["since"], "| ledger:", entry["ledger"])
+        print("Ships:" if entry["shipped"] else "Does not ship:", entry["why"])
+        if a.write:
+            log = json.loads(log_path.read_text(encoding="utf-8")) if log_path.exists() else None
+            log_path.write_text(dump(rerate.append(log, entry)), encoding="utf-8", newline="\n")
+            if entry["shipped"]:
+                cal_path.write_text(dump(new), encoding="utf-8", newline="\n")
         return 0
     if a.cmd == "nodetime":
         recs = json.loads(Path(a.launches).read_text(encoding="utf-8"))["records"]

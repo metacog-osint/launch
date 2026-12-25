@@ -1,4 +1,4 @@
-# Launch method (`launch-1.76`, 24 Dec 2026)
+# Launch method (`launch-1.81`, 25 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -68,7 +68,9 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    still starts at the site position, not the pad's.
 2. **Parser** (`launch/notam.py`): ICAO NOTAM header, Q-line and items A-G; shapes from the E) text (polygons,
    circles) or, only when the text has none, the Q-line circle marked approximate. Unreadable coordinates are
-   listed, never guessed. "Relayed" means the text names a state other than the issuing FIR's.
+   listed, never guessed. "Relayed" means the text names a state other than the issuing FIR's. A Q-line may leave
+   the traffic, purpose and scope fields empty, as the US oceanic FIRs do ("KZAK/QWMLW////000/999/"), and is still
+   read (launch-1.78: 23 forum-quoted debris notices for launches from 2021 to 2026 were dropped before).
    **launch-1.1** (8 Dec 2026): also read are dashed degrees-minutes-seconds (35-52-59N/126-47-40E), decimal degrees
    (22.545113N 091.333112E), a radius written first ("2NM RADIUS OF <coord>", "2 NMR <coord>"), "CENTERED AT <coord>
    WITH RADIUS OF 50KM", and an arc inside a boundary ("CLOCKWISE ON A 20NM ARC CENTERED ON <coord> TO"), which is
@@ -413,6 +415,22 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    `agrees` on each row so it can be. Where no call is made (different vehicles, or nothing to go on) the card shows
    the listing's vehicle alone. Shown on the launch's card as "Launch Library 2 lists X; Launch's call: Y, likely,
    N%"; frozen before liftoff and scored after it ([predictions.md](predictions.md#vehicle)).
+   **Far debris areas in History** (**launch-1.80**, 25 Dec 2026, `catalog.far_join()`): a forum-quoted notice whose
+   areas all lie more than 5,000 NM from the pads its window holds was left unjoined, because the window join reaches
+   only that far. Such a notice now joins a launch when its window holds the launch (2 h either side, or one of its
+   daily openings), when its text names the launching state, and when the ground track of GCAT's inclination passes
+   within 150 NM of the area 10 to 110 minutes after liftoff, at a time the area's window allows. The track is the one
+   the Live lane uses for far areas. When two launches fit, or the notice names no state, it joins nothing. The join is
+   marked `by` "track" and its areas do not set a flight path. On the history files of 25 Dec 2026 it joins 59 of the
+   964 unjoined forum notices, among them F3482/21 YMMM south of Tasmania to Tundra #5 (2021-113). Tried on launches
+   of other states in the same windows, the track fits 6 of 108 (6%), which puts about 2 of the 59 down to chance
+   ([validation](../docs/validation/far-debris-history.md)).
+   **Rates rebuilt** (`launch/rerate.py`, **launch-1.81**, 25 Dec 2026): once a month the repeat-area rates are read
+   again on every launch flown so far (`tools/launch.py rerate --write`), and each run is logged with the rates before
+   and after in `history/rerate_log.json`. A rebuild ships unless a two-year back-test finds rebuilding month by month
+   clearly worse than keeping the rates fixed. Launch's scored calls are reported beside it as a check. The first run
+   added one vehicle call after one earlier launch (101 of 117). Every rate stayed as it was
+   ([rerate.md](../docs/validation/rerate.md), [predictions.md](predictions.md#how-the-rates-are-rebuilt)).
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.
@@ -474,8 +492,9 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    lead before liftoff; one listed before liftoff takes cause `listed-not-read`, a gap in Launch's own runs. Rules:
    [predictions](predictions.md#untied), `launch/untied.py` `heard()`.
    **Public claims** (`launch/claimcall.py`, **launch-1.32**, 17 Dec 2026): where the repeat areas give no payload
-   call, a reviewed claim posted before lift-off (`history/claims_live.json`) names the series, at 90% for one reported
-   by others or 72% for one worked out or guessed, with `public claims` in `inputs`. Rules in
+   call, a reviewed claim posted before lift-off (`history/claims_live.json`) names the series, at 86% for one reported
+   by others or 79% for one worked out or guessed (**launch-1.79**, 25 Dec 2026, from 472 claims read for what they
+   rested on, after 84% and 74% from launch-1.77 and 90% and 72% before), with `public claims` in `inputs`. Rules in
    [predictions.md](predictions.md#payload-series).
    **Day listings** (**launch-1.30**, 17 Dec 2026): a schedule listing dated only to the day or the week stays listed
    until a day (or a week) from its NET has passed, whatever window it gives. Launch Library 2 lists such launches at
@@ -524,7 +543,9 @@ GCAT or SWF's list.
 The report log (`launch/reports.py`, `data/reports.json`) keeps dated public reports about a launch, each graded by
 who published it, never by what it says: A an operator or agency, B an outlet or its reporter, C a named analyst or
 a forum or social post. A report never sets a match, a vehicle or a join; it is shown in the launch's change log
-beside the notices and updates.
+beside the notices and updates. The published log is in parts (24 Dec 2026), because the site takes at most 25 MiB
+a file: `data/reports/<year>.json` holds each year's records (the launch's year where a record gives one, else the
+year of the record's own earliest time), and `data/reports.json` holds the last three years and lists every part.
 The change log shows a report at the time its source gives for the post. Where the source gives none, the report
 stands at the earliest archived copy or read that shows it, and the log says **posted no later than** that time; such
 a time is an upper bound and is never used to say who reported first. A report read from an archived forum thread is

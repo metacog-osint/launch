@@ -67,3 +67,15 @@ windows and 2 h either side: 77 joined against 9.1 by chance.
 - Warnings of missile and gunnery firing matched launches no more often than chance, so they join nothing and are not on
   the page.
 - Moving windows by whole weeks keeps the hour of day, so a range that launches at a set hour raises the chance figure.
+
+## SeeSat-L 2014-2019 warning messages complete (24 Dec 2026)
+
+The remaining SeeSat-L messages for 2014 to 2019 that carry a warning were read from the Internet Archive and the store
+rebuilt (3,574 warnings, 152 from SeeSat-L). `tools/backtest_sea.py` on the rebuilt store:
+
+| Rules | Joined | Joined by chance |
+|---|---|---|
+| launch-1.59, on the rebuilt store | 637 | 50.8 |
+
+By how the join was made: launch known to the day, in a place of its site, 6 (0.8 by chance); launch timed, 614 (47.4);
+launch timed, in a place of its site, 17 (2.5).
