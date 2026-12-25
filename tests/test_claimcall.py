@@ -17,12 +17,12 @@ def rec(call=None, **k):
 class ClaimCall(unittest.TestCase):
     def test_reported_and_guessed_rates(self):
         c = CC.call([claim()], "2026-12-18T00:00:00Z")
-        self.assertEqual((c["value"], c["p"], c["right"], c["cases"]), ("Yaogan", 0.84, 38, 45))
+        self.assertEqual((c["value"], c["p"], c["right"], c["cases"]), ("Yaogan", 0.86, 108, 125))
         self.assertEqual(c["inputs"], [CC.INPUT])
         g = CC.call([claim(firmness="guessed")], None)
-        self.assertEqual((g["p"], g["rested_on"]), (0.74, CC.WORKED_OUT))
-        self.assertEqual(CC.call([claim(rested_on="worked out")], None)["p"], 0.74)
-        self.assertEqual(CC.call([claim(firmness="guessed"), claim()], None)["p"], 0.84)
+        self.assertEqual((g["p"], g["rested_on"]), (0.79, CC.WORKED_OUT))
+        self.assertEqual(CC.call([claim(rested_on="worked out")], None)["p"], 0.79)
+        self.assertEqual(CC.call([claim(firmness="guessed"), claim()], None)["p"], 0.86)
 
     def test_no_call(self):
         self.assertIsNone(CC.call([claim(rested_on="announced")], None))
@@ -58,8 +58,8 @@ class ClaimCall(unittest.TestCase):
         r = rec()
         CC.attach([r], [claim()])
         w = repeats.words(r)
-        self.assertTrue(w.startswith("Payload series Yaogan is very likely (84% chance), from 1 unconfirmed public claim"), w)
-        self.assertIn("38 of 45", w)
+        self.assertTrue(w.startswith("Payload series Yaogan is very likely (86% chance), from 1 unconfirmed public claim"), w)
+        self.assertIn("108 of 125", w)
         self.assertIn("Confidence: low", w)
 
     def test_check(self):

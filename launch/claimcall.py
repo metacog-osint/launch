@@ -35,8 +35,8 @@ RESTED_ON = (REPORTED, WORKED_OUT, ANNOUNCED, NOT_STATED)
 STATED, GUESSED = "stated", "guessed"
 SOURCE_KINDS = ("watcher", "member", "outlet", "agency", "operator")
 # docs/validation/claims.md: right / cases, rate, 95% range.
-RATES = {REPORTED: {"k": 38, "n": 45, "rate": 0.84, "lo": 0.71, "hi": 0.94},
-         WORKED_OUT: {"k": 17, "n": 23, "rate": 0.74, "lo": 0.52, "hi": 0.90}}
+RATES = {REPORTED: {"k": 108, "n": 125, "rate": 0.86, "lo": 0.79, "hi": 0.92},
+         WORKED_OUT: {"k": 31, "n": 39, "rate": 0.79, "lo": 0.64, "hi": 0.91}}
 CONFIDENCE = "low"
 WHY_CONFIDENCE = ("the rate comes from forum thread titles, and claims from other kinds of source have no record of "
                   "their own yet")
