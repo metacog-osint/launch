@@ -106,6 +106,28 @@ class Scores(unittest.TestCase):
         _, w, p = self.series({**self.CALL, "value": "Yaogan"})
         self.assertEqual((w["verdict"], w["brier"], p["misses"], p["brier"]), ("miss", 0.757, 1, 0.757))
 
+    def test_scores_split_by_site_country_and_vehicle(self):
+        """Each key's scored calls are grouped by site, launching country (the record's state code) and vehicle; a
+        group of calls with a probability carries its mean Brier score."""
+        _, sc = scored(pr.capture([upcoming(call={"payload_series": self.CALL})], snap()), [dict(FLOWN, actor="CN")])
+        self.assertEqual({k: sc["launches"][0][k] for k in ("site", "country", "vehicle")},
+                         {"site": "Taiyuan", "country": "CN", "vehicle": "LM-4B"})
+        p = {q["key"]: q for q in sc["predictions"]}["payload_series"]
+        self.assertEqual(p["by_site"], [{"site": "Taiyuan", "n": 1, "hits": 1, "median_abs_err": None, "brier": 0.017}])
+        self.assertEqual(p["by_country"], [{"country": "CN", "n": 1, "hits": 1, "median_abs_err": None, "brier": 0.017}])
+        self.assertEqual(p["by_vehicle"][0]["vehicle"], "LM-4B")
+        _, sc = scored(pr.capture([upcoming(call={"payload_series": self.CALL})], snap()), [FLOWN])
+        self.assertNotIn("country", sc["launches"][0])
+        p = {q["key"]: q for q in sc["predictions"]}["payload_series"]
+        self.assertEqual(p["by_country"][0]["country"], pr.NOT_KNOWN)
+
+    def test_split_order_and_no_brier_without_probability(self):
+        rows = [({"site": "B"}, {"verdict": "hit", "error": 1.0}), ({"site": "A"}, {"verdict": "miss", "error": 3.0}),
+                ({"site": "A"}, {"verdict": "hit", "error": -1.0}), ({}, {"verdict": "hit", "error": None})]
+        self.assertEqual(pr._split(rows, "site"), [
+            {"site": "A", "n": 2, "hits": 1, "median_abs_err": 2.0}, {"site": "B", "n": 1, "hits": 1, "median_abs_err": 1.0},
+            {"site": pr.NOT_KNOWN, "n": 1, "hits": 1, "median_abs_err": None}])
+
     def test_payload_call_open_until_the_payload_is_known(self):
         """Before GCAT lists the launch, a payload the schedule names no series for settles nothing."""
         _, w, p = self.series(recs=[dict(FLOWN, programmes=[], mtype="Payload not known")])
