@@ -1,7 +1,7 @@
 {
  "schema": "watchers/1",
- "about": "Known launch watchers: public analysts, reporters, outlets and long-standing pen names whose posts on launches Launch reads by hand. A report record by one of these accounts carries `watcher` and the change log shows \"known watcher\" beside its grade. The mark says who posted and how that account has done, measured; it never changes the grade (A operator or agency, B outlet or reporter, C analyst or member) and never sets a match. A row lists only accounts checked on the platform; X accounts are left out until they are read there.",
- "record_basis": "Each account's own posts (replies and reposts left out) on the platform named, over the dates given, counted by hand against the launches flown in Launch's change log in those dates. Delay is from lift-off as the change log gives it to the first post that reports the launch. Minute agreement compares a stated lift-off minute with Launch Library 2's. A first is a date for a launch stated before Launch Library 2 listed it. A small sample from one platform: read it as a description, not a rating.",
+ "about": "Known launch watchers: public analysts, reporters, outlets and long-standing pen names whose posts on launches Launch reads by hand. A report record by one of these accounts carries `watcher` and the change log shows \"known watcher\" beside its grade. The mark says who posted and how that account has done, measured; it never changes the grade (A operator or agency, B outlet or reporter, C analyst or member) and never sets a match. A row lists only accounts checked on the platform. X is read by hand in a signed-in browser, never by script, and a row has an X account only once the account was read there.",
+ "record_basis": "Each account's own posts on the platform named, over the dates given, counted by hand against the launches flown in Launch's change log in those dates. `record` is the count on Bluesky, replies and reposts left out. `record_x` is the count on X, replies included and reposts left out, so its own_posts runs higher. A post that reports several launches counts for each. Delay is from lift-off as the change log gives it to the first post that reports the launch. Minute agreement compares a stated lift-off minute with the lift-off time the change log gives for the flown launch, not with the time planned beforehand. A first is a date for a launch stated before Launch Library 2 listed it; a time first is a lift-off time, and a payload first a payload, stated before Launch Library 2 gave it. prelaunch_claims counts launches whose vehicle or payload the account stated before lift-off, and prelaunch_right those the flight bore out. A small sample: read it as a description, not a rating.",
  "watchers": {
   "mcdowell": {
    "name": "Jonathan McDowell",
@@ -16,6 +16,10 @@
     "bluesky": {
      "did": "did:plc:vqtp5dj2o6rqnge56sz2db5a",
      "handle": "planet4589.bsky.social"
+    },
+    "x": {
+     "handle": "planet4589",
+     "verified": true
     }
    },
    "record": {
@@ -23,14 +27,31 @@
     "posts_from": "2026-11-19",
     "posts_to": "2026-12-10",
     "measured": "2026-12-11",
-    "launches_flown": 21,
+    "recounted": "2026-12-25",
+    "launches_flown": 20,
     "own_posts": 65,
-    "launches_reported": 14,
-    "median_delay": "13 h",
+    "launches_reported": 18,
+    "median_delay": "14 h",
     "delay_range": "3 min to 3.5 days",
-    "minute_agreement": "same minute as Launch Library 2 on 9 of 13; 1 to 4 min later on 4 Chinese launches, where CelesTrak gives his minute",
+    "minute_agreement": "same minute as the flown time on 17 of 17 that state one; the Plesetsk launch given as before 04:00",
     "firsts": 0,
-    "note": "posts after the fact, often in batches"
+    "note": "posts after the fact, often in batches; recounted on 25 Dec 2026 from the same posts, each launch in a batch post counted"
+   },
+   "record_x": {
+    "platform": "x",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-14",
+    "launches_flown": 20,
+    "own_posts": 91,
+    "launches_reported": 18,
+    "median_delay": "14 h",
+    "delay_range": "3 min to 3.5 days",
+    "minute_agreement": "same minute as the flown time on 17 of 17 that state one; the Plesetsk launch given as before 04:00",
+    "firsts": 0,
+    "payload_firsts": 0,
+    "prelaunch_claims": 0,
+    "note": "own_posts is a hand tally, about; repeats his Bluesky posts within 3 minutes; a 19th launch (9 Dec Long March 4B) reported on 11 Dec; none on USSF-380"
    }
   },
   "kelso": {
@@ -53,12 +74,13 @@
     "posts_from": "2026-11-19",
     "posts_to": "2026-12-10",
     "measured": "2026-12-11",
-    "launches_flown": 21,
+    "recounted": "2026-12-25",
+    "launches_flown": 20,
     "own_posts": 30,
     "launches_reported": 13,
-    "median_delay": "21 h",
+    "median_delay": "22 h",
     "delay_range": "4 h to 39 h",
-    "minute_agreement": "same minute as Launch Library 2 on 6 of 12; 1 to 10 min later on 5 Chinese launches and 1 Electron",
+    "minute_agreement": "same minute as the flown time on 13 of 13",
     "firsts": 0,
     "note": "reports when element sets appear"
    }
@@ -76,6 +98,10 @@
     "bluesky": {
      "did": "did:plc:jg2b5vutlufg3mm7uwyzcbee",
      "handle": "anatolyzak.bsky.social"
+    },
+    "x": {
+     "handle": "RussianSpaceWeb",
+     "verified": true
     }
    },
    "record": {
@@ -83,7 +109,7 @@
     "posts_from": "2026-11-19",
     "posts_to": "2026-12-10",
     "measured": "2026-12-11",
-    "launches_flown": 21,
+    "launches_flown": 20,
     "own_posts": 29,
     "launches_reported": 1,
     "median_delay": null,
@@ -91,6 +117,24 @@
     "minute_agreement": "not stated",
     "firsts": 1,
     "note": "first: on 2 Dec 2026 read warnings as a Soyuz launch from Plesetsk, 2 h 22 min before Launch Library 2 added it; Launch held no notice for it"
+   },
+   "record_x": {
+    "platform": "x",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-14",
+    "launches_flown": 20,
+    "own_posts": 65,
+    "launches_reported": 2,
+    "median_delay": null,
+    "delay_range": "36 s (Progress MS-36) and 1.1 h (Plesetsk, from TASS)",
+    "minute_agreement": "not stated",
+    "firsts": 1,
+    "time_firsts": 1,
+    "payload_firsts": 0,
+    "prelaunch_claims": 2,
+    "prelaunch_right": 2,
+    "note": "own_posts is a hand tally, about; the two Russian launches in the span, both ahead of Launch Library 2: the Plesetsk window 2 h 22 min before it listed the launch, and the Progress MS-36 time of 10:13 on 22 Nov, 16 min before its update (flew 10:17)"
    }
   },
   "nsf": {
@@ -113,7 +157,7 @@
     "posts_from": "2026-11-19",
     "posts_to": "2026-12-10",
     "measured": "2026-12-11",
-    "launches_flown": 21,
+    "launches_flown": 20,
     "own_posts": 136,
     "launches_reported": 11,
     "median_delay": "25 min",
@@ -135,6 +179,10 @@
     "bluesky": {
      "did": "did:plc:2pr546pamw57mj7fvwf5wmip",
      "handle": "cosmicpenguinov103.bsky.social"
+    },
+    "x": {
+     "handle": "Cosmic_Penguin",
+     "verified": true
     }
    },
    "record": {
@@ -142,14 +190,31 @@
     "posts_from": "2026-11-19",
     "posts_to": "2026-12-10",
     "measured": "2026-12-11",
-    "launches_flown": 21,
+    "launches_flown": 20,
     "own_posts": 3,
     "launches_reported": 1,
     "median_delay": null,
     "delay_range": "6.3 h (3 Dec 2026 Plesetsk launch)",
     "minute_agreement": "gave about 04:00 UTC; Launch Library 2 later gave 03:30",
     "firsts": 0,
-    "note": "posts mainly on X, not yet measured there; on Bluesky the notice post came 2 min after a Launch Library 2 update"
+    "note": "posts mainly on X (see record_x); on Bluesky the notice post came 2 min after a Launch Library 2 update"
+   },
+   "record_x": {
+    "platform": "x",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-14",
+    "launches_flown": 20,
+    "own_posts": 133,
+    "launches_reported": 9,
+    "median_delay": "1 h",
+    "delay_range": "6 min to 6.3 h",
+    "minute_agreement": "same minute as the flown time on 8 of 9; gave about 04:00 for the Plesetsk launch, which flew at about 03:30",
+    "firsts": 0,
+    "payload_firsts": 1,
+    "prelaunch_claims": 8,
+    "prelaunch_right": 8,
+    "note": "own_posts is a hand tally, about; Chinese and Russian launches only. Vehicle or payload stated before lift-off for 8 launches, all right on the vehicle or family; one satellite number off by one. Payload first: Yaogan for the 9 Dec Long March 4B, 5 h before lift-off. The Plesetsk claim relayed Anatoly Zak"
    }
   },
   "langbroek": {
@@ -166,6 +231,10 @@
     "bluesky": {
      "did": "did:plc:f6vibplbccjz2x2nhjmyvzfe",
      "handle": "marcolangbroek.bsky.social"
+    },
+    "x": {
+     "handle": "Marco_Langbroek",
+     "verified": true
     }
    },
    "record": {
@@ -173,7 +242,7 @@
     "posts_from": "2026-11-19",
     "posts_to": "2026-12-10",
     "measured": "2026-12-11",
-    "launches_flown": 21,
+    "launches_flown": 20,
     "own_posts": 40,
     "launches_reported": 0,
     "median_delay": null,
@@ -181,6 +250,22 @@
     "minute_agreement": null,
     "firsts": 0,
     "note": "his subjects (missile tests, reentries) are not launches in the change log, so not measurable on it; 6 posts on warnings and reentries in the span"
+   },
+   "record_x": {
+    "platform": "x",
+    "posts_from": "2026-11-19",
+    "posts_to": "2026-12-10",
+    "measured": "2026-12-14",
+    "launches_flown": 20,
+    "own_posts": 80,
+    "launches_reported": 0,
+    "median_delay": null,
+    "delay_range": null,
+    "minute_agreement": null,
+    "firsts": 0,
+    "payload_firsts": 0,
+    "prelaunch_claims": 0,
+    "note": "own_posts is a hand tally, about; missile-test warnings and a reentry, no orbital launch in the change log"
    }
   }
  }
