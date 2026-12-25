@@ -1,4 +1,4 @@
-# Launch method (`launch-1.76`, 24 Dec 2026)
+# Launch method (`launch-1.77`, 24 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -474,8 +474,8 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    lead before liftoff; one listed before liftoff takes cause `listed-not-read`, a gap in Launch's own runs. Rules:
    [predictions](predictions.md#untied), `launch/untied.py` `heard()`.
    **Public claims** (`launch/claimcall.py`, **launch-1.32**, 17 Dec 2026): where the repeat areas give no payload
-   call, a reviewed claim posted before lift-off (`history/claims_live.json`) names the series, at 90% for one reported
-   by others or 72% for one worked out or guessed, with `public claims` in `inputs`. Rules in
+   call, a reviewed claim posted before lift-off (`history/claims_live.json`) names the series, at 84% for one reported
+   by others or 74% for one worked out or guessed (**launch-1.77**, 24 Dec 2026; 90% and 72% before), with `public claims` in `inputs`. Rules in
    [predictions.md](predictions.md#payload-series).
    **Day listings** (**launch-1.30**, 17 Dec 2026): a schedule listing dated only to the day or the week stays listed
    until a day (or a week) from its NET has passed, whatever window it gives. Launch Library 2 lists such launches at

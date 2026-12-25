@@ -48,6 +48,20 @@ class Reading(unittest.TestCase):
         p, v = both("SpaceX F9 : Starlink group TBD : Florida : NET April 2025")
         self.assertEqual((p["series"], v["names"]), (["Starlink"], ["Falcon 9"]))
 
+    def test_older_titles(self):
+        p, v = both("LIVE: ULA Delta IV - WGS 4 - January 19, 2012")
+        self.assertEqual((p["name"], v["names"]), ("WGS 4", ["Delta IV Heavy"]))    # programs.py names every Delta IV this way
+        self.assertEqual(both("SCRUBBED: Ariane VA 210 - Star One C3 - now November 10, 2012")[0]["name"], "Star One C3")
+        self.assertEqual(both("LIVE Atlas V 401 - GPS IIF-12 - Canaveral SLC-41, February 5, 2016")[0]["name"], "GPS IIF-12")
+        self.assertEqual(both("Soyuz-2.1A/Fregat - Vostochniy - Kanopus-V n.º 3 and 4 - March, 2018")[0]["name"],
+                         "Kanopus-V n.º 3 and 4")
+        self.assertEqual(both("Electron - Flight 16 - LC-1 NET Nov 15 2020")[0]["firm"], C.NONE)
+        self.assertEqual(both("Unknown SC -- Unknown LV -- Jiuquan -- 25.01.2022 after 23:00 UTC")[0]["firm"], C.NONE)
+
+    def test_x37b_is_the_us_spaceplane(self):
+        p = C.payload_claim("USSF-52 (X-37B OTV-7)")
+        self.assertEqual((p["series"], p["programmes"]), ([], ["US Space Force"]))
+
     def test_russian_names(self):
         p, v = both("Яогань-36 (Yaogan-36) – CZ-2D – Сичан (XSLC) – 24.11.2022", C.NK)
         self.assertEqual((p["series"], v["names"]), (["Yaogan"], ["LM-2D"]))
