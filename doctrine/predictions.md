@@ -239,6 +239,30 @@ was compared with what flew.
   rows (`estimate`). They are in no count of the listed launches' inclination, path or payload series, which are made
   another way. The estimate rests on the areas earlier launches used and says nothing of whether a launch will come.
 
+<a id="closure-calls"></a>
+## The call on a closure with no listed launch
+
+From launch-1.83 (25 Dec 2026), each closure with no listed launch also freezes three more readings when its first
+window opens. They are kept in `data/predictions.json` and scored in `data/scores.json` (`calls` on each closure,
+totals in `closure_calls`). The rules were written before any of them was compared with what flew.
+- **Site:** the site the closure's areas fit, with its distance in nautical miles, or why no one site fits. It is
+  recorded and not scored, because a closure is scored by a launch from its own site.
+- **Expected liftoff:** the site's usual time in a window, counted from the first short window's opening, with the
+  middle half of its past launches' times as the band, the day, and the number of launches behind it. A window over
+  6 hours gives none: the site's timing says nothing of a window that long. **Hit:** the liftoff lies in the band,
+  with the band's ends taken outward to the whole minute. A closure nothing flew in is counted apart.
+- **No launch:** the chance that nothing flies from the site in any of the closure's windows. It is a base rate over
+  closure notices near launch sites in the NMS ledger, 19 Oct to 24 Dec 2026 (`tools/backtest_long.py`, run 25 Dec
+  2026): 135 of 185 notices with windows of 6 hours or less held no launch, and 13 of 16 with longer windows whose
+  areas fit the site in place. The range is the Clopper-Pearson interval of that count. Confidence is low, because the
+  rate is counted one notice at a time and says nothing of this closure's own areas. **Scored:** the Brier score of
+  the chance given, against whether a launch flew from within 100 NM of the site in a window. It is a hit when the
+  likelier side came true.
+
+Every reading that gives a probability also carries its likelihood term (`likelihood`, the ICD 203 scale in
+`doctrine/kit`), kept apart from its confidence. The inclination range of a listed launch and of a closure's estimate
+carries the count of past launches it rests on (`launches`). Neither changes a reading or a hit rule.
+
 <a id="lead-over-ll2"></a>
 ## Calls against Launch Library 2's listing
 
