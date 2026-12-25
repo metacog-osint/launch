@@ -2,18 +2,18 @@
  "schema": "nsf_notams/1",
  "source": "Novosti Kosmonavtiki forum",
  "host": "forum.novosti-kosmonavtiki.ru",
- "generated_at": "2026-12-23T23:23:27Z",
+ "generated_at": "2026-12-25T10:31:22Z",
  "note": "NOTAM texts that members of the forum quoted in their posts, read by a script from web.archive.org copies of the forum's pages: the notice text only, with where and when it was first quoted. No other post text and no member's name. A quoted text is a copy, not the issuing state's record; the post time is when it was quoted, not when it was issued.",
  "counts": {
   "pages": 8093,
   "pages_with_notices": 689,
   "quoted": 967,
   "unparsed": 0,
-  "no_fir_or_start": 39,
+  "no_fir_or_start": 16,
   "faa_quoted": 894,
   "faa_no_area": 261,
   "faa_same_as_icao": 1,
-  "notices": 1466
+  "notices": 1489
  },
  "notices": [
   {
@@ -44568,6 +44568,63 @@
    "quotes": 1
   },
   {
+   "id": "A5018/21 KZAK",
+   "number": "A5018/21",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2021-12-12T12:00:00Z",
+   "end": "2021-12-15T13:30:00Z",
+   "schedule": "DLY 1200-1330",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      160.71667,
+      26.0
+     ],
+     [
+      163.58333,
+      23.46667
+     ],
+     [
+      162.8,
+      22.73333
+     ],
+     [
+      159.95,
+      25.26667
+     ],
+     [
+      160.71667,
+      26.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5018/21 NOTAMN\nQ) KZAK/QWMLW////000/999/\nA) KZAK\nB) 2112121200\nC) 2112151330\nD) DLY 1200-1330\nE) THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH.\nDEBRIS FROM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 2600N16043E\nTO 2328N16335E TO 2244N16248E TO 2516N15957E TO POINT OF ORIGIN. IN\nTHE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADVISED\nTO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION\nSHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA.\nF) SFC\nG) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "16539",
+    "post": "2313850",
+    "posted_utc": "2021-12-11T14:08:12Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=16539.msg2313850#msg2313850",
+    "archived": "https://web.archive.org/web/20250703050936/http://forum.novosti-kosmonavtiki.ru/index.php?topic=16539.160",
+    "board": "12",
+    "thread_title": "Экспресс-АМУ3, Экспресс-АМУ7 – Протон-М/Бриз-М – Байконур – 13.12.2021 15:07 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A3138/21 ZXXX",
    "number": "A3138/21",
    "type": "new",
@@ -46062,6 +46119,61 @@
    ],
    "ring_basis": "Q-line circle (approximate)",
    "text": "B3763/21 NOTAMN \n Q) RPHI/QANLC/I /NBO/E /000/999/1925N12304E108 \n A) RPHI B) 2112231015 C) 2112231256 \n E) RNAV RTE N884 (DADNU-LEBIX) CLSD DUE AEROSPACE FLT ACT. \n ALTN RTE FOR TFC TRANSISTING MANILA FIR VIA N884: \n NORTHEAST BOUND VIA CAB B462 LAO DCT LEBIX. \n CREATED: 22 Dec 2021 07:12:00",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "20011",
+    "post": "2318288",
+    "posted_utc": "2021-12-22T08:11:44Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=20011.msg2318288#msg2318288",
+    "archived": "https://web.archive.org/web/20250628195250/http://forum.novosti-kosmonavtiki.ru/index.php?topic=20011.0",
+    "board": "12",
+    "thread_title": "Шиянь-12 №01, №02 (Shiyan 12 01 & 02) – CZ-7A Y3 – Вэньчан (WSLC) LC201 – 23.12.2021 10:12 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A5186/21 KZAK",
+   "number": "A5186/21",
+   "type": "replace",
+   "refers_to": "A5055/21",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2021-12-23T10:18:00Z",
+   "end": "2021-12-27T13:14:00Z",
+   "schedule": "DLY 1018-1314",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      141.26667,
+      16.16667
+     ],
+     [
+      141.41667,
+      16.96667
+     ],
+     [
+      138.73333,
+      17.41667
+     ],
+     [
+      138.58333,
+      16.63333
+     ],
+     [
+      141.26667,
+      16.16667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5186/21 NOTAMR A5055/21 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2112231018 \n C) 2112271314 \n D) DLY 1018-1314 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET LAUNCH. DEBRIS FM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 1610N14116E TO 1658N14125E TO 1725N13844E TO 1638N13835E TO POINT OF ORIGIN. IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TFC ARE ADZD TO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "20011",
@@ -48077,6 +48189,63 @@
     "post": "2337833",
     "posted_utc": "2022-01-27T12:13:54Z",
     "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=20372.msg2337833#msg2337833",
+    "archived": "https://web.archive.org/web/20250628195437/http://forum.novosti-kosmonavtiki.ru/index.php?topic=20372.0",
+    "board": "12",
+    "thread_title": "Космос-2553 ( Нейтрон) – Союз-2.1а/Фрегат – Плесецк 43/4 – 05.02.2022 10:00 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A0370/22 KZAK",
+   "number": "A0370/22",
+   "type": "replace",
+   "refers_to": "A0321/22",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2022-02-05T06:30:00Z",
+   "end": "2022-02-07T08:30:00Z",
+   "schedule": "DLY 0630-0830",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      148.36667,
+      26.0
+     ],
+     [
+      148.95,
+      26.21667
+     ],
+     [
+      151.55,
+      20.23333
+     ],
+     [
+      150.98333,
+      20.03333
+     ],
+     [
+      148.36667,
+      26.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0370/22 NOTAMR A0321/22 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2202050630 \n C) 2202070830 \n D) DLY 0630-0830 \n E) THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH. \n DEBRIS FM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 2600N14822E \n TO 2613N14857E TO 2014N15133E TO 2002N15059E TO POINT OF ORIGIN. IN \n THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TFC ARE ADZ \n TO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION \n SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "20372",
+    "post": "2341483",
+    "posted_utc": "2022-02-02T14:22:00Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=20372.msg2341483#msg2341483",
     "archived": "https://web.archive.org/web/20250628195437/http://forum.novosti-kosmonavtiki.ru/index.php?topic=20372.0",
     "board": "12",
     "thread_title": "Космос-2553 ( Нейтрон) – Союз-2.1а/Фрегат – Плесецк 43/4 – 05.02.2022 10:00 ДМВ"
@@ -50116,6 +50285,85 @@
    "quotes": 1
   },
   {
+   "id": "A1511/22 KZAK",
+   "number": "A1511/22",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QRDCA",
+   "start": "2022-04-26T20:00:00Z",
+   "end": "2022-04-27T23:59:00Z",
+   "schedule": "DLY 2000-2359",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      -132.65,
+      15.95
+     ],
+     [
+      -131.5,
+      15.75
+     ],
+     [
+      -132.31667,
+      11.3
+     ],
+     [
+      -133.45,
+      11.5
+     ],
+     [
+      -132.65,
+      15.95
+     ]
+    ],
+    [
+     [
+      -174.21667,
+      40.75
+     ],
+     [
+      -171.9,
+      40.36667
+     ],
+     [
+      -173.85,
+      33.31667
+     ],
+     [
+      -175.95,
+      33.68333
+     ],
+     [
+      -174.21667,
+      40.75
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1511/22 NOTAMN \n Q) KZAK/QRDCA////000/999/ \n A) KZAK \n B) 2204262000 \n C) 2204272359 \n D) DLY 2000-2359 \n E) THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH. DEBRIS FROM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS: \n IMPACT AREA 1. 1557N13239W TO 1545N13130W TO 1118N13219W TO 1130N13327W TPO. \n IMPACT AREA 2. 4045N17413W TO 4022N17154W TO 3319N17351W TO 3341N17557W TPO. \n IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADZ TO AVOID THE NOTAMED AREA.IFR ACFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "20697",
+    "post": "2387720",
+    "posted_utc": "2022-04-18T11:42:53Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=20697.msg2387720#msg2387720",
+    "archived": "https://web.archive.org/web/20250628195445/http://forum.novosti-kosmonavtiki.ru/index.php?topic=20697.0",
+    "board": "12",
+    "thread_title": "Космос-2555 (ЭМКА №2) – Ангара-1.2 (№1Л)/АМ (№1Л) – Плесецк 35/1 – 29.04.2022 22:55:22 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A0872/22 ZSHA",
    "number": "A0872/22",
    "type": "new",
@@ -50563,6 +50811,85 @@
    ],
    "ring_basis": "text",
    "text": "A2715/22 NOTAMN \n Q) ENOB/QRDCA/IV/BO /W /000/999/7346N02858E042 \n A) ENOB B) 2204281930 C) 2205072030 \n D) APR 28-MAY 07 1930-2030 \n E) TEMPO DANGER AREA RUS SPACE MISSILE APR/MAY22 AREA 2 ACTIVATED AT \n PSN 741400N 0271518E - 742532N 0284515E - 731705N 0303530E - 730545N \n 0291110E - (741400N 0271518E) IMPACT AREA FOR RUSSIAN MISSILES \n F) SFC G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "20697",
+    "post": "2391638",
+    "posted_utc": "2022-04-27T08:12:03Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=20697.msg2391638#msg2391638",
+    "archived": "https://web.archive.org/web/20250629160219/http://forum.novosti-kosmonavtiki.ru/index.php?topic=20697.40",
+    "board": "12",
+    "thread_title": "Космос-2555 (ЭМКА №2) – Ангара-1.2 (№1Л)/АМ (№1Л) – Плесецк 35/1 – 29.04.2022 22:55:22 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1658/22 KZAK",
+   "number": "A1658/22",
+   "type": "replace",
+   "refers_to": "A1657/22",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2022-04-28T20:00:00Z",
+   "end": "2022-05-07T23:59:00Z",
+   "schedule": "DLY 2000-2359",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      -132.66528,
+      15.95694
+     ],
+     [
+      -131.51611,
+      15.7625
+     ],
+     [
+      -132.32222,
+      11.30556
+     ],
+     [
+      -133.45,
+      11.50611
+     ],
+     [
+      -132.66528,
+      15.95694
+     ]
+    ],
+    [
+     [
+      -174.22222,
+      40.75556
+     ],
+     [
+      -171.90972,
+      40.37083
+     ],
+     [
+      -173.85556,
+      33.33056
+     ],
+     [
+      -175.9625,
+      33.68611
+     ],
+     [
+      -174.22222,
+      40.75556
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1658/22 NOTAMR A1657/22 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2204282000 \n C) 2205072359 \n D) DLY 2000-2359 \n E) THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH. \n DEBRIS FROM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS: \n IMPACT AREA 1. 155725N1323955W TO 154545N1313058W TO 111820N1321920W \n TO 113022N1332700W TO POINT OF ORIGIN. \n IMPACT AREA 2. 404520N1741320W TO 402215N1715435W TO 331950N1735120W \n TO 334110N1755745W TO POINT OF ORIGIN. \n IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADZ \n TO AVOID THE NOTAMED AREA.IFR ACFT UNDER ATC JURISDICTION SHOULD \n ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "20697",
@@ -53243,6 +53570,81 @@
    "quotes": 1
   },
   {
+   "id": "A2728/22 KZAK",
+   "number": "A2728/22",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK",
+    "PART",
+    "1",
+    "OF",
+    "2"
+   ],
+   "q_code": "QPFCA",
+   "start": "2022-07-06T00:35:00Z",
+   "end": "2022-07-08T18:25:00Z",
+   "schedule": "DLY 0035-1825",
+   "lower": "SFC",
+   "upper": "FL500",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      172.21667,
+      48.28333
+     ],
+     [
+      170.0,
+      46.83333
+     ],
+     [
+      160.0,
+      43.75
+     ],
+     [
+      172.21667,
+      48.28333
+     ]
+    ],
+    [
+     [
+      160.0,
+      43.75
+     ],
+     [
+      170.0,
+      46.83333
+     ],
+     [
+      172.21667,
+      48.28333
+     ],
+     [
+      160.0,
+      43.75
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2728/22 NOTAMN \n Q) KZAK/QPFCA////000/500/ \n A) KZAK PART 1 OF 2 \n B) 2207060035 \n C) 2207081825 \n D) DLY 0035-1825 \n E) THE FOLLOWING RESTRICTIONS ARE DUE TO RUSSIAN FEDERAL ROCKET \n FIRINGS IMPACT AREA \n WB TRAFFIC ON NOPAC ROUTES BTN ANCHORAGE AND FUKUOKA ESTIMATING \n THE FIR BTN 0105Z AND 1825Z SHOULD FILE FLIGHT PLAN ROUTE \n 4817N17213E DCT 4650N17000E DCT 4345N16000E THENCE RJJJ PRESCRIBED \n RTE. \n EB TRAFFIC ON NOPAC ROUTES BTN FUKUOKA AND ANCHORAGE ESTIMATING \n THE FIR BTN 0035Z AND 1755Z SHOULD FILE RJJJ PRESCRIBED RTE \n 4345N16000E DCT 4650N17000E DCT 4817N17213E THEN FLIGHT PLAN ROUTE. \n FOR OPPOSITE DIRECTION TFC CONFLICT AVOIDANCE EXP CARDINAL ALT FOR \n DIRECTION OF FLT ASSIGNMENT AND OR MINOR ROUTE AMENDMENT WHILE \n TRANSITIONING ALTN ROUTE SEGMENT. \n THE TEMPORARY ROUTES DESCRIBED ABV ARE FOR ACFT EQUIPPED WITH \n RNP-10 NAV SYSTEMS OR BETTER. ALL OTHERS SHOULD FLIGHT PLAN \n TO AVOID THE AIRSPACE NOTAMED FOR RUSSIAN FEDERAL ROCKET FIRINGS \n IMPACT AREA BY AT LEAST 50NM. TIMES LISTED ABV ARE BASED ON THE \n PER OF TURBOJET ACFT ONLY AND SLOWER ACFT SHOULD \n\n E) PLAN ACCORDINGLY. \n QUESTIONS FOR ANCHORAGE ARTCC SHOULD BE DIRECTED TO THE TRAFFIC \n MANAGEMENT UNIT AT 907-269-1108 AND QUESTIONS FOR OAKLAND ARTCC TO \n THE MIL OPS SPECIALIST AT 510-745-3334, OR THE TRAFFIC \n MANAGEMENT SUPERVISOR AT 510-745-3332. \n F) SFC \n G) FL500",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "18486",
+    "post": "2414810",
+    "posted_utc": "2022-07-04T12:30:37Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=18486.msg2414810#msg2414810",
+    "archived": "https://web.archive.org/web/20250629125907/http://forum.novosti-kosmonavtiki.ru/index.php?topic=18486.20",
+    "board": "12",
+    "thread_title": "Космос-2557 (Глонасс-К №16Л) [блок К5с] – Союз-2.1б/Фрегат – Плесецк – 07.07.2022 12:18 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
    "id": "Q1644/22 RJJJ",
    "number": "Q1644/22",
    "type": "new",
@@ -53264,6 +53666,63 @@
    "rings": [],
    "ring_basis": null,
    "text": "Q1644/22 NOTAMN \n Q) RJJJ/QARCH/IV/BO/E/000/500/3310N14118E999 \n A) RJJJ B) 2207060035 C) 2207081825 \n D) 0035/1825 \n E) ALTN RTE ARE ESTABLISHED DUE TO RUSSIAN FEDERATION ROCKET FIRINGS \n\n 1.FLT PLANNED RTE OF ACFT CROSSING THE BDRY BTN FUKUOKA FIR AND \n ANCHORAGE FIR ON NOPAC RTE AT THE FLW PERIOD IS REQ TO BE FILED \n AS FLW \n\n PERIOD \n FOR WB TFC: BTN 0105 AND 1825 \n FOR EB TFC: BTN 0035 AND 1755 \n\n (1)R220(BTN NIPPI AND NUBDA) \n ALTN RTE : 4650N17000E 4345N16000E NUBDA \n (2)R580(BTN OMOTO AND ONEMU) \n ALTN RTE : 4650N17000E 4345N16000E ONEMU \n (3)A590(BTN PUTER AND PASRO) \n ALTN RTE : PUTER ADGOR 4345N16000E 4650N17000E \n (4)R591(BTN ADNAP AND AKISU) \n ALTN RTE : ADNAP KALNA 4345N16000E 4650N17000E \n (5)G344(BTN KALNA AND CUTEE) \n ALTN RTE : KALNA 4345N16000E 4650N17000E \n\n THE TEMPO RTE DESCRIBED ABV ARE FOR ACFT EQUIPPED WITH RNP-10 \n NAV SYSTEMS OR BETTER. \n ALL OTHERS IS REQ TO BE PLAN TO AVOID AT LEAST 50NM THE AIRSPACE \n NOTIFIED BY PAZA KZAK NOTAM FOR RUSSIAN FEDERAL ROCKET FIRINGS \n IMPACT AREA. \n PERIOD LISTED ABV ARE BASED ON THE PERFORMANCE OF TURBOJET ACFT \n ONLY SO SLOWER ACFT IS REQ TO BE PLAN ACCORDINGLY. \n\n 2.SEE NOTAM PAZA A0503/22,A0507/22 \n F) SFC G) FL500",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "18486",
+    "post": "2414810",
+    "posted_utc": "2022-07-04T12:30:37Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=18486.msg2414810#msg2414810",
+    "archived": "https://web.archive.org/web/20250629125907/http://forum.novosti-kosmonavtiki.ru/index.php?topic=18486.20",
+    "board": "12",
+    "thread_title": "Космос-2557 (Глонасс-К №16Л) [блок К5с] – Союз-2.1б/Фрегат – Плесецк – 07.07.2022 12:18 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A2717/22 KZAK",
+   "number": "A2717/22",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2022-07-06T01:00:00Z",
+   "end": "2022-07-08T18:00:00Z",
+   "schedule": "DLT 0100-1800",
+   "lower": "SFC",
+   "upper": "FL500",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      161.28333,
+      51.11667
+     ],
+     [
+      166.27722,
+      46.73972
+     ],
+     [
+      164.76972,
+      46.29028
+     ],
+     [
+      160.13333,
+      50.60833
+     ],
+     [
+      161.28333,
+      51.11667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2717/22 NOTAMN \n Q) KZAK/QWMLW////000/500/ \n A) KZAK \n B) 2207060100 \n C) 2207081800 \n D) DLT 0100-1800 \n E) THE RUSSIAN FEDERATION PLANS TO ROCKET FIRINGS. IMPACT AREA WI \n THE ANCHORAGE ARTCC OCEANIC FIR IS AS FOLLOWS. \n 1. IMPACT AREA: BOUNDED BY FOLLOWING POINTS \n 510700N1611700E \n 464423N1661638E \n 461725N1644611E \n 503630N1600800E \n 510700N1611700E \n 2. ALTITUDE: SFC-FL500 \n 3. RMK: (1) FOR FLT SAFETY ATC WILL NOT CLEAR IFR FLT THRU THE \n IMPACT AREA \n (2) ALTN ROUTE WILL BE NOTIFIED BY FURTHER NOTAM PAZA \n F) SFC \n G) FL500",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "18486",
@@ -59035,6 +59494,63 @@
    "quotes": 1
   },
   {
+   "id": "A4244/22 KZAK",
+   "number": "A4244/22",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QRDCA",
+   "start": "2022-10-14T19:00:00Z",
+   "end": "2022-10-17T21:30:00Z",
+   "schedule": "DLY 1900-2130",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      -132.66528,
+      15.95694
+     ],
+     [
+      -131.51611,
+      15.7625
+     ],
+     [
+      -132.32222,
+      11.30556
+     ],
+     [
+      -133.45,
+      11.50611
+     ],
+     [
+      -132.66528,
+      15.95694
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4244/22 NOTAMN\n \n Q) KZAK/QRDCA////000/999/ \n A) KZAK \n B) 2210141900 \n C) 2210172130 \n D) DLY 1900-2130 \n E) THE RUSSIAN FEDERATION PLANS TO CONDUCT A MISSLE LAUNCH. \n HAZARDOUS AREA 1 WI THE OAKLAND ARTCC OCEANIC FIR IS BOUNDED BY \n 155725N 1323955W 154545N 1313058W 111820N 1321920W 113022N 1332700W \n (TO POINT OF ORIGIN). IN THE INTEREST OF SAFETY ALL \n NON-PARTICIPATING AIR TFC ARE ADZ TO AVOID THE NOTAMED AREA. IFR \n ACFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED \n AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "20996",
+    "post": "2448473",
+    "posted_utc": "2022-10-10T13:22:47Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=20996.msg2448473#msg2448473",
+    "archived": "https://web.archive.org/web/20250628195426/http://forum.novosti-kosmonavtiki.ru/index.php?topic=20996.0",
+    "board": "12",
+    "thread_title": "Космос-2560 (ЭО МКА №3) – Ангара-1.2 (№2Л)/АМ (№2Л) – Плесецк 35/1 – 15.10.2022 22:55 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A6271/22 ENOB",
    "number": "A6271/22",
    "type": "new",
@@ -59478,6 +59994,97 @@
     "archived": "https://web.archive.org/web/20250628195446/http://forum.novosti-kosmonavtiki.ru/index.php?topic=21299.0",
     "board": "12",
     "thread_title": "Яогань-36 группа 02 (Yaogan-36 G02) A, B, C – CZ-2D Y69 – Сичан (XSLC) – 14.10.2022, 19:12 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A4245/22 KZAK",
+   "number": "A4245/22",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QRDCA",
+   "start": "2022-10-14T22:30:00Z",
+   "end": "2022-10-17T23:50:00Z",
+   "schedule": "DLY 2230-2350",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      -175.3625,
+      40.50278
+     ],
+     [
+      -173.06528,
+      40.09444
+     ],
+     [
+      -175.13333,
+      33.075
+     ],
+     [
+      -177.22778,
+      33.45278
+     ],
+     [
+      -175.3625,
+      40.50278
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4245/22 NOTAMN \n Q) KZAK/QRDCA////000/999/ \n A) KZAK \n B) 2210142230 \n C) 2210172350 \n D) DLY 2230-2350 \n E) THE RUSSIAN FEDERATION PLANS TO CONDUCT A MISSLE LAUNCH. \n HAZARDOUS AREA 2 WI THE OAKLAND ARTCC OCEANIC FIR IS BOUNDED BY \n 403010N 1752145W 400540N 1730355W 330430N 1750800W 332710N 1771340W \n (TO POINT OF ORIGIN). IN THE INTEREST OF SAFETY ALL \n NON-PARTICIPATING AIR TFC ARE ADZ TO AVOID THE NOTAMED AREA. IFR \n ACFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED \n AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "20996",
+    "post": "2448473",
+    "posted_utc": "2022-10-10T13:22:47Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=20996.msg2448473#msg2448473",
+    "archived": "https://web.archive.org/web/20250628195426/http://forum.novosti-kosmonavtiki.ru/index.php?topic=20996.0",
+    "board": "12",
+    "thread_title": "Космос-2560 (ЭО МКА №3) – Ангара-1.2 (№2Л)/АМ (№2Л) – Плесецк 35/1 – 15.10.2022 22:55 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1151/22 KZWY",
+   "number": "A1151/22",
+   "type": "replace",
+   "refers_to": "A1150/22",
+   "fir": "KZWY",
+   "locations": [
+    "KZWY"
+   ],
+   "q_code": "QXXXX",
+   "start": "2022-10-18T01:06:00Z",
+   "end": "2022-10-25T21:00:00Z",
+   "schedule": "1930-2100 DAILY",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [],
+   "ring_basis": null,
+   "text": "A1151/22 NOTAMR A1150/22 \n Q) KZWY/QXXXX////000/999/ \n A) KZWY \n B) 2210180106 \n C) 2210252100 \n D) 1930-2100 DAILY \n E) DUE TO A MIL STNR ALT RESERVATION, ROSCOSMOS, WI THE NEW YORK OCEANIC CTA/FIR, NEW YORK OCEANIC WILL NOT ACCEPT IFR FLIGHT WI AN AREA AS DEFINED AS 3507N 6031W, 3503N 5922W, 2320N 6020W, 2325N 6124W TO POINT OF ORIGIN. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "19255",
+    "post": "2451625",
+    "posted_utc": "2022-10-18T08:51:42Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=19255.msg2451625#msg2451625",
+    "archived": "https://web.archive.org/web/20250630134046/http://forum.novosti-kosmonavtiki.ru/index.php?topic=19255.60",
+    "board": "12",
+    "thread_title": "Гонец-М х3(№33,34,35)[блок 18], Скиф-Д – Союз-2-1б/Фрегат – Восточный – 22.10.2022 22:57 ДМВ"
    },
    "quotes": 1
   },
@@ -64185,6 +64792,61 @@
     "archived": "https://web.archive.org/web/20250628195454/http://forum.novosti-kosmonavtiki.ru/index.php?topic=21500.0",
     "board": "12",
     "thread_title": "Шиянь-10 02 (Shiyan 10 02) -- CZ-3B Y88 -- Сичан -- 29.12.2022, 04:43 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A0026/23 KZAK",
+   "number": "A0026/23",
+   "type": "replace",
+   "refers_to": "A0023/23",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2023-01-08T21:00:00Z",
+   "end": "2023-01-12T03:00:00Z",
+   "schedule": "DLY 2100-0300",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      142.16667,
+      16.8
+     ],
+     [
+      142.01667,
+      16.01667
+     ],
+     [
+      139.33333,
+      16.48333
+     ],
+     [
+      139.48333,
+      17.28333
+     ],
+     [
+      142.16667,
+      16.8
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0026/23 NOTAMR A0023/23 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2301082100 \n C) 2301120300 \n D) DLY 2100-0300 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET LAUNCH. DEBRIS FM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 1648N14210E TO 1601N14201E TO 1629N13920E TO 1717N13929E TO POINT OF ORIGIN. IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TFC ARE ADZD TO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "21626",
+    "post": "2489790",
+    "posted_utc": "2023-01-05T22:56:42Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=21626.msg2489790#msg2489790",
+    "archived": "https://web.archive.org/web/20250628194656/http://forum.novosti-kosmonavtiki.ru/index.php?topic=21626.0",
+    "board": "12",
+    "thread_title": "Шицзянь-23 (Shijian-23) – CZ-7A Y4 – Вэньчан 201 – 08.01.2023 22:00 UTC"
    },
    "quotes": 1
   },
@@ -70986,6 +71648,61 @@
     "archived": "https://web.archive.org/web/20250628194732/http://forum.novosti-kosmonavtiki.ru/index.php?topic=21947.0",
     "board": "12",
     "thread_title": "Цзиньта (Jinta) – Тяньлун-2 (Tianlong-2 / TL-2) Y1 – Цзюцюань (JSLC) – 02.04.2023 08:48 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1254/23 KZAK",
+   "number": "A1254/23",
+   "type": "replace",
+   "refers_to": "A1090/23",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2023-04-05T02:00:00Z",
+   "end": "2023-04-10T08:00:00Z",
+   "schedule": "DLY 0200-0800",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      145.1,
+      0.51667
+     ],
+     [
+      144.53333,
+      1.21667
+     ],
+     [
+      144.81667,
+      1.43333
+     ],
+     [
+      145.38333,
+      0.73333
+     ],
+     [
+      145.1,
+      0.51667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1254/23 NOTAMR A1090/23 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2304050200 \n C) 2304100800 \n D) DLY 0200-0800 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET LAUNCH. DEBRIS FROM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 0031N14506E TO 0113N14432E TO 0126N14449E TO 0044N14523E TO POINT OF ORIGIN. \n IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADVISED TO AVOID THE NOTAMED AREA. IFR AIRCRAFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLEARANCE AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "22249",
+    "post": "2534913",
+    "posted_utc": "2023-03-28T07:20:12Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=22249.msg2534913#msg2534913",
+    "archived": "https://web.archive.org/web/20250628194700/http://forum.novosti-kosmonavtiki.ru/index.php?topic=22249.0",
+    "board": "12",
+    "thread_title": "Лунцзян-3 (Longjiang 3) – KZ-1A Y20 – Цзюцюань (JSLC) – 09.06.2023 02:35 UTC"
    },
    "quotes": 1
   },
@@ -81849,6 +82566,61 @@
    "quotes": 1
   },
   {
+   "id": "A4425/23 KZAK",
+   "number": "A4425/23",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2023-11-03T14:00:00Z",
+   "end": "2023-11-06T20:00:00Z",
+   "schedule": "DLY 1400-2000",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      141.4,
+      16.13333
+     ],
+     [
+      141.55,
+      16.93333
+     ],
+     [
+      138.86667,
+      17.4
+     ],
+     [
+      138.71667,
+      16.6
+     ],
+     [
+      141.4,
+      16.13333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4425/23 NOTAMN \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2311031400 \n C) 2311062000 \n D) DLY 1400-2000 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET \n LAUNCH. DEBRIS FM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS \n 1608N14124E TO 1656N14133E TO 1724N13852E TO 1636N13843E TO POINT OF \n ORIGIN. IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TFC ARE \n ADZD TO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION \n SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "23017",
+    "post": "2596863",
+    "posted_utc": "2023-10-27T07:33:39Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=23017.msg2596863#msg2596863",
+    "archived": "https://web.archive.org/web/20250628194719/http://forum.novosti-kosmonavtiki.ru/index.php?topic=23017.0",
+    "board": "12",
+    "thread_title": "TJS-10 – CZ-7A Y6 – Вэньчан (WSLC) 201 – 03.11.2023 14:54 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "B4179/23 RPHI",
    "number": "B4179/23",
    "type": "new",
@@ -82351,6 +83123,61 @@
    ],
    "ring_basis": "text",
    "text": "B4292/23 NOTAMN \n Q) RPHI/QRALW/IV/NBO/W /000/999/1904N12319E034 \n A) RPHI B) 2311031448 C) 2311031709 \n D) 1448-1709 \n E) SPECIAL OPS (AEROSPACE FLT ACT) WILL TAKE PLACE WI: \n 192300N 1225000E - \n 191900N 1234900E - \n 184500N 1234700E - \n 185000N 1224800E - \n 192300N 1225000E. \n F) SFC G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "23017",
+    "post": "2598870",
+    "posted_utc": "2023-11-03T08:34:37Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=23017.msg2598870#msg2598870",
+    "archived": "https://web.archive.org/web/20250628194719/http://forum.novosti-kosmonavtiki.ru/index.php?topic=23017.0",
+    "board": "12",
+    "thread_title": "TJS-10 – CZ-7A Y6 – Вэньчан (WSLC) 201 – 03.11.2023 14:54 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A4539/23 KZAK",
+   "number": "A4539/23",
+   "type": "replace",
+   "refers_to": "A4425/23",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2023-11-03T14:50:00Z",
+   "end": "2023-11-03T17:10:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      141.41667,
+      16.13333
+     ],
+     [
+      141.56667,
+      16.95
+     ],
+     [
+      138.86667,
+      17.41667
+     ],
+     [
+      138.71667,
+      16.6
+     ],
+     [
+      141.41667,
+      16.13333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A4539/23 NOTAMR A4425/23 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2311031450 \n C) 2311031710 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET LAUNCH. DEBRIS FM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 1608N14125E TO 1657N14134E TO 1725N13852E TO 1636N13843E TO POINT OF ORIGIN. IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TFC ARE ADZD TO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "23017",
@@ -85899,6 +86726,61 @@
     "archived": "https://web.archive.org/web/20250628194712/http://forum.novosti-kosmonavtiki.ru/index.php?topic=23243.0",
     "board": "12",
     "thread_title": "\"Китайский X-37B\" – CZ-2F T5 – Цзюцюань (JSLC) – 14.12.2023 примерно 14:10 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A5264/23 KZAK",
+   "number": "A5264/23",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2023-12-15T12:00:00Z",
+   "end": "2023-12-18T16:00:00Z",
+   "schedule": "DLY 1200-1600",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      146.83333,
+      15.78333
+     ],
+     [
+      149.01667,
+      15.3
+     ],
+     [
+      148.81667,
+      14.43333
+     ],
+     [
+      146.63333,
+      14.9
+     ],
+     [
+      146.83333,
+      15.78333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5264/23 NOTAMN \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2312151200 \n C) 2312181600 \n D) DLY 1200-1600 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET LAUNCH. DEBRIS FM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 1547N14650E TO 1518N14901E TO 1426N14849E TO 1454N14638E TO POINT OF \n ORIGIN. \n IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TFC ARE ADZD TO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "21300",
+    "post": "2610551",
+    "posted_utc": "2023-12-15T07:58:19Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=21300.msg2610551#msg2610551",
+    "archived": "https://web.archive.org/web/20250628194731/http://forum.novosti-kosmonavtiki.ru/index.php?topic=21300.0",
+    "board": "12",
+    "thread_title": "Яогань-41 (Yaogan-41) – CZ-5 Y6 – Вэньчан (WSLC) – 15.12.2023 13:41 UTC"
    },
    "quotes": 1
   },
@@ -92469,6 +93351,61 @@
    "quotes": 1
   },
   {
+   "id": "A0728/24 KZAK",
+   "number": "A0728/24",
+   "type": "replace",
+   "refers_to": "A0495/24",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2024-02-23T11:27:00Z",
+   "end": "2024-02-23T13:49:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      150.66667,
+      14.0
+     ],
+     [
+      148.48333,
+      14.5
+     ],
+     [
+      148.68333,
+      15.38333
+     ],
+     [
+      150.88333,
+      14.9
+     ],
+     [
+      150.66667,
+      14.0
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A0728/24 NOTAMR A0495/24 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2402231127 \n C) 2402231349 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET \n LAUNCH. DEBRIS FM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS \n 1400N15040E TO 1430N14829E TO 1523N14841E TO 1454N15053E TO POINT OF \n ORIGIN. IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TFC ARE \n ADZD TO AVOID THE NOTAMED AREA. IFR ACFT UNDER ATC JURISDICTION \n SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "23634",
+    "post": "2624976",
+    "posted_utc": "2024-02-20T07:44:57Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=23634.msg2624976#msg2624976",
+    "archived": "https://web.archive.org/web/20250628195353/http://forum.novosti-kosmonavtiki.ru/index.php?topic=23634.0",
+    "board": "12",
+    "thread_title": "TJSW-11 – CZ-5 Y7 – Вэньчан ( WSLS ) – 23.02.2024 11:30 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A0401/24 ZPKM",
    "number": "A0401/24",
    "type": "new",
@@ -98047,6 +98984,61 @@
    "quotes": 1
   },
   {
+   "id": "A2551/24 KZAK",
+   "number": "A2551/24",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2024-06-28T11:00:00Z",
+   "end": "2024-06-30T15:00:00Z",
+   "schedule": "DLY 1100-1500",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      139.1,
+      16.53333
+     ],
+     [
+      139.25,
+      17.31667
+     ],
+     [
+      141.91667,
+      16.85
+     ],
+     [
+      141.76667,
+      16.05
+     ],
+     [
+      139.1,
+      16.53333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2551/24 NOTAMN \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2406281100 \n C) 2406301500 \n D) DLY 1100-1500 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET \n LAUNCH. DEBRIS FROM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS \n 163200N1390600E TO 171900N1391500E TO 165100N1415500E TO \n 160300N1414600E TO POINT OF ORIGIN. IN THE INTEREST OF SAFETY ALL \n NON-PARTICIPATING AIR TRAFFIC ARE ADVISED TO AVOID THE NOTAMED AREA. \n IFR AIRCRAFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLEARANCE \n AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "24069",
+    "post": "2653322",
+    "posted_utc": "2024-06-18T07:54:07Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=24069.msg2653322#msg2653322",
+    "archived": "https://web.archive.org/web/20250628195322/http://forum.novosti-kosmonavtiki.ru/index.php?topic=24069.0",
+    "board": "12",
+    "thread_title": "Чжунсин-3А (ChinaSat 3A) – CZ-7A Y8 – Вэньчан (WSLS) 201 – 29.06.2024 11:57 UTC"
+   },
+   "quotes": 1
+  },
+  {
    "id": "A1713/24 ZJSA",
    "number": "A1713/24",
    "type": "new",
@@ -98443,6 +99435,61 @@
    ],
    "ring_basis": "text",
    "text": "B2391/24 NOTAMN \n Q) RPHI/QRAXX/IV/NBO/W /000/999/1900N12358E037 \n A) RPHI B) 2406291150 C) 2406291338 \n E) SPECIAL OPS (AEROSPACE FLT ACT) CONDUCTED BY CHINA. \n EST FALL AREA FOR UNBURNED DEBRIS WI: \n 184600N 1232400E - \n 191900N 1232700E - \n 191300N 1243300E - \n 184100N 1243000E - \n 184600N 1232400E. \n F) SFC G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "24069",
+    "post": "2655237",
+    "posted_utc": "2024-06-27T08:54:40Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=24069.msg2655237#msg2655237",
+    "archived": "https://web.archive.org/web/20250628195322/http://forum.novosti-kosmonavtiki.ru/index.php?topic=24069.0",
+    "board": "12",
+    "thread_title": "Чжунсин-3А (ChinaSat 3A) – CZ-7A Y8 – Вэньчан (WSLS) 201 – 29.06.2024 11:57 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A2677/24 KZAK",
+   "number": "A2677/24",
+   "type": "replace",
+   "refers_to": "A2551/24",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2024-06-29T11:53:00Z",
+   "end": "2024-06-29T13:39:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [],
+   "rings": [
+    [
+     [
+      139.1,
+      16.53333
+     ],
+     [
+      139.25,
+      17.33333
+     ],
+     [
+      141.93333,
+      16.86667
+     ],
+     [
+      141.78333,
+      16.05
+     ],
+     [
+      139.1,
+      16.53333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2677/24 NOTAMR A2551/24 \n Q) KZAK/QWMLW////000/999/ \n A) KZAK \n B) 2406291153 \n C) 2406291339 \n E) THE CHINA NATIONAL SPACE ADMINISTRATION HAS PLANNED A ROCKET \n LAUNCH. DEBRIS FROM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS \n 163200N1390600E TO 172000N1391500E TO 165200N1415600E TO \n 160300N1414700E TO POINT OF ORIGIN. IN THE INTEREST OF SAFETY ALL \n NON-PARTICIPATING AIR TRAFFIC ARE ADVISED TO AVOID THE NOTAMED AREA. \n IFR AIRCRAFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLEARANCE \n AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "24069",
@@ -100378,6 +101425,63 @@
    ],
    "ring_basis": "text",
    "text": "B3279/24 NOTAMN \n Q) RPHI/QRAXX/IV/BO /W /000/999/1900N12353E034 \n A) RPHI B) 2408221218 C) 2408221341 \n E) SPECIAL OPS (AEROSPACE FLT ACT) WILL BE CONDUCTED BY CHINA. \n EST FALL AREA FOR UNBURNED DEBRIS WI: \n 191900N 1232500E - \n 191400N 1242500E - \n 184200N 1242200E - \n 184600N 1232200E - \n 191900N 1232500E. \n F) SFC G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "24193",
+    "post": "2664687",
+    "posted_utc": "2024-08-22T07:39:53Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=24193.msg2664687#msg2664687",
+    "archived": "https://web.archive.org/web/20250628195346/http://forum.novosti-kosmonavtiki.ru/index.php?topic=24193.0",
+    "board": "12",
+    "thread_title": "Чжунсин-4A (Chinasat 4A) – CZ-7A Y9 – Вэньчан ( WSLC ) – 22.08.2024, 12:25 UTC"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A3421/24 KZAK",
+   "number": "A3421/24",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMXX",
+   "start": "2024-08-22T12:22:00Z",
+   "end": "2024-08-22T13:42:00Z",
+   "schedule": null,
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "CN"
+   ],
+   "rings": [
+    [
+     [
+      142.96667,
+      15.81667
+     ],
+     [
+      143.11667,
+      16.61667
+     ],
+     [
+      140.45,
+      17.11667
+     ],
+     [
+      140.28333,
+      16.31667
+     ],
+     [
+      142.96667,
+      15.81667
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A3421/24 NOTAMN \n Q) KZAK/QWMXX////000/999/ \n A) KZAK \n B) 2408221222 \n C) 2408221342 \n E) THE CIVIL AVIATION ADMINISTRATION OF CHINA HAS PLANNED A ROCKET LAUNCH. DEBRIS FROM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 154900N1425800E TO 163700N1430700E TO 170700N1402700E TO 161900N1401700E TO POINT OF ORIGIN. IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC ARE ADVISED TO AVOID THE NOTAMED AREA. IFR AIRCRAFT UNDER ATC JURISDICTION SHOULD ANTICIPATE CLEARANCE AROUND THE NOTAMED AREA. \n F) SFC \n G) UNL",
    "quoted": {
     "forum": "Novosti Kosmonavtiki forum",
     "thread": "24193",
@@ -116253,6 +117357,63 @@
    "quotes": 1
   },
   {
+   "id": "A2653/25 KZAK",
+   "number": "A2653/25",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2025-06-19T02:30:00Z",
+   "end": "2025-06-28T04:00:00Z",
+   "schedule": "DLY 0230-0400",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      133.51667,
+      5.55
+     ],
+     [
+      134.33333,
+      5.95
+     ],
+     [
+      132.8,
+      9.23333
+     ],
+     [
+      131.93333,
+      8.83333
+     ],
+     [
+      133.51667,
+      5.55
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A2653/25 NOTAMN Q) KZAK/QWMLW////000/999/\n \nA) KZAK\n B) 2506190230\n C) 2506280400\n D) DLY 0230-0400\n E) THE RUSSIAN AEROSPACE FORCES PLANS TO CONDUCT ROCKET FIRINGS. IMPACT AREA WI THE OAKLAND ARTCC OCEANIC FIR IS: WI AN AREA DEFINED AS 053300N1333100E TO 055700N1342000E TO 091400N1324800E TO 085000N1315600E TO POINT OF ORIGIN. FOR FLT SAFETY ATC WILL NOT CLEAR IFR FLT THRU THE IMPACT AREA.\n F) SFC\n G) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "24985",
+    "post": "2734415",
+    "posted_utc": "2025-06-13T23:06:19Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=24985.msg2734415#msg2734415",
+    "archived": "https://web.archive.org/web/20260101071920/http://forum.novosti-kosmonavtiki.ru/index.php?topic=24985.0",
+    "board": "12",
+    "thread_title": "Космос-2589 (14Ф166А?), Космос-2590 – Ангара-А5 – Плесецк 35/1 – 19.06.2025 - 06:01:20 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
    "id": "P2271/25 RJJJ",
    "number": "P2271/25",
    "type": "new",
@@ -120575,6 +121736,63 @@
    "quotes": 1
   },
   {
+   "id": "A5447/25 KZAK",
+   "number": "A5447/25",
+   "type": "new",
+   "refers_to": null,
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QWMLW",
+   "start": "2025-12-15T12:00:00Z",
+   "end": "2025-12-18T13:30:00Z",
+   "schedule": "DLY 1200 - 1330",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      160.68333,
+      26.08333
+     ],
+     [
+      163.58333,
+      23.5
+     ],
+     [
+      162.8,
+      22.75
+     ],
+     [
+      159.88333,
+      25.33333
+     ],
+     [
+      160.68333,
+      26.08333
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A5447/25 NOTAMN\nQ) KZAK/QWMLW////000/999/\nA) KZAK\nB) 2512151200\nC) 2512181330\nD) DLY 1200 - 1330\nE) THE RUSSIAN FEDERATION PLANS TO CONDUCT ROCKET FIRINGS. DEBRIS\nFM THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 260500N1604100E TO\n233000N1633500E TO 224500N1624800E TO 252000N1595300E TO POINT OF\nORIGIN. IN THE INTEREST OF SAFETY ALL NON-PARTICIPATING AIR TRAFFIC\nARE ADVISED TO AVOID THE NOTAMED AREA. IFR ACFFT UNDER ATC\nJURISDICTION SHOULD ANTICIPATE CLR AROUND THE NOTAMED AREA.\nF) SFC\nG) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "25230",
+    "post": "2795762",
+    "posted_utc": "2025-12-11T22:38:03Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=25230.msg2795762#msg2795762",
+    "archived": "https://web.archive.org/web/20260309195948/http://forum.novosti-kosmonavtiki.ru/index.php?topic=25230.20",
+    "board": "12",
+    "thread_title": "Электро-Л №5, Джам-э Джам 1 (Jam-e Jam 1) – Протон-М/ДМ-03 – Байконур – 12.02.2026 11:52 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
    "id": "B9472/25 NZZO",
    "number": "B9472/25",
    "type": "new",
@@ -121339,6 +122557,97 @@
     "archived": "https://web.archive.org/web/20260517204203/http://forum.novosti-kosmonavtiki.ru/index.php?topic=26080.40",
     "board": "12",
     "thread_title": "Рассвет-3 (Бюро 1440) Группа 01 х16, OBZP1 – Союз-2-1Б – Плесецк – 23.03.2026 20:24 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1576/26 KZAK",
+   "number": "A1576/26",
+   "type": "replace",
+   "refers_to": "A1412/26",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QRACA",
+   "start": "2026-04-02T10:30:00Z",
+   "end": "2026-04-10T14:30:00Z",
+   "schedule": "1030-1430 DAILY",
+   "lower": "SFC",
+   "upper": "UNL",
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [
+    [
+     [
+      162.92111,
+      41.25833
+     ],
+     [
+      165.64472,
+      38.34667
+     ],
+     [
+      164.90639,
+      37.92333
+     ],
+     [
+      162.15139,
+      40.83528
+     ],
+     [
+      162.92111,
+      41.25833
+     ]
+    ]
+   ],
+   "ring_basis": "text",
+   "text": "A1576/26 NOTAMR A1412/26\nQ) KZAK/QRACA////000/999/\nA) KZAK\nB) 2604021030\nC) 2604101430\nD) 1030-1430 DAILY\nE) THE RUSSIAN FEDERATION PLANS TO CONDUCT ROCKET FIRINGS. IMPACT\nAREA WI THE RJJJ AND KZAK OCEANIC FIR'S IS: WI AN AREA DEFINED AS\n411530N1625516E TO 382048N1653841E TO 375524N1645423E TO\n405007N1620905E TO POINT OF ORIGIN. FOR FLT SAFETY ATC WILL NOT\nCLEAR IFR FLT THRU THE IMPACT AREA. ALTN ROUTES WILL BE IDENTIFIED\nBY FURTHER NOTAMS.\nF) SFC\nG) UNL",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "25469",
+    "post": "2841085",
+    "posted_utc": "2026-04-07T14:21:49Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=25469.msg2841085#msg2841085",
+    "archived": "https://web.archive.org/web/20260412063748/http://forum.novosti-kosmonavtiki.ru/index.php?topic=25469.300",
+    "board": "12",
+    "thread_title": "ГММ – Союз-5 (первый испытательный полёт) – Байконур 45/1 – после 12 апреля 2026 после 13:30 ДМВ"
+   },
+   "quotes": 1
+  },
+  {
+   "id": "A1675/26 KZAK",
+   "number": "A1675/26",
+   "type": "cancel",
+   "refers_to": "A1576/26",
+   "fir": "KZAK",
+   "locations": [
+    "KZAK"
+   ],
+   "q_code": "QRACA",
+   "start": "2026-04-07T04:32:00Z",
+   "end": null,
+   "schedule": null,
+   "lower": null,
+   "upper": null,
+   "issuing_state": "US",
+   "named_states": [
+    "RU"
+   ],
+   "rings": [],
+   "ring_basis": null,
+   "text": "A1675/26 NOTAMC A1576/26 \n Q) KZAK/QRACA////000/999/ \n A) KZAK \n B) 2604070432 \n E) THE RUSSIAN FEDERATION PLANS TO CONDUCT ROCKET FIRINGS. IMPACT \nCANCELED",
+   "quoted": {
+    "forum": "Novosti Kosmonavtiki forum",
+    "thread": "25469",
+    "post": "2841085",
+    "posted_utc": "2026-04-07T14:21:49Z",
+    "url": "https://forum.novosti-kosmonavtiki.ru/index.php?topic=25469.msg2841085#msg2841085",
+    "archived": "https://web.archive.org/web/20260412063748/http://forum.novosti-kosmonavtiki.ru/index.php?topic=25469.300",
+    "board": "12",
+    "thread_title": "ГММ – Союз-5 (первый испытательный полёт) – Байконур 45/1 – после 12 апреля 2026 после 13:30 ДМВ"
    },
    "quotes": 1
   },
