@@ -79,6 +79,17 @@ class Parser(unittest.TestCase):
         self.assertEqual(len(n["shapes"]), 1)
         self.assertTrue(n["shapes"][0]["derived"].startswith("Q-line circle"))
 
+    def test_qline_empty_fields(self):
+        n = notam.parse("A0370/22 NOTAMR A0321/22 Q) KZAK/QWMLW////000/999/ A) KZAK B) 2202050630 C) 2202070830 "
+                        "D) DLY 0630-0830 E) THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH. DEBRIS FM "
+                        "THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 2600N14822E TO 2613N14857E TO 2014N15133E TO "
+                        "2002N15059E TO POINT OF ORIGIN. F) SFC G) UNL")
+        self.assertEqual(n["q"]["fir"], "KZAK")
+        self.assertEqual(n["q"]["code"], "QWMLW")
+        self.assertEqual((n["q"]["traffic"], n["q"]["purpose"], n["q"]["scope"]), ("", "", ""))
+        self.assertIsNone(n["q"]["centre"])
+        self.assertEqual([s["kind"] for s in n["shapes"]], ["polygon"])
+
     def test_text_circle(self):
         n = notam.parse("A0002/26 NOTAMN Q)KZMA/QRTCA/IV/BO/W/000/999/2830N08036W010 A)KZMA B)2611140000 "
                         "C)2611140100 E) AIRSPACE WI A RADIUS OF 10NM CENTRED ON 283000N0803600W. F)SFC G)UNL")

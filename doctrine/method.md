@@ -1,4 +1,4 @@
-# Launch method (`launch-1.77`, 24 Dec 2026)
+# Launch method (`launch-1.78`, 25 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -68,7 +68,9 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    still starts at the site position, not the pad's.
 2. **Parser** (`launch/notam.py`): ICAO NOTAM header, Q-line and items A-G; shapes from the E) text (polygons,
    circles) or, only when the text has none, the Q-line circle marked approximate. Unreadable coordinates are
-   listed, never guessed. "Relayed" means the text names a state other than the issuing FIR's.
+   listed, never guessed. "Relayed" means the text names a state other than the issuing FIR's. A Q-line may leave
+   the traffic, purpose and scope fields empty, as the US oceanic FIRs do ("KZAK/QWMLW////000/999/"), and is still
+   read (launch-1.78: 23 forum-quoted debris notices for launches from 2021 to 2026 were dropped before).
    **launch-1.1** (8 Dec 2026): also read are dashed degrees-minutes-seconds (35-52-59N/126-47-40E), decimal degrees
    (22.545113N 091.333112E), a radius written first ("2NM RADIUS OF <coord>", "2 NMR <coord>"), "CENTERED AT <coord>
    WITH RADIUS OF 50KM", and an arc inside a boundary ("CLOCKWISE ON A 20NM ARC CENTERED ON <coord> TO"), which is

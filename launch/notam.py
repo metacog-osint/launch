@@ -78,7 +78,7 @@ LAUNCH_WORDS = re.compile(
 
 HEADER = re.compile(r"\b([A-Z])(\d{4})/(\d{2})\s*NOTAM([NRC])(?:\s+([A-Z])(\d{4})/(\d{2}))?")
 QLINE = re.compile(
-    r"Q\)\s*([A-Z]{4})\s*/\s*Q([A-Z]{2})([A-Z]{2})\s*/\s*([A-Z ]{1,3}?)\s*/\s*([A-Z ]{1,4}?)\s*/\s*([A-Z ]{1,3}?)\s*/"
+    r"Q\)\s*([A-Z]{4})\s*/\s*Q([A-Z]{2})([A-Z]{2})\s*/\s*([A-Z ]{0,3}?)\s*/\s*([A-Z ]{0,4}?)\s*/\s*([A-Z ]{0,3}?)\s*/"
     r"\s*(\d{3})\s*/\s*(\d{3})\s*/(?:\s*(\d{2})(\d{2})([NS])(\d{3})(\d{2})([EW])(\d{3})?)?")
 ITEM = re.compile(r"(?:(?<=\s)|(?<=^)|(?<=\)))([A-G])\)\s*")
 STAMP = re.compile(r"^(\d{10})\s*(EST)?|^(PERM)")
@@ -584,7 +584,9 @@ def parse(raw: str) -> dict:
     if q:
         # China's notices often end the Q-line after the limits ("Q)ZWUQ/QRTCA/IV/BO/W/000/999/"): no centre or
         # radius, the area only in E). Read the rest of the line anyway (A6564/26 ZWUQ, 17 Dec 2026, a closure over
-        # Lop Nur from the ground up, was dropped as having no Q-code).
+        # Lop Nur from the ground up, was dropped as having no Q-code). The US oceanic FIRs can leave the traffic,
+        # purpose and scope fields empty ("Q) KZAK/QWMLW////000/999/"): read those too (A0370/22 KZAK, the debris
+        # area of Kosmos 2553's launch on 5 Feb 2022, was dropped as having no FIR).
         if q.group(9):
             lat = (int(q.group(9)) + int(q.group(10)) / 60) * (-1 if q.group(11) == "S" else 1)
             lon = (int(q.group(12)) + int(q.group(13)) / 60) * (-1 if q.group(14) == "W" else 1)
