@@ -6,6 +6,9 @@
 
 `repeat-areas.md`: how often a closure area used before names the payload series and the vehicle (launch-1.18).
 
+`rerate.md`: rebuilding those rates from every launch flown so far, and the back-test that decides whether a rebuild
+ships (launch-1.81), from `tools/launch.py rerate`.
+
 `claims.md`: how often forum thread titles named the payload and the vehicle before launch, how many of those claims
 were guesses, and what they add to the repeat-area call.
 
