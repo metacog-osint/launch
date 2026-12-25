@@ -108,7 +108,7 @@ KEYS = {
                 "listing's. Where no call is made Launch shows the listing's.", None, "launch-1.61"),
     "payload_series": ("Payload series", None, "The payload series named flew. The call is made from closure areas "
                        "earlier launches used, or areas overlapping them, or, where they give none, from public claims "
-                       "posted before lift-off, or else from the vehicle and site's base rates.", None, "launch-1.47"),
+                       "posted before lift-off, or else from the vehicle and site's base rates.", None, "launch-1.77"),
     "stage_roles": ("Stage roles of the areas", None, "Not scored: no source Launch reads says where a stage fell.",
                     None, "launch-1.12"),
 }

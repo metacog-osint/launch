@@ -118,6 +118,11 @@ HAND: dict[tuple[str, str, str], tuple[bool | None, str]] = {
     ("nsf", "64194", "NROL-TBD"): (True, "an NRO launch, number not yet given"),
     ("nsf", "64205", "ESA LEO-PNT"): (False, "Open Cosmos flew"),
     ("nsf", "65014", "NROL-TBD"): (True, "an NRO launch, number not yet given"),
+    ("nsf", "33017", "Belintersat"): (True, "Belintersat-1, built on ChinaSat-15's platform, flew"),
+    ("nsf", "48989", "Glonass"): (True, "Kosmos-2544 is Glonass-M (Uragan-M No. 759)"),
+    ("nsf", "50386", "Glonass"): (True, "Kosmos-2564 is Glonass-M (Uragan-M No. 761)"),
+    ("nsf", "49641", "Yinhe"): (True, "GalaxySpace's Yinhe 1 flew"),
+    ("nsf", "55541", "Yinhe"): (True, "six GalaxySpace satellites flew; GCAT numbers the group Yinhe 2"),
 }
 # Threads tied to a launch they are not about.
 NOT_THIS = {("nk", "25380"): "Hanbit-Nano's thread, tied by its hour to a Falcon 9; Hanbit-Nano flew five days later",

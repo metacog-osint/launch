@@ -275,8 +275,9 @@ From launch-1.18 (14 Dec 2026). Launches flown before it read Not predicted yet.
   call. A reviewed file, `history/claims_live.json`, holds what people publicly said a scheduled launch would carry:
   the series, what the claim rested on, how firm it was, when it was posted, the kind of source and the link; no handle
   of a private person and no post text. A claim posted before lift-off names the series at the rate of claims resting
-  on the same thing in forum thread titles ([claims.md](../docs/validation/claims.md)): **90%** for one reported by
-  others (45 of 50, range 78 to 97%), **72%** for one worked out or guessed (18 of 25, range 51 to 88%). An announced
+  on the same thing in forum thread titles ([claims.md](../docs/validation/claims.md)): **84%** for one reported by
+  others (38 of 45, range 71 to 94%), **74%** for one worked out or guessed (17 of 23, range 52 to 90%), since
+  launch-1.77 (24 Dec 2026, forum titles back to 2012; 90% and 72% before). An announced
   payload is the schedule's, and a claim that does not say what it rests on has no rate: neither makes a call. Claims
   naming different series make none (Unclear). Confidence is low, because the rates come from forum titles and other
   kinds of source have no record yet. The call names `public claims` in `inputs` and lists the claims, so its scores

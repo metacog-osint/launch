@@ -3,9 +3,9 @@
 Only where the repeat areas make no call (launch/repeats.py). There a claim on file names the series, at the rate
 claims resting on the same thing were right on past launches (docs/validation/claims.md, Chinese launches, each read
 from the replies made up to then):
-- "reported": passed on by other watchers or an outlet, not announced: 45 of 50 series claims (90%, range 78 to 97%).
+- "reported": passed on by other watchers or an outlet, not announced: 38 of 45 series claims (84%, range 71 to 94%).
 - "worked out": a member's reasoning from drop zones, the orbit or an earlier launch, or any claim with a question
-  mark: 18 of 25 (72%, range 51 to 88%).
+  mark: 17 of 23 (74%, range 52 to 90%).
 An announced payload is the schedule's business, and a claim that does not say what it rests on has no rate of its
 own: neither makes a call, and both stay on file. Where the repeat areas make a call, a claim changes nothing: on past
 launches it added nothing there.
@@ -35,8 +35,8 @@ RESTED_ON = (REPORTED, WORKED_OUT, ANNOUNCED, NOT_STATED)
 STATED, GUESSED = "stated", "guessed"
 SOURCE_KINDS = ("watcher", "member", "outlet", "agency", "operator")
 # docs/validation/claims.md: right / cases, rate, 95% range.
-RATES = {REPORTED: {"k": 45, "n": 50, "rate": 0.90, "lo": 0.78, "hi": 0.97},
-         WORKED_OUT: {"k": 18, "n": 25, "rate": 0.72, "lo": 0.51, "hi": 0.88}}
+RATES = {REPORTED: {"k": 38, "n": 45, "rate": 0.84, "lo": 0.71, "hi": 0.94},
+         WORKED_OUT: {"k": 17, "n": 23, "rate": 0.74, "lo": 0.52, "hi": 0.90}}
 CONFIDENCE = "low"
 WHY_CONFIDENCE = ("the rate comes from forum thread titles, and claims from other kinds of source have no record of "
                   "their own yet")
