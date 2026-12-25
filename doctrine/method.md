@@ -1,4 +1,4 @@
-# Launch method (`launch-1.82`, 25 Dec 2026)
+# Launch method (`launch-1.83`, 25 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -562,6 +562,11 @@ with replies left out. X was counted on 14 Dec 2026 with replies included, so it
 reports several launches counts for each. Delay runs from lift-off as the change log gives it to the first post that
 reports the launch; a first is a date for a launch given before Launch Library 2 listed it. Three weeks: a
 description, not a rating.
+
+**Calls on a closure with no listed launch (launch-1.83, 25 Dec 2026).** Each such closure now also freezes its site,
+its expected liftoff and day, and the chance that nothing flies, and each is scored as
+[predictions.md](predictions.md#closure-calls) sets out. Readings that give a probability carry its likelihood term,
+and inclination ranges carry the count of launches behind them.
 
 **X accounts (launch-1.82, 25 Dec 2026).** Four rows now list the account's X handle, each checked on X. X is read by
 hand in a signed-in browser and never by script; a record from X is dated from its post number and links the post in
