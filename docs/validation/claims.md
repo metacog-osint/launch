@@ -20,19 +20,24 @@ shows it. This took out 14 of the forum's titles on 14 launches. One more stays,
 1,673 launches now have a title shown to have stood before lift-off. The right rates did not move, and neither did
 the rates a claim carries.
 
+**What 306 more claims rested on, 25 Dec 2026.** The payload claims on Chinese launches added with the older
+NASASpaceflight threads were read for what they rested on, so the split now rests on 472 threads instead of 166. The
+rates a claim carries moved from 84% to 86% for one reported by others and from 74% to 79% for one worked out
+(launch-1.79).
+
 ## Results
 
 - **Most right claims were not guesses.** On Chinese launches, what each payload claim rested on was read from the
-  replies made up to then, with the outcome hidden:
+  replies made up to then, with the outcome hidden. These are the claims standing at lift-off:
 
 | the claim was | right | 95% range | base rate on the same launches |
 |---|---|---|---|
-| announced by the operator, the maker, an agency or state media | 29 of 30 (97%) | 83 to 100% | 27% |
-| reported by other watchers | 37 of 37 (100%) | 91 to 100% | 38% |
-| worked out by a member from drop zones, the orbit or an earlier launch | 17 of 23 (74%) | 52 to 90% | 35% |
-| not stated | 34 of 34 (100%) | 90 to 100% | 50% |
+| announced by the operator, the maker, an agency or state media | 97 of 98 (99%) | 94 to 100% | 20% |
+| reported by other watchers | 114 of 120 (95%) | 89 to 98% | 36% |
+| worked out by a member from drop zones, the orbit or an earlier launch | 31 of 39 (79%) | 64 to 91% | 49% |
+| not stated | 49 of 55 (89%) | 78 to 96% | 51% |
 
-- **A guess is right about 3 times in 4.** Claims a member worked out were right in 74%. Claims with a question mark,
+- **A guess is right about 4 times in 5.** Claims a member worked out were right in 79%. Claims with a question mark,
   in all countries, were right in 60 of 80 for the payload (75%) and 78 of 119 for the vehicle (66%).
 - **All claims together**, Starlink left out: the payload claim was right in 98% (937 of 958) against 35% for the base
   rate, and the vehicle claim in 97% (1,170 of 1,206) against 51%. On Chinese launches the payload claim was right in
@@ -56,12 +61,12 @@ Stand-ins, all Chinese launches with a series claimed a day ahead and no repeat-
 
 | stand-in | base rate right | claim right | gain, points (95% range) | Brier gain (95% range) |
 |---|---|---|---|---|
-| claim worked out | 4 of 14 | 10 of 14 | +43 (+18 to +75) | +0.16 (-0.11 to +0.48) |
-| claim reported or worked out and never announced | 14 of 40 | 34 of 40 | +50 (+32 to +68) | +0.50 (+0.25 to +0.75) |
-| named after a title that said the payload was unknown | 6 of 22 | 21 of 22 | +68 (+48 to +89) | +0.73 (+0.44 to +1.09) |
-| military launch, claim reported or worked out | 7 of 13 | 12 of 13 | +38 (+14 to +67) | +0.43 (+0.14 to +0.76) |
+| claim worked out | 6 of 18 | 12 of 18 | +33 (+14 to +60) | +0.18 (-0.14 to +0.58) |
+| claim reported or worked out and never announced | 30 of 96 | 81 of 96 | +53 (+42 to +64) | +0.59 (+0.41 to +0.78) |
+| named after a title that said the payload was unknown | 7 of 34 | 26 of 34 | +56 (+38 to +72) | +0.52 (+0.22 to +0.82) |
+| military launch, claim reported or worked out | 17 of 40 | 34 of 40 | +42 (+26 to +60) | +0.41 (+0.17 to +0.68) |
 
-The gain does not come from announced launches alone. For guesses proper it rests on 14 launches, and the Brier range
+The gain does not come from announced launches alone. For guesses proper it rests on 18 launches, and the Brier range
 takes in zero.
 
 ## The call that uses them
@@ -69,12 +74,12 @@ takes in zero.
 Where the repeat areas make a call, a claim changes nothing: the claims Launch would use add nothing there. Where they
 make none, a reviewed claim posted before lift-off names the series at the rate of claims resting on the same thing:
 
-- **84% for one reported by others**: 38 of 45 series claims on Chinese launches a day ahead that were reported or
-  worked out and not announced (95% range 71 to 94%). The 37 of 37 for reported claims alone is too good to carry
-  forward. On 14 Dec 2026 this was 45 of 50 (90%). Seven of the series claims now in the count were wrong, among them a
-  Yunyao claim for a Jilin-1 launch and a TJS claim for a test flight.
-- **74% for a guess**, worked out or marked with a question mark: 17 of 23 claims at lift-off (95% range 52 to 90%).
-  It was 18 of 25 (72%).
+- **86% for one reported by others**: 108 of 125 series claims on Chinese launches a day ahead that were reported or
+  worked out and not announced (95% range 79 to 92%). It was 38 of 45 (84%) before the 306 newer claims were read,
+  and 45 of 50 (90%) on 14 Dec 2026. Among the wrong ones are a Yunyao claim for a Jilin-1 launch and a TJS claim
+  for a test flight.
+- **79% for a guess**, worked out or marked with a question mark: 31 of 39 claims at lift-off (95% range 64 to 91%).
+  It was 17 of 23 (74%).
 
 The rate of all claims together, 94% on Chinese launches, mixes in announced payloads and is too high for a rumour.
 
@@ -84,7 +89,7 @@ before lift-off needs a claim read before lift-off, from Bluesky, news or posts 
 
 ## Method
 
-- **What flew:** the published History list (`data/launches.json`, generated 2026-12-25T00:46:15Z), orbital launches.
+- **What flew:** the published History list (`data/launches.json`, generated 2026-12-25T15:46:23Z), orbital launches.
 - **Claims:** the thread titles of two forums, from archived copies: NASASpaceflight in English
   (`history/nsf_wayback.json`, 3,298 launch threads back to 2012, 24 Dec 2026) and Novosti Kosmonavtiki in Russian
   (`history/forums_nk.json`, 21 Dec 2026).
@@ -100,11 +105,16 @@ before lift-off needs a claim read before lift-off, from Bluesky, news or posts 
 - **Right:** the vehicle is one of those named. The series named is among the launch's programmes, or the name stands in
   the launch's own names. What neither rule settled was judged one by one (`HAND` in `tools/backtest_claims.py`, with
   reasons). The call test is stricter: the series named must be the launch's own.
-- **What a claim rested on** (`RESTED` in the same file) was read by hand for 166 threads that claim a payload on a
-  Chinese launch, crew, cargo and lunar flights left out. One reader did this, and had judged some of the same claims
-  right or wrong before, so the outcome was hidden from the reading but was not always unknown. The 363 threads added
-  since (340 from NASASpaceflight, 23 from Novosti Kosmonavtiki, on 265 Chinese launches) have not been read for this,
-  so the split and the rates rest on the first 166. Outside China it was not read.
+- **What a claim rested on** (`RESTED` in the same file) was read by hand for 472 threads that claim a payload on a
+  Chinese launch, crew, cargo and lunar flights left out. The first 166 were read by one reader, who had judged some
+  of the same claims right or wrong before, so the outcome was hidden from the reading but was not always unknown.
+  The other 306 (302 from NASASpaceflight, 4 from Novosti Kosmonavtiki) were read on 25 Dec 2026 from the archived
+  replies written up to the time the claim that stood last before lift-off was first shown, with the launch's
+  outcome and label left out of what the readers saw. Where the only archived copy of a thread's first post was
+  edited after lift-off (267 threads), its text was withheld and the claim was read from the other replies. A random
+  20 of the 306 were read a second time by another reader, and the two agreed on 16 (80%). Of the four that
+  differed, two set worked out against not stated, and two set announced against reported where a post cited both a
+  forum and a company's article. The first reading is the one kept. Outside China it was not read.
 - **One launch is one case.** The titles of a thread are one origin. Where both forums have a thread, the launch counts
   once.
 - **Base rate:** from the launches flown before each alone, the series that vehicle had flown most from that site, or the
@@ -136,7 +146,8 @@ that separate their parts with commas or double spaces. A missed claim is left o
 ## Limits
 
 - **People name a payload when they know it.** The rates hold for launches someone named. They say nothing about the silent ones.
-- **What a claim rested on is what the replies say.** A member may know more than they write. 34 claims give no reason.
+- **What a claim rested on is what the replies say.** A member may know more than they write. 55 claims give no reason,
+  and the first post, where a thread's starter often gives a source, could not be read for most of the 306 newer threads.
 - **Vehicle claims were not read for what they rested on.** The question mark (66%) is the nearest measure.
 - **Grade and author cannot be compared.** Nearly every claim is a forum title, grade C. The social posts and news items on
   file hold almost none from before a launch.
@@ -155,7 +166,7 @@ that separate their parts with commas or double spaces. A missed claim is left o
 
 ## Tables: the claims
 
-launches.json generated 2026-12-25T08:46:30Z. 1932 orbital launches have a thread tied to them, 1673 a title shown to have stood before lift-off (the first 2012-01-09).
+launches.json generated 2026-12-25T15:46:23Z. 1932 orbital launches have a thread tied to them, 1673 a title shown to have stood before lift-off (the first 2012-01-09).
 
 ### How much is on file
 
@@ -380,21 +391,21 @@ launches.json generated 2026-12-25T08:46:30Z. 1932 orbital launches have a threa
 
 | at lift-off: the claim was | claims scored | claim right | 95% range | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|
-| announced | 29 | 28/29 (97%) | 82 to 100% | 8/29 (28%) | +69 (+52 to +85) |
-| reported | 37 | 37/37 (100%) | 91 to 100% | 14/37 (38%) | +62 (+47 to +74) |
-| worked out | 23 | 17/23 (74%) | 52 to 90% | 8/23 (35%) | +39 (+19 to +62) |
-| not stated | 34 | 34/34 (100%) | 90 to 100% | 17/34 (50%) | +50 (+32 to +70) |
-| reported or worked out | 60 | 54/60 (90%) | 79 to 96% | 22/60 (37%) | +53 (+40 to +66) |
-| named after a title that said unknown | 35 | 35/35 (100%) | 90 to 100% | 14/35 (40%) | +60 (+43 to +78) |
+| announced | 98 | 97/98 (99%) | 94 to 100% | 20/98 (20%) | +79 (+69 to +87) |
+| reported | 120 | 114/120 (95%) | 89 to 98% | 43/120 (36%) | +59 (+50 to +69) |
+| worked out | 39 | 31/39 (79%) | 64 to 91% | 19/39 (49%) | +31 (+16 to +52) |
+| not stated | 55 | 49/55 (89%) | 78 to 96% | 28/55 (51%) | +38 (+20 to +57) |
+| reported or worked out | 159 | 145/159 (91%) | 86 to 95% | 62/159 (39%) | +52 (+43 to +62) |
+| named after a title that said unknown | 62 | 55/62 (89%) | 78 to 95% | 20/62 (32%) | +56 (+43 to +69) |
 
 | 1 d: the claim was | claims scored | claim right | 95% range | base rate right | gain, points (95% range) |
 |---|---|---|---|---|---|
-| announced | 30 | 29/30 (97%) | 83 to 100% | 9/30 (30%) | +67 (+48 to +84) |
-| reported | 34 | 34/34 (100%) | 90 to 100% | 12/34 (35%) | +65 (+51 to +77) |
-| worked out | 23 | 16/23 (70%) | 47 to 87% | 7/23 (30%) | +39 (+20 to +62) |
-| not stated | 31 | 30/31 (97%) | 83 to 100% | 16/31 (52%) | +45 (+26 to +65) |
-| reported or worked out | 57 | 50/57 (88%) | 76 to 95% | 19/57 (33%) | +54 (+42 to +67) |
-| named after a title that said unknown | 33 | 31/33 (94%) | 80 to 99% | 12/33 (36%) | +58 (+41 to +79) |
+| announced | 97 | 95/97 (98%) | 93 to 100% | 21/97 (22%) | +76 (+67 to +85) |
+| reported | 113 | 107/113 (95%) | 89 to 98% | 41/113 (36%) | +58 (+49 to +68) |
+| worked out | 36 | 27/36 (75%) | 58 to 88% | 17/36 (47%) | +28 (+14 to +48) |
+| not stated | 52 | 45/52 (87%) | 74 to 94% | 25/52 (48%) | +38 (+19 to +56) |
+| reported or worked out | 149 | 134/149 (90%) | 84 to 94% | 58/149 (39%) | +51 (+43 to +61) |
+| named after a title that said unknown | 53 | 45/53 (85%) | 72 to 93% | 17/53 (32%) | +53 (+39 to +68) |
 
 ### The wrongly tied threads put back
 
@@ -1719,41 +1730,41 @@ One day ahead the two name the same series on 72 launches, right on 71; differen
 
 | no repeat-area call; the claim was | n | base rate right | claim right | gain, points (95% range) | Brier over every series, without / with | Brier gain (95% range) |
 |---|---|---|---|---|---|---|
-| all | 203 | 59/203 (29%) | 174/203 (86%) | +57 (+49 to +64) | 0.90 / 0.28 | +0.62 (+0.50 to +0.75) |
-| announced | 17 | 3/17 (18%) | 15/17 (88%) | +71 (+38 to +94) | 1.08 / 0.26 | +0.82 (+0.44 to +1.12) |
-| reported | 26 | 10/26 (38%) | 24/26 (92%) | +54 (+33 to +73) | 0.86 / 0.18 | +0.68 (+0.43 to +0.95) |
-| worked out | 14 | 4/14 (29%) | 10/14 (71%) | +43 (+18 to +75) | 0.69 / 0.53 | +0.16 (-0.11 to +0.48) |
-| not stated | 16 | 7/16 (44%) | 13/16 (81%) | +38 (+10 to +58) | 0.73 / 0.37 | +0.36 (+0.09 to +0.62) |
-| reported or worked out | 40 | 14/40 (35%) | 34/40 (85%) | +50 (+32 to +68) | 0.80 / 0.30 | +0.50 (+0.25 to +0.75) |
-| named after a title that said unknown | 22 | 6/22 (27%) | 21/22 (95%) | +68 (+48 to +89) | 0.87 / 0.13 | +0.73 (+0.44 to +1.09) |
-| marked as a guess | 24 | 6/24 (25%) | 15/24 (62%) | +38 (+12 to +62) | 0.84 / 0.71 | +0.12 (-0.24 to +0.47) |
-| a military launch, however claimed | 54 | 21/54 (39%) | 46/54 (85%) | +46 (+28 to +64) | 0.77 / 0.30 | +0.47 (+0.23 to +0.73) |
-| a military launch, reported or worked out | 13 | 7/13 (54%) | 12/13 (92%) | +38 (+14 to +67) | 0.63 / 0.20 | +0.43 (+0.14 to +0.76) |
+| all | 203 | 59/203 (29%) | 174/203 (86%) | +57 (+49 to +64) | 0.90 / 0.27 | +0.64 (+0.53 to +0.75) |
+| announced | 56 | 11/56 (20%) | 51/56 (91%) | +71 (+56 to +84) | 0.99 / 0.18 | +0.81 (+0.63 to +0.99) |
+| reported | 78 | 24/78 (31%) | 69/78 (88%) | +58 (+47 to +69) | 0.91 / 0.23 | +0.68 (+0.50 to +0.88) |
+| worked out | 18 | 6/18 (33%) | 12/18 (67%) | +33 (+14 to +60) | 0.78 / 0.60 | +0.18 (-0.14 to +0.58) |
+| not stated | 31 | 10/31 (32%) | 22/31 (71%) | +39 (+12 to +62) | 0.85 / 0.47 | +0.37 (+0.14 to +0.57) |
+| reported or worked out | 96 | 30/96 (31%) | 81/96 (84%) | +53 (+42 to +64) | 0.89 / 0.30 | +0.59 (+0.41 to +0.78) |
+| named after a title that said unknown | 34 | 7/34 (21%) | 26/34 (76%) | +56 (+38 to +72) | 0.95 / 0.44 | +0.52 (+0.22 to +0.82) |
+| marked as a guess | 24 | 6/24 (25%) | 15/24 (62%) | +38 (+12 to +62) | 0.84 / 0.57 | +0.27 (-0.03 to +0.56) |
+| a military launch, however claimed | 54 | 21/54 (39%) | 46/54 (85%) | +46 (+28 to +64) | 0.77 / 0.28 | +0.49 (+0.29 to +0.72) |
+| a military launch, reported or worked out | 40 | 17/40 (42%) | 34/40 (85%) | +42 (+26 to +60) | 0.71 / 0.29 | +0.41 (+0.17 to +0.68) |
 
 | a repeat-area call; the claim was | n | repeat areas right | claim right | gain, points (95% range) | Brier over every series, without / with | Brier gain (95% range) |
 |---|---|---|---|---|---|---|
-| all | 64 | 59/64 (92%) | 62/64 (97%) | +5 (-2 to +12) | 0.23 / 0.09 | +0.14 (+0.03 to +0.24) |
-| announced | 0 |  |  |  |  |  |
-| reported | 1 | 1/1 (100%) | 1/1 (100%) | too few | 0.04 / 0.05 | too few |
-| worked out | 4 | 4/4 (100%) | 3/4 (75%) | too few | 0.06 / 0.53 | too few |
-| not stated | 12 | 12/12 (100%) | 12/12 (100%) | +0 (+0 to +0) | 0.09 / 0.10 | -0.01 (-0.04 to +0.02) |
-| reported or worked out | 5 | 5/5 (100%) | 4/5 (80%) | too few | 0.06 / 0.43 | too few |
-| named after a title that said unknown | 5 | 5/5 (100%) | 4/5 (80%) | too few | 0.07 / 0.40 | too few |
-| marked as a guess | 10 | 10/10 (100%) | 9/10 (90%) | -10 (-21 to +0) | 0.11 / 0.18 | -0.07 (-0.24 to +0.16) |
-| a military launch, however claimed | 18 | 16/18 (89%) | 17/18 (94%) | +6 (+0 to +18) | 0.27 / 0.16 | +0.11 (-0.01 to +0.27) |
-| a military launch, reported or worked out | 3 | 3/3 (100%) | 3/3 (100%) | too few | 0.06 / 0.17 | too few |
+| all | 64 | 59/64 (92%) | 62/64 (97%) | +5 (-2 to +12) | 0.23 / 0.11 | +0.12 (+0.02 to +0.22) |
+| announced | 5 | 3/5 (60%) | 5/5 (100%) | too few | 0.70 / 0.01 | too few |
+| reported | 16 | 14/16 (88%) | 15/16 (94%) | +6 (+0 to +25) | 0.30 / 0.13 | +0.17 (+0.07 to +0.41) |
+| worked out | 13 | 13/13 (100%) | 12/13 (92%) | -8 (-19 to +0) | 0.13 / 0.20 | -0.08 (-0.27 to +0.14) |
+| not stated | 18 | 17/18 (94%) | 18/18 (100%) | +6 (+0 to +19) | 0.18 / 0.11 | +0.07 (-0.02 to +0.25) |
+| reported or worked out | 29 | 27/29 (93%) | 27/29 (93%) | +0 (-8 to +12) | 0.22 / 0.16 | +0.06 (-0.07 to +0.23) |
+| named after a title that said unknown | 11 | 9/11 (82%) | 9/11 (82%) | +0 (-17 to +33) | 0.34 / 0.36 | -0.02 (-0.25 to +0.46) |
+| marked as a guess | 10 | 10/10 (100%) | 9/10 (90%) | -10 (-21 to +0) | 0.11 / 0.24 | -0.13 (-0.26 to +0.07) |
+| a military launch, however claimed | 18 | 16/18 (89%) | 17/18 (94%) | +6 (+0 to +18) | 0.27 / 0.17 | +0.10 (-0.02 to +0.25) |
+| a military launch, reported or worked out | 15 | 14/15 (93%) | 14/15 (93%) | +0 (+0 to +0) | 0.21 / 0.18 | +0.03 (-0.03 to +0.11) |
 
 | series claims, one day ahead, China | right | 95% range |
 |---|---|---|
-| announced | 15/17 (88%) | 64 to 99% |
-| reported | 25/27 (93%) | 76 to 99% |
-| worked out | 13/18 (72%) | 47 to 90% |
-| not stated | 25/28 (89%) | 72 to 98% |
-| reported or worked out | 38/45 (84%) | 71 to 94% |
-| named after a title that said unknown | 25/27 (93%) | 76 to 99% |
+| announced | 56/61 (92%) | 82 to 97% |
+| reported | 84/94 (89%) | 81 to 95% |
+| worked out | 24/31 (77%) | 59 to 90% |
+| not stated | 40/49 (82%) | 68 to 91% |
+| reported or worked out | 108/125 (86%) | 79 to 92% |
+| named after a title that said unknown | 35/45 (78%) | 63 to 89% |
 | marked as a guess | 24/34 (71%) | 53 to 85% |
 | a military launch, however claimed | 63/72 (88%) | 78 to 94% |
-| a military launch, reported or worked out | 15/16 (94%) | 70 to 100% |
+| a military launch, reported or worked out | 48/55 (87%) | 76 to 95% |
 
 ### How many launches get a call, 2023 on
 
