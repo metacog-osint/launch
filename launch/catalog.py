@@ -45,7 +45,7 @@ from . import asat as ASAT
 from . import cones, gcat, history, incbias, notam, overfly, pads, seawarn, stages
 from . import nfc as NFC
 from . import programs as P
-from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, coarse as live_coarse, time_match
+from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, coarse as live_coarse, time_match, track_fit as live_track_fit
 
 LEDGER_SINCE = "2012-01-01"
 MISSILES_SINCE = "2009-01-01"      # missile tests go back further: the notices read for them do
@@ -1750,6 +1750,45 @@ def day_join(n: dict, noticed: list[dict], g_info: dict):
     return g["tag"], {"by": "window", "nm": round(d), "candidates": 1, "day_only": True}
 
 
+def far_join(n: dict, gcat_recs: list[dict], g_info: dict):
+    """(GCAT tag, join) for a notice whose areas all lie beyond JOEY_NM of the pads its window holds, or (None, reason).
+    A far debris area (a stage falling south of Tasmania for a launch from Plesetsk) is too far for the window join's
+    distance limit. It joins the one timed orbital launch, of a state the notice's text names, whose time its window
+    holds (JOEY_TOL_HOURS either side, its own openings where its schedule reads), whose pad lies beyond JOEY_NM of
+    every area, and whose ground track at GCAT's inclination (either branch, live.track_fit) passes within
+    live.TRACK_NM of an area's edge in the first revolution, at a time the area's window allows. A notice that names
+    no state, or that two such launches fit, joins nothing. Marked `by` "track", with the track's `inc`, `t_min`, `nm`."""
+    start, end = _dt(n.get("start")), _dt(n.get("end"))
+    named, rings = set(n.get("named_states") or []), [r for r in n.get("rings") or [] if len(r) >= 3]
+    if not (start and end and named and rings):
+        return None, "no launch in the window"
+    tol = timedelta(hours=JOEY_TOL_HOURS)
+    opens = notam.schedule_windows(n.get("schedule"), n["start"], n["end"]) if n.get("schedule") else None
+    windows = [(_dt(a), _dt(b)) for a, b in opens] if opens else [(start, end)]
+    centres = _ring_centres(n)
+    fits = []
+    for g in gcat_recs:
+        gi = g_info[g["id"]]
+        t = _dt(gi["time"])
+        if (not t or not g.get("time") or not g.get("inc") or g.get("country") not in named or not gi["pad"]
+                or gi.get("kind", P.ORBITAL) != P.ORBITAL or not any(a - tol <= t <= b + tol for a, b in windows)):
+            continue
+        d = min(notam.haversine_nm(la, lo, gi["pad"][1], gi["pad"][0]) for la, lo in centres)
+        if d <= JOEY_NM:
+            continue
+        lat, lon = gi["pad"][1], gi["pad"][0]
+        hits = [f for north in (True, False) for r in rings
+                if (f := live_track_fit(lat, lon, t, [(g["inc"], north)], r, windows))]
+        if hits:
+            best = min(hits, key=lambda f: f["nm"])
+            fits.append((g, d, best, t))
+    if len(fits) != 1:
+        return None, "several launches in the window" if fits else "no launch in the window"
+    g, d, f, t = fits[0]
+    return g["tag"], {"by": "track", "nm": round(d), "after_start_h": round((t - start).total_seconds() / 3600, 2),
+                      "candidates": 1, "track": {k: f[k] for k in ("inc", "north", "t_min", "nm")}}
+
+
 def joey_notices(xs: list[dict], chart_events: list[dict]) -> list[dict]:
     """A record's Joey notices for the page, each once; one that is charted is a check (`chart`, `gap_nm`)."""
     chart_idx: dict[str, dict] = {}
@@ -1817,7 +1856,8 @@ def joey_over_nfc(nfc_nn: list[dict], joey_nn: list[dict]) -> int:
 #      launch's downrange notice (another state's FIR, often naming the launching state), its launch slipped past the
 #      window, went to any sounding rocket or missile within JOEY_NM in it (18 Dec 2026: 22 of 24 such joins wrong,
 #      and 6 of 8 when a state the text names counted). A notice none joins goes to a flight GCAT gives a date and
-#      no time (day_join());
+#      no time (day_join()); one whose areas lie beyond JOEY_NM goes to the one launch of a state its text names
+#      whose ground track passes the area in the window (far_join(), launch-1.80);
 #   3. else it joins nothing and is counted (`unjoined`, by year and reason).
 
 FORUM_MAX_DAYS = 62    # joey.MAX_DAYS: longer than this is not one launch's notice
@@ -1854,6 +1894,7 @@ def forum_targets(doc: dict | None, gcat_recs: list[dict], g_info: dict, launchi
             xs.append(n)
     wins = signature_joins(xs, gcat_recs, g_info, launching, listed, own_state_sub=True)
     wins = [w if w[0] or w[1] != "no launch in the window" else day_join(n, gcat_recs, g_info) for n, w in zip(xs, wins)]
+    wins = [w if w[0] or w[1] != "no launch in the window" else far_join(n, gcat_recs, g_info) for n, w in zip(xs, wins)]
     kind_of = {g["tag"]: g_info[g["id"]].get("kind") for g in gcat_recs}
     time_of = {"gcat:" + g["tag"]: _dt(g_info[g["id"]].get("time")) for g in gcat_recs}
 
@@ -1874,6 +1915,7 @@ def forum_targets(doc: dict | None, gcat_recs: list[dict], g_info: dict, launchi
             if tag:
                 out.setdefault("gcat:" + tag, []).append({**n, "join": j})
                 counts["by_window"] += 1
+                counts["by_track"] = counts.get("by_track", 0) + (j["by"] == "track")
                 counts["window_several"] += j["candidates"] > 1
                 k = kind_of.get(tag) or P.NOT_KNOWN
                 counts["window_by_kind"][k] = counts["window_by_kind"].get(k, 0) + 1

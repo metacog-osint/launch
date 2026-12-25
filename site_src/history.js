@@ -887,6 +887,7 @@ function joeyJoin(j) {
   if (j.by === "notam") return "joined by its NOTAM (same number and FIR) on this launch's charted or NotamForChina notices";
   const where = (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM from the pad` : "") + (j.candidates > 1 ? ` (nearest of ${j.candidates} launches in the window)` : "")
     + (j.place ? `; the area lies in ${j.place}, a downrange area of the launch site that warnings for its launches name` : "");
+  if (j.by === "track") return `joined by window and ground track: its window holds the launch, its text names the launching state, and the area lies ${j.nm.toLocaleString("en-US")} NM from the pad, under the ground track of a ${j.track.inc}-degree orbit about ${j.track.t_min} min after liftoff (${j.track.nm} NM off the area); the only launch that fits`;
   if (j.day_only) return "joined by window and place: GCAT gives the launch's day, not its time, and a window falls on that day (UTC)" + where;
   const t = j.after_start_h;
   return `joined by window and place: the launch came ${Math.abs(t)} h ${t < 0 ? "before the window opened" : "after it opened"}`

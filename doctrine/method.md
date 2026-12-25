@@ -1,4 +1,4 @@
-# Launch method (`launch-1.79`, 25 Dec 2026)
+# Launch method (`launch-1.80`, 25 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -415,6 +415,16 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    `agrees` on each row so it can be. Where no call is made (different vehicles, or nothing to go on) the card shows
    the listing's vehicle alone. Shown on the launch's card as "Launch Library 2 lists X; Launch's call: Y, likely,
    N%"; frozen before liftoff and scored after it ([predictions.md](predictions.md#vehicle)).
+   **Far debris areas in History** (**launch-1.80**, 25 Dec 2026, `catalog.far_join()`): a forum-quoted notice whose
+   areas all lie more than 5,000 NM from the pads its window holds was left unjoined, because the window join reaches
+   only that far. Such a notice now joins a launch when its window holds the launch (2 h either side, or one of its
+   daily openings), when its text names the launching state, and when the ground track of GCAT's inclination passes
+   within 150 NM of the area 10 to 110 minutes after liftoff, at a time the area's window allows. The track is the one
+   the Live lane uses for far areas. When two launches fit, or the notice names no state, it joins nothing. The join is
+   marked `by` "track" and its areas do not set a flight path. On the history files of 25 Dec 2026 it joins 59 of the
+   964 unjoined forum notices, among them F3482/21 YMMM south of Tasmania to Tundra #5 (2021-113). Tried on launches
+   of other states in the same windows, the track fits 6 of 108 (6%), which puts about 2 of the 59 down to chance
+   ([validation](../docs/validation/far-debris-history.md)).
 5. **Live lanes:** FAA space-operations TFRs; Orbit's published snapshot (GCAT launches only); NGA warnings and FAA NMS NOTAMs through
    Cordon. The
    NASASpaceflight forum is linked, not collected.
