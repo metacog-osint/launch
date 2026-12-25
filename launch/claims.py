@@ -349,8 +349,12 @@ def threads(nsf: dict | None, nk: dict | None, records: list[dict]) -> list[dict
     for t in (nk or {}).get("threads") or []:
         r = by_gcat.get(t.get("gcat"))
         if r and r.get("status") == "launched":
+            # A thread whose replies show one title does not date it: a rename can be shown on every reply
+            # (forum_nk.SUBJECTS_FROM). Only the archived copy can then show that the title stood before lift-off.
+            one = len({x["title"] for x in t["titles"]}) < 2
             out.append({"forum": NK, "thread": t["topic"], "url": t["url"], "launch": r, "titles": [
-                {"title": x["title"], "at": x["first_reply_utc"], "captured": t["captured_utc"]} for x in t["titles"]]})
+                {"title": x["title"], "at": None if one else x["first_reply_utc"], "captured": t["captured_utc"]}
+                for x in t["titles"]]})
     return out
 
 

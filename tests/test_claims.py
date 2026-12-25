@@ -145,5 +145,25 @@ class Rested(unittest.TestCase):
         self.assertAlmostEqual(CC.miss(("Gaofen", 0.2, False), x), 0.04 + 0.16 + 0.36)
 
 
+
+class NkOneTitle(unittest.TestCase):
+    """A Novosti Kosmonavtiki thread whose replies show one title does not date it by the first reply."""
+
+    def thread(self, titles, captured):
+        rec = {"id": "L1", "gcat": "G1", "status": "launched", "time": "2024-05-03T09:27:00Z"}
+        nk = {"threads": [{"topic": "1", "url": "u", "gcat": "G1", "captured_utc": captured,
+                           "titles": [{"title": t, "first_reply_utc": at, "msg": 1} for t, at in titles]}]}
+        return C.threads(None, nk, [rec])[0]["titles"]
+
+    def test_one_title_keeps_only_the_capture(self):
+        got = self.thread([("Chang'e-6 - CZ-5 - 01.05.2024", "2021-01-01T00:00:00Z")], "2024-06-01T00:00:00Z")
+        self.assertEqual([x["at"] for x in got], [None])
+        self.assertEqual(C.timeline(got, "2024-05-03T09:27:00Z", C.NK), [])
+
+    def test_two_titles_keep_their_reply_times(self):
+        got = self.thread([("A - 01.05.2024", "2024-01-01T00:00:00Z"), ("A - 03.05.2024", "2024-04-01T00:00:00Z")],
+                          "2024-06-01T00:00:00Z")
+        self.assertEqual([x["at"] for x in got], ["2024-01-01T00:00:00Z", "2024-04-01T00:00:00Z"])
+
 if __name__ == "__main__":
     unittest.main()
