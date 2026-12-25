@@ -25,7 +25,8 @@ RECORDS = [
      "_events": [{"notams": [{"number": "A0001/26", "q": {"fir": "ZSHA"}}, {"number": "A0002/26", "q": None}]}],
      "nfc_notices": [{"fir": "ZGZU/ZJSA"}], "nfc_join": {"by": "tag"},
      "joey_notices": [{"fir": "ZSHA", "locations": ["ZSHA", "ZPKM"], "join": {"by": "notam"}},
-                      {"fir": "ZLHW", "locations": [], "join": {"by": "window"}}]},
+                      {"fir": "ZLHW", "locations": [], "join": {"by": "window"}}],
+     "forum_notices": [{"fir": "YMMM", "join": {"by": "track"}}]},
     {"id": "b", "status": "upcoming", "closures": [{"area": "A6107/26 ZLHW"}, {"area": "navarea-xii-836-26"},
                                                     {"area": "FDC 6/9861"}, {"area": "B5029/26"}]},
     {"id": "c", "status": "launched", "published_notices": [{"issuer": "Philippines (RPHI)"}],
@@ -46,9 +47,10 @@ class TestFacets(unittest.TestCase):
 
     def test_made_up_records(self):
         a, b, c, d, e, f, notes, own = self.run_js(RECORDS)
-        self.assertEqual(a["firs"], ["ZGZU", "ZJSA", "ZLHW", "ZPKM", "ZSHA"])
+        self.assertEqual(a["firs"], ["YMMM", "ZGZU", "ZJSA", "ZLHW", "ZPKM", "ZSHA"])
         self.assertEqual(a["joined"], ["Charted notice: same time and place", "NotamForChina: lists this launch",
-                                       "Notice: same NOTAM number and FIR", "Notice: its window holds the launch"])
+                                       "Notice: same NOTAM number and FIR", "Notice: its window holds the launch",
+                                       "Notice: far area under the ground track"])
         # A closure's FIR is the code after the NOTAM number; navigational warnings and TFRs have none.
         self.assertEqual(b["firs"], ["ZLHW"])
         self.assertEqual(b["joined"], ["Live closure coincided"])
@@ -61,7 +63,7 @@ class TestFacets(unittest.TestCase):
         self.assertEqual(d, {"firs": ["RPHI"], "joined": ["Notice with no identified launch"]})
         self.assertEqual(e, {"firs": ["KZAK"], "joined": ["Notice saved in this browser"]})
         self.assertEqual(f, {"firs": ["No FIR"], "joined": ["No notice joined"]})
-        self.assertEqual(notes, {"notes": 10})  # one per way a notice joins, the reviewed join included
+        self.assertEqual(notes, {"notes": 11})  # one per way a notice joins, the reviewed join included
         self.assertEqual(own, {"owners": [["ESA", "NASA", "SPXS"], ["None listed"]]})
 
     @unittest.skipUnless((ROOT / "site" / "data" / "launches.json").exists(), "site/ not built")
