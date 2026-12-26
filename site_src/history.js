@@ -14,7 +14,7 @@ import * as LP from "./livepaths.js";
 import * as CH from "./chart.js";
 import * as CMP from "./sidebyside.js";
 import * as PF from "./prefs.js";
-import { safeUrl } from "./livecard.js";
+import { safeUrl, swxText } from "./livecard.js";
 import * as CL from "./changelog.js";
 import * as FL from "./flown.js";
 
@@ -723,6 +723,7 @@ function detail(r) {
   fact(dl, "Type", r.mtype + (notes.length ? ` · ${notes.join(", ")}` : ""));
   fact(dl, "Orbit", r.orbit + (r.inc ? ` · payload inclination ${r.inc}° (GCAT)` : ""));
   if (r.outcome) fact(dl, "Outcome", r.outcome);
+  if (r.swx && r.swx.text) fact(dl, r.swx.kind === "forecast" ? "Space weather (NOAA forecast)" : "Space weather at lift-off (NOAA)", swxText(r.swx, fmt));
   if (r.far_nm !== undefined) fact(dl, "Farthest closure area", `${r.far_nm.toLocaleString("en-US")} NM from the pad`);
   if (r.path) fact(dl, "Flight path", (LP.isWeak(r) ? "weak estimate, from past flights; " : "") + (r.path.via && r.path.via.length
     ? `estimated: through ${r.path.via.length} point${r.path.via.length === 1 ? "" : "s"}, then on ${r.path.az}°, drawn ${r.path.nm} NM in all`

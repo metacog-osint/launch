@@ -44,17 +44,17 @@ from launch import (asat, atom, baserates, catalog, changelog, claimcall, compar
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, rerate, reports, seawarn,
-                    reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
+                    reported, retro, rll, schedule, stages, social, swx, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
 # Not imported: the exercise layer holds scenario text, not public notices.
 EXCLUDED_LAYERS = {"Previous Exercise NOTAMs"}
 LANE_FIELDS = {"tfr": ["tfr", "tfr_unshaped"], "orbit": ["orbit"], "cordon": ["cordon"], "nms": ["nms"], "schedule": ["schedule"],
-               "news": ["news"], "rll": ["rll"]}
+               "news": ["news"], "rll": ["rll"], "swx": ["swx"]}
 # The published ledger, read back on each run so a lost Actions cache loses no launch (merge is a union).
 LIVE_LEDGER = "https://launch.theintelligence.company/data/ledger.json"
-EMPTY = {"tfr": [], "tfr_unshaped": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}}
+EMPTY = {"tfr": [], "tfr_unshaped": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}, "swx": {}}
 # The Ascent move's stores (19 Nov 2026), kept for good on this repository's public release `ledger`: the workflow
 # uploads them after each collect, and collect reads them back from there (a local copy, when there is one, too).
 STORE = {"upcoming": "upcoming-store.json", "ll2": ll2ledger.ASSET, "compare": "ascent-compare.json"}
@@ -1297,8 +1297,20 @@ def _lane_rll(raw_dir: Path, prev: dict, getter, snap=None):
     return {"rll": {"read_at": rec["fetched_at"], "credit": rll.CREDIT, "rows": rows}}, [rec]
 
 
+def _lane_swx(raw_dir: Path, prev: dict, getter):
+    """Noisefloor's space weather file (launch/swx.py), one request, and NOAA's scale wording beside it."""
+    body, rec = fetch.fetch("noisefloor-swx", swx.URL, raw_dir, "json", getter=getter)
+    recs, scales = [rec], None
+    try:   # the wording is quoted only when a level is reached: the lane stands without it
+        scales, rec2 = fetch.fetch("noisefloor-swx", swx.SCALES_URL, raw_dir, "json", getter=getter)
+        recs.append(rec2)
+    except Exception:  # noqa: BLE001
+        pass
+    return {"swx": swx.read(body, scales)}, recs
+
+
 LANES = {"tfr": _lane_tfr, "orbit": _lane_orbit, "cordon": _lane_cordon, "nms": _lane_nms,
-         "schedule": _lane_schedule, "news": _lane_news, "rll": _lane_rll}
+         "schedule": _lane_schedule, "news": _lane_news, "rll": _lane_rll, "swx": _lane_swx}
 
 
 def collect(root: Path = ROOT, getter=None, only=None) -> dict:
@@ -1710,6 +1722,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # Live map can leave it out by default while its notice is still open. Nothing is dropped from the snapshot.
     live.mark_flown(snap.get("areas") or [], shown.get("closures") or [], index["records"], snap.get("matches") or [],
                     snap["generated_at"])
+    # NOAA's forecast beside scheduled launches and the measured levels beside flown ones (launch/swx.py).
+    swx.attach(index["records"], snap.get("swx"), snap["generated_at"])
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
