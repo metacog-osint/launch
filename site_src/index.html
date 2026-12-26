@@ -17,7 +17,9 @@
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-related.css">
 <link rel="stylesheet" href="tic-fold.css">
+<link rel="stylesheet" href="tic-swx.css">
 <script src="tic-time.js"></script>
+<script src="tic-swx.js" defer></script>
 <script src="tic-fold.js" defer></script>
 <script src="folds.js" defer></script>
 <script src="tic-related.js"></script>
@@ -265,6 +267,7 @@
     <div class="figs" id="tiles" aria-label="This reading in figures"></div>
 
     <section class="card fold-card" id="board-card" aria-labelledby="board-h">
+      <p data-tic-swx hidden></p>
       <details class="fold" id="f-board" data-fold data-fold-count="#board-table tbody tr">
         <summary><h2 id="board-h">Scheduled launches, next 14 days</h2> <span class="fold-n" data-fold-n></span></summary>
       <div class="card-head">
