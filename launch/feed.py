@@ -39,7 +39,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from . import repeats, reported, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.81"
+METHOD = "launch-1.84"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -347,8 +347,25 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                      **({"repeat_areas": _areas_used(row["repeats"])} if row and row.get("repeats") else {}),
                      **({"vehicle_call": row["call"]["vehicle"]} if row and row.get("call") else {})},
     }
+    _space_weather(props, None if closure else rec, "forecast", "swx_forecast")
     geom = {"type": "Point", "coordinates": [lon, lat]} if point else None
     return {"type": "Feature", "geometry": geom, "properties": props}
+
+
+def _space_weather(props: dict, rec: dict | None, kind: str, key: str | None = None) -> None:
+    """Add a record's space weather line (launch/swx.py) to an item: the sentence to the summary and the figures
+    to `measures`, under `key` or, for the measured line, beside the item's own (Orbit's names for the Kp at
+    launch). The Kp source is credited in the sentence and the feed's attribution, not in `sources`: it says
+    nothing about the launch, so it is no second source for it (Orbit's rule for the same figure)."""
+    line = (rec or {}).get("swx") or {}
+    if line.get("kind") != kind or not line.get("text"):
+        return
+    figures = {k: v for k, v in line.items() if k not in ("kind", "text")}
+    props["summary"] += " " + line["text"]
+    if key:
+        props["measures"][key] = figures
+    else:
+        props["measures"].update(figures)
 
 
 def _flown_item(r: dict, generated: str, gcat_at: str, ll2_at: str) -> dict | None:
@@ -430,6 +447,7 @@ def _flown_item(r: dict, generated: str, gcat_at: str, ll2_at: str) -> dict | No
                      **({"outcome": outcome} if outcome else {}), **({"orbit": r["orbit"]} if r.get("orbit") else {}),
                      "payloads": pls.get("count") or 0, "closure_areas": areas},
     }
+    _space_weather(props, r, "measured")
     geom = {"type": "Point", "coordinates": [lon, lat]} if point else None
     return {"type": "Feature", "geometry": geom, "properties": props}
 
@@ -537,7 +555,7 @@ LEVEL_RANK = {"grouped": 0, "time and place": 1, "time": 2}
 
 
 # The lanes that read a source (tools/launch.py LANES); the others in snapshot lanes are Launch's own ledgers.
-SOURCE_LANES = ("tfr", "orbit", "cordon", "nms", "schedule", "news", "rll")
+SOURCE_LANES = ("tfr", "orbit", "cordon", "nms", "schedule", "news", "rll", "swx")
 
 
 def feed_health(lanes: dict, generated: str) -> dict:
@@ -624,10 +642,12 @@ def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
         "licence": "FAA TFRs and NGA warnings: US Government works. NOTAMs read through the FAA NOTAM Management "
                    "Service API: redistribution allowed under its terms of service. Orbit's items keep their sources' "
                    "terms (GCAT CC BY 4.0). Launch Library 2 (The Space Devs): free access, "
-                   "no data licence stated. RocketLaunch.Live: no licence stated; Data by RocketLaunch.Live.",
+                   "no data licence stated. RocketLaunch.Live: no licence stated; Data by RocketLaunch.Live. "
+                   "Space weather levels and forecasts: NOAA Space Weather Prediction Center, US Government work.",
         "attribution": "Launch, The Intelligence Company. FAA TFRs; NOTAMs read through the FAA NOTAM Management "
                        "Service API via Cordon (not FAA data, and not authoritative for notices issued outside the "
                        "United States); NGA navigational warnings via Cordon; Launch Library 2 "
-                       "(The Space Devs); Data by RocketLaunch.Live; GCAT (J. McDowell), recent launches read through Orbit",
+                       "(The Space Devs); Data by RocketLaunch.Live; GCAT (J. McDowell), recent launches read through Orbit; "
+                       "space weather: NOAA Space Weather Prediction Center, read from Noisefloor",
         "language_key": LANGUAGE_KEY, "health": feed_health(lanes, generated), "features": features,
     }

@@ -1,0 +1,75 @@
+{
+ "schema": "reports/2",
+ "run": "news-2026-12-14",
+ "generated_at": "2026-12-25T22:54:25Z",
+ "source_note": "Pages found by web search and read 14 Dec 2026 (UTC), no Bluesky post qualified. Page times are the Beijing times the pages show, converted to UTC; none is edited. Neither page names the payload.",
+ "n": 2,
+ "reports": [
+  {
+   "id": "web:ithome-1-028-667",
+   "kind": "news",
+   "platform": "web",
+   "publisher": "IT之家",
+   "author_kind": "outlet",
+   "grade": "B",
+   "url": "https://www.ithome.com/1/028/667.htm",
+   "title": "中科宇航力箭一号遥十六运载火箭完成总装测试，近期将海上发射“一箭2星”",
+   "title_kind": "source",
+   "claim": "announcement",
+   "posted_utc": "2026-11-18T02:33:49Z",
+   "posted_precision": "second",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-11-18T02:33:49Z",
+   "retro": true,
+   "lang": "zh",
+   "launch_hint": {
+    "ll2": [
+     "987c220c-0e1f-41ed-95b4-5980efa8e907"
+    ],
+    "date": "2026-12",
+    "vehicle": "Lijian-1 Y16",
+    "payload": "two satellites, not named",
+    "site": "waters near Shandong",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "news-2026-12-14",
+   "via": "search"
+  },
+  {
+   "id": "web:21jingji-20261201-7beb5261",
+   "kind": "news",
+   "platform": "web",
+   "publisher": "21财经",
+   "author_kind": "outlet",
+   "grade": "B",
+   "url": "https://m.21jingji.com/article/20261201/herald/7beb5261cd83b371c55368265f975aa6.html",
+   "title": "力箭一号在广东海域发射一箭3星，12月将实施第二次海上发射",
+   "title_kind": "source",
+   "claim": "announcement",
+   "posted_utc": "2026-12-01T05:31:00Z",
+   "posted_precision": "minute",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-12-01T05:31:00Z",
+   "retro": true,
+   "lang": "zh",
+   "launch_hint": {
+    "ll2": [
+     "987c220c-0e1f-41ed-95b4-5980efa8e907"
+    ],
+    "date": "2026-12",
+    "vehicle": "Lijian-1",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "news-2026-12-14",
+   "via": "search"
+  }
+ ]
+}

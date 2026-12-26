@@ -55,6 +55,16 @@
       "commercial_ok": true
     },
     {
+      "id": "noisefloor-swx",
+      "name": "Noisefloor (The Intelligence Company): space weather for the suite, contract nf-swx/1. Launch reads NOAA Space Weather Prediction Center's scale levels, 3-hour Kp, 3-day forecast and scale wording from it (current.json and scales.json, one request each a run), for the forecast beside scheduled launches and the measured levels beside flown ones (launch/swx.py)",
+      "url": "https://noisefloor.theintelligence.company/data/swx/current.json",
+      "licence": "NOAA Space Weather Prediction Center: US Government work, public domain, as Noisefloor's file states for its source noaa-swpc (read 26 Dec 2026; NOAA's own terms page was not read again here, so unverified by Launch). Credit: NOAA Space Weather Prediction Center",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "noaa-swpc",
+      "commercial_ok": true
+    },
+    {
       "id": "gcat-mcdowell",
       "name": "Jonathan McDowell's General Catalog of Artificial Space Objects (GCAT): launch list, satcat, satcat100k, sites, orgs (read once for the history backfill; kept current through Orbit); launch points (lp), read by hand for pad names and positions",
       "url": "https://planet4589.org/space/gcat/",

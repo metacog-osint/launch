@@ -31,6 +31,11 @@ its kind; that launch's own row then shows the closure's call. Two more verdicts
 Launch reads flew by NO_LAUNCH_DAYS days after the last window closed (one listed later is scored then), and
 "duplicate", where another closure read later is the launch's.
 
+The call on such a closure (CLOSURE_CALLS, launch-1.83): each entry also freezes its site (recorded, not scored),
+its expected liftoff and day (unlisted.py `expect`), and the chance that nothing flies (NO_LAUNCH_RATES, a base rate),
+scored in each closure's `calls` and in `closure_calls`. Every reading with a probability carries its ICD 203 term
+(`likelihood`), apart from its confidence; an inclination range carries the count it rests on (`launches`).
+
 Causes (misscause.py, from 15 Dec 2026): each miss carries the cause whose rule holds first, with the inputs that decided
 it, worked out at each build from the frozen reading and what flew; a cause seen on two current misses of one key is
 listed in `repeats`. Neither changes a reading or a hit rule.
@@ -75,8 +80,9 @@ import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
-from . import catalog, history, misscause, nocall, notam, repeats, timing, untied
+from . import catalog, history, misscause, nocall, notam, payloads, repeats, timing, untied
 from . import nodetime as nt
+from .repeats import term_for
 
 SCHEMA = "launch-predictions/1"
 SCORES_SCHEMA = "launch-scores/1"
@@ -114,6 +120,22 @@ KEYS = {
 }
 CHANGED = {k: v[4] for k, v in KEYS.items()}
 EST_INC_DEG = 1.0   # two launches this near in inclination count as one orbit (live.py, launch-1.50)
+# The chance that nothing flies in a closure with no listed launch (launch-1.83): of closure notices near a site whose
+# windows had all ended, how many held no launch from that site (docs/validation/long-windows.md, run 25 Dec 2026 on the
+# NMS ledger, 19 Oct to 24 Dec 2026, every site with 10 or more orbital launches since 2016). Short: every window 6 h or
+# less; long: windows to 24 h whose areas fit the site in place. (no launch, notices, measured)
+NO_LAUNCH_RATES = {"short": (135, 185, "2026-12-25"), "long": (13, 16, "2026-12-25")}
+WHY_NO_LAUNCH = ("it is a base rate over closure notices near launch sites, counted one notice at a time, and says "
+                 "nothing of this closure's own areas")
+# Calls on a closure with no listed launch besides the estimate (launch-1.83), as ESTIMATES. The site is recorded and
+# not scored: a closure is scored by a launch from its own site, so the site cannot miss.
+CLOSURE_CALLS = {
+    "liftoff": ("Expected liftoff", "min", "Liftoff inside the band given: the first window's opening plus the middle half "
+                "of the site's past launches' times in their windows, to the whole minute.", "launch-1.83"),
+    "no_launch": ("No launch", None, "Scored on whether a launch flew from the site in one of the closure's windows: "
+                  "Brier score of the chance given that none did; a hit when the likelier side came true.", "launch-1.83"),
+}
+DERIVED = ("likelihood", "launches")   # worked out from the rest of a reading: a change in them alone is no new reading
 # The estimate frozen with a closure's vehicle call (launch-1.56), as KEYS without the share.
 ESTIMATES = {
     "inclination": ("Inclination", "deg", f"Flown inclination inside the range of the earlier launches' or within "
@@ -268,7 +290,8 @@ def readings(r: dict, ms: list[dict], areas: list[dict], plane: dict | None, unr
     return {
         "liftoff": _awaits(_liftoff(ms, areas, plane), out_yet),
         "notice_tie": _awaits(_notice_tie(ms, areas), out_yet),
-        "inclination": ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"], "areas": inc.get("areas")}
+        "inclination": ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"], "areas": inc.get("areas"),
+                         **({"launches": inc["launches"]} if inc.get("launches") else {})}
                         if inc else _awaits(_no_inclination(r, live_rows), out_yet)),
         "node_time": _node(plane, r, unread),
         "path": _path(r),
@@ -301,9 +324,45 @@ def capture(records: list[dict], snap: dict) -> list[dict]:
                       (snap.get("planes_unread") or {}).get(lid))
         out.append({"id": "ll2:" + lid, "label": r.get("label"), "site": r.get("site"), "pad": r.get("pad"),
                     "kind": r.get("kind"), "net": r.get("time"), "net_precision": r.get("net_precision"),
-                    "read_at": at, "readings": {k: {**v, "predicted_at": at, "since": at, "method": method}
+                    "read_at": at, "readings": {k: worded({**v, "predicted_at": at, "since": at, "method": method})
                                                 for k, v in rd.items()}})
     return out
+
+
+def worded(x: dict) -> dict:
+    """A reading that gives a probability (`p`) with its ICD 203 likelihood term beside it (tic_doctrine.likelihood),
+    kept apart from its `confidence`, as Vis and Blackout give them."""
+    if x.get("made") and isinstance(x.get("p"), (int, float)):
+        return {**x, "likelihood": term_for(x["p"])["term"]}
+    return x
+
+
+def no_launch(u: dict) -> dict:
+    """The chance that nothing flies from the row's site in any of its windows: NO_LAUNCH_RATES for its kind of window,
+    with the range of that count (Clopper-Pearson, as the payload rates)."""
+    if not u.get("site"):
+        return nocall.none(nocall.UNCLEAR, "the closure's site is unclear")
+    kind = "long" if u.get("long") else "short"
+    k, n, when = NO_LAUNCH_RATES[kind]
+    lo, hi = payloads.clopper_pearson(k, n)
+    return worded({"made": True, "value": "no launch", "p": round(k / n, 2), "lo": round(lo, 2), "hi": round(hi, 2),
+                   "right": k, "cases": n, "windows": kind, "measured": when, "confidence": "low",
+                   "why_confidence": WHY_NO_LAUNCH, "inputs": ["base rate"]})
+
+
+def closure_liftoff(u: dict) -> dict:
+    """The row's expected liftoff (unlisted.py `expect`: its site's usual time in a window, from its first short window's
+    opening) with the band of the middle half and the day, or why there is none."""
+    x = u.get("expect") or {}
+    at = _dt(x.get("at"))
+    if not u.get("site"):
+        return nocall.none(nocall.UNCLEAR, "the closure's site is unclear")
+    if not at or x.get("median_min") is None:
+        return nocall.none(nocall.UNKNOWN, "the site's past launches give no usual time in windows this long"
+                           if u.get("long") else "the site's past launches give no usual time in its windows")
+    s = at - timedelta(minutes=x["median_min"])
+    return {"made": True, "value": _iso(at), "lo": _iso(s + timedelta(minutes=x["q1_min"])),
+            "hi": _iso(s + timedelta(minutes=x["q3_min"])), "day": _iso(at)[:10], "launches": x.get("launches")}
 
 
 def capture_closures(snap: dict, sites: dict) -> list[dict]:
@@ -330,16 +389,23 @@ def capture_closures(snap: dict, sites: dict) -> list[dict]:
         wins = sorted(wins)
         call = (u.get("call") or {}).get("vehicle") or nocall.none(nocall.UNKNOWN)
         stamp = {"predicted_at": at, "since": at, "method": snap.get("method_version")}
-        readings = {"vehicle": {**call, **stamp}}
+        readings = {"vehicle": worded({**call, **stamp})}
+        # Launch's call on the closure as a whole (launch-1.83): its site, when, and the chance nothing flies.
+        readings["site"] = ({"made": True, "value": u["site"], **({"nm": u["nm"]} if u.get("nm") is not None else {}),
+                             **({"basis": "fits the site's history in place"} if u.get("long") else {}), **stamp}
+                            if u.get("site") else {**(u.get("site_call") or nocall.none(nocall.UNCLEAR)), **stamp})
+        readings["liftoff"] = {**closure_liftoff(u), **stamp}
+        readings["no_launch"] = {**no_launch(u), **stamp}
         # The estimate of a row with precedent (unlistedpath.attach, launch-1.56): frozen with the call, scored later.
         est = u.get("estimate") or {}
         inc = est.get("inclination")
         if inc or est:
-            readings["inclination"] = ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"], **stamp}
+            readings["inclination"] = ({"made": True, "value": inc["inc"], "lo": inc["lo"], "hi": inc["hi"],
+                                        **({"launches": inc["n"]} if inc.get("n") else {}), **stamp}
                                        if inc else {**nocall.none(nocall.UNKNOWN, "earlier launches on these areas have "
                                                                   "no inclination in GCAT"), **stamp})
             if (u.get("call") or {}).get("payload_series"):
-                readings["payload_series"] = {**u["call"]["payload_series"], **stamp}
+                readings["payload_series"] = worded({**u["call"]["payload_series"], **stamp})
             if est.get("azimuth") is not None:
                 readings["azimuth"] = {"made": True, "value": est["azimuth"], **stamp}
         out.append({"id": "closure:" + keys[0], "site": u.get("site"),
@@ -355,7 +421,8 @@ _STAMP = ("predicted_at", "since", "method", "prev", "recovered")
 
 
 def _same(a: dict, b: dict) -> bool:
-    return {k: v for k, v in a.items() if k not in _STAMP} == {k: v for k, v in b.items() if k not in _STAMP}
+    skip = _STAMP + DERIVED
+    return {k: v for k, v in a.items() if k not in skip} == {k: v for k, v in b.items() if k not in skip}
 
 
 def _renew(old: dict | None, new: dict) -> dict:
@@ -363,7 +430,8 @@ def _renew(old: dict | None, new: dict) -> dict:
     if not old:
         return new
     if _same(old, new):
-        return {**old, "predicted_at": new["predicted_at"]}
+        return {**{k: v for k, v in old.items() if k not in DERIVED}, **{k: new[k] for k in DERIVED if k in new},
+                "predicted_at": new["predicted_at"]}
     return {**new, "prev": {k: v for k, v in old.items() if k != "prev"}}
 
 
@@ -587,7 +655,8 @@ def score_row(key: str, x: dict, act: dict, entry: dict | None = None) -> dict:
         row.update({"listed": x.get("listed"), "actual": got and got[0], "actual_source": got and got[1]})
         if not x.get("made"):
             return row
-        row.update({"predicted": x["value"], "p": x["p"], "shared_by": x.get("shared_by"), "verdict": "open"})
+        row.update({"predicted": x["value"], "p": x["p"], "likelihood": term_for(x["p"])["term"],
+                    "shared_by": x.get("shared_by"), "verdict": "open"})
         if key == "vehicle" and x.get("listed"):   # a listed launch's call (launch-1.61): the same as the listing's?
             row["agrees"] = x["value"] == x["listed"]
         if got:
@@ -722,6 +791,53 @@ def estimate_totals(closures: list[dict]) -> list[dict]:
     return out
 
 
+def score_calls(e: dict, hit: dict | None, outcome: str | None, unsure: bool) -> list[dict]:
+    """The rows of a frozen closure's CLOSURE_CALLS against what flew (launch-1.83). `outcome`: "no launch", "launch"
+    (one flew in a window, its own closure or a duplicate's) or None while open. [] for a closure read before
+    launch-1.83."""
+    rows = []
+    for k in CLOSURE_CALLS:
+        x = e["readings"].get(k)
+        if not x:
+            continue
+        if k == "liftoff":
+            t = (hit or {}).get("time")
+            row = score_row(k, x, {"time": (t, "Launch Library 2")} if t and outcome == "launch" else {})
+            if outcome == "no launch" and row["verdict"] == "open":   # nothing flew: counted apart, never a miss
+                row["verdict"] = "no launch"
+        else:
+            row = {"key": k, "predicted": x.get("value") if x.get("made") else None, "predicted_at": x.get("predicted_at"),
+                   "method": x.get("method"), "actual": None, "actual_source": None, "error": None,
+                   "verdict": "open" if x.get("made") else "not made"}
+            if not x.get("made"):
+                row["state"], row["why"] = x.get("state"), x.get("why")
+            else:
+                row.update({"p": x["p"], "likelihood": term_for(x["p"])["term"], "range": [x["lo"], x["hi"]]})
+                if outcome and not unsure:
+                    none = outcome == "no launch"
+                    row.update({"actual": outcome, "verdict": _verdict((x["p"] >= 0.5) == none),
+                                "brier": round((x["p"] - none) ** 2, 3)})
+        rows.append(row)
+    return rows
+
+
+def call_totals(closures: list[dict]) -> list[dict]:
+    """data/scores.json `closure_calls`: each of CLOSURE_CALLS's counts over the scored closures, as estimate_totals."""
+    out = []
+    for k, (label, unit, rule, changed) in CLOSURE_CALLS.items():
+        rows = [w for c in closures for w in c.get("calls") or [] if w["key"] == k]
+        count = lambda v: sum(1 for w in rows if w["verdict"] == v)
+        med, p90 = _stats([w["error"] for w in rows if w["verdict"] in ("hit", "miss") and w["error"] is not None])
+        chance = [w for w in rows if w.get("brier") is not None]
+        out.append({"key": k, "label": label, "unit": unit, "hit_rule": rule,
+                    "n": count("hit") + count("miss") + count("open"), "hits": count("hit"), "misses": count("miss"),
+                    "open": count("open"), "not_made": count("not made"), "median_abs_err": med, "p90_abs_err": p90,
+                    **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3),
+                        "expected_rate": round(sum(w["p"] for w in chance) / len(chance), 2)} if chance else {}),
+                    "last_changed": changed, "doc": "doctrine/predictions.md#closure-calls"})
+    return out
+
+
 def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now: str,
                    first_sets: dict | None = None) -> list[dict]:
     """The frozen closures against what flew in their windows, newest first (data/scores.json `closures`). A launch
@@ -749,16 +865,40 @@ def score_closures(store: dict, records: list[dict], flown: dict[str, dict], now
                 w["verdict"] = apart
                 w.pop("brier", None)
                 w.pop("cause", None)
+        calls = score_calls(e, hit, "launch" if hit else apart, unsure)
         out.append({"id": e["id"], "site": e.get("site"), "notices": e["notices"], "windows": e["windows"],
                     "record": hit and hit["record"], "label": (hit or {}).get("label") or (f"Closure near {e['site']}" if e.get("site")
                                                            else "Closure, site unclear"),
-                    "time": hit["time"] if hit else e["opens"], "rows": [row], **({"estimate": est} if est else {})})
+                    "time": hit["time"] if hit else e["opens"], "rows": [row], **({"estimate": est} if est else {}),
+                    **({"calls": calls} if calls else {}),
+                    **_who((hit or {}).get("rec") or {})})
     return sorted(out, key=lambda c: (c["time"], c["id"]), reverse=True)
 
 
 def _stats(errs: list[float]) -> tuple[float | None, float | None]:
     e = sorted(abs(x) for x in errs)
     return (round(median(e), 2), round(e[min(len(e) - 1, int(0.9 * len(e)))], 2)) if e else (None, None)
+
+
+def _who(r: dict) -> dict:
+    """The launching state's code (GCAT's, the record's `actor`) and the vehicle that flew, where the record has them."""
+    return {k: v for k, v in (("country", r.get("actor")), ("vehicle", r.get("vehicle")))
+            if v and v != catalog.P.NOT_KNOWN}
+
+
+def _split(made: list[tuple[dict, dict]], field: str) -> list[dict]:
+    """One key's scored calls grouped by the launch's `field` (site, country or vehicle), largest group first: count,
+    hits, median error and, where the calls carry a probability, the mean Brier score."""
+    groups: dict[str, list] = {}
+    for x, w in made:
+        groups.setdefault(x.get(field) or NOT_KNOWN, []).append(w)
+    out = []
+    for g, ws in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0] == NOT_KNOWN, kv[0])):
+        b = [w["brier"] for w in ws if w.get("brier") is not None]
+        out.append({field: g, "n": len(ws), "hits": sum(1 for w in ws if w["verdict"] == "hit"),
+                    "median_abs_err": _stats([w["error"] for w in ws if w["error"] is not None])[0],
+                    **({"brier": round(sum(b) / len(b), 3)} if b else {})})
+    return out
 
 
 def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, first_sets: dict | None,
@@ -778,7 +918,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         r = recs.get(lid) or {}
         act = actuals(r, f, (first_sets or {}).get(lid))
         launches.append({"id": e["id"], "record": r.get("id") or e["id"], "label": r.get("label") or e.get("label"),
-                         "time": f["time"], "site": r.get("site") or e.get("site"),
+                         "time": f["time"], "site": r.get("site") or e.get("site"), **_who(r),
                          "listed_before": not e.get("unlisted"),
                          **({"flown": fo} if (fo := flown_orbit(act)) else {}),
                          "rows": misscause.attach([score_row(k, e["readings"][k], act, e) for k in KEYS
@@ -790,7 +930,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             continue
         act = actuals(r, f, (first_sets or {}).get(lid))
         launches.append({"id": "ll2:" + lid, "record": r["id"], "label": r.get("label"), "time": f["time"],
-                         "site": r.get("site"), "listed_before": False,
+                         "site": r.get("site"), **_who(r), "listed_before": False,
                          "rows": [score_row(k, {"made": False}, act, {"unlisted": True}) for k in KEYS]})
     revs = {r["id"]: r for r in store.get("reviews") or []}
     for x in launches:
@@ -819,9 +959,6 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
         count = lambda v, xs: sum(1 for _, w in xs if w["verdict"] == v)
         errs = lambda xs: [w["error"] for _, w in xs if w["error"] is not None]
         med, p90 = _stats(errs(made))
-        sites: dict[str, list] = {}
-        for x, w in made:
-            sites.setdefault(x["site"] or NOT_KNOWN, []).append((x, w))
         chance = [w for _, w in made if w.get("brier") is not None]   # a key whose calls carry a probability
         if chance:
             rate = round(sum(w["p"] for w in chance) / len(chance), 2)
@@ -837,11 +974,11 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3)} if chance else {}),
             "newest": ({j: made[0][0][j] for j in ("id", "label", "time")} if made else None),
             "last_changed": changed, "doc": f"doctrine/predictions.md#{k.replace('_', '-')}",
-            "by_site": [{"site": s, "n": len(xs), "hits": count("hit", xs), "median_abs_err": _stats(errs(xs))[0]}
-                        for s, xs in sorted(sites.items(), key=lambda kv: (-len(kv[1]), kv[0]))]})
+            **{f"by_{f}": _split(made, f) for f in ("site", "country", "vehicle")}})
     return {"schema": SCORES_SCHEMA, "generated_at": now, "method": method, "record_began": store.get("began"),
             "predictions": preds, "causes": misscause.table(), "repeats": misscause.repeats([*launches, *apart], store, now),
-            "closure_estimates": estimate_totals(closures), "launches": launches, "closures": closures}
+            "closure_estimates": estimate_totals(closures), "closure_calls": call_totals(closures),
+            "launches": launches, "closures": closures}
 
 
 # ---------- recovery ----------

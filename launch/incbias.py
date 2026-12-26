@@ -140,7 +140,8 @@ def width(lat: float, az: float, half_deg: float | None) -> float:
 def combine(lat: float, reads: list[dict]) -> dict | None:
     """One reading for a launch from its areas' readings ([{inc, sd, nm, az, half}], half: the area's half-width in
     degrees of bearing from the pad): weighted by nm^2 / variance (sd and the area's width), with a range of RANGE_Z
-    times the tightest area's spread. Only corrected readings count; None when there is none."""
+    times the tightest area's spread, and the count of past launches behind that area's reading (`launches`). Only
+    corrected readings count; None when there is none."""
     rs = [r for r in reads if r.get("n")]
     if not rs:
         return None
@@ -148,8 +149,10 @@ def combine(lat: float, reads: list[dict]) -> dict | None:
     w = [r["nm"] ** 2 / v for r, v in zip(rs, var)]
     inc = sum(wi * r["inc"] for wi, r in zip(w, rs)) / sum(w)
     half = RANGE_Z * min(v ** 0.5 for v in var)
+    # `launches`: how many past launches corrected the tightest area's reading, the one the range is drawn from.
+    tight = min(range(len(rs)), key=lambda i: var[i])
     return {"inc": round(inc, 1), "lo": round(max(0.0, inc - half), 1), "hi": round(min(180.0, inc + half), 1),
-            "areas": len(rs)}
+            "areas": len(rs), "launches": rs[tight]["n"]}
 
 
 def basis(n: int, like: bool = False) -> str:

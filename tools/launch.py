@@ -43,18 +43,18 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
-                    readernotes, repeats, rerate, reports, seawarn,
-                    reported, retro, rll, schedule, stages, social, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
+                    repeats, rerate, reports, seawarn,
+                    reported, retro, rll, schedule, stages, social, swx, testareas, timing, unlisted, unlistedpath, vehicles, watch, wayback)
 from tic_doctrine import contract, registers  # noqa: E402
 
 DEFAULT_KML = ROOT / "history" / "source" / "launch-map-2026-11-13.kml"
 # Not imported: the exercise layer holds scenario text, not public notices.
 EXCLUDED_LAYERS = {"Previous Exercise NOTAMs"}
 LANE_FIELDS = {"tfr": ["tfr", "tfr_unshaped"], "orbit": ["orbit"], "cordon": ["cordon"], "nms": ["nms"], "schedule": ["schedule"],
-               "news": ["news"], "rll": ["rll"]}
+               "news": ["news"], "rll": ["rll"], "swx": ["swx"]}
 # The published ledger, read back on each run so a lost Actions cache loses no launch (merge is a union).
 LIVE_LEDGER = "https://launch.theintelligence.company/data/ledger.json"
-EMPTY = {"tfr": [], "tfr_unshaped": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}}
+EMPTY = {"tfr": [], "tfr_unshaped": [], "orbit": {}, "cordon": {}, "nms": {}, "schedule": {}, "news": {}, "rll": {}, "swx": {}}
 # The Ascent move's stores (19 Nov 2026), kept for good on this repository's public release `ledger`: the workflow
 # uploads them after each collect, and collect reads them back from there (a local copy, when there is one, too).
 STORE = {"upcoming": "upcoming-store.json", "ll2": ll2ledger.ASSET, "compare": "ascent-compare.json"}
@@ -179,12 +179,29 @@ def forum_extra(name: str, root: Path = ROOT) -> list[str]:
     return sorted({str(x["topic"]) for x in doc.get("links") or [] if x.get("topic")} | {"57867"}, key=int)
 
 
+def add_nga_to_store(a) -> int:
+    """seawarn --nga FILE --nga-only: history/sea_warnings.json with Cordon's NGA warnings added (seawarn.add_nga());
+    no other source is read, so the store keeps what it holds."""
+    if not a.nga:
+        print("--nga-only needs --nga FILE", file=sys.stderr)
+        return 2
+    rows = [json.loads(ln) for ln in Path(a.nga).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    dest = ROOT / "history" / "sea_warnings.json"
+    world = overfly.World(json.loads((ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8")))
+    doc = seawarn.add_nga(json.loads(dest.read_text(encoding="utf-8")), rows, world=world, at=fetch.now_utc())
+    dest.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    print("Sea warnings:", doc["counts"], "->", dest.relative_to(ROOT))
+    return 0
+
+
 def run_seawarn(a) -> int:
     """history/sea_warnings.json from the weekly issues' texts (--mil: text/*.txt, with got.jsonl naming each file's
     archived copy), from the forums' held pages (--forum nsf=DIR, repeatable), from SeeSat-L messages (--seesat: the
     raw folder forum_seesat fetch writes) and from history/sea_transcribed.json; and history/navarea_numbers.json,
     every NAVAREA XIII, XX and XXI number the issues mention (seawarn.number_ledger())."""
     forums.load_plugins()
+    if a.nga_only:
+        return add_nga_to_store(a)
     urls, issues = {}, []
     if a.mil:
         mil = Path(a.mil)
@@ -203,12 +220,15 @@ def run_seawarn(a) -> int:
             return 2
         held.setdefault(name, []).append(forum_nk.Held(d) if (Path(d) / "fetch_log.tsv").exists() else forums.Archive(Path(d), log=print))
     lists = forum_seesat.seawarn_messages(Path(a.seesat)) if a.seesat else []
+    nga = []
+    if a.nga:
+        nga = [json.loads(ln) for ln in Path(a.nga).read_text(encoding="utf-8").splitlines() if ln.strip()]
     tp = ROOT / "history" / "sea_transcribed.json"
     transcribed = json.loads(tp.read_text(encoding="utf-8"))["warnings"] if tp.exists() else []
     at = fetch.now_utc()
     doc = seawarn.build(issues, [(forums.SOURCES[n], archs) for n, archs in held.items()], at=at,
                         world=overfly.World(json.loads((ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))),
-                        lists=lists, transcribed=transcribed)
+                        lists=lists, transcribed=transcribed, nga=nga)
     dest = ROOT / "history" / "sea_warnings.json"
     dest.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
     print("Sea warnings:", doc["counts"], "->", dest.relative_to(ROOT))
@@ -1277,8 +1297,20 @@ def _lane_rll(raw_dir: Path, prev: dict, getter, snap=None):
     return {"rll": {"read_at": rec["fetched_at"], "credit": rll.CREDIT, "rows": rows}}, [rec]
 
 
+def _lane_swx(raw_dir: Path, prev: dict, getter):
+    """Noisefloor's space weather file (launch/swx.py), one request, and NOAA's scale wording beside it."""
+    body, rec = fetch.fetch("noisefloor-swx", swx.URL, raw_dir, "json", getter=getter)
+    recs, scales = [rec], None
+    try:   # the wording is quoted only when a level is reached: the lane stands without it
+        scales, rec2 = fetch.fetch("noisefloor-swx", swx.SCALES_URL, raw_dir, "json", getter=getter)
+        recs.append(rec2)
+    except Exception:  # noqa: BLE001
+        pass
+    return {"swx": swx.read(body, scales)}, recs
+
+
 LANES = {"tfr": _lane_tfr, "orbit": _lane_orbit, "cordon": _lane_cordon, "nms": _lane_nms,
-         "schedule": _lane_schedule, "news": _lane_news, "rll": _lane_rll}
+         "schedule": _lane_schedule, "news": _lane_news, "rll": _lane_rll, "swx": _lane_swx}
 
 
 def collect(root: Path = ROOT, getter=None, only=None) -> dict:
@@ -1690,6 +1722,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     # Live map can leave it out by default while its notice is still open. Nothing is dropped from the snapshot.
     live.mark_flown(snap.get("areas") or [], shown.get("closures") or [], index["records"], snap.get("matches") or [],
                     snap["generated_at"])
+    # NOAA's forecast beside scheduled launches and the measured levels beside flown ones (launch/swx.py).
+    swx.attach(index["records"], snap.get("swx"), snap["generated_at"])
     feed_doc = feed.build_feed(snap, index["records"])
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
@@ -2034,6 +2068,8 @@ def main(argv=None) -> int:
     sw.add_argument("--mil", help="the folder of the Russian weekly Notices to Mariners (got.jsonl, text/)")
     sw.add_argument("--forum", action="append", metavar="NAME=DIR", help="a forum's raw folder (repeatable)")
     sw.add_argument("--seesat", help="SeeSat-L's raw folder (python -m launch.forum_seesat fetch)")
+    sw.add_argument("--nga-only", action="store_true", help="only add the --nga warnings to the stored history/sea_warnings.json")
+    sw.add_argument("--nga", help="Cordon's data/navarea_history.jsonl (NGA warnings Cordon kept, never pruned)")
     rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
                                       "-> history/changelog_retro.json")
     rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")
@@ -2077,6 +2113,7 @@ def main(argv=None) -> int:
             return 1
         return 0
     if a.cmd == "readernotes":
+        from launch import readernotes
         def published(name: str) -> dict:
             web = a.data.startswith("https://")
             return json.loads(fetch.get(f"{a.data}/{name}") if web else (Path(a.data) / name).read_bytes())

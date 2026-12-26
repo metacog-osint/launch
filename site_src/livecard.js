@@ -28,8 +28,12 @@ export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.tes
 export const LANE_NAMES = {
   tfr: "FAA TFRs", orbit: "Orbit's launch list", cordon: "NGA navigational warnings (via Cordon)",
   nms: "NOTAMs (FAA NMS-API via Cordon)", schedule: "Launch Library 2 schedule", news: "launch news links",
-  rll: "RocketLaunch.Live schedule",
+  rll: "RocketLaunch.Live schedule", swx: "space weather (NOAA, read from Noisefloor)",
 };
+/* A record's space weather line (launch/swx.py) with its UTC times put in the reader's own zone. NOAA's forecast
+   day stays a UTC day, as NOAA gives it. */
+export const swxText = (s, fmt) => (!s || !s.text ? "" : s.text.replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g,
+  (m, d, t) => fmt(`${d}T${t}:00Z`) || m));
 export const STALE_H = 3; // a run every hour: two missed runs and some slack
 
 const hoursBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 3.6e6;

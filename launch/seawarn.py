@@ -817,6 +817,52 @@ def list_warnings(msgs: list[dict], transcribed: list[dict]) -> tuple[list[dict]
     return out, stubs
 
 
+# ---------- NGA warnings Cordon kept ----------
+NGA = "NGA navigational warnings kept by Cordon"
+
+
+def nga_warnings(rows: list[dict]) -> list[dict]:
+    """The warnings in Cordon's append-only NGA history (data/navarea_history.jsonl, one JSON object a line: `event`
+    seen, changed or gone, `key`, `archived_at`, and `warning` unless gone) that name a rocket, missile or falling
+    parts. NGA is a US Government work. A warning NGA's lists no longer carry stays in the history, so one in force
+    for two or three days is still here after it is dropped. `nga`: when Cordon first read it, and when it read it
+    gone (None while it is listed); the last text Cordon saw is the one read. A line with no readable number is
+    skipped."""
+    seen: dict[str, dict] = {}
+    for r in rows:
+        k = r.get("key")
+        if not k:
+            continue
+        got = seen.setdefault(k, {"first": r.get("archived_at"), "warning": None, "gone": None})
+        if r.get("event") == "gone":
+            got["gone"] = r.get("archived_at")
+        elif r.get("warning"):
+            got["warning"], got["gone"] = r["warning"], None
+    out = []
+    for k, g in seen.items():
+        w = g["warning"]
+        if not w or not hazard(w.get("text") or ""):
+            continue
+        text = f"{w.get('number') or ''}\n{w['text']}"
+        hs = headers(text)
+        if not hs:
+            continue
+        m = hs[0]
+        at = _DTG_ANY.search(w.get("issued") or "")
+        sent_at = _dtg(at) if at else None
+        near = _dt(sent_at).date() if sent_at else (_dt(g["first"]).date() if g["first"] else None)
+        last = m.groups()[-1]
+        rec = record(m, text[m.end():], int(last[-2:]) if last else 0, near, False)
+        if not rec or not (rec["windows"] or rec["areas"]):
+            continue
+        if sent_at:
+            rec["dtg"] = sent_at
+        rec["nga"] = {k2: v for k2, v in (("publisher", NGA), ("key", k), ("first_seen", g["first"]),
+                                           ("gone", g["gone"]), ("cancel_at", w.get("cancel_at"))) if v}
+        out.append(rec)
+    return out
+
+
 # ---------- both together ----------
 
 def _rank(r: dict) -> tuple:
@@ -831,7 +877,7 @@ def _keep(got: dict, r: dict) -> None:
         got[r["id"]] = {**r, "copies": 1}
         return
     best = dict(r if _rank(r) > _rank(old) else old)
-    for k in ("dtg", "authority"):
+    for k in ("dtg", "authority", "nga"):
         if not best.get(k):
             best.update({k: x[k] for x in (old, r) if x.get(k)})
     for k, by in (("issue", "date"), ("quoted", "posted_utc")):
@@ -842,19 +888,24 @@ def _keep(got: dict, r: dict) -> None:
 
 
 def build(issues: list[tuple[str, str, str]], forum_archives: list[tuple], world=None,
-          at: datetime | str | None = None, lists: list[dict] | None = None, transcribed: list[dict] | None = None) -> dict:
+          at: datetime | str | None = None, lists: list[dict] | None = None, transcribed: list[dict] | None = None,
+          nga: list[dict] | None = None) -> dict:
     """`issues`: (file name, text, archived copy's address); `forum_archives`: (forums.Source, its raw folders); `lists`:
-    SeeSat-L messages, `transcribed`: reviewed transcriptions (list_warnings()). One record a warning. `world`: for
+    SeeSat-L messages, `transcribed`: reviewed transcriptions (list_warnings()), `nga`: Cordon's NGA history lines
+    (nga_warnings()). One record a warning. `world`: for
     nsfnotams.near_state, the state of an NGA warning whose every area lies nearest Russia."""
     got: dict[str, dict] = {}
     counts = {"issues": 0, "issue_warnings": 0, "forum_pages": 0, "forum_warnings": 0, "list_messages": len(lists or []),
-              "list_warnings": 0, "transcribed": 0, "image_stubs": 0}
+              "list_warnings": 0, "transcribed": 0, "image_stubs": 0, "nga_warnings": 0}
     ws, stubs = list_warnings(lists or [], transcribed or [])
     for r in ws:
         counts["transcribed" if r["quoted"].get("transcribed") else "list_warnings"] += 1
         r["quoted"] = {k: v for k, v in r["quoted"].items() if v}
         _keep(got, r)
     counts["image_stubs"] = len(stubs)
+    for r in nga_warnings(nga or []):
+        counts["nga_warnings"] += 1
+        _keep(got, r)
     for name, text, url in issues:
         counts["issues"] += 1
         for r in issue_warnings(name, text):
@@ -896,6 +947,31 @@ def build(issues: list[tuple[str, str, str]], forum_archives: list[tuple], world
     return {"schema": SCHEMA, "generated_at": at if isinstance(at, str) else forums.iso(at or datetime.now(timezone.utc)), "note": SOURCE_NOTE,
             "licence": "Russian Defence Ministry material: CC BY 4.0 (RU-NAVWARN-LICENSE.txt)", "counts": counts,
             "warnings": xs, "image_stubs": sorted(stubs, key=lambda x: x["posted_utc"])}
+
+
+def add_nga(doc: dict, rows: list[dict], world=None, at: datetime | str | None = None) -> dict:
+    """The store `doc` (history/sea_warnings.json) with the NGA warnings of Cordon's history added (nga_warnings()), one
+    record a warning, joined to a copy the store already holds by the rules of _keep(). The store's other sources are
+    not read again, so what the held archives gave when it was built stays. Running it twice changes nothing."""
+    got = {w["id"]: w for w in doc["warnings"]}
+    n = 0
+    for r in nga_warnings(rows):
+        n += 1
+        old = got.get(r["id"])
+        _keep(got, r)
+        if old and old.get("nga"):
+            got[r["id"]]["copies"] = old["copies"]
+    for r in got.values():
+        rings = [a["ring"] for a in r["areas"] if a.get("ring")]
+        if (world and not r["issuing_state"] and r["series"].startswith("HYDRO") and rings
+                and {nsfnotams.near_state(world, x) for x in rings} == {"RU"}):
+            r["issuing_state"], r["state_basis"] = "RU", "nearest land to every area"
+    xs = sorted(got.values(), key=lambda r: ((r["windows"] or [["~"]])[0][0], r["id"]))
+    counts = {**doc["counts"], "nga_warnings": n, "warnings": len(xs),
+              "by_hazard": {h: sum(r["hazard"] == h for r in xs) for h in HAZARDS},
+              "no_window": sum(not r["windows"] for r in xs), "no_area": sum(not r["areas"] for r in xs)}
+    return {**doc, "generated_at": at if isinstance(at, str) else _iso(at or datetime.now(timezone.utc)), "counts": counts,
+            "licence": doc["licence"] + "; NGA navigational warnings: US Government work", "warnings": xs}
 
 
 # ---------- a warning's launch ----------
@@ -1085,6 +1161,8 @@ def for_page(w: dict) -> dict:
     r["coast"] = any(a.get("coast") for a in w["areas"]) or None
     if w.get("issue"):
         r["issue"] = w["issue"]
+    if w.get("nga"):
+        r["nga"] = w["nga"]
     if w.get("quoted"):
         r["quoted"] = {k: v for k, v in w["quoted"].items()
                        if k in ("forum", "url", "archived", "read_live_utc", "posted_utc", "thread_title", "transcribed") and v}
