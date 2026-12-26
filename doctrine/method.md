@@ -1,4 +1,4 @@
-# Launch method (`launch-1.84`, 26 Dec 2026)
+# Launch method (`launch-1.85`, 26 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -33,7 +33,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    would join: about 1 for every 12 ([sea-warnings.md](../docs/validation/sea-warnings.md)). The rest, missile and
    gunnery firing left out, stand as notices with no identified launch; one with a launch near only in a later window is
    left out and counted. A warning is a closure, not proof that
-   anything was fired. Their areas are drawn and do not set a flight path.
+   anything was fired. Their areas are drawn. Since **launch-1.85** (26 Dec 2026) the areas of the warnings Russia
+   issued, and of the forum-quoted NOTAMs Russia issued, are also areas of the flown launch's path, beside its other
+   notices'. Other states' are drawn and listed only. With the launch's own inclination withheld, 48 of 62 such paths
+   end within 5 degrees of the flown heading, against 24 without those areas. With every state's warnings the count
+   falls, 584 of 982 against 668, because US warnings cover several launches' areas and backup days. Scheduled
+   launches' paths do not change ([sea-forum-paths.md](../docs/validation/sea-forum-paths.md)).
    **Sea warnings over a site's own areas** (**launch-1.59**, 22 Dec 2026): `seawarn.PLACES` lists a launch site's
    own downrange areas, each with the warnings that show it (Plesetsk: Chyosha Bay and Pomorsky Strait in the Barents
    Sea, and the Laptev Sea box of 76-83N 99-137E). A Russian warning over one of them reaches that site's launches
@@ -421,7 +426,7 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    daily openings), when its text names the launching state, and when the ground track of GCAT's inclination passes
    within 150 NM of the area 10 to 110 minutes after liftoff, at a time the area's window allows. The track is the one
    the Live lane uses for far areas. When two launches fit, or the notice names no state, it joins nothing. The join is
-   marked `by` "track" and its areas do not set a flight path. On the history files of 25 Dec 2026 it joins 59 of the
+   marked `by` "track", and its areas set a flight path only when Russia issued it (launch-1.85). On the history files of 25 Dec 2026 it joins 59 of the
    964 unjoined forum notices, among them F3482/21 YMMM south of Tasmania to Tundra #5 (2021-113). Tried on launches
    of other states in the same windows, the track fits 6 of 108 (6%), which puts about 2 of the 59 down to chance
    ([validation](../docs/validation/far-debris-history.md)).
