@@ -91,12 +91,7 @@ const ORBIT = {
 // Long tables open in a window with the hub's tic-fold.js: about 10 rows tall, and 5 on a phone, where each row
 // stands as a card of its own (each table lists the soonest or largest first), then "Show all"; a find box over 25
 // or more. It re-applies when a table is redrawn. The History tab's list has its own paging and is left.
-// tic-fold puts a table's find box and "Show all" bar beside its wrapper, so a redraw leaves the old pair behind,
-// working on a table that is gone: they are removed here.
 const folds = (panel) => {
-  document.querySelectorAll(".tic-fold-bar > button[aria-controls], .tic-fold-find > input[aria-controls]").forEach((c) => {
-    if (!document.getElementById(c.getAttribute("aria-controls"))) c.parentElement.remove();
-  });
   $(panel).querySelectorAll(".tbl-wrap > table").forEach((t) => {
     t.setAttribute("data-tic-fold", "5 10");
     t.setAttribute("data-tic-fold-find", "");
