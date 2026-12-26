@@ -232,11 +232,27 @@ def _year(month: int, day: int, yy: int, near: date | None) -> int | None:
     return best[1] if best else None
 
 
+_BETWEEN_T = re.compile(r"\bBETWEEN (\d{4})(?: ?(?:UTC|Z))? AND (\d{4})")
+_BETWEEN_D = re.compile(r"\bBETWEEN (\d{1,2} [A-ZА-Я]{3,9}) AND (\d{1,2} [A-ZА-Я]{3,9})")
+
+
+def _tidy(text: str, yy: int) -> str:
+    """The wording some warnings use for what the reader already reads: "BETWEEN 0200 UTC AND 1200 UTC" and "BETWEEN 13
+    DEC AND 21 DEC" are "TO"; a year after a month name ("OCTOBER 2019", "NOV 19") is dropped; the ellipses a
+    wrapped line leaves in front of a time ("...1600Z") are dropped."""
+    text = text.replace("...", " ")
+    text = _BETWEEN_T.sub(r"\1 TO \2", text)
+    text = _BETWEEN_D.sub(r"\1 TO \2", text)
+    return re.sub(r"\b([A-ZА-Я]{3,9}) (?:20)?%02d\b(?![\d:.-])" % yy,
+                  lambda m: m[1] if m[1][:3] in MONTH else m[0], text)
+
+
 def windows(text: str, yy: int, near: date | None = None) -> list[tuple[datetime, datetime]]:
     """The windows a warning's words give, in UTC. Forms read: "292100 MAR TO 042100 APR"; "2300 07 DEC TO 0600 08 DEC";
     days with a time of day, either way round ("0300 TO 1900 UTC DAILY 16 TO 19 SEP", "15 TO 16 MAY 1345 TO 1445"), as
     many groups as it names; "FOR 12 HOURS FROM 2000 UTC 20 TO 25 SEP"; days without a time (whole days). Days after
     "except", and Sundays when excepted, are left out. [] when the words do not read."""
+    text = _tidy(text, yy)
     toks = _tokens(text)
     if len(toks) > 1 and toks[-2][0] == "mon" and toks[-1][0] == "d2" and int(toks[-1][1]) in (yy, yy + 1):
         toks.pop()            # "18 DEC THRU 17 JAN 19": the year
@@ -329,6 +345,8 @@ def windows(text: str, yy: int, near: date | None = None) -> list[tuple[datetime
                     return []
                 days = [w[0] + timedelta(days=x) for x in range((w[1] - w[0]).days)]
                 step = j + 2 - i
+            elif kinds[j:j + 2] == ["to", "mon"]:      # "31 MAY TO JUNE": the end day is not given
+                return []
             else:
                 day = at(d0, m0, 0)
                 if not day:
@@ -375,6 +393,21 @@ def cancel_time(text: str, yy: int, near: date | None) -> datetime | None:
     return datetime(y, mo, int(m[1]), tzinfo=timezone.utc) + timedelta(minutes=mins) if y else None
 
 
+def why_unread(body: str) -> str:
+    """The plain reason a warning's words gave no window (`window_basis`); "not read" when none of the known ones fits."""
+    if re.search(r"ЗАХОДА СОЛНЦА|\bSUNSET\b", body):
+        return "not read: runs to sunset, which is not calculated"
+    if re.search(r"(?<!\d)\d{5}Z", body):
+        return "not read: a time group in the warning is malformed"
+    if re.search(r"\b(?:ПО|UNTIL) \d{6}\b", body) and not re.search(r"\bFROM\b|\bС \d", body):
+        return "not read: names only an end time, no start"
+    if re.search(r"ПЕРИОДИЧЕСК|PERIODICALLY|КАЖДУЮ НЕДЕЛЮ", body):
+        return "not read: a standing notice of periodic firings"
+    if not re.search(r"(?<!\d)\d{4,6}Z?\b", STOP.split(body)[0]):
+        return "not read: no time is given, only a cancel time"
+    return "not read"
+
+
 def read(text: str, yy: int, near: date | None = None, launch_thread: bool = False) -> dict | None:
     """One warning's text (after its header) -> {hazard, windows, window_basis, areas, cancel}; None when it names no
     rocket, missile or falling parts."""
@@ -405,7 +438,7 @@ def read(text: str, yy: int, near: date | None = None, launch_thread: bool = Fal
                 a["windows"], own = w, True
     if own and all(b - a == timedelta(days=1) for a, b in wins):
         wins = sorted({w for a in ars for w in a.get("windows") or []})
-    basis = "text" if wins else "not read"
+    basis = "text" if wins else why_unread(body)
     end = cancel_time(body, yy, near)
     if wins and end:      # daily windows over midnight: the last day named is the one the last window ends on
         late = end + timedelta(hours=1)
@@ -821,6 +854,26 @@ def list_warnings(msgs: list[dict], transcribed: list[dict]) -> tuple[list[dict]
 NGA = "NGA navigational warnings kept by Cordon"
 
 
+PROGRESS = re.compile(r"\bIN PROGRESS UNTIL (\d{2})(\d{4})Z? ([A-Z]{3})")
+
+
+def _in_progress(rec: dict, text: str, sent_at: str, near: date | None) -> None:
+    """"HAZARDOUS OPERATIONS ... IN PROGRESS UNTIL 280001Z FEB": the window runs from the warning's own time to then."""
+    m = PROGRESS.search(re.sub(r"\s+", " ", text.upper()))
+    mo = MONTH.get(m[3]) if m else None
+    mins = _hm(m[2]) if m else None
+    start = _dt(sent_at)
+    y = _year(mo, int(m[1]), start.year - 2000, near) if m and mo and mins is not None else None
+    if not y:
+        return
+    try:
+        end = datetime(y, mo, int(m[1]), tzinfo=timezone.utc) + timedelta(minutes=mins)
+    except ValueError:
+        return
+    if start < end and (end - start).days <= MAX_DAYS:
+        rec["windows"], rec["window_basis"] = [[_iso(start), _iso(end)]], "text: in progress from the warning's time"
+
+
 def nga_warnings(rows: list[dict]) -> list[dict]:
     """The warnings in Cordon's append-only NGA history (data/navarea_history.jsonl, one JSON object a line: `event`
     seen, changed or gone, `key`, `archived_at`, and `warning` unless gone) that name a rocket, missile or falling
@@ -857,6 +910,8 @@ def nga_warnings(rows: list[dict]) -> list[dict]:
             continue
         if sent_at:
             rec["dtg"] = sent_at
+            if not rec["windows"]:
+                _in_progress(rec, w["text"], sent_at, near)
         rec["nga"] = {k2: v for k2, v in (("publisher", NGA), ("key", k), ("first_seen", g["first"]),
                                            ("gone", g["gone"]), ("cancel_at", w.get("cancel_at"))) if v}
         out.append(rec)

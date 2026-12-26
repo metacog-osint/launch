@@ -84,6 +84,31 @@ class Windows(unittest.TestCase):
         self.assertEqual(win("130300 TO 172100 UTC MAR", 17), ["2017-03-13 0300/2017-03-17 2100"])
         self.assertEqual(win("2300 07 DEC TO 0600 08 DEC", 9), ["2009-12-07 2300/2009-12-08 0600"])
 
+    def test_between_and_a_year_after_the_month(self):
+        self.assertEqual(win("FROM 28 NOV UNTIL 29 NOV DAILY BETWEEN 0556 AND 0952 UTC", 19),
+                         ["2019-11-28 0556/2019-11-28 0952", "2019-11-29 0556/2019-11-29 0952"])
+        self.assertEqual(win("FROM 0400 TO 0800 UTC DAILY BETWEEN 13 DEC AND 14 DEC 2018", 18),
+                         ["2018-12-13 0400/2018-12-13 0800", "2018-12-14 0400/2018-12-14 0800"])
+        self.assertEqual(win("DURING OCTOBER 2019 BETWEEN DATES AND TIMES AS FOLLOWS: 142200 UNTIL 150330 UTC", 19),
+                         ["2019-10-14 2200/2019-10-15 0330"])
+        self.assertEqual(win("FROM 030205 UTC NOV 19 TO 040137 UTC NOV 19", 19), ["2019-11-03 0205/2019-11-04 0137"])
+        self.assertEqual(win("...1600Z TO 1900Z DAILY 10 AND 11 JUL", 19),
+                         ["2019-07-10 1600/2019-07-10 1900", "2019-07-11 1600/2019-07-11 1900"])
+
+    def test_a_range_that_ends_on_a_month_with_no_day_is_not_read(self):
+        self.assertEqual(win("31 МАЙ ПО ИЮНЬ 2016 2200 ДО 0500", 16), [])
+
+    def test_the_reason_a_warning_gave_no_window(self):
+        self.assertIn("sunset", S.why_unread("0530 ДО ЗАХОДА СОЛНЦА"))
+        self.assertIn("only an end", S.why_unread("ПО 311700 АВГ ПЛАВАНИЕ ВРЕМЕННО ОПАСНО"))
+        self.assertIn("malformed", S.why_unread("SPACE DEBRIS 311355Z TO 31652Z OCT"))
+        self.assertIn("only a cancel time", S.why_unread("1. ROCKET LAUNCHING. 2. CANCEL THIS MSG 112000Z JUL 19."))
+
+    def test_in_progress_until_runs_from_the_warnings_own_time(self):
+        rec = {"windows": []}
+        S._in_progress(rec, "HAZARDOUS OPERATIONS, SPACE DEBRIS IN PROGRESS UNTIL 280001Z FEB IN AREA", "2024-02-19T15:35:00Z", date(2024, 2, 19))
+        self.assertEqual(rec["windows"], [["2024-02-19T15:35:00Z", "2024-02-28T00:01:00Z"]])
+
     def test_a_length_in_hours(self):
         self.assertEqual(win("FOR 12 HOURS FROM 2000 UTC 20 TO 21 SEP", 15), ["2015-09-20 2000/2015-09-21 0800", "2015-09-21 2000/2015-09-22 0800"])
         self.assertEqual(win("26 ИЮЛЬ 2359 ТЕЧЕНИЕ 4 ЧАС 31 МИН", 17), ["2017-07-26 2359/2017-07-27 0430"])
