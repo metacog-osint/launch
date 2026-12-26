@@ -1,4 +1,4 @@
-# Launch method (`launch-1.83`, 25 Dec 2026)
+# Launch method (`launch-1.84`, 26 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations only.
@@ -507,6 +507,35 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    record began, gives cause `tie-rules-changed`: the rules then did not take it. Rules:
    [predictions](predictions.md#untied).
 6. **Not for navigation.**
+
+## Space weather beside launches (**launch-1.84**, 26 Dec 2026)
+Launch collects no space weather. Noisefloor does, once for the suite, and publishes it as contract `nf-swx/1`
+(`https://noisefloor.theintelligence.company/data/swx/current.json`); Launch reads that file once a run
+(`launch/swx.py`, lane `swx`) with NOAA's scale wording beside it. G, R and S are NOAA's space weather scales for
+geomagnetic storms, radio blackouts and solar radiation storms, each from 1 (minor) to 5 (extreme). Kp is the
+planetary index of geomagnetic activity, 0 to 9, given for 3-hour windows. The levels are NOAA's classification
+and are quoted as that.
+
+- **Forecast, on a scheduled launch.** When the listed time is given to the day or finer and its UTC day is one of
+  the three days NOAA's 3-day forecast covers, the launch carries the highest G level and Kp NOAA forecasts for
+  that day, and NOAA's chances of an R1 or R2 radio blackout, of R3 or stronger, and of an S1 or stronger radiation
+  storm, with the time NOAA issued the forecast. It is always labelled a forecast. It is made only from a file
+  younger than the file's own validity (3 hours) whose NOAA source is not marked stale: an old or unread file gives
+  no line, never a quiet one. A forecast for a day says nothing of whether a launch will fly.
+- **Measured, on a launch flown in the last 7 days** whose time is known to the minute: the Kp of the 3-hour window
+  that holds the lift-off time, once NOAA no longer calls that value estimated, with the R and S levels of the same
+  window once it has ended. Orbit puts the same Kp, by the same rule, on its own launch items and keeps the lasting
+  record; Launch stores nothing and reads the line again each run.
+- **After a launch to a low orbit** (orbit class LEO, SSO / polar or Space station): the highest Kp and G level in
+  the observed windows since lift-off, for up to 3 days. Drag at low deployment altitudes rises in a geomagnetic
+  storm. When the level reached G1, NOAA's own sentence for that level's effect on spacecraft is quoted; Launch
+  writes none of its own.
+
+The lines are facts about a time. They never say why a launch moved, failed or lost payloads. In the feed the
+figures are in `measures`: `swx_forecast` on `launch:upcoming:*`, and `kp_at_launch`, `g_level_at_launch`,
+`kp_source` (Orbit's names), `r_level_at_launch`, `s_level_at_launch` and `after` on `launch:flown:*`. The NOAA
+source is credited in the sentence and the feed's attribution and is not in an item's `sources`, since it is no
+second source for the launch. Tier and requirement do not change.
 
 ## ASAT tests (**launch-1.58**, 22 Dec 2026)
 `history/asat_tests.json` (reviewed by hand; `launch/asat.py`) lists anti-satellite test launches, one row a GCAT
