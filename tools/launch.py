@@ -179,12 +179,29 @@ def forum_extra(name: str, root: Path = ROOT) -> list[str]:
     return sorted({str(x["topic"]) for x in doc.get("links") or [] if x.get("topic")} | {"57867"}, key=int)
 
 
+def add_nga_to_store(a) -> int:
+    """seawarn --nga FILE --nga-only: history/sea_warnings.json with Cordon's NGA warnings added (seawarn.add_nga());
+    no other source is read, so the store keeps what it holds."""
+    if not a.nga:
+        print("--nga-only needs --nga FILE", file=sys.stderr)
+        return 2
+    rows = [json.loads(ln) for ln in Path(a.nga).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    dest = ROOT / "history" / "sea_warnings.json"
+    world = overfly.World(json.loads((ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8")))
+    doc = seawarn.add_nga(json.loads(dest.read_text(encoding="utf-8")), rows, world=world, at=fetch.now_utc())
+    dest.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
+    print("Sea warnings:", doc["counts"], "->", dest.relative_to(ROOT))
+    return 0
+
+
 def run_seawarn(a) -> int:
     """history/sea_warnings.json from the weekly issues' texts (--mil: text/*.txt, with got.jsonl naming each file's
     archived copy), from the forums' held pages (--forum nsf=DIR, repeatable), from SeeSat-L messages (--seesat: the
     raw folder forum_seesat fetch writes) and from history/sea_transcribed.json; and history/navarea_numbers.json,
     every NAVAREA XIII, XX and XXI number the issues mention (seawarn.number_ledger())."""
     forums.load_plugins()
+    if a.nga_only:
+        return add_nga_to_store(a)
     urls, issues = {}, []
     if a.mil:
         mil = Path(a.mil)
@@ -203,12 +220,15 @@ def run_seawarn(a) -> int:
             return 2
         held.setdefault(name, []).append(forum_nk.Held(d) if (Path(d) / "fetch_log.tsv").exists() else forums.Archive(Path(d), log=print))
     lists = forum_seesat.seawarn_messages(Path(a.seesat)) if a.seesat else []
+    nga = []
+    if a.nga:
+        nga = [json.loads(ln) for ln in Path(a.nga).read_text(encoding="utf-8").splitlines() if ln.strip()]
     tp = ROOT / "history" / "sea_transcribed.json"
     transcribed = json.loads(tp.read_text(encoding="utf-8"))["warnings"] if tp.exists() else []
     at = fetch.now_utc()
     doc = seawarn.build(issues, [(forums.SOURCES[n], archs) for n, archs in held.items()], at=at,
                         world=overfly.World(json.loads((ROOT / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))),
-                        lists=lists, transcribed=transcribed)
+                        lists=lists, transcribed=transcribed, nga=nga)
     dest = ROOT / "history" / "sea_warnings.json"
     dest.write_text(dump(doc, compact=True), encoding="utf-8", newline="\n")
     print("Sea warnings:", doc["counts"], "->", dest.relative_to(ROOT))
@@ -2028,6 +2048,8 @@ def main(argv=None) -> int:
     sw.add_argument("--mil", help="the folder of the Russian weekly Notices to Mariners (got.jsonl, text/)")
     sw.add_argument("--forum", action="append", metavar="NAME=DIR", help="a forum's raw folder (repeatable)")
     sw.add_argument("--seesat", help="SeeSat-L's raw folder (python -m launch.forum_seesat fetch)")
+    sw.add_argument("--nga-only", action="store_true", help="only add the --nga warnings to the stored history/sea_warnings.json")
+    sw.add_argument("--nga", help="Cordon's data/navarea_history.jsonl (NGA warnings Cordon kept, never pruned)")
     rt = sub.add_parser("retro", help="the change log's backfill (launch/retro.py) from LL2 pages read beforehand "
                                       "-> history/changelog_retro.json")
     rt.add_argument("ll2_dir", help="folder of LL2 `previous` pages in detailed mode (previous_*.json)")

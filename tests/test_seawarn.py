@@ -447,6 +447,44 @@ class SeeSatList(unittest.TestCase):
                          (["NAVAREA XX 175/20", "NAVAREA XX 178/20"], 1, 1))
 
 
+class CordonNgaHistory(unittest.TestCase):
+    """Cordon's append-only NGA history (data/navarea_history.jsonl): a warning NGA dropped from its lists is still read."""
+    TEXT = ("NORTH PACIFIC.\nCALIFORNIA.\n1. HAZARDOUS OPERATIONS, ROCKET LAUNCHING\n   A. 130423Z TO 130846Z NOV, ALTERNATE\n"
+            "      140409Z TO 140832Z NOV\n      IN AREA BOUND BY:\n      32-05.00N 119-08.00W, 32-30.00N 119-18.00W,\n"
+            "      33-15.00N 119-38.00W, 34-12.00N 120-06.00W.\n2. CANCEL THIS MSG 140932Z NOV 26.")
+    ROWS = [
+        {"archived_at": "2026-11-13T05:20:11Z", "key": "12-785-2026", "event": "seen",
+         "warning": {"number": "NAVAREA XII 785/2026", "issued": "062355Z NOV 2026", "text": TEXT, "cancel_at": "2026-11-14T09:32:00Z"}},
+        {"archived_at": "2026-11-14T17:41:56Z", "key": "12-785-2026", "event": "gone"},
+        {"archived_at": "2026-11-13T05:20:11Z", "key": "12-9-2026", "event": "seen",
+         "warning": {"number": "NAVAREA XII 9/2026", "issued": "062355Z NOV 2026", "text": "NORTH PACIFIC.\n1. NAVTEX STATION UNRELIABLE."}},
+    ]
+
+    def test_a_dropped_launch_warning_is_read(self):
+        ws = S.nga_warnings(self.ROWS)
+        self.assertEqual([w["id"] for w in ws], ["NAVAREA XII 785/26"])    # the navtex warning names no launch
+        w = ws[0]
+        self.assertEqual((w["hazard"], w["issuing_state"], w["dtg"]), (S.LAUNCH, None, "2026-11-06T23:55:00Z"))
+        self.assertEqual(w["windows"][0], ["2026-11-13T04:23:00Z", "2026-11-13T08:46:00Z"])
+        self.assertEqual((w["nga"]["first_seen"], w["nga"]["gone"]), ("2026-11-13T05:20:11Z", "2026-11-14T17:41:56Z"))
+
+    def test_a_warning_listed_again_is_not_gone(self):
+        again = self.ROWS[:1] + [self.ROWS[1], {**self.ROWS[0], "archived_at": "2026-11-15T05:00:00Z"}]
+        self.assertNotIn("gone", S.nga_warnings(again)[0]["nga"])
+
+    def test_built_beside_a_forum_copy_keeps_one_record(self):
+        doc = S.build([], [], at="2026-12-26T00:00:00Z", nga=self.ROWS)
+        self.assertEqual((doc["counts"]["nga_warnings"], [w["id"] for w in doc["warnings"]]), (1, ["NAVAREA XII 785/26"]))
+        self.assertEqual(S.for_page(doc["warnings"][0])["nga"]["key"], "12-785-2026")
+
+    def test_added_to_a_store_once(self):
+        store = S.build([], [], at="2026-12-22T00:00:00Z", lists=[], transcribed=[TRANSCRIBED])
+        a = S.add_nga(store, self.ROWS, at="2026-12-26T00:00:00Z")
+        b = S.add_nga(a, self.ROWS, at="2026-12-26T00:00:00Z")
+        self.assertEqual((len(a["warnings"]), a["counts"]["nga_warnings"]), (2, 1))
+        self.assertEqual(a["warnings"], b["warnings"])
+
+
 class NgaAreaWithoutBoundWords(unittest.TestCase):
     def test_hydropac_2002_25(self):
         body = ("\nINDIAN OCEAN.\nDNC 03.\n1. HAZARDOUS OPERATIONS, SPACE DEBRIS\n0253Z TO 0420Z DAILY 13 THRU 23 AUG\n"
