@@ -79,3 +79,22 @@ rebuilt (3,574 warnings, 152 from SeeSat-L). `tools/backtest_sea.py` on the rebu
 
 By how the join was made: launch known to the day, in a place of its site, 6 (0.8 by chance); launch timed, 614 (47.4);
 launch timed, in a place of its site, 17 (2.5).
+
+## NGA warnings Cordon kept (26 Dec 2026)
+
+Cordon keeps every NGA navigational warning it reads in an append-only file (`data/navarea_history.jsonl`, never pruned,
+read from 31 Oct 2026; 1,525 warnings, 127 of them naming a rocket, missile or falling parts). NGA's own lists drop a
+warning once it is cancelled, so a warning in force for two or three days is otherwise gone before it can be read.
+`launch.py seawarn --nga FILE --nga-only` adds those 127 to the stored warnings (`seawarn.add_nga()`), each with when
+Cordon first read it and when it read it gone (`nga`). Cordon's runs come about twice a day on most days, with gaps of up
+to three days (18 to 21 Dec), so a warning that began and ended inside a gap is still missed.
+`tools/backtest_sea.py` on the store before and after:
+
+| Store | Joined | Joined by chance |
+|---|---|---|
+| 3,574 warnings, before | 637 | 50.8 |
+| 3,701 warnings, with Cordon's NGA history | 643 | 51.1 |
+
+The six added joins are falling parts over orbital launches (4), rocket launching (2: one orbital, one not), and missile
+firing none. A new warning joins a launch only when it falls in the 31 Oct to 25 Dec span the history covers.
+
