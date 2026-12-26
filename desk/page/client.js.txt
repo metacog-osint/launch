@@ -1,0 +1,69 @@
+/* The sending page. The Launch site opens it and hands one assessment over with postMessage; nothing is sent until Send
+   is pressed. Everything handed over is shown as text. */
+(function () {
+  "use strict";
+  var LAUNCH = document.querySelector('meta[name="launch-origin"]').content, given = null, busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, text) { var n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
+  var when = function (t) { return new Date(t).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }); };
+  var say = function (t, warn) { $("msg").textContent = t; $("msg").className = warn ? "warn" : ""; };
+  var tell = function (m) { if (window.opener) window.opener.postMessage(m, LAUNCH); };
+  var FIELDS = [["site", "Launch site"], ["vehicle", "Launch vehicle"], ["payload", "Payload"], ["sure", "Your confidence"], ["reason", "Your reasoning"], ["source", "Source link"]];
+
+  function ready() { $("send").disabled = busy || !given || (!given.note.source && !$("without").checked); }
+  function show(m) {
+    given = { format: m.format, note: m.note, shown: m.shown };
+    var n = m.note, s = m.shown || {};
+    $("about").textContent = String((n.about && n.about.label) || "Assessment");
+    $("fields").replaceChildren.apply($("fields"), FIELDS.filter(function (f) { return n[f[0]] || s[f[0]]; }).map(function (f) {
+      var r = el("tr"), h = el("th", f[1]); h.scope = "row";
+      r.append(h, el("td", String(n[f[0]] || "")), el("td", String(s[f[0]] || ""))); return r;
+    }));
+    $("raw").textContent = JSON.stringify(given, null, 1);
+    $("without").checked = false; $("nosource").hidden = !!n.source;
+    $("given").hidden = false; say("Check this assessment, then press Send."); ready();
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev.origin !== LAUNCH || ev.source !== window.opener || busy) return;
+    var m = ev.data;
+    if (m && m.type === "note" && m.note && typeof m.note === "object") show(m);
+  });
+  $("without").addEventListener("change", ready);
+  $("cancel").addEventListener("click", function () { given = null; $("given").hidden = true; say("Nothing was sent. You can close this page."); });
+  $("send").addEventListener("click", async function () {
+    if (busy || !given) return;
+    busy = true; ready(); say("Sending.");
+    try {
+      var r = await fetch("/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(given), redirect: "error" });
+      var v = await r.json();
+      if (!r.ok) throw new Error(v.error || "The server answered " + r.status + ".");
+      tell({ type: "sent", id: v.id, changed: v.changed, at: v.at });
+      given = null; $("given").hidden = true;
+      say(v.again ? "This assessment was already sent " + when(v.at) + ". Nothing new was stored." : "Sent " + when(v.at) + ". You can close this page.");
+      list();
+    } catch (err) {
+      say("It was not sent. " + (err instanceof TypeError ? "The connection failed or your sign-in has ended. Reload this page, then send it again from the Launch site." : err.message), true);
+    }
+    busy = false; ready();
+  });
+  async function list() {
+    var box = $("list");
+    try {
+      var r = await fetch("/sent", { redirect: "error" }), v = await r.json();
+      if (!r.ok) throw new Error(v.error);
+      if (!v.notes.length) { box.replaceChildren(el("p", "None yet.")); return; }
+      var t = el("table"), head = el("tr"), th = el("thead"), body = el("tbody"), wide = el("div"); wide.className = "wide";
+      ["About", "You said", "Sent", "Evidence check"].forEach(function (x) { var c = el("th", x); c.scope = "col"; head.append(c); });
+      v.notes.forEach(function (n) {
+        var tr = el("tr");
+        tr.append(el("td", n.label), el("td", [n.site, n.vehicle, n.payload].filter(Boolean).join(", ") || "Reasoning only"), el("td", when(n.at)),
+          el("td", n.verdict ? n.verdict[0].toUpperCase() + n.verdict.slice(1) + ". " + (n.why || "") : "Not checked yet"));
+        body.append(tr);
+      });
+      th.append(head); t.append(th, body); wide.append(t); box.replaceChildren(wide);
+    } catch (err) { box.replaceChildren(el("p", "The list could not be read.")); }
+  }
+  list();
+  if (window.opener) tell({ type: "ready" });
+  else say("No assessment has arrived. On the Launch site, open one you saved and choose \"Send to Launch\". If you have just signed in, go back there and choose it again.");
+})();

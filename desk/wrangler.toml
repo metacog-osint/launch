@@ -1,0 +1,21 @@
+# launch-desk: takes assessments that a signed-in sender chose to send from the Launch site (desk.js).
+# Cloudflare Access stands in front of the whole Worker; the Worker answers 403 to a request Access did not
+# authenticate for the application named by ACCESS_AUD, so with either missing it takes nothing.
+# Nothing here is deployed by a workflow.
+name = "launch-desk"
+main = "worker.js"
+compatibility_date = "2026-09-01"
+workers_dev = true      # https://launch-desk.metacog.workers.dev, its only address
+preview_urls = false
+
+[vars]
+LAUNCH_ORIGIN = "https://launch.theintelligence.company"
+ACCESS_AUD = ""   # the Access application's audience tag (an identifier, no secret); empty refuses every request
+
+[[d1_databases]]
+binding = "DB"
+database_name = "launch-desk"
+database_id = "d19f08d3-c1a9-47dd-990b-27853c11ee8d"
+
+[observability]
+enabled = true

@@ -90,7 +90,7 @@ class MyNotes(unittest.TestCase):
 
 class NothingLeavesTheBrowser(unittest.TestCase):
     def test_the_notes_code_makes_no_request(self):
-        for name in ("mynotes.js", "notecard.js"):
+        for name in ("mynotes.js", "notecard.js", "notesend.js"):
             code = (ROOT / "site_src" / name).read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|innerHTML|location\.", code), name)
 

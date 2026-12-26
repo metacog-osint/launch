@@ -48,6 +48,8 @@ export function clean(n, now) {
   out.sure = SURE.includes(n.sure) ? n.sure : "";
   out.changed = stamp(n.changed) || now || new Date().toISOString().slice(0, 19) + "Z";
   out.made = stamp(n.made) || out.changed;
+  const at = n.sent && stamp(n.sent.at), of = n.sent && stamp(n.sent.changed);   // when it was sent (notesend.js), and which version
+  if (at && of) out.sent = { at, changed: of };
   return out;
 }
 export function load(storage) {
@@ -62,6 +64,20 @@ export function store(list, storage) {
 /* `list` with `note` in place of the one it replaces (`was`, its id when the closure's first notice has changed). */
 export const put = (list, note, was) => list.filter((x) => x.id !== note.id && x.id !== was).concat([note]);
 export const remove = (list, id) => list.filter((x) => x.id !== id);
+
+/* What is handed to the sending page (notesend.js, desk/): the note, and what Launch showed beside it then. Read back
+   field by field on the other side; null when it is not one. */
+export const SEND = "launch-note-send/1";
+const SHOWN = ["site", "vehicle", "payload"];
+export function envelope(note, shown) {
+  const n = { ...note }; delete n.sent;
+  return { format: SEND, note: n, shown: shown ? Object.fromEntries(SHOWN.map((k) => [k, text(shown[k], 300)])) : null };
+}
+export function fromEnvelope(v) {
+  if (!v || typeof v !== "object" || v.format !== SEND) return null;
+  const n = v.note && stamp(v.note.changed) ? clean(v.note) : null;
+  return n ? envelope(n, v.shown && typeof v.shown === "object" ? v.shown : null) : null;
+}
 
 /* An export, and a file read back. Of two notes on one closure or launch the later one stays. */
 export const toFile = (list) => JSON.stringify({ format: FORMAT, note: "Assessments written by a reader on Launch (launch.theintelligence.company). They are the reader's own, not Launch's.", notes: list }, null, 1);

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="launch-origin" content="{{LAUNCH}}">
+<title>Send to Launch</title>
+<link rel="stylesheet" href="/desk.css">
+<script src="/client.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Send to Launch</h1>
+<p id="msg" role="status">Waiting for an assessment from the Launch site.</p>
+<section id="given" hidden>
+  <h2 id="about"></h2>
+  <p>This is everything that will be sent, along with your sign-in address and the time.</p>
+  <table><thead><tr><th scope="col"></th><th scope="col">You</th><th scope="col">Launch showed</th></tr></thead><tbody id="fields"></tbody></table>
+  <details><summary>The same as data</summary><pre id="raw"></pre></details>
+  <p id="nosource" hidden><label><input type="checkbox" id="without"> This assessment has no source link. A source makes it much easier to check. Send it without one.</label></p>
+  <p><button id="send" type="button">Send</button> <button id="cancel" type="button" class="plain">Cancel</button></p>
+</section>
+<section>
+  <h2>Assessments you have sent</h2>
+  <div id="list"><p>Loading.</p></div>
+</section>
+<section>
+  <h2>The button on the Launch site</h2>
+  <p>"Send to Launch" appears on your saved assessments only in a browser where you have turned it on.</p>
+  <p><a href="{{LAUNCH}}/?desk=on#live">Turn it on in this browser</a> · <a href="{{LAUNCH}}/?desk=off#live">Turn it off</a></p>
+</section>
+</main>
+</body>
+</html>

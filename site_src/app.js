@@ -27,6 +27,7 @@ import { setupMapMenu } from "./mapmenu.js";
 import * as WT from "./watch.js";
 import * as NT from "./mynotes.js";
 import * as NC from "./notecard.js";
+import * as NS from "./notesend.js";
 import { word as callWord } from "./nocall.js";
 
 const T = window.TicTime;
@@ -898,6 +899,7 @@ function notesTable() {
   $("notes-export").disabled = $("notes-clear").disabled = !list.length;
 }
 function notesSetup() {
+  if (NS.read(location.search)) window.history.replaceState(null, "", location.pathname + location.hash);
   const fill = (id, xs) => { const d = el("datalist"); d.id = id; xs.forEach((x) => d.append(new Option(x))); document.body.append(d); };
   fill("note-sites", ix.sites.map((s) => s.name).sort((a, b) => a.localeCompare(b)));
   fill("note-vehicles", uniq(ix.records.map((r) => r.vehicle)).filter((v) => v !== "Not known").sort((a, b) => a.localeCompare(b)));

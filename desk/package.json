@@ -1,0 +1,10 @@
+{
+  "name": "launch-desk",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Cloudflare Worker that takes assessments a signed-in sender sends from the Launch site",
+  "scripts": {
+    "test": "node --test"
+  }
+}
