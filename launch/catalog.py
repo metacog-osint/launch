@@ -1860,6 +1860,17 @@ def joey_over_nfc(nfc_nn: list[dict], joey_nn: list[dict]) -> int:
 #      whose ground track passes the area in the window (far_join(), launch-1.80);
 #   3. else it joins nothing and is counted (`unjoined`, by year and reason).
 
+# A flown launch's path (launch-1.85): the sea warnings and forum-quoted notices joined to it that Russia issued are
+# areas of its path, beside its other notices' (SEA_FORUM_AREAS with RU_ONLY); other states' are drawn and listed only.
+# Leave-one-out on the History list (docs/validation/sea-forum-paths.md): with Russia's, 48 of 62 paths end within 5
+# degrees of the flown heading, against 24 without; with every state's, 584 of 982 against 668. The other switches are
+# tools/backtest_sea_paths.py's and stay as set here in every build: OWN_INC off estimates a flown launch's path
+# without its own inclination, SEA_ONLY and FORUM_ONLY take one source's areas alone.
+SEA_FORUM_AREAS = True
+RU_ONLY = True
+OWN_INC = True
+SEA_ONLY = FORUM_ONLY = False
+
 FORUM_MAX_DAYS = 62    # joey.MAX_DAYS: longer than this is not one launch's notice
 FORUM_NO_FIR_DAYS = 14  # a quote with no FIR joins a record by its number alone only this near the launch's date
 
@@ -2701,22 +2712,47 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                             "schedule": n.get("schedule")})
         return out
 
-    def add_forum(r: dict, targets: list[str]) -> None:
-        """The forum's quoted notices on the record. Their areas are drawn and listed, not read by the path estimate
-        (nor by timing.py or payloads.py): a predictor change waits for its own scored before-and-after."""
+    def add_forum(r: dict, targets: list[str]) -> list[dict]:
+        """The forum's quoted notices on the record, drawn and listed. Returns the areas the path estimate reads (see
+        SEA_FORUM_AREAS): the notices Russia issued (a notice the charted ones or Joey0609 hold is there already). Not
+        read by timing.py or payloads.py."""
         xs = [n for t in targets for n in forum_by.get(t, [])]
         if not xs:
-            return
+            return []
         fn = forum_notices(xs)
         r["forum_notices"] = fn
         r["sources"].append("forum")
         forum_over_nfc(r.get("nfc_notices") or [], fn)
+        out = []
+        for n in fn if SEA_FORUM_AREAS and not SEA_ONLY else []:
+            for ring in n.get("rings") or [] if not RU_ONLY or n.get("issuing_state") == "RU" else []:
+                la, lo = notam.centroid(ring)
+                out.append({"ring": ring, "centroid": [round(lo, 4), round(la, 4)],
+                            "tie": A.TIE_NOTAM if (n.get("join") or {}).get("by") == "notam" else A.TIE_WINDOW,
+                            "notice": "forum:" + n["id"], "windows": [[n.get("start"), n.get("end")]],
+                            "schedule": n.get("schedule")})
+        return out
 
-    def add_sea(r: dict, tag: str) -> None:
-        """Sea and coastal warnings on the record: drawn and listed, not read by the path estimate (as the forums' are)."""
-        if sea_by.get(tag):
-            r["sea_notices"] = [seawarn.for_page(w) for w in sea_by[tag]]
-            r["sources"].append("sea")
+    def add_sea(r: dict, tag: str) -> list[dict]:
+        """Sea and coastal warnings on the record, drawn and listed. Returns the areas the path estimate reads (see
+        SEA_FORUM_AREAS): those of the warnings Russia issued, tied by window and place."""
+        ws = sea_by.get(tag) or []
+        if not ws:
+            return []
+        r["sea_notices"] = [seawarn.for_page(w) for w in ws]
+        r["sources"].append("sea")
+        out = []
+        for w in ws if SEA_FORUM_AREAS and not FORUM_ONLY else []:
+            for a in w.get("areas") or [] if not RU_ONLY or w.get("issuing_state") == "RU" else []:
+                if a.get("ring"):
+                    la, lo = notam.centroid(a["ring"])
+                elif a.get("point"):
+                    lo, la = a["point"][0], a["point"][1]
+                else:
+                    continue
+                out.append({**({"ring": a["ring"]} if a.get("ring") else {}), "centroid": [round(lo, 4), round(la, 4)],
+                            "tie": A.TIE_WINDOW, "notice": "sea:" + w["id"], "windows": w["windows"]})
+        return out
 
     def finish(r: dict, *, areas=None, orbit_code=None, path=True):
         if (r["mtype"] == P.MTYPES[-1] and P.payload_unknown(r.get("payload"))
@@ -2742,6 +2778,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             inc = None  # a payload's inclination there is its final orbit's, not the launch's
         known_class = (r.get("orbit") in P.CLASS_INC or r.get("orbit") in ("GTO / GEO", "Deep space / lunar")
                        or orbit_code in P.STATION_INC)
+        if not OWN_INC and r["status"] == "launched" and r.get("gcat"):
+            inc = None  # the back-test's leave-one-out: the launch's own inclination is what it is scored against
         if not inc and r["status"] != "notice" and not known_class:
             inc, note = borrowed_inc(site, r.get("programmes"), r.get("vehicle"), r.get("time") or "9999")
         cls = (class_inc(cls_hist, r.get("programmes"), r.get("time") or "9999")
@@ -2894,8 +2932,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             attach_chart(r, grp)
         extra = add_nfc(r, nfc_by_tag.get(g["tag"], []) + [x for m in grp for x in nfc_by_chart.get(m["id"], [])], copies)
         extra += add_joey(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp], copies)
-        add_forum(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp])
-        add_sea(r, g["tag"])
+        extra += add_forum(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp])
+        extra += add_sea(r, g["tag"])
         extra += add_wayback(r, g["tag"])
         extra += add_published(r, g["tag"])
         listed = _bear(r["pad"], areas + extra)

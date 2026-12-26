@@ -922,7 +922,7 @@ function forumSection(box, all) {
     d.appendChild(p);
     box.appendChild(d);
   });
-  box.appendChild(el("p", "small muted", "A member's copy of the notice, read from web.archive.org's copies of the forum's pages (a live forum is never read): it can be cut short or re-wrapped, and the post's time is when it was quoted, not when it was issued. These areas are drawn; they do not set the flight path."));
+  box.appendChild(el("p", "small muted", "A member's copy of the notice, read from web.archive.org's copies of the forum's pages (a live forum is never read): it can be cut short or re-wrapped, and the post's time is when it was quoted, not when it was issued. These areas are drawn. Those of notices Russia issued also set the flight path, and others' do not."));
 }
 /* Sea and coastal warnings (launch/seawarn.py): from the Russian weekly Notices to Mariners, or quoted on a forum. */
 function seaSection(box, all) {
@@ -953,7 +953,7 @@ function seaSection(box, all) {
     }
     box.appendChild(d);
   });
-  box.appendChild(el("p", "small muted", "Read by a script from archived copies (and, for a list message the Internet Archive lacks, the list's own archive): samples, not a complete record. A match to a launch rests on time and distance only. These areas are drawn; they do not set the flight path."));
+  box.appendChild(el("p", "small muted", "Read by a script from archived copies (and, for a list message the Internet Archive lacks, the list's own archive): samples, not a complete record. A match to a launch rests on time and distance only. These areas are drawn. Those of warnings Russia issued also set the flight path, and others' do not."));
 }
 /* FAA space-operations TFRs and NGA warnings read from Internet Archive copies, each linked to its capture. */
 function archiveSection(box, all) {
