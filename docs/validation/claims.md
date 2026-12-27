@@ -35,6 +35,13 @@ after; on Chinese launches 179 of 212 (84%) before, 191 of 212 (90%) after. Four
 dropped because the rule now settles them, and the tables of `backtest_claims.py` do not move. Two threads about
 Yinhe still keep theirs, since the rule does not settle them.
 
+**Delta IV names, 27 Dec 2026 (launch-1.87).** All 28 Delta IV launches of the History list were named Delta IV
+Heavy; 17 of them flew a Medium or Medium+ and now carry GCAT's own configuration (Delta IV Medium, Medium+ (4,2),
+(5,2) or (5,4)), and a title that says only "Delta IV" is named Delta IV. Re-run on the published list with those
+names recomputed: the vehicle and payload claim rates did not move; the payload base rate from the vehicle and site
+rose from 668 to 670 of 1,299 (51% to 52%); the vehicle-call tables did not move. The call back-test's rows moved
+by a point or less (the claim's gain over the base rate at lift-off stayed +57 points).
+
 ## Results
 
 - **Most right claims were not guesses.** On Chinese launches, what each payload claim rested on was read from the

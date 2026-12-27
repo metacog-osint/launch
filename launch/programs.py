@@ -53,7 +53,12 @@ _V = [  # (pattern on the upper-cased name, canonical name); the first match win
     (r"^NEW GLENN", "New Glenn"),
     (r"^(?:FIREFLY )?ALPHA", "Alpha"),
     (r"^MINOTAUR", "Minotaur"),
-    (r"^DELTA ?(?:IV|4)", "Delta IV Heavy"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:H\b|HEAVY)", "Delta IV Heavy"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM) ?\+ ?\(?4 ?, ?2", "Delta IV Medium+ (4,2)"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM) ?\+ ?\(?5 ?, ?2", "Delta IV Medium+ (5,2)"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM) ?\+ ?\(?5 ?, ?4", "Delta IV Medium+ (5,4)"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM)\b", "Delta IV Medium"),
+    (r"^DELTA ?(?:IV|4)(?![0-9A-Z])", "Delta IV"),  # no variant given (Delta II names such as Delta 4925 do not match)
     (r"^H-?3", "H3"),
     (r"^H-?II?A|^H-?2A", "H-IIA"),
     (r"^ARIANE ?6", "Ariane 6"),

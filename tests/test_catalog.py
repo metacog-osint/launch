@@ -713,6 +713,15 @@ class NoPad(unittest.TestCase):
         self.assertEqual(P.vehicle("/ Falcon 9 / Optus X"), "Falcon 9")
         self.assertEqual(P.vehicle("Super Heavy Block 1/2"), "Starship")
 
+    def test_delta_iv_variants_keep_their_own_names(self):
+        for raw, name in (("Delta 4H", "Delta IV Heavy"), ("Delta 4H B", "Delta IV Heavy"), ("Delta 4H/Star 48BV", "Delta IV Heavy"),
+                          ("Delta IV Heavy", "Delta IV Heavy"), ("Delta 4M", "Delta IV Medium"),
+                          ("Delta 4M+(4,2)", "Delta IV Medium+ (4,2)"), ("Delta 4M+(5,2) A", "Delta IV Medium+ (5,2)"),
+                          ("Delta 4M+(5,4)", "Delta IV Medium+ (5,4)"), ("Delta IV Medium+ (4,2)", "Delta IV Medium+ (4,2)"),
+                          ("Delta IV", "Delta IV")):
+            self.assertEqual(P.vehicle(raw), name, raw)
+        self.assertEqual(P.vehicle("Delta 4925-8"), "Delta 4925-8")  # a Delta II, not a Delta IV
+
 
 class SiteFixes(unittest.TestCase):
     SITES2 = dict(SITES, JQ={"name": "Jiuquan", "gcat_name": "Jiuquan", "lat": 41.31, "lon": 100.31, "country": "CN"},

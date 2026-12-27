@@ -50,7 +50,7 @@ class Reading(unittest.TestCase):
 
     def test_older_titles(self):
         p, v = both("LIVE: ULA Delta IV - WGS 4 - January 19, 2012")
-        self.assertEqual((p["name"], v["names"]), ("WGS 4", ["Delta IV Heavy"]))    # programs.py names every Delta IV this way
+        self.assertEqual((p["name"], v["names"]), ("WGS 4", ["Delta IV"]))    # a forum title with no variant is just Delta IV
         self.assertEqual(both("SCRUBBED: Ariane VA 210 - Star One C3 - now November 10, 2012")[0]["name"], "Star One C3")
         self.assertEqual(both("LIVE Atlas V 401 - GPS IIF-12 - Canaveral SLC-41, February 5, 2016")[0]["name"], "GPS IIF-12")
         self.assertEqual(both("Soyuz-2.1A/Fregat - Vostochniy - Kanopus-V n.º 3 and 4 - March, 2018")[0]["name"],
