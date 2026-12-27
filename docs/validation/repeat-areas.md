@@ -19,6 +19,13 @@ probability it carries.
 - **Base rate, on the same launches:** the series that vehicle had flown most from that site, recent launches counting
   more (exp(-age / 3 years)); for the vehicle, the one that site had flown most.
 
+**Programme names, 27 Dec 2026 (launch-1.86).** Naming Uragan-M under GLONASS, Yinhe and Tian Lian with a space, and
+Jilin-1 ahead of Gaofen moved the payload-series calls by two launches. Calls from an area earlier launches agree on
+were right 117 of 149 times (79%) before and after; the rate over all that could be read moved from 159 of 300 (53%)
+to 157 of 300 (52%). Brier against the base rate: +0.069 before, +0.070 after. The rates the site uses
+(`history/repeat_cal.json`) stay at 73% after one earlier launch and 87% after two or more; the next
+`python tools/launch.py repeats` run on a built list rewrites the counts.
+
 Re-run: `python tools/backtest_repeats.py --launches <dir>/launches.json`. The rates the site uses are written by
 `python tools/launch.py repeats` to `history/repeat_cal.json`.
 

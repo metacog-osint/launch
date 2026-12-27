@@ -35,7 +35,6 @@ LEADS = (0, 1 / 24, 0.25, 1, 3, 7, 14, 30)
 HAND: dict[tuple[str, str, str], tuple[bool | None, str]] = {
     ("nk", "11425", "Гео-ИК2"): (True, "Geo-IK-2 No. 12 flew"),
     ("nk", "11425", "Муссон"): (True, "Musson-2 is Geo-IK-2, which flew"),
-    ("nk", "19410", "TL-1-05"): (True, "Tianlian 1-05 flew"),
     ("nk", "19633", "RSW"): (True, "the fusion test satellites flew"),
     ("nk", "21732", "ГМ"): (None, "a mass model; the title names no payload"),
     ("nk", "11879", "Белинтерсат"): (True, "Belintersat-1 flew"),
@@ -60,6 +59,7 @@ HAND: dict[tuple[str, str, str], tuple[bool | None, str]] = {
     ("nk", "20119", "Venture Class"): (True, "the VCLS Demo 2 mission flew"),
     ("nk", "20458", "L-SAR"): (True, "L-SAR 01B (Ludi Tance 1-01B) flew"),
     ("nk", "20264", "Yinhe"): (True, "Yinhe 2-01 to 06 flew"),
+    ("nsf", "55541", "Yinhe"): (True, "six GalaxySpace satellites flew; GCAT numbers the group Yinhe 2"),
     ("nk", "20807", "Барс"): (True, "Bars-M No. 3 flew"),
     ("nk", "20857", "Yinge"): (False, "Geely's first group flew"),
     ("nk", "18811", "ASO-S"): (True, "ASO-S flew"),
@@ -119,10 +119,6 @@ HAND: dict[tuple[str, str, str], tuple[bool | None, str]] = {
     ("nsf", "64205", "ESA LEO-PNT"): (False, "Open Cosmos flew"),
     ("nsf", "65014", "NROL-TBD"): (True, "an NRO launch, number not yet given"),
     ("nsf", "33017", "Belintersat"): (True, "Belintersat-1, built on ChinaSat-15's platform, flew"),
-    ("nsf", "48989", "Glonass"): (True, "Kosmos-2544 is Glonass-M (Uragan-M No. 759)"),
-    ("nsf", "50386", "Glonass"): (True, "Kosmos-2564 is Glonass-M (Uragan-M No. 761)"),
-    ("nsf", "49641", "Yinhe"): (True, "GalaxySpace's Yinhe 1 flew"),
-    ("nsf", "55541", "Yinhe"): (True, "six GalaxySpace satellites flew; GCAT numbers the group Yinhe 2"),
 }
 # Threads tied to a launch they are not about.
 NOT_THIS = {("nk", "25380"): "Hanbit-Nano's thread, tied by its hour to a Falcon 9; Hanbit-Nano flew five days later",

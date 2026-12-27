@@ -196,9 +196,10 @@ PROGRAMMES = [
     (r"\bTIANMU", "Tianmu-1", WX, "radio occultation"),
     (r"\bYUNHAI", "Yunhai", WX, "assessed military weather"),
     (r"\bYUNYAO", "Yunyao", WX, ""),
+    # Jilin-1 first: GCAT names its satellites "Jilin-1 Gaofen 02A", and the series is Jilin-1, not Gaofen.
+    (r"\bJILIN|\bJL-?1\b", "Jilin-1", EO, ""),
     (r"\bGAO ?FEN|\bGF-?\d", "Gaofen", EO, ""),
     (r"\bXINGSHIDAI|\bXSD\b|\bXSD-", "Xingshidai", EO, ""),
-    (r"\bJILIN|\bJL-?1\b", "Jilin-1", EO, ""),
     (r"\bHAIYANG[ -]?\d|\bHY-?\d[A-Z]?\b", "Haiyang", EO, ""),
     (r"\bHUANJING|\bHJ-?\d", "Huanjing", EO, ""),
     (r"\bZIYUAN|\bZY-?\d", "Ziyuan", EO, ""),
@@ -211,7 +212,7 @@ PROGRAMMES = [
     (r"\bTIANYI|\bTIANPING|\bLONGJIANG|\bDIER\b|\bDEAR-\d|\bXIWANG|\bXI WANG", "Chinese technology", TECH, ""),
     (r"\bZHANG ?HENG", "Zhangheng", SCI, ""),
     (r"\bQINGZHOU", "Qingzhou", CARGO, ""),
-    (r"\bTIANLIAN", "Tianlian", COM, "data relay"),
+    (r"\bTIAN ?LIAN", "Tianlian", COM, "data relay"),
     (r"\bTIANTONG", "Tiantong", COM, ""),
     (r"\bZHONGXING|\bCHINASAT|\bZX-?\d", "Zhongxing (ChinaSat)", COM, ""),
     (r"\bSHEN ?ZHOU|\bSZ-?\d", "Shenzhou", CREW, ""),
@@ -222,7 +223,7 @@ PROGRAMMES = [
     (r"\bEINSTEIN PROBE|\bSVOM\b|\bXUNTIAN|\bASO-S|\bSMILE\b", "Chinese science", SCI, ""),
     # Russia
     (r"\bRASSVET|BUREAU ?1440|\bBYURO", "Rassvet", LEOBB, ""),
-    (r"\bGLONASS", "GLONASS", NAV, ""),
+    (r"\bGLONASS|\bURAGAN", "GLONASS", NAV, ""),  # GCAT files Uragan-M launches under Kosmos, the series in the mission field
     (r"\bPROGRESS|7K-TGM", "Progress", CARGO, ""),
     (r"\bSOYUZ MS|11F732", "Soyuz MS", CREW, ""),
     (r"\bMETEOR\b|\bMETEOR-M", "Meteor-M", WX, ""),
@@ -295,7 +296,7 @@ PROGRAMMES = [
     (r"\bTIANXING|\bCHUANGXIN-?\d", "Chinese technology", TECH, ""),
     (r"(?<!YUNXIAO )\bTANLUO?ZHE", "Chinese science", SCI, ""),  # Tanluzhe-1, not the Yunxiao Tanluzhe of 2026-220
     (r"COSMOS WILL SEE YOU NOW", "Open Cosmos telecom", LEOBB, "Ka-band LEO telecom constellation"),
-    (r"\bLINGXI|\bYINHE-\d", "GalaxySpace", TECH, "communications tests"),
+    (r"\bLINGXI|\bYINHE[ -]?\d", "GalaxySpace", TECH, "communications tests"),
 ]
 # GCAT's organisation codes for PLA bodies (gcat-orgs: ZZB General Armaments Dept, ZLZB Strategic Support Force,
 # JHB Military Aerospace Force; GCAT keeps filing payloads under ZZB and ZLZB after the 2016 and 2024 reorganisations).
