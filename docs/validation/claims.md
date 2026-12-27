@@ -25,6 +25,16 @@ NASASpaceflight threads were read for what they rested on, so the split now rest
 rates a claim carries moved from 84% to 86% for one reported by others and from 74% to 79% for one worked out
 (launch-1.79).
 
+**Programme names, 27 Dec 2026 (launch-1.86).** Four kinds of GCAT name left a launch outside its own series, so a right
+claim or call scored as a miss: Glonass-M launches listed as "Kosmos" with "Uragan-M" only in the mission field, Yinhe
+and Tian Lian written with a space, and Jilin-1 satellites named "Gaofen" (the first programme found was Gaofen).
+31 launches of the History list changed programmes (`launch/programs.py`, cases in `tests/test_programme_names.py`).
+Re-run on the published list with those programmes recomputed: a claim named the launch's own series at lift-off in
+332 of 368 launches other than Starlink (90%) before, 346 of 368 (94%)
+after; on Chinese launches 179 of 212 (84%) before, 191 of 212 (90%) after. Four of the hand rulings (`HAND`) are
+dropped because the rule now settles them, and the tables of `backtest_claims.py` do not move. Two threads about
+Yinhe still keep theirs, since the rule does not settle them.
+
 ## Results
 
 - **Most right claims were not guesses.** On Chinese launches, what each payload claim rested on was read from the
