@@ -37,8 +37,9 @@ CAUSES = {
     "listed-time": ("Listed time passed over", f"The listing gave the time to the {' or '.join(x.lower() for x in LISTED_FINE)}"
                     f", the launch flew within {LISTED_TOL_MIN:g} minute of it, and the band from the window did not "
                     "hold it.", True),
-    "spread": ("Outside the band, within its spread", "Liftoff outside the band by no more than the band is wide: one "
-               "of the launches outside the middle half that the hit rule allows for.", False),
+    "spread": ("Outside the band, within its spread", "Liftoff outside the band by no more than the band is wide, or a "
+               "flown inclination outside its range by no more than the range is wide: one of the launches outside "
+               "the share that the hit rule allows for.", False),
     "liftoff-off": ("Liftoff missed", "The same launch's expected liftoff was a miss, and the plane follows the liftoff "
                     "time.", True),
     "inclination-off": ("Inclination off its range", "The same launch's inclination was a miss: the flown inclination "
@@ -59,7 +60,7 @@ CAUSES = {
 RULES = {
     "liftoff": ("site-moved", "notice-read-in-part", "window-moved", "listed-time", "spread", "unexplained"),
     "notice_tie": ("site-moved", "notice-read-in-part", "window-moved", "unexplained"),
-    "inclination": ("site-moved", "unexplained"),
+    "inclination": ("site-moved", "spread", "unexplained"),
     "node_time": ("site-moved", "notice-read-in-part", "window-moved", "liftoff-off", "inclination-off",
                   "unexplained"),
     "azimuth": ("site-moved", "inclination-off", "unexplained"),   # a closure's estimate (predictions.ESTIMATES)
@@ -166,7 +167,18 @@ def _off(w, f):
     return {"off_min": max(_mins(lo, f.liftoff), _mins(f.liftoff, hi), 0.0), "band_min": _mins(hi, lo)}
 
 
+def _inc_spread(w):
+    g, a = w.get("range"), w.get("actual")
+    if not g or len(g) != 2 or not isinstance(a, (int, float)):
+        return None
+    lo, hi = g
+    off = max(lo - a, a - hi, 0.0)
+    return {"off_deg": round(off, 2), "range_deg": round(hi - lo, 2), "range": g, "flown": a} if off <= hi - lo else None
+
+
 def _spread(key, w, f):
+    if key == "inclination":
+        return _inc_spread(w)
     x = _off(w, f)
     return x and x["off_min"] <= x["band_min"] and x
 

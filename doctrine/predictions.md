@@ -379,7 +379,7 @@ a fixed order for each prediction, and the first that holds is the cause. The ro
 | `notice-read-in-part` | A notice tied to the launch when it was read had its times read only in part, so a period of its schedule may have been lost (`notam.schedule_faults`; recorded on the reading from 15 Dec 2026 as `read_in_part`). | liftoff, notice tie, plane |
 | `window-moved` | Liftoff lies outside every window of the notices tied to the launch when it was read: the launch or its closure moved after the reading. | liftoff, notice tie, plane |
 | `listed-time` | The listing gave the time to the minute or second, the launch flew within a minute of it, and the band from the window did not hold it. | liftoff |
-| `spread` | Liftoff outside the band by no more than the band is wide. | liftoff |
+| `spread` | Liftoff outside the band by no more than the band is wide, or the flown inclination outside its range by no more than the range is wide. | liftoff, inclination |
 | `liftoff-off` | The same launch's expected liftoff was a miss, and the plane follows the liftoff time. | plane |
 | `past-flights` | The path was taken from past flights (`fallback`): no closure area lay on it and nothing listed gave a heading. | path |
 | `inclination-off` | The same launch's inclination was a miss. | plane, path |
