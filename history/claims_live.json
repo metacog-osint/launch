@@ -1,0 +1,4 @@
+{
+  "about": "Reviewed public claims of what a scheduled launch will carry, read before lift-off (launch/claimcall.py, doctrine/predictions.md#payload-series). One row a claim: launch (History id), series (a programme with a name of its own), rested_on (reported, worked out, announced, not stated), firmness (stated, guessed), posted_utc, source_kind (watcher, member, outlet, agency, operator), link (null for a private person's post). No handles, no names of private people, no post text. An echo is not a new claim.",
+  "claims": []
+}

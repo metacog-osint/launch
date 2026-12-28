@@ -1,0 +1,14 @@
+Notices to Mariners of the Russian Federation (weekly issues, Russian and English editions; NAVAREA XIII lists)
+
+Publisher: Department of Navigation and Oceanography, Ministry of Defence of the Russian Federation
+(structure.mil.ru; the issues were read from the Internet Archive's copies, and each warning links its issue's copy).
+
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+The portal's footer says, in Russian, that all materials of the Russian Defence Ministry's internet portal are available
+under Creative Commons Attribution 4.0 (read on the hydrographic service's own pages, archived copies of 2015 to 2025).
+
+Changes made here: the PDFs were turned into text by a script, only the warnings that name rockets, missiles or falling
+rocket parts were kept, and their windows and areas were read into data. No endorsement is implied.
+
+Warnings in the same list that were quoted on forums come from their own issuers (NGA, the NAVAREA coordinators and the
+Russian coastal stations), not from these issues; each says where it was read.

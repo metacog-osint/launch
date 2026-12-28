@@ -1,5 +1,6 @@
 """A log of public reports that name or point at a launch: news headlines and forum thread titles, each graded by
-the kind of source it is, kept for good in data/reports.json.
+the kind of source it is, kept for good in data/reports.json. The site publishes it in parts, one file a year with
+data/reports.json holding the recent years and listing the parts (split()); the release copy is whole.
 
 Two inputs, both already read by other steps, so this log makes no request of its own:
 - the Spaceflight News API articles the `news` lane read this run (launch/news.py): headline, outlet, publication
@@ -87,7 +88,7 @@ CHECKS = ("unchecked", "confirmed", "contradicted", UNCONFIRMED)
 VIA = ("feed", "api", "archive", "browser", "search", "relay")
 EXTRACT_KEYS = ("net_utc", "net_precision", "prev_net_utc", "window_end_utc", "backup_utc", "reason", "reason_kind",
                 "notices", "outcome")
-HINT_KEYS = ("ll2", "gcat", "date", "time", "vehicle", "site", "payload", "tie")
+HINT_KEYS = ("ll2", "ll2_seen", "gcat", "date", "time", "vehicle", "site", "payload", "tie")
 FIELDS = ("id", "kind", "platform", "publisher", "author_kind", "grade", "url", "archive_url", "title", "title_kind",
           "claim", "extract", "posted_utc", "posted_precision", "time_basis", "captured_utc", "first_seen_utc",
           "published_utc", "retro", "lang", "launch_hint", "check", "run", "via", "watcher")
@@ -115,6 +116,15 @@ OPERATORS = frozenset(s.lower() for s in (
     "Rocket Lab", "Arianespace", "Firefly Aerospace", "Northrop Grumman", "Relativity Space", "ABL Space Systems",
     "Virgin Galactic", "Virgin Orbit", "Boeing"))
 FORUM_PUBLISHER = "NASASpaceflight forum (from NotamForChina's list)"
+# The published log in parts (split()): data/reports.json and one file a year under data/reports/.
+INDEX_PATH = "data/reports.json"
+PART_PATH = "data/reports/{year}.json"
+RECENT_YEARS = 3
+UNDATED = "undated"
+_YEAR = re.compile(r"^(?:19|20)\d\d(?:-|$)")
+PARTS_ABOUT = ("This file holds the records of the years from `recent_since` on. Every record is also in its year's "
+               "file, listed in `parts`: the launch's year where the record gives one, else the year of the record's "
+               "own earliest time, else undated. Read every part for the whole log (`n_all` records).")
 
 
 def grade(publisher: str | None, kind: str) -> str:
@@ -137,7 +147,8 @@ def from_news(news: dict, seen_at: str) -> list[dict]:
         out.append({"id": _id("snapi", a["url"]), "kind": "news", "publisher": pub, "url": a["url"],
                     "title": a["title"], "first_seen_utc": seen_at, "published_utc": a.get("published_at"),
                     "grade": grade(pub, "news"), "retro": False,
-                    "launch_hint": {"ll2": sorted(set(a.get("launches") or []))}})
+                    "launch_hint": {"ll2": sorted(set(a.get("launches") or [])),
+                                    "ll2_seen": {i: seen_at for i in sorted(set(a.get("launches") or []))}}})
     return out
 
 
@@ -158,6 +169,25 @@ def _earliest(a, b):
     return min(xs) if xs else None
 
 
+def _tie_times(r: dict) -> dict:
+    """Each Launch Library 2 id a report names, with the time Launch first saw the report carry it. A copy written
+    before per-id times (or a record with no `ll2_seen`) gives None for its ids: the tie is on the report, but when
+    it was first read there is not known to that precision."""
+    hint = r.get("launch_hint") or {}
+    seen = hint.get("ll2_seen") if isinstance(hint.get("ll2_seen"), dict) else {}
+    return {i: seen.get(i) for i in hint.get("ll2") or []}
+
+
+def _merge_ties(old: dict, new: dict) -> dict:
+    """The union of two copies' ties, the earliest time per id. An id one copy lists with no time stays unknown: a
+    later copy's time for it is only when it was read again, not when the tie began."""
+    out = {}
+    for i in sorted(set(old) | set(new)):
+        times = [d[i] for d in (old, new) if i in d]
+        out[i] = None if (None in times) else min(times)
+    return out
+
+
 def log(docs: list, fresh: list[dict], at: str) -> dict:
     """The union of earlier logs (the published copy, the release copy) and this run's reports, one per id. The
     earliest `first_seen_utc` stands; a report's Launch Library 2 ids are the union of every copy's; for the other
@@ -171,10 +201,17 @@ def log(docs: list, fresh: list[dict], at: str) -> dict:
         if old:
             hint = {**(old.get("launch_hint") or {}), **(r.get("launch_hint") or {})}
             if "ll2" in hint:
-                hint["ll2"] = sorted(set((old.get("launch_hint") or {}).get("ll2") or [])
-                                     | set((r.get("launch_hint") or {}).get("ll2") or []))
+                ties = _merge_ties(_tie_times(old), _tie_times(r))
+                hint["ll2"] = sorted(ties)
+                hint["ll2_seen"] = ties
             r = {**old, **r, "first_seen_utc": _earliest(old.get("first_seen_utc"), r.get("first_seen_utc")),
                  "launch_hint": hint}
+            if not unconfirmed_form(r):
+                # The first title and publication time stay; a changed one is kept beside them.
+                r["first_title"] = old.get("first_title") or old.get("title")
+                r["first_published_utc"] = old.get("first_published_utc") or old.get("published_utc")
+        elif "ll2" in (r.get("launch_hint") or {}) and not isinstance((r["launch_hint"]).get("ll2_seen"), dict):
+            r = {**r, "launch_hint": {**r["launch_hint"], "ll2_seen": _tie_times(r)}}
         out[r["id"]] = r
 
     for d in docs:
@@ -189,6 +226,69 @@ def log(docs: list, fresh: list[dict], at: str) -> dict:
             "generated_at": at,
             "n": len(reports), "by_grade": {g: sum(1 for r in reports if r.get("grade") == g) for g in GRADES},
             "reports": reports}
+
+
+def year_of(r: dict) -> str:
+    """The year whose part of the published log holds a record: the launch's year where the record gives one (its
+    `launch_hint` date, else its GCAT tag), else the year of its own earliest time, else "undated"."""
+    hint = r.get("launch_hint") if isinstance(r.get("launch_hint"), dict) else {}
+    for v in (hint.get("date"), hint.get("gcat"), r.get("posted_utc"), r.get("published_utc"),
+              r.get("first_seen_utc"), r.get("captured_utc")):
+        if isinstance(v, str) and _YEAR.match(v):
+            return v[:4]
+    return UNDATED
+
+
+def _head(at: str | None) -> dict:
+    return {"program": "launch", "dataset": DATASET, "schema": SCHEMA, "about": ABOUT, "grades": GRADES,
+            "generated_at": at}
+
+
+def _counts(rows: list[dict]) -> dict:
+    return {"n": len(rows), "by_grade": {g: sum(1 for r in rows if r.get("grade") == g) for g in GRADES}}
+
+
+def split(doc: dict, recent_years: int = RECENT_YEARS) -> dict[str, dict]:
+    """The published form of the whole log `doc`: {site path: document}. Cloudflare Pages takes at most 25 MiB a
+    file, so every year's records go to data/reports/<year>.json (PART_PATH; records with no year to undated.json),
+    and data/reports.json (INDEX_PATH, the log's address since it began) keeps its form and holds the records of the
+    last `recent_years` years by the log's own date, with `parts` listing every year's file. A record is in its
+    year's part even when data/reports.json holds it too. Every id of `doc` is in exactly one part."""
+    at = doc.get("generated_at")
+    rows = [r for r in doc.get("reports") or [] if isinstance(r, dict)]
+    by_year: dict[str, list[dict]] = {}
+    for r in rows:
+        by_year.setdefault(year_of(r), []).append(r)
+    since = str(int((at or "0000")[:4]) - recent_years + 1) if (at or "")[:4].isdigit() else "0000"
+    parts = {PART_PATH.format(year=y): {**_head(at), "year": y, "index": INDEX_PATH, **_counts(rs), "reports": rs}
+             for y, rs in sorted(by_year.items())}
+    recent = [r for r in rows if year_of(r) != UNDATED and year_of(r) >= since]
+    index = {**_head(at), **_counts(recent), "recent_since": since,
+             "n_all": len(rows), "by_grade_all": _counts(rows)["by_grade"],
+             "parts_about": PARTS_ABOUT,
+             "parts": [{"path": p, "year": d["year"], "n": d["n"]} for p, d in parts.items()],
+             "reports": recent}
+    got = [r["id"] for d in parts.values() for r in d["reports"]]
+    if sorted(got) != sorted(r["id"] for r in rows):
+        raise ValueError("report log split: the parts do not hold each record exactly once")
+    return {INDEX_PATH: index, **parts}
+
+
+def part_paths(index: dict | None) -> list[str]:
+    """The year files a published data/reports.json lists (none for a copy from before the split)."""
+    return [p["path"] for p in (index or {}).get("parts") or [] if isinstance(p, dict) and p.get("path")]
+
+
+def joined(index: dict, parts: list[dict]) -> dict:
+    """The whole log from a published data/reports.json and the year files it lists: the records of every part and
+    of the index, one per id, in the log's order."""
+    seen: dict[str, dict] = {}
+    for d in [*parts, index]:
+        for r in (d or {}).get("reports") or []:
+            if isinstance(r, dict) and r.get("id"):
+                seen.setdefault(r["id"], r)
+    rows = sorted(seen.values(), key=lambda r: (r.get("first_seen_utc") or "", r.get("published_utc") or "", r["id"]))
+    return {**_head(index.get("generated_at")), **_counts(rows), "reports": rows}
 
 
 def unconfirmed_form(r: dict) -> bool:

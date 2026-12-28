@@ -1,0 +1,20 @@
+{
+ "about": "Navigational warnings that a public message shows only as an image, transcribed by hand from the image and checked against it line by line. launch/seawarn.py reads each text like a warning pasted in the message, and the warning's page record says it was transcribed and links the message, its archived copy and the image. Times UTC.",
+ "warnings": [
+  {
+   "id": "NAVAREA XX 175/20",
+   "text": "101730 UTC DEC 20\nNAVAREA XX 175/20\nLAPTEV SEA.\nCHARTS RUS 10102, 10104.\n1. ROCKET LAUNCHING 0100 TO 0600 UTC 16 (RESERVE 20) DEC\nIN AREA TEMPORARILY DANGEROUS TO NAVIGATION BOUNDED BY:\n83-00.0N 099-00.0E, 83-00.0N 137-00.0E, 77-10.0N 137-00.0E,\n76-00.0N 134-30.0E, 77-20.0N 121-40.0E, 77-50.0N 109-40.0E,\n78-20.0N 106-50.0E, 78-40.0N 106-50.0E, 80-30.0N 099-00.0E.\n2. CANCEL THIS MSG 200700 UTC DEC 20.=\nNNNN",
+   "source": {
+    "publisher": "SeeSat-L mailing list",
+    "title": "Laptev warning looks familiar ! Nudol ?",
+    "url": "http://www.satobs.org/seesat/Dec-2020/0040.html",
+    "archived": "https://web.archive.org/web/20260119112604/http://www.satobs.org/seesat/Dec-2020/0040.html",
+    "posted_utc": "2020-12-10T20:45:07Z",
+    "image": "https://postimg.cc/0MFmpy8C",
+    "image_archived": "https://web.archive.org/web/20260119113229/https://postimg.cc/0MFmpy8C"
+   },
+   "note": "Russia cancelled it in NAVAREA XX 186/20 (weekly Notices to Mariners, edition 2/2021). The weekly issue that printed it, edition 52/2020, has no archived copy.",
+   "reviewed": "2026-12-22"
+  }
+ ]
+}

@@ -10,6 +10,7 @@
   --warn: #8a5a00;
   --warn-bg: rgba(138, 90, 0, 0.12);
   --accent: #6b3fb8;
+  --test: #a3195b;
   --link: #1f4fa3;
   --badge: #ebe8e1;
   --ink: var(--text);
@@ -35,6 +36,7 @@
     --warn: #f0b72f;
     --warn-bg: rgba(210, 153, 34, 0.2);
     --accent: #b392f0;
+    --test: #f27fb2;
     --link: #79b8ff;
     --badge: #1e293b;
     --alarm: #ff8a80;
@@ -82,6 +84,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tr:target { background: var(--warn-bg); }
 .badge { display: inline-block; background: var(--badge); padding: 1px 7px; border-radius: 4px; font-size: 0.76rem; }
 .badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-new { background: var(--accent); color: var(--panel); font-weight: 600; }
 .muted { color: var(--muted); }
 .small { font-size: 0.84rem; }
 .pl { color: var(--muted); font-size: 0.8rem; }
@@ -171,6 +174,7 @@ button { font: inherit; }
 .paste-item p { margin: 2px 0; }
 .saved-box { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 4px; }
 .saved-box li { margin: 2px 0; }
+tr.pickable:focus-visible, .la-ctx-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #map-info { min-height: 1.4em; margin: 6px 0 0; }
 
@@ -379,20 +383,40 @@ details.layers select { min-width: 0; max-width: 100%; margin-left: 6px; }
 .map-key .k { flex: none; display: inline-block; width: 18px; height: 12px; box-sizing: border-box; }
 .map-key .k-tied { border: 2px solid var(--g-cn); background: color-mix(in srgb, var(--g-cn) 24%, transparent); }
 .map-key .k-area { border: 1.5px solid var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); opacity: 0.85; }
+.map-key .k-test { border: 2px solid var(--test); background: color-mix(in srgb, var(--test) 20%, transparent); }
 .map-key .k-path { height: 0; border-top: 2.5px dashed var(--g-us); }
+.map-key .k-mine { height: 0; border-top: 2.5px dashed var(--accent); }
+.map-key .k-est { height: 0; border-top: 2.5px dotted var(--g-us); opacity: 0.75; }
+.map-key .k-cone { clip-path: polygon(0 50%, 100% 0, 100% 100%); background: color-mix(in srgb, var(--g-us) 18%, transparent); }
 .map-key .k-pad { width: 12px; height: 12px; border-radius: 50%; border: 2.6px solid var(--g-us); background: var(--panel); }
 .map-key .k-recent { width: 9px; height: 9px; border-radius: 50%; background: var(--g-us); }
 .map-key .k-zone { border: 1px dashed var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.map-key .k-heat { background: linear-gradient(90deg, color-mix(in srgb, var(--text) 10%, transparent) 0 50%, color-mix(in srgb, var(--text) 36%, transparent) 50% 100%); }
 .map-how summary { cursor: pointer; }
 .map-how p { margin: 4px 0 8px; }
 .lane-note { border-left: 3px solid var(--warn); padding: 4px 10px; margin: 8px 0; }
 .lane-note[hidden] { display: none; }
-/* Map controls: the "Whole map" button, and the hover label. */
+/* Map controls: the "Reset map" button, and the hover label. */
 .la-home button { width: auto !important; padding: 0 8px; font: inherit; font-size: 12px; color: #333; }
 .la-hover .maplibregl-popup-content { background: var(--panel); color: var(--text); border: 1px solid var(--border);
   padding: 5px 8px; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .la-hover .maplibregl-popup-tip { display: none; }
 .la-hover { pointer-events: none; }
+/* The map's menu (mapmenu.js): a right click, a long press or the context-menu key; and its overlay's card. */
+.la-ctx { position: absolute; z-index: 3; min-width: 220px; max-width: min(320px, calc(100% - 8px)); background: var(--panel);
+  color: var(--text); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  padding: 4px 0; font-size: 13px; }
+.la-ctx-head { margin: 2px 10px 4px; color: var(--muted); font-size: 12px; }
+.la-ctx-item { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text);
+  font: inherit; padding: 8px 10px; min-height: 36px; cursor: pointer; }
+.la-ctx-item:hover, .la-ctx-item:focus { background: color-mix(in srgb, var(--text) 9%, transparent); outline: none; }
+.la-ctx-item:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.maplibregl-canvas-container { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ov-list { margin: 6px 0; max-height: 22em; overflow-y: auto; }
+.ov-list li { margin: 3px 0; }
+.ov-form { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }
+.ov-form select { max-width: 15em; }
+.ov-actions { margin: 8px 0 0; }
 
 /* Live tab, map first: a one-line caution (the rest folds), the reading, "What is this?", then the map with the
    Next launch card over it, and the reading's figures in one row under the map. */
@@ -467,6 +491,13 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
 .qf { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin: 0 0 8px; background: var(--panel); }
 .qf-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 2px 0; }
 .qf-k { font-weight: 600; font-size: 0.8rem; margin-right: 4px; }
+/* The time slider: a play button, the hour of the next 14 days and that hour in words. */
+.qf-time { flex-wrap: wrap; }
+.qf-time input[type="range"] { flex: 1 1 14rem; min-width: 8rem; max-width: 32rem; margin: 0; }
+.qf-time .at-play { min-width: 2.25rem; min-height: 2rem; padding: 0 8px; border: 1px solid var(--line, #8886); border-radius: 6px;
+  background: transparent; color: inherit; cursor: pointer; font-size: 0.9rem; line-height: 1; }
+.qf-time .at-play[aria-pressed="true"] { background: var(--line, #8883); }
+.qf-time .at-text { flex: 0 1 auto; font-variant-numeric: tabular-nums; }
 .qf-gap { width: 1px; align-self: stretch; background: var(--border); margin: 0 2px; }
 .qf label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; min-height: 28px; min-width: 0; }
 .qf select, .qf input[type="search"] { font: inherit; font-size: 0.85rem; max-width: 100%; min-width: 0; }
@@ -478,8 +509,8 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
 .chip input { accent-color: var(--accent); margin: 0; }
 .chip .n, .chip-link .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .qf-sum { margin: 4px 0 0; }
+.qf-note { margin: 0 0 2px; }
 .qf-more > summary { cursor: pointer; font-size: 0.85rem; margin: 4px 0; }
-@media (min-width: 641px) { .qf-more > summary { display: none; } }
 .cmp-row { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; margin: 6px 0 2px; }
 .chip-link { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--border); border-radius: 999px;
   padding: 1px 10px; background: var(--badge); color: var(--text); text-decoration: none; min-height: 24px; }
@@ -488,6 +519,41 @@ body[data-tab="patterns"] #map-note, body[data-tab="patterns"] .map-key li:not(.
 .legend .ln.thin { border-top: 1.2px solid var(--muted); }
 @media (max-width: 640px) { .qf-find, .qf-find input { width: 100%; } .qf select { max-width: 100%; } .qf-gap { display: none; } }
 body[data-tab="patterns"] #qf { display: none; }
+
+/* The map's filter chips (21 Dec 2026, menu.js): the body hides or shows, "only" shows that alone. Shown: tinted;
+   hidden: plain and struck through; only: the accent filled in. */
+.qf-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qf-row > .qf-chips { display: contents; }
+.tri { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+  background: var(--badge); font-size: 0.85rem; }
+.tri button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 30px; }
+.tri-main { display: inline-flex; align-items: center; gap: 5px; padding: 1px 6px 1px 9px; }
+.tri-only { padding: 1px 9px; border-left: 1px solid var(--border) !important; font-size: 0.75rem; color: var(--muted) !important; }
+.tri-mark { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--accent); flex: none; }
+.tri .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tri[data-state="show"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.tri[data-state="show"] .tri-mark { background: var(--accent); }
+.tri[data-state="hide"] .tri-main { color: var(--muted); text-decoration: line-through; }
+.tri[data-state="only"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+.tri[data-state="only"] .tri-mark { background: var(--accent); box-shadow: 0 0 0 2px var(--panel) inset; }
+.tri[data-state="only"] .tri-only { background: var(--accent); color: var(--panel) !important; font-weight: 600; }
+.tri button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tri button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qf-help > summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); margin: 2px 0; }
+.qf-help p { margin: 4px 0; }
+.qf-help .terms { margin: 4px 0; }
+#layers-active { color: var(--muted); }
+.map-key li[hidden] { display: none; }
+@media (max-width: 640px) {
+  .qf { padding: 5px 6px; }
+  .qf-row { gap: 4px 4px; margin: 3px 0; }
+  .qf-row > .qf-k { font-size: 0.75rem; margin-right: 2px; }
+  .tri { font-size: 0.76rem; }
+  .tri button { min-height: 28px; }
+  .tri-main { gap: 4px; padding: 0 4px 0 7px; }
+  .tri-only { padding: 0 6px; font-size: 0.7rem; }
+  .tri-mark { width: 7px; height: 7px; }
+}
 
 /* Paste tab on a phone: the map's layer controls and long notes fold away (they stay on the Live tab) so the text
    box comes sooner; the key stays. */
@@ -533,6 +599,8 @@ th a.how { margin-left: 2px; }
 .m-range { color: var(--muted); }
 .m-v-open, .m-v-not-made, .m-v-other { color: var(--muted); font-weight: 400; }
 .m-learn ol { padding-left: 1.3em; max-width: 80ch; }
+.m-reviews h3 { font-size: 0.95rem; margin: 12px 0 4px; }
+.m-reviews > p { max-width: 80ch; }
 .m-learn li + li { margin-top: 4px; }
 .m-card label { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 .m-card select { min-width: 0; max-width: 100%; }
@@ -551,3 +619,59 @@ th a.how { margin-left: 2px; }
 .est-note { border-left: 3px solid var(--warn, #b26b00); padding: 4px 8px; font-size: 0.85rem; }
 .est-card { border: 1px dashed var(--line, #999); padding: 6px 8px; margin: 6px 0; }
 .est-card h4 { margin: 0 0 4px; font-size: 0.9rem; }
+
+/* Folded sections (folds.js): a summary line with the section's name and a count of what it holds; the heading
+   inside a summary keeps its id and level and sits on the summary's line. Closed cards are slimmer. */
+details.fold > summary { cursor: pointer; min-height: 28px; padding: 4px 0; }
+details.fold > summary > h2, details.fold > summary > h3 { display: inline; margin: 0; }
+details.fold > summary > h2 { font-size: 1.1rem; }
+details.fold > summary > h3 { font-size: 1rem; }
+details.fold > summary:hover > h2, details.fold > summary:hover > h3 { text-decoration: underline; text-underline-offset: 3px; }
+details.fold > summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.fold-n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+details.fold[open] > summary { margin-bottom: 6px; }
+.card.fold-card { padding-top: 10px; padding-bottom: 10px; margin-bottom: 10px; }
+.card.fold-card details.fold + details.fold { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 4px; }
+.card.fold-card > .card-head + details.fold { border-top: 1px solid var(--border); padding-top: 4px; }
+.card.fold-card .card-head h2 { margin-bottom: 2px; }
+.card.fold-card .card-head p { margin-bottom: 6px; }
+.about details.fold { margin-top: 8px; }
+.about details.fold > summary > h2 { font-size: 0.95rem; }
+.key-fold > ul { margin-top: 4px; }
+/* "Elsewhere today": the fold's summary names it, so the card's own heading is kept for screen readers only. */
+#f-related .tic-rel-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#f-related .rel-wait { margin: 4px 0; }
+#f-related #tic-related:not([hidden]) + .rel-wait { display: none; }
+/* On a phone the filter chips and the next launch's comparisons stand one row each, scrolled sideways, so they do
+   not push the map a screen down; a chip cut at the edge shows the row goes on. */
+@media (max-width: 640px) {
+  .qf > .qf-row[role="group"], .next-launch .cmp-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: thin; }
+  .qf > .qf-row[role="group"] .tri, .qf > .qf-row[role="group"] .qf-k, .next-launch .cmp-row > * { flex: none; }
+  .qf > .qf-row[role="group"] .qf-k { max-width: 6.5em; white-space: normal; line-height: 1.15; }
+  .qf > .qf-row.qf-time { flex-wrap: wrap; overflow: visible; }
+  .qf > .qf-row.qf-time input[type="range"] { flex: 1 1 8rem; }
+  .qf > .qf-row.qf-time .at-text { flex: 1 1 100%; }
+}
+.watch-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0; }
+.watch-row input { width: 7em; }
+
+/* The reader's own assessment on a card (notecard.js). */
+.note-box { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin: 10px 0; max-width: 46rem; }
+.note-box h4 { margin: 0 0 6px; font-size: 0.95rem; }
+.note-box p { margin: 4px 0; overflow-wrap: anywhere; }
+.note-why { white-space: pre-wrap; }
+.note-table { border-collapse: collapse; margin: 0 0 6px; width: 100%; table-layout: fixed; }
+.note-table th, .note-table td { text-align: left; vertical-align: top; padding: 3px 10px 3px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; font-weight: 400; }
+.note-table thead th { color: var(--muted); }
+.note-table tbody th { color: var(--muted); }
+.note-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 12px; align-items: start; margin: 6px 0; }
+.note-row label { color: var(--muted); padding-top: 5px; }
+.note-row input, .note-row select, .note-row textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 5px 7px; border: 1px solid var(--border);
+  border-radius: 4px; background: var(--bg); color: var(--text); }
+.note-row select { width: auto; justify-self: start; }
+.note-form .badge-warn { padding: 4px 8px; border-radius: 4px; }
+@media (max-width: 640px) {
+  .note-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .note-row input, .note-row select, .note-row textarea { font-size: 16px; }
+}

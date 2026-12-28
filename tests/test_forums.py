@@ -126,6 +126,27 @@ class CarriesTest(unittest.TestCase):
                          ["2025-01-02", "2025-02-14", "2026-05-05"])
 
 
+class PlannerTest(unittest.TestCase):
+    def test_a_page_number_with_a_leading_zero_is_read_once(self):
+        page = smf_page("7", "55", "Falcon 9", [])
+        rows = [f"org,example,forum)/index.php?topic=7.{t} 2024010100000{i} 200 9" for i, t in enumerate(("0", "00", "01"))]
+        src = F.Source("x", "forum.example.org", F.Smf(), "Example", boards={"55": "Falcon"})
+
+        def web(url):
+            if url.startswith(F.CDX):
+                return b"1\n" if "showNumPages" in url else ("\n".join(rows) + "\n").encode()
+            asked.append(url)
+            return page
+        asked = []
+        with tempfile.TemporaryDirectory() as tmp:
+            r = F.fetch(src, Path(tmp), extra=["7"], opener=web, pause=0, log=lambda m: None, sleep=lambda s: None,
+                        stages=("threads",))
+            self.assertIsNone(r["stopped"])
+            self.assertEqual(r["threads_completed"], 1)
+            self.assertEqual(len(asked), len(set(asked)))          # no capture asked for twice
+            self.assertIn("01", {u.rsplit(".", 1)[1] for u in asked})
+
+
 class SmfAddressTest(unittest.TestCase):
     def test_kinds(self):
         k = F.Smf().kind
@@ -135,6 +156,9 @@ class SmfAddressTest(unittest.TestCase):
         self.assertEqual(k(base + "?topic=1"), ("thread", "1", "0"))
         self.assertEqual(k(base + "?phpsessid=abc&topic=55.40"), ("thread", "55", "40"))
         self.assertEqual(k(base + "?board=45.20"), ("board", "45", "20"))
+        self.assertEqual(k(base + "?topic=35611.01"), ("thread", "35611", "1"))   # pages written with a leading zero
+        self.assertEqual(k(base + "?topic=52552.00"), ("thread", "52552", "0"))
+        self.assertEqual(k(base + "?board=45.020"), ("board", "45", "20"))
         self.assertEqual(k(base), ("index",))
         for other in ("?action=printpage;topic=1.0", "?topic=5.0;wap2", "?topic=5.0;prev_next=next",
                       "?board=4.0;sort=subject", "?topic='%20+%20cur_topic_id%20+%20'.0", "?action=profile;u=5"):
@@ -250,6 +274,38 @@ class BuildTest(unittest.TestCase):
         r = [r for r in rows if r["id"].startswith("exw:701@")][0]
         self.assertEqual((r["id"], r["time_basis"], r["posted_utc"], r["captured_utc"]),
                          ("exw:701@20240502000000", "capture", None, "2024-05-02T00:00:00Z"))
+
+    def test_a_time_added_to_the_same_date_is_not_a_slip(self):
+        day, timed = "F9 : Starlink 10-1 : SLC-40 : 18 May 2024", T2
+        later = timed.replace("05:28", "06:28")
+        self.assertNotEqual(later, timed)
+        page = smf_page("702", "55", later, [
+            ("1", 0, "05/10/2024 10:00 am", later, "a"), ("2", 1, "05/11/2024 08:00 am", "Re: " + day, "b"),
+            ("3", 2, "05/12/2024 08:00 am", "Re: " + timed, "c"), ("4", 3, "05/13/2024 08:00 am", "Re: " + later, "d")])
+        _, rows = F.build(SRC, held_from([("20240520000000", "702", page)]), LAUNCHES, at="2024-06-01T00:00:00Z")
+        by = {r["id"]: (r["claim"], r.get("extract", {}).get("net_utc"), r.get("extract", {}).get("prev_net_utc"))
+              for r in rows}
+        self.assertEqual(by["exw:702@2"], ("announcement", "2024-05-18T00:00:00Z", None))
+        self.assertEqual(by["exw:702@3"], ("other", "2024-05-18T05:28:00Z", None))
+        self.assertEqual(by["exw:702@4"], ("slip", "2024-05-18T06:28:00Z", "2024-05-18T05:28:00Z"))
+
+    def test_withheld_leaves_out_a_thread_with_no_record_only(self):
+        plain = smf_page("703", "55", "Electron launch updates NET summer", [("1", 0, "05/10/2024 10:00 am", "Electron launch updates NET summer", "a")])
+        h = held_from([("20240520000000", "700", self.page()), ("20240520000000", "703", plain)])
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z")
+        self.assertEqual([t["thread"] for t in doc["threads"]], ["700", "703"])
+        self.assertNotIn("withheld", doc["counts"])
+        kept, rows2 = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z", withheld=lambda title: True)
+        self.assertEqual(([t["thread"] for t in kept["threads"]], kept["counts"]["withheld"]), (["700"], 1))
+        self.assertEqual(rows2, rows)
+
+    def test_since_leaves_out_threads_of_earlier_launches(self):
+        h = held_from([("20240520000000", "700", self.page())])
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z", since="2024-05-19")
+        self.assertEqual((doc["threads"], rows, doc["counts"]["before_since"]), ([], [], 1))
+        doc, rows = F.build(SRC, h, LAUNCHES, at="2024-06-01T00:00:00Z", since="2024-05-18")
+        self.assertEqual((len(doc["threads"]), doc["counts"]["before_since"]), (1, 0))
+        self.assertTrue(rows)
 
 
 if __name__ == "__main__":

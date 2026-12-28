@@ -74,7 +74,44 @@ class LivePathsTest(unittest.TestCase):
         r.pop("path")
         self.assertEqual(self.run_one(r, [area(VANDENBERG, 155, 400, "a")]), 0)
         self.assertNotIn("path", r)
-        self.assertIn("no expected bearing", r["live"]["closures"][0]["why"])
+        self.assertIn("nothing listed for the launch gives an expected bearing", r["live"]["closures"][0]["why"])
+
+    # Vega-C IRIDE 1 (23 Dec 2026): no heading listed, and its notices' areas at 244 and 996 NM on 50 and 44 degrees.
+    KOUROU = [-52.77, 5.24]
+
+    def iride(self, path=None, spec=((49.9, 244), (43.9, 997), (325.3, 2096)), **kw):
+        areas = [area(self.KOUROU, az, nm, f"a{i}") for i, (az, nm) in enumerate(spec)]
+        r = rec(pad=self.KOUROU, site="Kourou", **kw)
+        r["path"] = path
+        return r, areas
+
+    def test_areas_on_one_line_set_the_path_where_nothing_gives_a_heading(self):
+        r, areas = self.iride()
+        self.assertEqual(self.run_one(r, areas), 1)
+        self.assertEqual(roles(r), {"a0": "path", "a1": "path", "a2": "coincidence"})
+        self.assertAlmostEqual(r["path"]["az"], 44.4, delta=2)
+        self.assertIn("they lie on one line from the pad", r["path"]["basis"])
+        self.assertIn("off the line of the other areas that fit it", r["live"]["closures"][-1]["why"])
+
+    def test_a_line_outranks_an_assumed_bearing_and_not_one_from_an_earlier_launch(self):
+        assumed = {"kind": "estimated", "az": 130.0, "nm": 1500, "basis": f"inclination 40\u00b0; {catalog.ASSUMED}"}
+        r, areas = self.iride(dict(assumed))
+        self.assertEqual(self.run_one(r, areas), 1)
+        r, areas = self.iride(dict(assumed, basis="the path of the Vega C of 2026-05-19", borrowed="gcat:2026-109"))
+        self.assertEqual(self.run_one(r, areas), 0)
+        self.assertEqual(r["path"]["az"], 130.0)
+
+    def test_what_is_no_line(self):
+        for why, spec in {"one area": ((49.9, 997),), "one distance": ((49.9, 600), (48.0, 640)),
+                          "none far enough": ((49.9, 120), (48.0, 440)), "two headings": ((49.9, 244), (90.0, 997))}.items():
+            with self.subTest(why):
+                r, areas = self.iride(spec=spec)
+                self.assertEqual(self.run_one(r, areas), 0)
+
+    def test_another_launchs_areas_make_no_line(self):
+        r, areas = self.iride()
+        ms = [row(i, a) for i, a in enumerate(areas)] + [row(1, areas[1], "time and place", launch="other")]
+        self.assertEqual(catalog.live_paths([r], ms, areas, {}), 0)
 
     def test_time_and_place_sets_the_path_off_the_site_estimate(self):
         # Taiyuan's 255-degree drop zone (the Yaogan-50 launches) against a corridor estimate of 172.5
@@ -255,13 +292,20 @@ class FarAreaFromPastLaunchesTest(unittest.TestCase):
             self.assertNotIn("analog", p, d["id"])
             self.assertNotIn("via", p, d["id"])
             self.assertAlmostEqual(p["az"], 187.0, delta=0.5)
-            self.assertIn("no earlier launch from this site had areas within 10 NM", p["basis"])
+            self.assertIn("no earlier launch from this site had an area within 10 NM of the farthest", p["basis"])
             self.assertIn("nothing is added beyond them", p["basis"])
 
-    def test_every_live_point_has_to_match(self):
+    def test_the_farthest_live_point_has_to_match(self):
         areas = [area(self.TAIYUAN, 187.0, 335, "near"), area(self.TAIYUAN, 184.5, 535, "mid")]
         one = self.flown("2025-001", "2025-03-01T03:00:00Z")                      # no area near 535 NM
         self.assertNotIn("analog", self.live([one], areas)["path"])
+        # launch-1.75: an area near the farthest live point is enough; the nearer one need not match
+        apart = catalog.infer_path(self.TAIYUAN, "Taiyuan", [], areas=[
+            {"azimuth": 190.5, "downrange_nm": 335}, {"azimuth": 184.5, "downrange_nm": 535},
+            {"azimuth": 182.7, "downrange_nm": 1443}])
+        p = self.live([{**one, "id": "gcat:2025-003", "path": apart}], areas)["path"]
+        self.assertEqual(p["analog"]["launches"], ["gcat:2025-003"])
+        self.assertIn("of the farthest of these", p["basis"])
         path = catalog.infer_path(self.TAIYUAN, "Taiyuan", [], areas=[
             {"azimuth": 187.0, "downrange_nm": 335}, {"azimuth": 184.5, "downrange_nm": 535},
             {"azimuth": 182.7, "downrange_nm": 1443}])
@@ -307,6 +351,136 @@ class FarAreaFromPastLaunchesTest(unittest.TestCase):
         r = next(x for x in ix["records"] if x["status"] == "upcoming")
         self.assertFalse([k for k in r["path"] if k.startswith("_")])
         self.assertIn("nothing is added beyond them", r["path"]["basis"])
+
+
+STARBASE = [-97.158, 25.997]
+FLIGHT16_NET = "2026-12-20T21:00:00Z"
+F16_WINDOW = {"start": "2026-12-20T20:30:00Z", "end": "2026-12-20T23:00:00Z"}
+
+
+class PlausibleAscentTest(unittest.TestCase):
+    """Starship Flight 16 as Launch read it from 18 Dec 2026 21:56 UTC: its estimate before any live area was the
+    north-going branch of 30.5 deg (72.5 deg, assumed), so the time-only areas along its real ascent (104-116 deg) lay
+    off that bearing, and of the two areas tied by time and place the farther, a booster's area off Baja 1,121 NM out
+    on 285.6 deg, drew the path west. Every earlier launch from the pad had flown 96-100 deg."""
+
+    def flown(self, n=3, az=(97.0, 99.0, 98.0)):
+        out = []
+        for k in range(n):
+            pts = [ascent.dest(STARBASE, az[k % len(az)], nm) for nm in (120, 400, 900)]
+            out.append({"id": f"gcat:2025-U0{k}", "status": "launched", "time": f"2025-0{k + 1}-01T00:00:00Z",
+                        "kind": "Orbital", "pad": list(STARBASE), "site": "Starbase",
+                        "path": {"kind": "estimated", "az": az[k % len(az)], "nm": 1035, "_pts": pts}})
+        return out
+
+    def scheduled(self, az=72.5, basis=f"payload inclination 30.5° (borrowed) from the pad's latitude; {catalog.ASSUMED}"):
+        return {"id": "ll2:f16", "ll2": "f16", "status": "upcoming", "time": FLIGHT16_NET, "net_precision": "Second",
+                "pad": list(STARBASE), "site": "Starbase", "orbit": "LEO", "kind": "Orbital", "actor": "US",
+                "vehicle": "Starship", "path": {"kind": "estimated", "az": az, "nm": 1500, "basis": basis}}
+
+    def areas(self):
+        spec = [("navarea-iv-2021-26", 108.9, 107, "time"), ("B5979/26 MMFR area 1", 114.9, 151, "time and place"),
+                ("A4637/26 MUFH area 1", 107.9, 790, "time"), ("B5691/26 MMFR", 285.6, 1121, "time and place"),
+                ("A0794/26 MDCS", 105.5, 1593, "time"), ("A0119/26 FIMM", 89.9, 10290, "time and place")]
+        out, ms = [], []
+        for i, (key, az, nm, level) in enumerate(spec):
+            a = area(STARBASE, az, nm, key, windows=[F16_WINDOW])
+            out.append(a)
+            ms.append({"launch": "f16", "area": key, "area_i": i, "area_source": a["source"], "level": level,
+                       "window": [F16_WINDOW["start"], F16_WINDOW["end"]]})
+        return out, ms
+
+    def test_flight_16_no_longer_runs_west(self):
+        flown = self.flown()
+        for d in flown:
+            d["inc"] = 26.4
+        r = self.scheduled()
+        r["path"].update({"_by": "inc", "_inc": 30.5})
+        recs = flown + [r]
+        catalog.corridor_branches(recs)     # build_index: before the live areas are read
+        r["path"].pop("_by"), r["path"].pop("_inc")
+        a, ms = self.areas()
+        self.assertEqual(catalog.live_paths(recs, ms, a, {}), 1)
+        first = catalog._expected_az(r)
+        self.assertTrue(100 <= first <= 120, first)
+        rows = {c["area"]: c for c in r["live"]["closures"]}
+        self.assertEqual(rows["B5691/26 MMFR"]["role"], "coincidence")
+        self.assertIn("set aside: outside the pad's flown corridor (97-99°, from 3 launches",
+                      rows["B5691/26 MMFR"]["why"])
+        for k in ("navarea-iv-2021-26", "B5979/26 MMFR area 1", "A4637/26 MUFH area 1", "A0794/26 MDCS"):
+            self.assertEqual(rows[k]["role"], "path", k)
+        self.assertIn("1 outside the pad's flown corridor", r["path"]["basis"])
+        self.assertFalse([k for k in r["path"] if k.startswith("_")])
+
+    def test_the_far_area_off_the_corridor_draws_nothing_even_on_the_assumed_bearing(self):
+        recs = self.flown() + [self.scheduled()]        # 72.5 deg, as on 18 Dec: the time-only areas stay off
+        a, ms = self.areas()
+        catalog.live_paths(recs, ms, a, {})
+        # the line its areas share (launch-1.68; it flew 112.4), not B5691 off Baja
+        self.assertAlmostEqual(recs[-1]["path"]["az"], 113.0, delta=0.5)
+
+    def test_areas_near_the_launchs_expected_bearing_are_never_set_aside(self):
+        # a station launch on a heading the pad's few launches read from their areas have not flown
+        recs = self.flown() + [self.scheduled(az=46.0, basis="space station inclination 51.6° from the pad's latitude; "
+                                                             "direction from the site's closure history")]
+        a = [area(STARBASE, 46.0, 250, "ne", windows=[F16_WINDOW]), area(STARBASE, 47.0, 600, "ne2", windows=[F16_WINDOW])]
+        ms = [{"launch": "f16", "area": x["key"], "area_i": i, "area_source": x["source"], "level": "time and place",
+               "window": [F16_WINDOW["start"], F16_WINDOW["end"]]} for i, x in enumerate(a)]
+        catalog.live_paths(recs, ms, a, {})
+        self.assertEqual(set(roles(recs[-1]).values()), {"path"})
+
+    def test_a_pad_with_too_little_history_takes_the_line_its_areas_share(self):
+        recs = self.flown(n=catalog.CORRIDOR_MIN - 1) + [self.scheduled()]
+        a, ms = self.areas()
+        catalog.live_paths(recs, ms, a, {})
+        r = recs[-1]
+        self.assertAlmostEqual(r["path"]["az"], 113.0, delta=0.5)   # 285.6 as Launch drew it on 18 Dec
+        self.assertEqual({c["area"]: c["role"] for c in r["live"]["closures"]}["B5691/26 MMFR"], "coincidence")
+
+    def test_the_corridor_is_read_from_launches_before_this_one_only(self):
+        later = self.flown()
+        for d in later:
+            d["time"] = "2027-01-01T00:00:00Z"
+        self.assertIsNone(catalog.pad_corridor(STARBASE, FLIGHT16_NET, catalog.flown_bearings(later)))
+        cor = catalog.pad_corridor(STARBASE, FLIGHT16_NET, catalog.flown_bearings(self.flown(az=(97.0, 117.0, 98.0))))
+        self.assertEqual((cor["n"], cor["words"]), (3, "97-98°, 117°"))
+        self.assertAlmostEqual(catalog.corridor_off(cor, 285.6), 168.6, places=6)
+
+    def test_an_assumed_branch_takes_the_one_flown_from_the_pad(self):
+        opts, _ = catalog.branches(STARBASE[1], 30.5)
+        north = min(opts, key=lambda o: catalog._adiff(o, 0))
+        r = self.scheduled(az=north)
+        r["path"].update({"_by": "inc", "_inc": 30.5, "basis": f"payload inclination 30.5° (GCAT) from the pad's "
+                                                               f"latitude; {catalog.ASSUMED}"})
+        flown = self.flown()
+        self.assertEqual(catalog.corridor_branches(flown + [r]), 0)     # no launch from there to about 30.5 deg
+        for d in flown:
+            d["inc"] = 26.4
+        self.assertEqual(catalog.corridor_branches(flown + [r]), 1)
+        self.assertTrue(100 <= r["path"]["az"] <= 115, r["path"]["az"])
+        self.assertIn("the branch launches from this pad to within 5° of that inclination have flown (97-99°, from 3 "
+                      "launches", r["path"]["basis"])
+        self.assertNotIn("assumed", r["path"]["basis"])
+
+    def test_a_pad_that_flies_both_ways_takes_the_branch_flown_to_that_inclination(self):
+        cape = [-80.577, 28.561]
+        opts, _ = catalog.branches(cape[1], 43.0)       # about 42 and 139 deg; the Cape has flown both
+        flown = []
+        for k, (az, inc) in enumerate([(44.0, 51.6), (45.0, 51.6), (139.0, 43.0), (140.0, 43.0), (88.0, 28.5)]):
+            flown.append({"pad": cape, "time": f"2025-0{k + 1}-01T00:00:00Z", "id": f"g{k}", "inc": inc,
+                          "az": [az]})
+        best, why = catalog.flown_branch(cape, 43.0, "2026-01-01T00:00:00Z", flown)
+        self.assertEqual(best, max(opts))
+        self.assertIn("to within 5° of that inclination have flown (139-140°, from 2 launches", why)
+        # no launch to about that inclination: the pad's corridor alone decides nothing
+        self.assertIsNone(catalog.flown_branch(cape, 43.0, "2026-01-01T00:00:00Z", flown[:2] + flown[4:]))
+
+    def test_the_line_never_turns_back_on_itself(self):
+        # out east 300 and 600 NM, then a farthest point back toward the pad: the point it turns back to goes (a
+        # sharp turn alone keeps the farthest and drops the one before it)
+        pts = [ascent.dest(STARBASE, 100, 300), ascent.dest(STARBASE, 100, 600)]
+        kept, out = ascent.route(STARBASE, pts + [ascent.dest(STARBASE, 104, 350)])
+        self.assertEqual((kept, out), (pts, 1))
 
 
 SCRIPT = """

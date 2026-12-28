@@ -79,6 +79,17 @@ class Parser(unittest.TestCase):
         self.assertEqual(len(n["shapes"]), 1)
         self.assertTrue(n["shapes"][0]["derived"].startswith("Q-line circle"))
 
+    def test_qline_empty_fields(self):
+        n = notam.parse("A0370/22 NOTAMR A0321/22 Q) KZAK/QWMLW////000/999/ A) KZAK B) 2202050630 C) 2202070830 "
+                        "D) DLY 0630-0830 E) THE RUSSIAN FEDERAL SPACE AGENCY HAS PLANNED A MISSILE LAUNCH. DEBRIS FM "
+                        "THIS LAUNCH WILL FALL WI AN AREA DEFINED AS 2600N14822E TO 2613N14857E TO 2014N15133E TO "
+                        "2002N15059E TO POINT OF ORIGIN. F) SFC G) UNL")
+        self.assertEqual(n["q"]["fir"], "KZAK")
+        self.assertEqual(n["q"]["code"], "QWMLW")
+        self.assertEqual((n["q"]["traffic"], n["q"]["purpose"], n["q"]["scope"]), ("", "", ""))
+        self.assertIsNone(n["q"]["centre"])
+        self.assertEqual([s["kind"] for s in n["shapes"]], ["polygon"])
+
     def test_text_circle(self):
         n = notam.parse("A0002/26 NOTAMN Q)KZMA/QRTCA/IV/BO/W/000/999/2830N08036W010 A)KZMA B)2611140000 "
                         "C)2611140100 E) AIRSPACE WI A RADIUS OF 10NM CENTRED ON 283000N0803600W. F)SFC G)UNL")
@@ -157,6 +168,23 @@ class History(unittest.TestCase):
 
 
 class Matching(unittest.TestCase):
+    def test_coarse_listing_ties_nothing_through_its_placeholder(self):
+        # Mir "Demo Flight" (Jeju, NET "Year", placeholder 2026-12-31 00:00Z) took P6410/26 RJJJ areas 1 and 2 (19 Dec
+        # 2026): their 00:00-04:00Z window held only the placeholder. A listing coarser than a day ties no notice that
+        # does not name its mission; a day, a part of a day and a time still do.
+        pad = {"lat": 33.2, "lon": 126.3}
+        area = {"key": "P6410/26 RJJJ|1", "text": "ROCKET LAUNCHING",
+                "ring": [[126.9, 32.4], [127.2, 32.4], [127.2, 32.1], [126.9, 32.1], [126.9, 32.4]],
+                "windows": [{"start": "2026-12-31T00:00:00Z", "end": "2026-12-31T04:00:00Z"}]}
+        corr = [{"pad": [126.3, 33.2], "bands": [{"from": 140, "to": 160, "downrange_nm": [20, 200]}]}]
+        up = {"id": "u1", "name": "Mir | Demo Flight", "net": "2026-12-31T00:00:00Z", **pad}
+        for prec in ("Year", "Month", "Quarter", "Week"):
+            self.assertEqual(live.match([{**up, "net_precision": prec}], [area], corr, []), [], prec)
+        for prec in ("Day", "Morning", "Minute", None):
+            self.assertTrue(live.match([{**up, "net_precision": prec}], [area], corr, []), prec)
+        self.assertFalse(live.coarse(None))
+        self.assertTrue(live.coarse("Year"))
+
     def test_levels(self):
         pad = {"lat": 38.8491, "lon": 111.6085}
         area = {"key": "x", "ring": [[112.0, 36.0], [112.3, 36.0], [112.3, 35.7], [112.0, 35.7], [112.0, 36.0]],
@@ -262,6 +290,19 @@ class Matching(unittest.TestCase):
         up = [{"id": "u1", "name": "LM-2C", "net": "2026-11-20T10:30:00Z", "lat": 19.6, "lon": 110.95}]
         m = live.match(up, got["areas"], [], [])
         self.assertEqual({r["area"] for r in m}, {"hydropac-3352-26"})
+
+    def test_a_reentry_is_one_the_notice_names(self):
+        """launch-1.46: the Live map's Reentry filter takes a closure whose own words name a reentry, in its text,
+        label or hazard; NGA's bare SPACE DEBRIS (a stage falling or something reentering, not said) is not one."""
+        cases = [({"text": "DANGEROUS AREA FOR REENTRY OF ROCKET SPACEX STAGE 1"}, True),
+                 ({"text": "STARSHIP FLT 16 STNR ALT RESERVATION RE-ENTRY LATE"}, True),
+                 ({"label": "TEMPORARY DANGER AREA DUE TO SPACE DEBRIS RE ENTRY OF VEGAC"}, True),
+                 ({"hazard": "reentry"}, True),
+                 ({"hazard": "space debris", "text": "1. HAZARDOUS OPERATIONS, SPACE DEBRIS 201000Z TO 201600Z NOV"}, False),
+                 ({"text": "ROCKET LAUNCHING. ENTRY PROHIBITED"}, False),
+                 ({"text": None, "label": None}, False)]
+        for area, want in cases:
+            self.assertEqual(live.names_reentry(area), want, area)
 
     def test_tfr_space_ops_only_and_stale_shapes_dropped(self):
         lst = json.dumps([{"notam_id": "6/7131", "type": "SPACE OPERATIONS", "facility": "ZHU", "state": "TX",
@@ -454,6 +495,50 @@ class PlaceOnThinPads(unittest.TestCase):
 
     def test_rich_pad_bands_still_rule(self):
         self.assertEqual(self.run_it([self.area(46, 251)], events=20, flown=self.ISS)[0]["level"], "time")
+
+    def test_orbits_within_a_degree_count_together(self):
+        flown = [{"lat": 34.6, "lon": -120.6, "inc": i} for i in (80.0, 80.0, 80.5, 80.5, 80.6, 81.0, 81.4, 81.5, 81.5, 81.5)]
+        incs = live.flown_inclinations(flown, 34.6, -120.6)
+        self.assertIn(80.5, incs)                       # ten launches at 80 to 81.5 deg: half-degree bins held 2 to 4
+        self.assertEqual(live.flown_inclinations(flown, 34.6, -120.6, near=0.0), [])
+        self.assertEqual(live.flown_inclinations(flown[:4], 34.6, -120.6), [])   # four are still too few
+
+    def test_area_naming_another_launch_is_not_placed(self):
+        a = {**self.area(46, 251), "text": "DANGEROUS AREA FOR REENTRY OF ROCKET SPACEX 15-21 STAGE 1"}
+        other = {"id": "u2", "name": "Falcon 9 Block 5 | Starlink Group 15-21", "lat": 34.632, "lon": -120.611,
+                 "net": "2026-12-23T20:02:00Z", "mission": "Starlink Group 15-21"}
+        up = [{"id": "u1", "name": "Falcon 9 | NG-25", "net": "2026-11-29T15:47:00Z", **self.CAPE}, other]
+        r = next(x for x in live.match(up, [a], self.corr(2), [], self.ISS) if x["launch"] == "u1")
+        self.assertEqual((r["level"], r["names_other"]), ("time", "SPACEX 15-21"))
+        self.assertIn("names another listed launch", r["place_basis"])
+        # Unlisted, the other launch cannot be named: the area places as before.
+        self.assertEqual(live.match(up[:1], [a], self.corr(2), [], self.ISS)[0]["level"], "time and place")
+
+    def test_area_naming_both_launches_still_places(self):
+        a = {**self.area(46, 251), "text": "SPACE DEBRIS OF NG-25 AND NROL-136"}
+        up = [{"id": "u1", "name": "Falcon 9 | Cygnus NG-25", "mission": "Cygnus NG-25",
+               "net": "2026-11-29T15:47:00Z", **self.CAPE},
+              {"id": "u2", "name": "Falcon 9 | NROL-136", "mission": "NROL-136", "lat": 34.6, "lon": -120.6,
+               "net": "2026-11-21T12:30:00Z"}]
+        r = next(x for x in live.match(up, [a], self.corr(2), [], self.ISS) if x["launch"] == "u1")
+        self.assertEqual(r["level"], "time and place")
+        self.assertNotIn("names_other", r)
+
+    def test_several_day_window_opening_before_net_ties_with_place(self):
+        win = [{"start": "2026-11-29T09:00:00Z", "end": "2026-12-04T08:59:00Z"}]
+        near = {**self.area(46, 251), "windows": win}
+        r = self.run_it([near], flown=self.ISS)
+        self.assertEqual(r[0]["level"], "time and place")
+        self.assertIn("opened 6.8 h before NET", r[0]["place_basis"])
+        self.assertEqual(self.run_it([{**self.area(200, 251), "windows": win}], flown=self.ISS), [])  # off the orbit
+        late = [{"start": "2026-11-28T15:00:00Z", "end": "2026-12-03T14:59:00Z"}]            # opened 24.8 h before
+        self.assertEqual(self.run_it([{**self.area(46, 251), "windows": late}], flown=self.ISS), [])
+
+    def test_designators(self):
+        ps = live.designators({"name": "Falcon 9 Block 5 | Starlink Group 15-21", "mission": "Starlink Group 15-21"})
+        self.assertTrue(any(p.search("ROCKET SPACEX 15-21 STAGE 1") for p in ps))
+        self.assertFalse(any(p.search("POINTS 15-21 NM") for p in ps))   # a bare number pair is not a name
+        self.assertTrue(any(p.search("SPACEX NROL136") for p in live.designators({"name": "F9 | NROL-136"})))
 
     def test_one_off_inclination_does_not_count(self):
         self.assertEqual(self.run_it([self.area(46, 251)], flown=self.ISS[:4])[0]["level"], "time")

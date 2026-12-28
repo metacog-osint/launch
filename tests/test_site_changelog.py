@@ -123,6 +123,34 @@ class ChangeLogCard(unittest.TestCase):
         self.assertTrue(href.endswith("method.md#known-watchers"))
         self.assertEqual((plain["text"], plain["mark"]), ("Report, grade C, P: T", None))
 
+    def test_a_report_dated_by_its_capture_says_no_later_than(self):
+        js = ("const C = await import(%s); const f = (s) => s; console.log(JSON.stringify([C.eventWords({kind: 'report', "
+              "grade: 'C', publisher: 'P', title: 'T', at_basis: 'capture'}, f).more, "
+              "C.eventWords({kind: 'report', grade: 'C', publisher: 'P', title: 'T'}, f).more]));") % json.dumps(CL)
+        out = subprocess.run([NODE, "--input-type=module", "-e", js], capture_output=True, text=True, encoding="utf-8",
+                             check=True)
+        bound, plain = json.loads(out.stdout)
+        self.assertEqual(len(bound), 1)
+        self.assertTrue(bound[0].startswith("Posted no later than this time"))
+        self.assertEqual(plain, [])
+
+    def test_a_report_shows_its_claim_and_its_new_date_at_the_precision_given(self):
+        js = ("const C = await import(%s); const f = (s) => 'T:' + s; const r = (x) => C.eventWords({kind: 'report', "
+              "grade: 'C', publisher: 'P', title: 'T', claim: 'slip', extracted: x}, f).more; console.log(JSON.stringify(["
+              "r({new_net: '2026-12-05T00:00:00Z', new_net_precision: 'day', reason: 'weather', notices: ['A1/26']}), "
+              "r({new_net: '2026-12-05T20:16:00Z', new_net_precision: 'minute'}), "
+              "r({new_net: '2026-12-01T00:00:00Z', new_net_precision: 'month'}), "
+              "C.eventWords({kind: 'report', grade: 'B', extracted: {notam: 'B1/26', new_net: '2026-12-05T20:16:00Z'}}, f).more]));"
+              ) % json.dumps(CL)
+        out = subprocess.run([NODE, "--input-type=module", "-e", js], capture_output=True, text=True, encoding="utf-8",
+                             check=True)
+        day, minute, month, old = json.loads(out.stdout)
+        self.assertEqual(day, ["Reports a new, later date",
+                               "gives notice A1/26; new date 2026-12-05 (UTC date); reason given: weather"])
+        self.assertEqual(minute[1], "new date T:2026-12-05T20:16:00Z")
+        self.assertEqual(month[1], "new date 2026-12 (month)")
+        self.assertEqual(old, ["NOTAM B1/26; new date T:2026-12-05T20:16:00Z"])   # a handed-in event reads as before
+
     def test_an_unconfirmed_claim_says_so_and_has_no_link(self):
         js = ("const C = await import(%s); console.log(JSON.stringify(C.eventWords({kind: 'report', grade: 'C', "
               "unconfirmed: true, publisher: 'X', title: 'A post says so', url: null}, (s) => s)));") % json.dumps(CL)

@@ -32,7 +32,7 @@ class TestReports(unittest.TestCase):
         (r,) = reports.from_news({"articles": [ART, {"title": "no link"}]}, "2026-12-09T00:11:00Z")
         self.assertEqual((r["kind"], r["grade"], r["first_seen_utc"], r["retro"]),
                          ("news", "B", "2026-12-09T00:11:00Z", False))
-        self.assertEqual(r["launch_hint"], {"ll2": ["ll2-1"]})
+        self.assertEqual(r["launch_hint"], {"ll2": ["ll2-1"], "ll2_seen": {"ll2-1": "2026-12-09T00:11:00Z"}})
         self.assertTrue(r["id"].startswith("snapi:"))
 
     def test_forum_threads_are_retro_with_no_first_seen(self):
@@ -50,6 +50,38 @@ class TestReports(unittest.TestCase):
         self.assertEqual(r["launch_hint"]["ll2"], ["ll2-1", "ll2-2"])
         self.assertEqual(r["title"], "Rocket set (updated)")
         self.assertEqual((doc["n"], doc["by_grade"]), (1, {"A": 0, "B": 1, "C": 0}))
+
+    def test_an_article_that_gains_a_launch_id_keeps_each_tie_time(self):
+        first = reports.log([], reports.from_news({"articles": [ART]}, "2026-12-08T12:00:00Z"), "2026-12-08T12:00:00Z")
+        later = reports.from_news({"articles": [{**ART, "launches": ["ll2-1", "ll2-2"]}]}, "2026-12-09T06:00:00Z")
+        doc = reports.log([first], later, "2026-12-09T06:00:00Z")
+        (r,) = doc["reports"]
+        self.assertEqual(r["launch_hint"]["ll2_seen"], {"ll2-1": "2026-12-08T12:00:00Z", "ll2-2": "2026-12-09T06:00:00Z"})
+        self.assertEqual(r["first_seen_utc"], "2026-12-08T12:00:00Z")
+        again = reports.from_news({"articles": [{**ART, "launches": ["ll2-1", "ll2-2"]}]}, "2026-12-10T06:00:00Z")
+        (r2,) = reports.log([doc], again, "2026-12-10T06:00:00Z")["reports"]
+        self.assertEqual(r2["launch_hint"]["ll2_seen"], r["launch_hint"]["ll2_seen"])
+
+    def test_ties_logged_before_per_id_times_stay_unknown(self):
+        legacy = {"generated_at": "2026-12-01T00:00:00Z", "reports": [
+            {"id": "snapi:x", "kind": "news", "title": "T", "first_seen_utc": "2026-12-01T00:00:00Z",
+             "published_utc": "2026-11-30T23:00:00Z", "launch_hint": {"ll2": ["ll2-1"]}}]}
+        fresh = [{"id": "snapi:x", "kind": "news", "title": "T", "first_seen_utc": "2026-12-05T00:00:00Z",
+                  "published_utc": "2026-11-30T23:00:00Z",
+                  "launch_hint": {"ll2": ["ll2-1", "ll2-3"], "ll2_seen": {"ll2-1": "2026-12-05T00:00:00Z",
+                                                                          "ll2-3": "2026-12-05T00:00:00Z"}}}]
+        (r,) = reports.log([legacy], fresh, "2026-12-05T00:00:00Z")["reports"]
+        self.assertEqual(r["launch_hint"]["ll2_seen"], {"ll2-1": None, "ll2-3": "2026-12-05T00:00:00Z"})
+        (only,) = reports.log([legacy], [], "2026-12-05T00:00:00Z")["reports"]
+        self.assertEqual(only["launch_hint"]["ll2_seen"], {"ll2-1": None})
+
+    def test_first_title_and_publication_time_are_kept_beside_a_change(self):
+        first = reports.log([], reports.from_news({"articles": [ART]}, "2026-12-08T12:00:00Z"), "t")
+        changed = reports.from_news({"articles": [{**ART, "title": "Rocket set (updated)",
+                                                  "published_at": "2026-12-08T13:00:00Z"}]}, "2026-12-09T00:00:00Z")
+        (r,) = reports.log([first], changed, "t")["reports"]
+        self.assertEqual((r["title"], r["published_utc"]), ("Rocket set (updated)", "2026-12-08T13:00:00Z"))
+        self.assertEqual((r["first_title"], r["first_published_utc"]), (ART["title"], ART["published_at"]))
 
     def test_a_report_sets_no_match_vehicle_or_join(self):
         doc = reports.log([], reports.from_news({"articles": [ART]}, "t") + reports.from_nsf({"links": [THREAD]}), "t")
@@ -103,10 +135,88 @@ class TestCollectStep(unittest.TestCase):
         st, doc = self.run_step(lambda url, timeout=0: json.dumps(old).encode())
         self.assertEqual((doc["n"], st["added"]), (3, 2))
 
+    def published_split(self, fail_part=None):
+        old = made_log("2026-12-01T00:00:00Z")
+        site = {"https://launch.theintelligence.company/" + p: json.dumps(d).encode()
+                for p, d in reports.split(old).items()}
+
+        def getter(url, timeout=0):
+            if fail_part and url.endswith(fail_part):
+                return down(url)
+            if url in site:
+                return site[url]
+            return not_found(url)
+        return old, getter
+
+    def test_a_split_published_copy_is_read_in_full(self):
+        old, getter = self.published_split()
+        st, doc = self.run_step(getter)
+        self.assertTrue(st["published"])
+        self.assertLessEqual({r["id"] for r in old["reports"]}, {r["id"] for r in doc["reports"]})
+
+    def test_an_unreadable_part_makes_the_published_copy_unreadable(self):
+        _, getter = self.published_split(fail_part="2013.json")
+
+        def no_release(url, timeout=0):
+            return down(url) if "/releases/" in url else getter(url, timeout)
+        st, doc = self.run_step(no_release, cached={"reports": []})
+        self.assertEqual(st["status"], "held")
+        self.assertIsNone(doc)
+
     def test_unreadable_copies_write_no_smaller_log(self):
         st, doc = self.run_step(down, cached={"reports": []})
         self.assertEqual(st["status"], "held")
         self.assertIsNone(doc)
+
+
+def made_log(at="2026-12-09T00:11:00Z"):
+    """A made-up log across years: forum threads of 2013 and 2025, news of 2026, a record with no time."""
+    rows = [{"id": f"nsf:{y}", "kind": "forum", "grade": "C", "launch_hint": {"date": f"{y}-05-01"}} for y in (2013, 2025)]
+    rows += reports.from_news({"articles": [ART]}, at)
+    rows += [{"id": "x:gcat", "kind": "social", "grade": "C", "launch_hint": {"gcat": "2019-042"},
+              "posted_utc": "2026-01-01T00:00:00Z"}, {"id": "x:none", "kind": "social", "grade": "C"}]
+    return reports.log([], rows, at)
+
+
+class TestSplit(unittest.TestCase):
+    def test_year_is_the_launchs_then_the_records_own(self):
+        by_id = {r["id"]: reports.year_of(r) for r in made_log()["reports"]}
+        self.assertEqual(by_id["nsf:2013"], "2013")
+        self.assertEqual(by_id["x:gcat"], "2019")                           # the launch's year, not the post's
+        self.assertEqual(by_id[reports.from_news({"articles": [ART]}, "t")[0]["id"]], "2026")
+        self.assertEqual(by_id["x:none"], reports.UNDATED)
+
+    def test_every_record_is_in_exactly_one_part_and_the_index_holds_the_recent_years(self):
+        doc = made_log()
+        out = reports.split(doc)
+        index = out[reports.INDEX_PATH]
+        parts = {p: d for p, d in out.items() if p != reports.INDEX_PATH}
+        self.assertEqual(sorted(parts), ["data/reports/2013.json", "data/reports/2019.json", "data/reports/2025.json",
+                                         "data/reports/2026.json", "data/reports/undated.json"])
+        ids = [r["id"] for d in parts.values() for r in d["reports"]]
+        self.assertEqual(sorted(ids), sorted(r["id"] for r in doc["reports"]))
+        self.assertEqual(index["recent_since"], "2024")
+        self.assertEqual({r["id"] for r in index["reports"]}, {r["id"] for r in doc["reports"]
+                                                               if reports.year_of(r) in ("2025", "2026")})
+        self.assertEqual((index["n_all"], index["n"]), (5, 2))
+        self.assertEqual(reports.part_paths(index), sorted(parts))
+        self.assertEqual(index["schema"], reports.SCHEMA)                  # the old address keeps its form
+
+    def test_joined_gives_back_the_whole_log(self):
+        doc = made_log()
+        out = reports.split(doc)
+        index = out.pop(reports.INDEX_PATH)
+        back = reports.joined(index, list(out.values()))
+        self.assertEqual(back["reports"], doc["reports"])
+        self.assertEqual(reports.joined({"reports": doc["reports"]}, [])["n"], doc["n"])   # a copy from before the split
+
+    def test_a_forum_record_file_is_one_compact_record_a_line(self):
+        mod = runpy.run_path(str(ROOT / "tools" / "launch.py"), run_name="reports_test")
+        for rows in (made_log()["reports"], []):
+            doc = {"name": "nsf-wayback", "n": len(rows), "reports": rows}
+            text = mod["dump_records"](doc)
+            self.assertEqual(json.loads(text), doc)
+            self.assertEqual(len(text.splitlines()), 6 + len(rows) if rows else 5)
 
 
 def claim(**over):

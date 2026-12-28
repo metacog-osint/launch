@@ -1,7 +1,7 @@
 {
  "schema": "launch-predictions/1",
  "generated_at": "2026-12-14T16:08:27Z",
- "n": 21,
+ "n": 26,
  "launches": [
   {
    "id": "ll2:a2975167-7c6f-4403-99e1-b40df17c8140",
@@ -38,6 +38,126 @@
    },
    "frozen": "2026-12-14T16:08:27Z",
    "liftoff": "2026-11-20T11:59:00Z"
+  },
+  {
+   "id": "ll2:76617033-4dc0-4448-b50c-e5b0d5a18539",
+   "label": "Falcon 9 FT5 · USSF-317",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-21T04:20:35Z",
+   "net_precision": "Second",
+   "read_at": "2026-11-20T19:15:38Z",
+   "readings": {
+    "notice_tie": {
+     "made": false,
+     "predicted_at": "2026-11-20T19:15:38Z",
+     "since": "2026-11-19T17:16:55Z",
+     "method": null,
+     "recovered": "the schedule's listing (upcoming store); no closure tied in the launch ledger"
+    }
+   },
+   "frozen": "2026-12-17T13:29:23Z",
+   "liftoff": "2026-11-21T04:20:35Z"
+  },
+  {
+   "id": "ll2:951a341f-236b-42fe-a667-4ab2fcf36eac",
+   "label": "Falcon 9 FT5 · NROL-136",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-22T12:23:56Z",
+   "net_precision": "Second",
+   "read_at": "2026-11-21T21:34:34Z",
+   "readings": {
+    "notice_tie": {
+     "made": false,
+     "predicted_at": "2026-11-21T21:34:34Z",
+     "since": "2026-11-19T17:16:55Z",
+     "method": null,
+     "recovered": "the schedule's listing (upcoming store); no closure tied in the launch ledger"
+    }
+   },
+   "frozen": "2026-12-17T13:29:23Z",
+   "liftoff": "2026-11-22T12:23:56Z"
+  },
+  {
+   "id": "ll2:8dd5de11-831b-445f-86f0-bffefe0550d9",
+   "label": "Soyuz-2-1B · Progress MS-36",
+   "site": "Baikonur",
+   "pad": [
+    63.564003,
+    45.996034
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-24T10:17:00Z",
+   "net_precision": "Minute",
+   "read_at": "2026-11-24T09:50:36Z",
+   "readings": {
+    "notice_tie": {
+     "made": false,
+     "predicted_at": "2026-11-24T09:50:36Z",
+     "since": "2026-11-19T17:16:55Z",
+     "method": null,
+     "recovered": "the schedule's listing (upcoming store); no closure tied in the launch ledger"
+    }
+   },
+   "frozen": "2026-12-17T13:29:23Z",
+   "liftoff": "2026-11-24T10:17:46Z"
+  },
+  {
+   "id": "ll2:7bdc412b-c965-4517-a131-f57a01189803",
+   "label": "Ariane 64 1 · Amazon LE-04",
+   "site": "Kourou",
+   "pad": [
+    -52.786838,
+    5.256319
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-24T10:45:00Z",
+   "net_precision": "Minute",
+   "read_at": "2026-11-23T19:16:06Z",
+   "readings": {
+    "notice_tie": {
+     "made": false,
+     "predicted_at": "2026-11-23T19:16:06Z",
+     "since": "2026-11-19T17:16:55Z",
+     "method": null,
+     "recovered": "the schedule's listing (upcoming store); no closure tied in the launch ledger"
+    }
+   },
+   "frozen": "2026-12-17T13:29:23Z",
+   "liftoff": "2026-11-24T11:14:52Z"
+  },
+  {
+   "id": "ll2:460d9db7-eaf6-4cd9-b095-cff433534c09",
+   "label": "Falcon 9 FT5 · USSF-266",
+   "site": "Vandenberg",
+   "pad": [
+    -120.611,
+    34.632
+   ],
+   "kind": "Orbital",
+   "net": "2026-11-24T16:08:59Z",
+   "net_precision": "Second",
+   "read_at": "2026-11-24T06:05:00Z",
+   "readings": {
+    "notice_tie": {
+     "made": false,
+     "predicted_at": "2026-11-24T06:05:00Z",
+     "since": "2026-11-19T17:16:55Z",
+     "method": null,
+     "recovered": "the schedule's listing (upcoming store); no closure tied in the launch ledger"
+    }
+   },
+   "frozen": "2026-12-17T13:29:23Z",
+   "liftoff": "2026-11-24T16:08:59Z"
   },
   {
    "id": "ll2:c9605b67-8a53-4239-a8ae-577fe3b79799",

@@ -101,6 +101,36 @@ class Events(unittest.TestCase):
         self.assertEqual(rejected, 0)
         self.assertEqual(sum(len(v) for v in handed.values()), 3)
 
+    def test_live_cancellation_is_not_retro(self):
+        d = led(rec("A1/26"))
+        nms.mark_left(d, None, AT, REF, [{"number": "A9/26", "refers_to": "A1/26", "fir": "NTTT",
+                                          "issued": "2026-12-05T00:00:00Z", "basis": nms.CANCELS_LIVE}])
+        self.assertEqual(d["notices"][0]["cancel_basis"], nms.CANCELS_LIVE)
+        ev = nms.left_events(d, {"closures": [{"ll2": "L1", "area": "A1/26 NTTT", "source": "faa-nms"}]})["events"]
+        self.assertEqual((ev[0]["kind"], ev[0]["basis"], "retro" in ev[0]), ("notice-cancelled", nms.CANCELS_LIVE, False))
+        handed, rejected = changelog.extra_events([{"source": "nms", "events": ev}])
+        self.assertEqual(rejected, 0)
+        c = next(e for e in self.d["notices"] if e.get("cancelled_by"))   # the archive's row: retro, as before
+        self.assertEqual(c["cancel_basis"], nms.CANCELS_ARCHIVE)
+
+    def test_cancels_from_cordons_subset(self):
+        def feat(number, typ, text, fir="KZJX", issued="2026-12-17T01:02:00.000Z", cancels=None):
+            n = {"number": number, "type": typ, "affectedFir": fir, "issued": issued}
+            props = {"coreNOTAMData": {"notam": n, "notamTranslation": [{"type": "ICAO", "formattedText": text}]}}
+            if cancels:
+                props["cancels"] = cancels
+            return {"type": "Feature", "geometry": None, "properties": props}
+        rows = nms.cancels_from_set([
+            feat("A0002/26", "C", "A0002/26 NOTAMC A0001/26\nQ) KZJX/QRTXX/IV/BO/W/000/999/\nA) KZJX"),
+            feat("A0003/26", "C", "garbled", cancels="A0004/26|KZJX|KZJX"),   # notice from Cordon's mark
+            feat("A0005/26", "C", "garbled"),                                   # no notice named: left out
+            feat("A0006/26", "N", "A0006/26 NOTAMN\nQ) KZJX/QRTCA/IV/BO/W/000/999/\nA) KZJX")])
+        self.assertEqual([(r["number"], r["refers_to"], r["fir"], r["issued"], r["basis"]) for r in rows], [
+            ("A0002/26", "A0001/26", "KZJX", "2026-12-17T01:02:00Z", nms.CANCELS_LIVE),
+            ("A0003/26", "A0004/26", "KZJX", "2026-12-17T01:02:00Z", nms.CANCELS_LIVE)])
+        st = nms.from_set([], {}, [], __import__("datetime").datetime(2026, 12, 17, tzinfo=__import__("datetime").timezone.utc))
+        self.assertEqual((st["cancels"], st["counts"]["cancels"]), ([], 0))
+
     def test_cancels_file(self):
         doc = json.loads((ROOT / nms.CANCELS_FILE).read_text(encoding="utf-8"))
         self.assertEqual(doc["n"], len(doc["cancels"]))

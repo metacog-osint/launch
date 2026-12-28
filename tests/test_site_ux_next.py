@@ -114,6 +114,23 @@ class LiveLayout(unittest.TestCase):
         self.assertIn("Not for navigation or flight planning.", summary)
         self.assertIn("not authoritative outside the US", summary)
 
+    def test_menus_and_lists_start_folded_with_a_count(self):
+        """Each list, key and menu below the map is a closed fold (folds.js) whose summary counts what it holds."""
+        live = self.HTML[self.HTML.index('id="live"'):self.HTML.index('id="history"')]
+        folds = re.findall(r'<details ([^>]*data-fold[^>]*)>', live)
+        ids = {re.search(r'id="([^"]+)"', f).group(1): f for f in folds}
+        for box, fid in (("board-table", "f-board"), ("past-table", "f-past"), ("test-table", "f-test"),
+                         ("reported-table", "f-reported"), ("match-table", "f-match"), ("unlisted-table", "f-unlisted"),
+                         ("route-table", "f-routes"), ("filing-table", "f-filing"), ("area-table", "f-areas")):
+            self.assertIn(f'data-fold-count="#{box} tbody tr"', ids[fid])
+        for fid in ("qf-more", "qf-help", "f-key", "f-how", "layers", "f-terms", "f-related"):
+            self.assertIn(fid, ids)
+        self.assertFalse([f for f in folds if re.search(r'\sopen(\s|$)', f)], "every fold starts closed")
+        self.assertLess(self.HTML.index('src="folds.js"'), self.HTML.index('src="app.js"'))
+        js = (ROOT / "site_src" / "folds.js").read_text(encoding="utf-8")
+        self.assertIn('"launch.folds"', js)   # the reader's choice is kept in this browser
+        self.assertIn("hashchange", js)       # a link into a fold opens it
+
     def test_intro_and_terms_fold_under_what_is_this(self):
         about = self.HTML[self.HTML.index('id="about"'):self.HTML.index('id="map-card"')]
         self.assertIn("What is this?", about)

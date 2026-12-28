@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from launch import faults, misscause as mc, predictions as pr  # noqa: E402
+from launch import faults, misscause as mc, predictions as pr, untied as un  # noqa: E402
 from test_predictions import FLOWN, scored, snap, upcoming  # noqa: E402
 
 T = "2026-11-29T15:47:23Z"
@@ -31,6 +31,16 @@ def causes(e, act, rec=REC, changed=pr.CHANGED):
     rows = [pr.score_row(k, e["readings"][k], act, e) for k in pr.KEYS if k in e["readings"]]
     mc.attach(rows, e, rec, changed)
     return {w["key"]: w.get("cause") for w in rows}
+
+
+class InclinationSpread(unittest.TestCase):
+    def test_near_miss_is_spread_far_miss_is_unexplained(self):
+        near = {"key": "inclination", "verdict": "miss", "actual": 40.0, "range": [40.2, 42.2], "error": -1.2}
+        far = {"key": "inclination", "verdict": "miss", "actual": 45.0, "range": [48.7, 50.1], "error": -4.4}
+        f = mc._Facts(None, None, [])
+        c = mc.classify("inclination", near, f)
+        self.assertEqual((c["id"], c["inputs"]["off_deg"]), ("spread", 0.2))
+        self.assertEqual(mc.classify("inclination", far, f)["id"], "unexplained")
 
 
 class Liftoff(unittest.TestCase):
@@ -99,7 +109,7 @@ class Orbit(unittest.TestCase):
         self.assertEqual([k for k, x in w.items() if "cause" in x], ["node_time"])
         p = {q["key"]: q for q in sc["predictions"]}
         self.assertEqual((p["node_time"]["causes"], "causes" in p["liftoff"]), ({"unexplained": 1}, False))
-        self.assertEqual((sc["repeats"], [c["id"] for c in sc["causes"]]), ([], list(mc.CAUSES)))
+        self.assertEqual((sc["repeats"], [c["id"] for c in sc["causes"]]), ([], [*mc.CAUSES, *un.CAUSES]))
         json.dumps(sc)
 
     def test_site_moved_from_the_record(self):
@@ -123,7 +133,7 @@ class Capture(unittest.TestCase):
 class Calls(unittest.TestCase):
     def test_odds(self):
         for p, want in ((0.97, "against-odds"), (0.9, "against-odds"), (0.86, "chance")):
-            row = pr.score_row("vehicle", {"made": True, "value": "Lijian-1", "p": p, "method": "launch-1.22"},
+            row = pr.score_row("vehicle", {"made": True, "value": "Lijian-1", "p": p, "method": pr.CHANGED["vehicle"]},
                                {"vehicle": ("Ceres-1", "GCAT")})
             mc.attach([row], {}, {}, pr.CHANGED)
             self.assertEqual((row["cause"]["id"], row["cause"]["inputs"]["flew"], row["cause"]["current"]),
@@ -181,7 +191,7 @@ class Repeats(unittest.TestCase):
                          [False, True, True, False])
 
     def test_every_key_scored_has_rules(self):
-        self.assertEqual(set(mc.RULES), set(pr.KEYS) - {"stage_roles"})
+        self.assertEqual(set(mc.RULES), set(pr.KEYS) - {"stage_roles"} | {"azimuth"})
         for k, cs in mc.RULES.items():
             self.assertTrue(set(cs) <= set(mc.CAUSES) and cs[-1] in ("unexplained", "chance"), k)
 

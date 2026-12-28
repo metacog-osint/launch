@@ -1,7 +1,8 @@
 """The History tab's launch list: Launch's charted notices, GCAT's launch record and Launch Library 2's schedule, joined.
 
   ledger   every launch GCAT lists since LEDGER_SINCE: orbital, suborbital (sounding rockets, crewed flights,
-           atmospheric tests) and military missiles, tests and combat use alike (programs.GCAT_KIND). Backfilled
+           atmospheric tests) and military missiles, tests and combat use alike (programs.GCAT_KIND), and missile
+           tests alone since MISSILES_SINCE. Backfilled
            from GCAT's own tables (`python tools/launch.py backfill`), then kept current on every run from the 30
            days of GCAT launches in Orbit's snapshot (orbital only: Orbit publishes no others, so suborbital
            launches join when the backfill is run again), so an orbital launch joins the history without anyone
@@ -21,8 +22,10 @@ more than TURN_DEG off it; else the path a launch from the same site to the same
 inclination took through its own areas (borrow_paths()); else the payloads' inclination (GCAT) or the orbit's usual
 one (sun-synchronous, a space station), with the direction (north- or south-going) from the pad's closure history;
 GTO, GEO and deep-space launches go east (a deep-space payload's inclination is its final orbit's, so it sets
-nothing; not from a site in P.NO_EAST, which takes P.DEEP_SPACE_AZ); else the pad's most-used corridor. cos i = cos(latitude) x sin(az) holds
-for a launch without a dog-leg. An estimated path is great circles, not a ground track. A suborbital launch or a missile has no
+nothing; not from a site in P.NO_EAST, which takes P.DEEP_SPACE_AZ); else the pad's most-used corridor. A scheduled
+launch none of these but the corridor serves takes a path from flown history (flown_fallback()): its vehicle's last
+launch from the pad, else the corridor, else the bearing flown most from the pad, else the nearest site's; with none of
+them it says why (`path_why`). cos i = cos(latitude) x sin(az) holds for a launch without a dog-leg. An estimated path is great circles, not a ground track. A suborbital launch or a missile has no
 orbit to infer an azimuth from: its path is the bearing to its farthest closure area (drawn to that area, at any
 distance), else none.
 """
@@ -38,12 +41,14 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 
 from . import ascent as A
-from . import gcat, history, incbias, notam, overfly, pads, stages
+from . import asat as ASAT
+from . import cones, gcat, history, incbias, notam, overfly, pads, seawarn, stages
 from . import nfc as NFC
 from . import programs as P
-from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, time_match
+from .live import LONG_WINDOW_MAX_H, WINDOW_MAX_H, coarse as live_coarse, time_match, track_fit as live_track_fit
 
 LEDGER_SINCE = "2012-01-01"
+MISSILES_SINCE = "2009-01-01"      # missile tests go back further: the notices read for them do
 DEFAULT_PATH_NM = 1500
 AREA_NM = 2500        # closure areas farther than this from the pad do not set an azimuth
 TURN_DEG = 5          # a straight path through its areas this far off its own inclination's heading at the farthest
@@ -51,6 +56,14 @@ TURN_DEG = 5          # a straight path through its areas this far off its own i
 CROSS_DEG = 55        # an areas' bearing this far from both azimuths the record's own inclination allows gives way;
                       # nearer, it is a dog-leg (PSLV 39 deg, Jiuquan and Yellow Sea sun-synchronous 21-50, the Cape's
                       # polar corridor 36) and stands
+# A record listed in an orbit class (P.CLASS_INC) whose programme's last CLASS_RUN[0] to CLASS_RUN[1] launches to
+# inclinations in CLASS_BAND agree within CLASS_SPREAD_DEG aims at the latest of them in place of the class's typical
+# value (class_inc()). OneWeb flies 86.5-87.9 deg and Qianfan 89, both listed as polar: aimed at 97.6 deg, OneWeb L21
+# (7 Dec 2026) ended 9.6 deg off. Back-test on flown launches listed by LL2 as SSO or polar since 2024:
+# docs/validation/class-inclination.md.
+CLASS_RUN = (3, 5)
+CLASS_SPREAD_DEG = 2.0
+CLASS_BAND = (80.0, 105.0)
 MIN_AREA_NM = 50      # closure areas nearer the pad than this (a TFR round the pad) set no azimuth
 COARSE_MIN_NM = 150   # ... or than this from a coarse site point (a sea launch's platform is up to ~100 NM from it)
 SPREAD_DEG = 15       # areas within this of each other's bearing are one group (one ascent track)
@@ -61,7 +74,9 @@ NOPAD_HOURS = 72      # a charted event with no pad: a GCAT launch of its vehicl
 NOPAD_EARLY_HOURS = 3  # ... or this long before it opens
 REGION_RE = re.compile(r"\?$|\bVarious\b|\bMobile\b|(?<!On-)\bSea\b|\bOcean\b|launch location|Launch Area|Barentsovo",
                        re.I)  # a GCAT site that is a region, not a pad ("Mobile launchers in Iran?")
-LL2_FLOWN = {"Success", "Failure", "Partial Failure"}
+# Launch Library 2's statuses for a launch that has lifted off. "In Flight" and "Deployed" (Payload Deployed) come
+# before the final Success: Starship Flight 16 read "Deployed" for hours after its launch on 21 Dec 2026.
+LL2_FLOWN = {"Success", "Failure", "Partial Failure", "In Flight", "Deployed"}
 
 
 def _dt(s: str | None) -> datetime | None:
@@ -120,9 +135,10 @@ def _gcat_record(tag, when, vehicle_raw, flight, mission, agency, country, outco
 
 
 def from_gcat_tables(launch_rows: list[dict], sat_rows: list[dict], sites: dict, orgs: dict, now: str,
-                     since: str = LEDGER_SINCE) -> list[dict]:
+                     since: str = LEDGER_SINCE, missiles_since: str | None = None) -> list[dict]:
     """The backfill: GCAT launch.tsv rows of every kind in programs.GCAT_KIND (orbital, deep space, near-orbital,
-    suborbital, crewed suborbital, atmospheric, missile, lofted missile) dated since `since`, with each launch's
+    suborbital, crewed suborbital, atmospheric, missile, lofted missile) dated since `since`, and missile tests
+    (not combat use) since `missiles_since` when that is earlier, with each launch's
     payloads from the object catalogs (satcat, satcat100k). The launching country is the first launch agency's
     state (GCAT orgs.tsv), else the site's. A site GCAT gives with a "?" is read as that site and marked uncertain;
     a suborbital launch keeps its apogee and range (km, GCAT) and has no inclination; an orbital one its orbit
@@ -148,7 +164,8 @@ def from_gcat_tables(launch_rows: list[dict], sat_rows: list[dict], sites: dict,
         kind = P.GCAT_KIND[code[0]]
         orbital = kind in P.ORBITAL_KINDS
         when = gcat.vague_date(r.get("Launch_Date", ""))
-        if not when["date"] or when["date"] < since:
+        test = P.launch_kind(kind, r.get("Category")) in (P.MISSILE, P.LOFTED)
+        if not when["date"] or when["date"] < (min(since, missiles_since or since) if test else since):
             continue
         tag = r.get("Launch_Tag", "")
         p = sorted(pls.get(tag, []), key=lambda x: x["jcat"])
@@ -290,8 +307,11 @@ def _keep_closure(store: dict, key, c: dict) -> None:
 def closures_holding(cl: list[dict], time: str | None, precision: str | None = None) -> list[dict]:
     """The stored closures that are still this launch's: a window holds its time by live.match()'s rule, and `window`
     is set to that one. The rest stay in the ledger and are left off the record (a slipped launch's old closures).
-    A time known only to the day takes a window within 24 h of it. With a coarser time, no time or an unreadable
-    window, nothing can be tested and the closure stays."""
+    A time known only to the day takes a window within 24 h of it. A listing known only to the week or coarser
+    (live.coarse()) has a placeholder for a date, and keeps only the closures whose notice names its mission. With no time
+    or an unreadable window, nothing can be tested and the closure stays."""
+    if live_coarse(precision):
+        return [c for c in cl if c.get("named")]
     t = _dt(time)
     if not t or (precision not in LIVE_NET_PRECISE and precision != "Day"):
         return list(cl)
@@ -316,11 +336,12 @@ def merge(*ledgers: dict | None) -> dict:
     """Union of ledgers by record id; where both hold a record the later `updated` wins. Nothing is dropped. A site
     keeps the first ledger's reading (the committed backfill, from GCAT's sites table with Launch's current names and
     region flags); a later ledger adds sites it lacks and fields its reading lacks."""
-    launches, closures, sites, since = {}, {}, {}, LEDGER_SINCE
+    launches, closures, sites, since, missiles = {}, {}, {}, LEDGER_SINCE, None
     for lg in ledgers:
         if not lg:
             continue
         since = min(since, lg.get("since") or since)
+        missiles = min((x for x in (missiles, lg.get("missiles_since")) if x), default=None)
         for code, st in (lg.get("sites") or {}).items():
             sites[code] = {**st, **sites[code]} if code in sites else st
         for r in lg.get("launches") or []:
@@ -334,7 +355,7 @@ def merge(*ledgers: dict | None) -> dict:
         for c in lg.get("closures") or []:
             _keep_closure(closures, c["id"], c)
     rows = sorted(launches.values(), key=lambda r: (r.get("time") or r.get("date") or "", r["id"]))
-    return {"version": 1, "since": since, "launches": rows, "closures": sorted(closures.values(), key=lambda c: c["id"]),
+    return {"version": 1, "since": since, **({"missiles_since": missiles} if missiles else {}), "launches": rows, "closures": sorted(closures.values(), key=lambda c: c["id"]),
             "sites": dict(sorted(sites.items()))}
 
 
@@ -438,6 +459,9 @@ def _band_support(az: float, bands: list[dict]) -> float:
     return sum(b["events"] * math.exp(-(_adiff(az, (b["from"] + b["to"]) / 2) / 10) ** 2) for b in bands or [])
 
 
+ASSUMED = "north-going assumed (no closure history to choose by)"
+
+
 def choose(options: list[float], bands: list[dict], site: str | None, polar: bool = False) -> tuple[float, str]:
     """Pick the azimuth the pad's closure history supports; else, for a polar or sun-synchronous orbit, the
     site's usual direction; else north-going (assumed, and said so)."""
@@ -452,7 +476,7 @@ def choose(options: list[float], bands: list[dict], site: str | None, polar: boo
     if want in ("N", "S"):
         pick = min(options, key=lambda o: _adiff(o, 0 if want == "N" else 180))
         return pick, ("south" if want == "S" else "north") + "-going, " + why
-    return min(options, key=lambda o: _adiff(o, 0)), "north-going assumed (no closure history to choose by)"
+    return min(options, key=lambda o: _adiff(o, 0)), ASSUMED
 
 
 def site_bands(corridors: list[dict], sites: dict) -> dict[str, list[dict]]:
@@ -574,16 +598,54 @@ def kept_first_az(pad, pts: list[list[float]]) -> float:
     return round(history.bearing(pad[1], pad[0], pts[0][1], pts[0][0]), 1)
 
 
-def _target_inc(inc, inc_note, orbit_code, orbit) -> tuple[float | None, str | None, bool]:
+def class_hist(items) -> dict[str, list[tuple[str, float]]]:
+    """Programme -> [(time, inclination)] in time order, from (programmes, time, inclination) of flown orbital
+    launches, kept only for inclinations in CLASS_BAND (a constellation's polar shells, not its others)."""
+    out: dict[str, list] = {}
+    for progs, t, inc in items:
+        if t and inc and CLASS_BAND[0] <= inc <= CLASS_BAND[1]:
+            for p in progs or []:
+                out.setdefault(p, []).append((t, inc))
+    for v in out.values():
+        v.sort()
+    return out
+
+
+def class_inc(hist: dict, progs, before: str | None) -> tuple[float, str] | None:
+    """(inclination, what it is) for a record listed in an orbit class with no inclination of its own: the latest of
+    its programme's last CLASS_RUN launches before `before`, when at least CLASS_RUN[0] of them agree within
+    CLASS_SPREAD_DEG (class_hist()). None when no programme's do."""
+    for p in progs or []:
+        prior = [x for x in hist.get(p, []) if x[0] < (before or "9999")][-CLASS_RUN[1]:]
+        if len(prior) >= CLASS_RUN[0] and max(i for _, i in prior) - min(i for _, i in prior) <= CLASS_SPREAD_DEG:
+            return prior[-1][1], (f"inclination {prior[-1][1]:g}° (the last {len(prior)} {p} launches to a polar "
+                                  f"orbit agree within {CLASS_SPREAD_DEG:g}°, GCAT; the listing gives only the orbit "
+                                  "class)")
+    return None
+
+
+def _target_inc(inc, inc_note, orbit_code, orbit, cls=None) -> tuple[float | None, str | None, bool]:
     """The inclination a path is aimed at, what it is, and whether it is the record's own (its payloads', its
-    station's or its orbit class's; not one borrowed from an earlier launch)."""
+    station's or its orbit class's, or for a class its programme's agreeing recent launches' (`cls`, class_inc());
+    not one borrowed from an earlier launch)."""
     if inc is not None and inc > 0:
         return inc, inc_note or f"payload inclination {inc:g}° (GCAT)", inc_note is None
     if orbit_code in P.STATION_INC:
         return P.STATION_INC[orbit_code], f"space station inclination {P.STATION_INC[orbit_code]:g}°", True
+    if orbit in P.CLASS_INC and cls:
+        return cls[0], cls[1], True
     if orbit in P.CLASS_INC:
         return P.CLASS_INC[orbit], f"sun-synchronous inclination, about {P.CLASS_INC[orbit]:g}°", True
     return None, None, False
+
+
+def _assumed_off(inc, off: float) -> str:
+    """What a path's basis adds when the inclination it turns onto is assumed (no payload inclination is known) and
+    lies more than TURN_DEG off the line of the launch's own closure areas."""
+    if inc is not None and inc > 0:
+        return ""
+    return (f"; no payload inclination is known, and the areas' own line lies {off:.0f}° off the orbit assumed, so "
+            "the heading beyond the areas is unclear")
 
 
 def _going_north(pad, az: float, inc: float, site: str | None) -> bool | None:
@@ -602,7 +664,7 @@ def _going_north(pad, az: float, inc: float, site: str | None) -> bool | None:
 
 def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None, inc_note=None,
                orbit_code=None, orbit=None, suborbital=False, coarse=False, time=None, others=None,
-               used: list | None = None, orbit_km=None) -> dict | None:
+               used: list | None = None, orbit_km=None, cls_inc=None) -> dict | None:
     """{kind, az, nm, basis} for a record, or None; kind is always "estimated". `areas`: [{azimuth, downrange_nm}],
     optionally with centroid, tie, notice, windows and schedule (`ascent.select()`). A path through its closure
     areas that bends (`ascent.bends()`) has `via` ([[lon, lat]], the ascent areas in order of distance) and runs on
@@ -618,8 +680,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
     (ascent.select()). `used`: a list that gains the areas a path was drawn through (live_paths()). An internal `_by`
     key ("areas", "inc", ...) is popped by build_index, and so are `_pts` (the area points within AREA_NM, for
     analog_far()) and `_aside` on a path through areas. `orbit_km`: GCAT's [perigee, apogee] for the launch, for the
-    later-pass test (ascent.Orbit). An area may carry `onward_inc` (live_paths(): the inclination its bearing
-    gives, corrected on the site's past launches): when the record has no inclination of its own, a path that bends
+    later-pass test (ascent.Orbit). `cls_inc`: class_inc() for a record listed in an orbit class. An area may carry
+    `onward_inc` (live_paths(): the inclination its bearing gives, corrected on the site's past launches): when the record has no inclination of its own, a path that bends
     runs on from its farthest area on that inclination's heading there, in place of the last leg's."""
     if not pad:
         return None
@@ -632,7 +694,7 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
             used.append(far)
         return {"kind": "estimated", "az": far["azimuth"], "nm": round(far["downrange_nm"]),
                 "basis": "bearing from the pad to its farthest closure area, drawn to it (a suborbital flight)"}
-    target, what, own = _target_inc(inc, inc_note, orbit_code, orbit)
+    target, what, own = _target_inc(inc, inc_note, orbit_code, orbit, cls_inc)
     lo_nm = COARSE_MIN_NM if coarse else MIN_AREA_NM
     near = [x for x in ar if lo_nm <= x["downrange_nm"] <= AREA_NM]
     beyond = [x for x in ar if x["downrange_nm"] > AREA_NM]
@@ -672,6 +734,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                     best = min(t_opts, key=lambda o: _adiff(o, leg))
                     if t_direct and _adiff(best, leg) <= 45:
                         head, how = best, f"the heading of {what} there"
+                        if _adiff(best, leg) > TURN_DEG:
+                            how += _assumed_off(inc, _adiff(best, leg))
                 elif est is not None:
                     # No inclination of the record's own (an upcoming launch with an unlisted payload): the farthest
                     # area's own reading sets the heading. Taiyuan, 11 Dec 2026: the last leg arrived on 181 deg,
@@ -682,6 +746,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                         head, how = best, (f"the heading there of the inclination that area's bearing gives, about "
                                            f"{est:g}° (corrected on past launches from the site; no payload "
                                            "inclination is known)")
+                if _adiff(head, kept_first_az(pad, pts)) > A.REVERSE_DEG:
+                    head, how = leg, "the last leg's heading"   # the onward heading never turns the line back
                 dists = sorted(round(x["downrange_nm"]) for x in kept)
                 return {"kind": "estimated", "az": round(head, 1), "nm": round(done + tail), "via": pts, "_by": "areas",
                         "_n": n_areas, "_pts": read_pts, "_aside": set_aside,
@@ -712,7 +778,8 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
                             "nm": round(A.legs_nm(pad, pts[-1:]) + max(100.0, 0.15 * far["downrange_nm"])),
                             "via": pts[-1:], "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside,
                             "basis": basis + f", then on the heading of {what} there ({_adiff(best, leg):.0f}° off the "
-                                             "areas' line: a dog-leg)" + set_aside}
+                                             "areas' line: a dog-leg)" + _assumed_off(inc, _adiff(best, leg))
+                                     + set_aside}
             return {"kind": "estimated", "az": line_az, "nm": round(max(200, far["downrange_nm"] * 1.15)),
                     "basis": basis + set_aside, "_by": "areas", "_n": n_areas, "_pts": read_pts, "_aside": set_aside}
     elif aside:
@@ -750,9 +817,120 @@ def infer_path(pad, site: str | None, bands: list[dict], *, areas=None, inc=None
     good = [b for b in bands or [] if b["events"] >= 3]
     if good:
         b = max(good, key=lambda b: b["events"])
-        return {"kind": "estimated", "az": b["from"] + 2.5, "nm": DEFAULT_PATH_NM,
+        return {"kind": "estimated", "az": b["from"] + 2.5, "nm": DEFAULT_PATH_NM, "fallback": "corridor",
                 "basis": f"the site's most-used corridor ({b['events']} charted events)"}
     return None
+
+
+# ---------- a pad's flown corridor ----------
+# The bearings launches from a pad have flown, read from their own closure areas: a path estimate that leaves the pad
+# well off all of them is not a plausible ascent. Starbase, 18 Dec 2026: Starship Flight 16's estimate took the
+# north-going branch of 30.5 deg (72.5 deg, "assumed"), so its live areas at 104-116 deg were set aside as off that
+# bearing, and a Mexican notice 1,121 NM out on 285.6 deg, the ship's return corridor, drew the path west over
+# Mexico, although every launch from there had flown 96-100 deg.
+
+CORRIDOR_MIN = 3        # launches whose own closure areas set their path, from within FALLBACK_PAD_NM, before a pad's
+                        # corridor is read
+CORRIDOR_DEG = 20       # a branch within this of a bearing flown from the pad is the one flown
+CORRIDOR_ASIDE_DEG = 60  # an area farther than this from every bearing flown from the pad is set aside: a pad's corridor
+                         # can be thin (CHORUS's own area at Cape Canaveral's SLC-40 lay 42 deg off its four), and
+                         # Flight 16's stray area lay 169 deg off (docs/validation/plausible-paths.md)
+CORRIDOR_ARC_DEG = 5    # bearings within this of each other are one arc in the words
+CORRIDOR_INC_DEG = 5.0  # launches to within this of an inclination flew the branch a launch to it takes (back-test:
+                        # docs/validation/plausible-paths.md; 2 deg found too few, a pad's corridor alone chose wrong)
+
+
+def flown_bearings(recs: list[dict]) -> list[dict]:
+    """[{pad, time, id, az: [bearings]}] for each flown launch whose path was read from its own closure areas (the
+    path's area points within AREA_NM, `path._pts`): the bearing from its pad to each point. A borrowed path, one from
+    the inclination alone and one from history carry no area points and count for nothing."""
+    out = []
+    for d in recs:
+        p = d.get("path") or {}
+        if d.get("status") == "launched" and d.get("pad") and d.get("time") and p.get("_pts") and not coarse_site(d):
+            pad = d["pad"]
+            out.append({"pad": pad, "time": d["time"], "id": d["id"], "inc": d.get("inc"),
+                        "az": [history.bearing(pad[1], pad[0], y, x) for x, y in p["_pts"]]})
+    return out
+
+
+def pad_corridor(pad, before: str | None, flown: list[dict], skip: str | None = None, inc: float | None = None,
+                 least: int = CORRIDOR_MIN) -> dict | None:
+    """{bearings, n, words} flown from within FALLBACK_PAD_NM of `pad` by launches before `before` (`skip`: a record
+    id left out; `inc`: only those to within CORRIDOR_INC_DEG of it), or None with fewer than `least` of them.
+    `words`: the arcs, as "96-100°, 117°"."""
+    if not pad:
+        return None
+    near = [f for f in flown if f["id"] != skip and (before is None or f["time"] < before)
+            and (inc is None or (f.get("inc") is not None and abs(f["inc"] - inc) <= CORRIDOR_INC_DEG))
+            and notam.haversine_nm(pad[1], pad[0], f["pad"][1], f["pad"][0]) <= FALLBACK_PAD_NM]
+    if len(near) < least:
+        return None
+    az = sorted({round(a % 360, 1) for f in near for a in f["az"]})
+    arcs = [[az[0], az[0]]]
+    for a in az[1:]:
+        if a - arcs[-1][1] <= CORRIDOR_ARC_DEG:
+            arcs[-1][1] = a
+        else:
+            arcs.append([a, a])
+    if len(arcs) > 1 and arcs[0][0] + 360 - arcs[-1][1] <= CORRIDOR_ARC_DEG:
+        arcs[0][0] = arcs.pop()[0]
+    words = ", ".join(f"{lo:.0f}°" if round(lo) == round(hi) else f"{lo:.0f}-{hi:.0f}°" for lo, hi in arcs)
+    return {"bearings": az, "n": len(near), "words": words}
+
+
+def corridor_off(cor: dict | None, az: float) -> float:
+    """How far bearing `az` lies from the nearest bearing flown in the corridor `cor` (0 without one)."""
+    return min(_adiff(az, b) for b in cor["bearings"]) if cor else 0.0
+
+
+def corridor_words(cor: dict) -> str:
+    return f"{cor['words']}, from {cor['n']} launches read from their own closure areas"
+
+
+def flown_branch(pad, inc: float, before: str | None, flown: list[dict], skip: str | None = None):
+    """(the azimuth of the two `inc` allows from the pad that launches from it have flown, why), or None: the one
+    nearer the bearings of launches from the pad to within CORRIDOR_INC_DEG of `inc` (one is enough), when it lies
+    within CORRIDOR_DEG of them. A pad's corridor alone decides nothing: Cape Canaveral's SLC-40 has flown both
+    ways, and its four launches read from their own areas (87-151 deg) took Cygnus NG-25 (51.66 deg, flown at 46)
+    south-east."""
+    opts, direct = branches(pad[1], inc)
+    if not direct or len(opts) < 2:
+        return None
+    same = pad_corridor(pad, before, flown, skip=skip, inc=inc, least=1)
+    if same:
+        best = min(opts, key=lambda o: corridor_off(same, o))
+        if corridor_off(same, best) <= CORRIDOR_DEG:
+            return best, (f"the branch launches from this pad to within {CORRIDOR_INC_DEG:g}° of that inclination "
+                          f"have flown ({same['words']}, from {same['n']} launch{'' if same['n'] == 1 else 'es'} read "
+                          "from their own closure areas)")
+    return None
+
+
+def corridor_branches(recs: list[dict], world=None, flown: list[dict] | None = None) -> int:
+    """A path from an inclination alone whose branch was assumed (choose(): no closure history to choose by) takes
+    the branch launches from its pad have flown (flown_branch(), launches before it), and says so. Runs before
+    borrow_paths(), on paths still carrying `_by` and `_inc`. Returns how many changed branch."""
+    flown = flown_bearings(recs) if flown is None else flown
+    n = 0
+    for r in recs:
+        p = r.get("path") or {}
+        if p.get("_by") != "inc" or not p.get("_inc") or p.get("via") or not r.get("pad") or ASSUMED not in p.get("basis", ""):
+            continue
+        got = flown_branch(r["pad"], p["_inc"], r.get("time"), flown, skip=r["id"])
+        if not got:
+            continue
+        best, why = got
+        n += _adiff(best, p["az"]) > 0.05
+        p["az"] = best
+        p["basis"] = p["basis"].replace(ASSUMED, why)
+        if world is not None:
+            over = overfly.overflight(world, r)
+            if over is not None:
+                r["over"] = over
+            else:
+                r.pop("over", None)
+    return n
 
 
 # ---------- Live tab: scheduled launches through their coinciding closure areas ----------
@@ -766,7 +944,7 @@ LIVE_TIME_DEG = SPREAD_DEG      # a time-only match this near the launch's expec
 LIVE_NET_PRECISE = {None, "Second", "Minute", "Hour"}
 
 
-ANALOG_NM = 10        # an earlier launch is an analog when one of its area points lies this near each live point
+ANALOG_NM = 10        # an earlier launch is an analog when one of its area points lies this near the farthest live point
 ANALOG_LAST = 3       # the latest analogs set the far point (their median); one is enough
 ANALOG_SITE_NM = 30   # ... from a pad this near the launch's
 
@@ -777,9 +955,10 @@ def analog_far(pad, pts: list[list[float]], before: str | None, donors: list[dic
     7 Dec, the stage-2 area in Vietnam's FIR on 9 Dec), and the line through the near areas alone misses it. `pts`:
     the live path's area points in order of distance. `donors`: flown orbital records in time order whose path runs
     through two or more area points (`path._pts`). An analog was launched before `before` from within
-    ANALOG_SITE_NM of the pad, has a point (not its last) within ANALOG_NM of every one of `pts`, and its last point
-    lies farther out than the live path's by more than the width areas are clustered at. The point is the median
-    longitude and latitude of the last points of the latest ANALOG_LAST analogs."""
+    ANALOG_SITE_NM of the pad, has a point (not its last) within ANALOG_NM of the last of `pts` (launch-1.75; before,
+    of every one of them), and its last point lies farther out than the live path's by more than the width areas are
+    clustered at. The point is the median longitude and latitude of the last points of the latest ANALOG_LAST
+    analogs."""
     if not pts:
         return None
     reach = notam.haversine_nm(pad[1], pad[0], pts[-1][1], pts[-1][0])
@@ -790,7 +969,7 @@ def analog_far(pad, pts: list[list[float]], before: str | None, donors: list[dic
             continue
         if notam.haversine_nm(dpad[1], dpad[0], dp[-1][1], dp[-1][0]) - reach <= max(A.CLUSTER_NM, A.CLUSTER_FRAC * reach):
             continue
-        if all(min(notam.haversine_nm(p[1], p[0], q[1], q[0]) for q in dp[:-1]) <= ANALOG_NM for p in pts):
+        if min(notam.haversine_nm(pts[-1][1], pts[-1][0], q[1], q[0]) for q in dp[:-1]) <= ANALOG_NM:
             hits.append(d)
     hits = hits[-ANALOG_LAST:]
     if not hits:
@@ -805,8 +984,8 @@ def _analog_path(pad, p: dict, used: list[dict], found) -> dict:
     """The live path `p` with the analogs' far point added (analog_far()), or with a note that there is none."""
     aside = p.get("_aside") or ""
     if not found:
-        p["basis"] += (f"; no earlier launch from this site had areas within {ANALOG_NM} NM of each of these and one "
-                       "farther out, so nothing is added beyond them")
+        p["basis"] += (f"; no earlier launch from this site had an area within {ANALOG_NM} NM of the farthest of these "
+                       "and one farther out, so nothing is added beyond them")
         return p
     pf, hits = found
     via = list(p.get("via") or p["_pts"][-1:]) + [pf]
@@ -815,11 +994,11 @@ def _analog_path(pad, p: dict, used: list[dict], found) -> dict:
     out = f"{dists[0]:,}-{dists[-1]:,}" if dists[0] != dists[-1] else f"{dists[0]:,}"
     names = ", ".join(f"{h.get('vehicle') or 'launch'} of {h['time'][:10]} ({h['id']})" for h in hits)
     if len(hits) == 1:
-        whose = (f"the farthest closure area of an earlier launch from this site whose areas lay within {ANALOG_NM} NM "
-                 f"of each of these ({names})")
+        whose = (f"the farthest closure area of an earlier launch from this site with an area within {ANALOG_NM} NM "
+                 f"of the farthest of these ({names})")
     else:
         whose = (f"the median point of the farthest closure areas of the last {len(hits)} earlier launches from this "
-                 f"site whose areas lay within {ANALOG_NM} NM of each of these ({names})")
+                 f"site with an area within {ANALOG_NM} NM of the farthest of these ({names})")
     return {"kind": "estimated", "az": round(A.final_bearing(via[-2], pf), 1),
             "nm": round(A.legs_nm(pad, via) + max(100.0, 0.15 * far_nm)), "via": via,
             "analog": {"point": pf, "launches": [h["id"] for h in hits]},
@@ -838,6 +1017,73 @@ def _expected_az(r: dict) -> float | None:
     return p.get("az")
 
 
+# What a live area set aside before the path is read says on the card (the row's `why`) and in the path's basis. A
+# notice's own word "reentry" sets nothing aside: Mexico's notices call a launch's stage drop zones on the ascent line
+# "DANGEROUS AREA FOR REENTRY OF ROCKET LAUNCH" (B5979/26 MMFR, Starship Flight 16, 151 and 518 NM out on 115 and
+# 110 deg), as they do a booster's landing area off Baja (B5691/26 MMFR, "REENTRY OF ROCKET SPACEX 15-21 STAGE 1").
+ASIDE = {"corridor": "outside the pad's flown corridor"}
+
+
+def _cand(a: dict, m: dict, row: dict, la: float, lo: float, az: float, nm: float) -> dict:
+    """A live area as an infer_path() area. Its inclination reading sets an onward heading only where past launches
+    corrected it (inclination_n) or a ground track gave it: the bearing's plain reading is the great circle's own."""
+    read = m.get("inclination_est") if (m.get("inclination_n") or m.get("track")) else None
+    return {"ring": a["ring"], "centroid": [round(lo, 4), round(la, 4)], "azimuth": round(az, 1),
+            "downrange_nm": round(nm, 1), "tie": A.TIE_WINDOW, "notice": m.get("area"), "onward_inc": read, "_m": m,
+            "windows": [[w["start"], w["end"]] for w in a.get("windows") or [] if w.get("start") and w.get("end")],
+            "_row": row}
+
+
+# A launch with nothing of its own to give a heading takes one from its time-only areas when several of them lie on one line
+# from the pad (launch-1.68, docs/validation/line-areas.md). Vega-C IRIDE 1, 23 Dec 2026: four areas at 244 and 996 NM on
+# 50 and 44 deg, and the path drawn was the last Vega C's, 16.6 deg. A bearing taken from an earlier launch to the same
+# inclination is not given up for a line: the areas of another launch in the same window lie on one too (Starship Flight
+# 16's, from Vandenberg, on 18 Dec 2026).
+
+LINE_MIN = 2            # areas on one line, at distances of their own, that give a first bearing ...
+LINE_GAP_NM = 100       # ... each this much farther out than the last
+LINE_FAR_NM = 500       # ... the farthest at least this far: a first drop area alone can lie well off the orbit's bearing
+
+
+def no_bearing(r: dict) -> bool:
+    """Whether nothing gives the record a first bearing: no estimate, only the site's usual corridor, or the
+    north-going one of two branches because nothing chose between them (ASSUMED)."""
+    p = r.get("path") or {}
+    return not p or p.get("fallback") == "corridor" or ASSUMED in (p.get("basis") or "")
+
+
+def line_areas(pts: list[tuple]) -> list[tuple]:
+    """Of `pts` ((bearing, NM, ...) of a launch's time-only areas), the largest group within LIVE_TIME_DEG of one of
+    their bearings that holds LINE_MIN areas at least LINE_GAP_NM apart in distance and reaches LINE_FAR_NM, nearest
+    first; of two the same size the one that reaches farther; else []."""
+    best: list = []
+    for az, *_ in pts:
+        g = sorted((x for x in pts if _adiff(x[0], az) <= LIVE_TIME_DEG), key=lambda x: x[1])
+        steps, last = 0, None
+        for x in g:
+            if last is None or x[1] - last >= LINE_GAP_NM:
+                steps, last = steps + 1, x[1]
+        if steps >= LINE_MIN and g[-1][1] >= LINE_FAR_NM and (not best or (len(g), g[-1][1]) > (len(best), best[-1][1])):
+            best = g
+    return best
+
+
+def _time_only(r: dict, ms: list[dict], areas: list[dict], held: dict[int, set], cor: dict | None) -> list[tuple]:
+    """(bearing, NM) of the areas a launch's time alone ties, MIN_AREA_NM to AREA_NM from its pad and inside the
+    pad's flown corridor, that name no other launch or vehicle and that no other scheduled launch holds (`held`)."""
+    pad, out = r["pad"], []
+    for m in ms:
+        i = m.get("area_i")
+        a = areas[i] if isinstance(i, int) and 0 <= i < len(areas) else None
+        if not a or not a.get("ring") or m.get("level") != "time" or m.get("names_other") or held.get(i, set()) - {r["ll2"]}:
+            continue
+        la, lo = notam.centroid(a["ring"])
+        az, nm = history.bearing(pad[1], pad[0], la, lo), notam.haversine_nm(pad[1], pad[0], la, lo)
+        if MIN_AREA_NM <= nm <= AREA_NM and corridor_off(cor, az) <= CORRIDOR_ASIDE_DEG:
+            out.append((az, nm))
+    return out
+
+
 def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_by_site: dict, world=None) -> int:
     """Each upcoming record with live.match() rows gains `live.closures`: every coinciding area with its role, `path`
     (the estimate runs through it), `pad` (nearer the pad than MIN_AREA_NM) or `coincidence` (with `why`). When any
@@ -852,6 +1098,8 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     reading, else the farthest area's) for the onward track (site_src/track.js). Each closure row gains `stage`, the
     likely role of an area at its distance and bearing (stages.role()), where the vehicle's past launches from the
     site support one. Flown paths through areas keep `pts`, the area points they were read from.
+    A launch with nothing to give it a first bearing (no_bearing()) takes the bearing of the farthest of its time-only
+    areas that lie on one line from the pad (line_areas()), and the basis says so.
     A launch listed only to the day has no time of day to test an area's window against: only the areas live.match()
     placed for it (`day_listing` rows) count, the path is read from them without the window test, and the basis
     says so.
@@ -862,6 +1110,13 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
     for m in matches or []:
         by.setdefault(m.get("launch"), []).append(m)
     zones = stages.zones(recs, key=_veh_key)
+    flown = flown_bearings(recs)
+    cls_hist = class_hist((d.get("programmes"), d.get("time"), d.get("inc")) for d in recs
+                          if d.get("status") == "launched" and d.get("kind") == P.ORBITAL)
+    held: dict[int, set] = {}     # the areas a scheduled launch holds by place or by its mission's name
+    for m in matches or []:
+        if m.get("level") != "time" or m.get("named_by") == "mission":
+            held.setdefault(m.get("area_i"), set()).add(m.get("launch"))
     n = 0
     for r in recs:
         if r.get("status") != "upcoming" or not r.get("pad") or r.get("ll2") not in by:
@@ -869,7 +1124,13 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
         pad = r["pad"]
         expected = _expected_az(r)
         precise = r.get("net_precision") in LIVE_NET_PRECISE
-        rows, cands = [], []
+        sub = r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN)
+        # Orbital launches only (the corridor is read from them), from a pad that is not a coarse point.
+        cor = None if sub or coarse_site(r) else pad_corridor(pad, r.get("time"), flown)
+        line = line_areas(_time_only(r, by[r["ll2"]], areas, held, cor)) if precise and not sub and no_bearing(r) else []
+        if line:
+            expected = line[-1][0]
+        rows, cands, aside = [], [], {}
         for m in by[r["ll2"]]:
             i = m.get("area_i")
             a = areas[i] if isinstance(i, int) and 0 <= i < len(areas) else None
@@ -892,33 +1153,39 @@ def live_paths(recs: list[dict], matches: list[dict], areas: list[dict], bands_b
                 row["why"] = f"{nm:,.0f} NM from the pad, farther than an ascent's closure areas are read"
             elif m.get("level") == "time" and m.get("named_by") != "mission" and expected is None:
                 row["why"] = (("the notice names the vehicle" if m.get("named") else "the time fits")
-                              + ", and there is no expected bearing to test the place against")
+                              + ", and nothing listed for the launch gives an expected bearing to test the place against")
             elif m.get("level") == "time" and m.get("named_by") != "mission" and _adiff(az, expected) > LIVE_TIME_DEG:
-                row["why"] = f"{'the notice names the vehicle' if m.get('named') else 'the time fits'}, but it lies {_adiff(az, expected):.0f}\u00b0 off the launch's expected bearing"
+                row["why"] = f"{'the notice names the vehicle' if m.get('named') else 'the time fits'}, but it lies {_adiff(az, expected):.0f}\u00b0 off {'the line of the other areas that fit it' if line else "the launch's expected bearing"}"
+            # An area near the launch's own expected bearing stays, whatever the corridor: a pad's corridor can be
+            # thin (Cape Canaveral's SLC-40 had four launches read from their own areas, 88-152 deg, and Cygnus
+            # NG-25's areas lay on 46 deg, the station's heading).
+            elif corridor_off(cor, az) > CORRIDOR_ASIDE_DEG and (expected is None or _adiff(az, expected) > LIVE_TIME_DEG):
+                row["why"] = (f"set aside: {ASIDE['corridor']} ({corridor_words(cor)}): {corridor_off(cor, az):.0f}\u00b0 "
+                              "off the nearest")
+                aside["corridor"] = aside.get("corridor", 0) + 1
             else:
-                # The area's inclination reading sets an onward heading only where past launches corrected it
-                # (inclination_n) or a ground track gave it: the bearing's plain reading is the great circle's own.
-                read = m.get("inclination_est") if (m.get("inclination_n") or m.get("track")) else None
-                cands.append({"ring": a["ring"], "centroid": [round(lo, 4), round(la, 4)], "azimuth": round(az, 1),
-                              "downrange_nm": round(nm, 1), "tie": A.TIE_WINDOW, "notice": m.get("area"),
-                              "onward_inc": read, "_m": m,
-                              "windows": [[w["start"], w["end"]] for w in a.get("windows") or []
-                                          if w.get("start") and w.get("end")], "_row": row})
+                cands.append(_cand(a, m, row, la, lo, az, nm))
         if not rows:
             continue
         used: list[dict] = []
-        sub = r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN)
+        cls = (class_inc(cls_hist, r.get("programmes"), r.get("time"))
+               if not sub and r.get("orbit") in P.CLASS_INC else None)
         p = infer_path(pad, r.get("site"), bands_by_site.get(r.get("site") or "", []), areas=cands,
                        orbit=None if sub else r.get("orbit"), suborbital=sub,
-                       time=r.get("time") if precise else None, used=used) if cands else None
+                       time=r.get("time") if precise else None, used=used, cls_inc=cls) if cands else None
         if p and used:
             for c in used:
                 c["_row"]["role"] = "path"
+            if aside:
+                p["basis"] += "; set aside: " + ", ".join(f"{k} {ASIDE[x]}" for x, k in aside.items())
             if not sub and p.get("_pts"):
                 p = _analog_path(pad, p, used, analog_far(pad, p["_pts"], r.get("time"), donors))
             one = None if sub else launch_reading(pad, used)
             if one:
                 r.setdefault("live", {})["inclination"] = one
+            if line and any(c["_m"].get("level") == "time" and c["_m"].get("named_by") != "mission" for c in used):
+                p["basis"] += ("; nothing listed for the launch gives a heading, and these areas count because their "
+                               "windows hold its time and they lie on one line from the pad")
             if not precise:
                 p["basis"] += ("; the listing gives only the day, so these areas count because their windows open "
                                "that UTC day and the place fits, not by a time of day")
@@ -972,6 +1239,161 @@ def launch_reading(pad, used: list[dict]) -> dict | None:
                         "squared over each reading's spread (its past errors and the area's width); the range, "
                         f"{incbias.RANGE_Z:g} times the tightest area's spread, {held}")
     return one
+
+
+# ---------- a path from flown history ----------
+# A scheduled launch with no closure area on its path, and nothing listed that gives a heading, takes one from what has
+# flown. Each is a weak estimate and says so (`path.fallback`, and the basis); the back-test is
+# docs/validation/flown-fallback.md (tools/backtest_fallback.py).
+
+FALLBACK_PAD_NM = 30     # launches from this near count as flown from the same pad
+NEARBY_NM = 1000         # a pad nothing has flown from takes the nearest site's practice within this, the same country's
+SSO_INC = (96.0, 100.0)  # a flight to this inclination is read as sun-synchronous, whatever class GCAT gives it
+NO_LOW_ORBIT = ("GTO / GEO", "Deep space / lunar")   # these go east whatever the site usually does: no guide to another orbit
+WEAK = "a weak estimate from past flights, read from no closure area of this launch"
+
+
+def flown_donors(recs: list[dict]) -> list[dict]:
+    """The flown launches a path can be taken from, in time order: to orbit, not bound for GTO or deep space, with a
+    pad and a path of their own (its closure areas' or its inclination's, not one taken from history)."""
+    return sorted((d for d in recs if d.get("status") == "launched" and d.get("kind") == P.ORBITAL and d.get("pad")
+                   and d.get("time") and d.get("orbit") not in NO_LOW_ORBIT and (d.get("path") or {}).get("az") is not None
+                   and not d["path"].get("fallback")), key=lambda d: d["time"])
+
+
+def _pad_nm(a: dict, b: dict) -> float:
+    return notam.haversine_nm(a["pad"][1], a["pad"][0], b["pad"][1], b["pad"][0])
+
+
+def _flight(d: dict) -> str:
+    return f"the {d.get('vehicle') or 'launch'} of {d['time'][:10]} ({d['id']})"
+
+
+def _sun_sync(d: dict) -> bool:
+    return d.get("orbit") in P.CLASS_INC or SSO_INC[0] <= (d.get("inc") or 0) <= SSO_INC[1]
+
+
+def _usual(flown: list[dict]) -> tuple[dict, int]:
+    """(the latest launch of the largest group of `flown` that left within SPREAD_DEG of one first bearing, the size
+    of the group). Of two groups the same size, the one with the later launch."""
+    az = [_expected_az(d) for d in flown]
+    size = [sum(_adiff(a, b) <= SPREAD_DEG for b in az) for a in az]
+    i = max(range(len(flown)), key=lambda k: (size[k], k))
+    return flown[max(k for k, b in enumerate(az) if _adiff(az[i], b) <= SPREAD_DEG)], size[i]
+
+
+def flown_fallback(r: dict, donors: list[dict], corridor: dict | None = None) -> tuple[dict | None, str | None]:
+    """(path, None) for the record `r` from launches flown before it, or (None, why there is none). In order:
+      vehicle   the path of the same vehicle's most recent launch from within FALLBACK_PAD_NM of the pad;
+      corridor  the site's most-used corridor of charted closures (`corridor`, infer_path()'s), where there is one;
+      site      the most common first bearing flown from there (SPREAD_DEG either side), drawn as the latest launch on it;
+      nearby    for a pad nothing has flown from: that bearing at the nearest site the same country has flown from,
+                within NEARBY_NM, as one straight line from this pad.
+    `path.fallback` names which; `path.borrowed` is the launch the line is taken from. `donors`: flown_donors().
+    A listing that names an orbit and not a sun-synchronous one is taken at its word: earlier sun-synchronous flights
+    (_sun_sync()) are left out, and come back only when nothing is found without them."""
+    if not r.get("pad"):
+        return None, "no pad position is listed"
+    before = [d for d in donors if d["time"] < (r.get("time") or "9999") and d is not r]
+    if r.get("orbit") and r["orbit"] != P.NOT_KNOWN:
+        other = [d for d in before if not _sun_sync(d)]
+        if len(other) < len(before):
+            p, why = _from_flown(r, other, corridor, "; sun-synchronous flights left out, since the listing gives another orbit")
+            if p:
+                return p, why
+    return _from_flown(r, before, corridor)
+
+
+def _from_flown(r: dict, before: list[dict], corridor: dict | None, note: str = "") -> tuple[dict | None, str | None]:
+    """flown_fallback() from the launches `before` alone; `note` goes into the basis of a path taken from one."""
+    here = [d for d in before if _pad_nm(d, r) <= FALLBACK_PAD_NM]
+    veh = r.get("vehicle")
+    same = [d for d in here if veh and veh != P.NOT_KNOWN and d.get("vehicle") == veh]
+
+    def line(d: dict, kind: str, basis: str, straight: bool = False) -> tuple[dict, None]:
+        p = ({"kind": "estimated", "az": round(_expected_az(d), 1), "nm": DEFAULT_PATH_NM} if straight else
+             {**{k: v for k, v in d["path"].items() if k in ("kind", "az", "nm", "via")},
+              "nm": max(d["path"]["nm"], DEFAULT_PATH_NM)})
+        return {**p, "basis": f"{basis}{note}: {WEAK}", "fallback": kind, "borrowed": d["id"]}, None
+
+    def share(flown: list[dict], d: dict) -> str:
+        n = sum(_adiff(_expected_az(x), _expected_az(d)) <= SPREAD_DEG for x in flown)
+        return f"{n} of {len(flown)}"
+
+    if same:
+        d = same[-1]
+        return line(d, "vehicle", f"the path of the last {veh} launch from this pad, {_flight(d)}; "
+                    + (f"{share(same, d)} {veh} launches from here left within {SPREAD_DEG}° of that bearing"
+                       if len(same) > 1 else "its only one from here"))
+    if corridor:
+        return {**corridor, "basis": f"{corridor['basis']}: {WEAK}"}, None
+    if here:
+        d, n = _usual(here)
+        return line(d, "site", (f"the most common bearing flown from this pad ({n} of {len(here)} launches to orbit since "
+                                f"{LEDGER_SINCE[:4]} left within {SPREAD_DEG}° of it), drawn as {_flight(d)}"
+                                if len(here) > 1 else f"the path of the only launch to orbit flown from this pad, {_flight(d)}")
+                    + f"; no {veh if veh and veh != P.NOT_KNOWN else 'launch of its vehicle'} has flown from it")
+    home = [d for d in before if r.get("actor") and d.get("actor") == r["actor"] and _pad_nm(d, r) <= NEARBY_NM]
+    if home:
+        near = min(home, key=lambda d: _pad_nm(d, r))
+        there = [d for d in home if _pad_nm(d, near) <= FALLBACK_PAD_NM]
+        d, n = _usual(there)
+        return line(d, "nearby", f"nothing has flown to orbit from this pad: the most common bearing from the nearest site "
+                    f"the same country has flown from, {near.get('site') or 'unnamed'}, {_pad_nm(near, r):,.0f} NM away ({n} of "
+                    f"{len(there)} launches, the latest {_flight(d)})", straight=True)
+    return None, ("no closure area lies on its path, the listing gives no orbit that sets a heading, and nothing has flown to "
+                  f"orbit from this pad or from a site of the same country within {NEARBY_NM:,} NM")
+
+
+def _loose_areas(r: dict) -> str:
+    """What the basis says of closure areas that fit the launch's time, near enough to be its own, and that the path
+    does not run through: a path from past flights must not read as if they were not there."""
+    rows = [c for c in (r.get("live") or {}).get("closures") or []
+            if c.get("role") == "coincidence" and MIN_AREA_NM <= c["nm"] <= DEFAULT_PATH_NM] \
+        if r.get("net_precision") in LIVE_NET_PRECISE else []
+    if not rows:
+        return ""
+    c = next((c for c in rows if c.get("named")), rows[0])
+    where = f". {c['area']}, {c['nm']:,} NM from the pad on {c['azimuth']:g}°, "
+    if c.get("named"):
+        return (where + "names the vehicle and fits the launch's time, and the path does not run through it: a first drop "
+                "area can lie off the orbit's bearing. The launch may fly nearer that bearing")
+    return (where + "fits the launch's time, and nothing ties it to the launch by place, so the path does not run through it. "
+            "If it is this launch's, the path is wrong")
+
+
+def fill_paths(recs: list[dict], world=None) -> dict[str, int]:
+    """Every scheduled launch, and every one flown that GCAT does not list yet, ends with a path or with `path_why`,
+    the reason it has none. Runs after live_paths(), so a path from history never ties a closure area to a launch. A
+    path through closure areas or from an orbit is left alone; the site's charted corridor gives way to the vehicle's
+    own last flight (flown_fallback()). Returns the paths from history by kind, and the launches left without one."""
+    donors, n = flown_donors(recs), Counter()
+    for r in recs:
+        if r.get("status") != "upcoming" and not r.get("provisional"):
+            continue
+        p = r.get("path")
+        if p and p.get("fallback") != "corridor":
+            continue
+        if r.get("kind") not in (P.ORBITAL, P.NOT_KNOWN):
+            r["path_why"] = ("no pad position is listed" if not r.get("pad") else "a suborbital flight's path is drawn only "
+                             "towards its closure areas, and this one has none")
+            n["none"] += 1
+            continue
+        p, why = flown_fallback(r, donors, p)
+        if not p:
+            r["path_why"] = why
+            n["none"] += 1
+            continue
+        p["basis"] += _loose_areas(r)
+        r["path"] = p
+        n[p["fallback"]] += 1
+        if world is not None:
+            over = overfly.overflight(world, r)
+            if over is not None:
+                r["over"] = over
+            else:
+                r.pop("over", None)
+    return dict(n)
 
 
 # ---------- NotamForChina ----------
@@ -1176,6 +1598,8 @@ def _nfc_join(doc: dict | None, gcat_recs: list[dict], g_info: dict) -> tuple[di
 #      within JOEY_SIG_NM of one of the notice's areas, on a notice NotamForChina lists for, or a first window pass
 #      joins to, an earlier launch of that vehicle); with none, all stay (9 Dec 2026; back-test part B, 700 notices:
 #      right 612 -> 617, wrong 15 -> 10).
+#      One no launch joins goes to the one flight, missile or sounding rocket, GCAT dates that day with no time, when
+#      the flight's own state issued it (day_join(), marked `day_only`).
 #   3. else it joins nothing and is counted (`joey_unjoined`); no record is made for it.
 # On a record the charted text comes first: a Joey notice that is also charted is a check under it (`chart`, and
 # `gap_nm` from the charted area) and its area is not drawn. NotamForChina's notice that Joey also holds becomes the
@@ -1185,6 +1609,7 @@ JOEY_TOL_HOURS = 2     # replaced notices for a slip of an hour or two stay with
 JOEY_NM = 5000         # Jiuquan to the Australian FIR's drop zones for Chinese launches is 4,300-4,900 NM
 JOEY_LONG_HOURS = 7 * 24
 JOEY_SIG_NM = 60       # payloads.SIG_NM: a past notice area this near one of the notice's areas is the same place
+SEA_LICENCE_FILE = "data/RU-NAVWARN-LICENSE.txt"       # the site's copy of history/RU-NAVWARN-LICENSE.txt
 JOEY_LICENCE_FILE = "data/JOEY-NOTAMS-LICENSE.txt"   # the site's copy of history/JOEY-NOTAMS-LICENSE.txt
 
 
@@ -1219,16 +1644,17 @@ def signature_index(notices: list[dict], tags: dict, g_info: dict) -> dict:
     return idx
 
 
-def signature_joins(notices: list[dict], gcat_recs: list[dict], g_info: dict, launching: set, listed: dict) -> list:
+def signature_joins(notices: list[dict], gcat_recs: list[dict], g_info: dict, launching: set, listed: dict,
+                    own_state_sub: bool = False) -> list:
     """joey_window_join for each notice, in two passes: the first without the signature; its joins of the notices
     `listed` does not hold, with the listed ones, give signature_index; the second pass reads it."""
-    first = [joey_window_join(n, gcat_recs, g_info, launching) for n in notices]
+    first = [joey_window_join(n, gcat_recs, g_info, launching, own_state_sub=own_state_sub) for n in notices]
     tags = {k: {f: set(v) for f, v in d.items()} for k, d in listed.items()}
     for n, (tag, _) in zip(notices, first):
         if tag and n.get("number") and not _key_hits((n["number"], joey_firs(n)), listed):
             tags.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(tag)
     sig = signature_index(notices, tags, g_info)
-    return [joey_window_join(n, gcat_recs, g_info, launching, sig) for n in notices]
+    return [joey_window_join(n, gcat_recs, g_info, launching, sig, own_state_sub=own_state_sub) for n in notices]
 
 
 def _has_signature(past: list | None, before: str, centres: list) -> bool:
@@ -1240,14 +1666,23 @@ def _has_signature(past: list | None, before: str, centres: list) -> bool:
     return False
 
 
-def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: set, sig: dict | None = None):
+def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: set, sig: dict | None = None,
+                     own_state_sub: bool = False):
     """(GCAT tag, join) for a notice by window and place (rule 2 above), or (None, reason). `sig`
-    (signature_index): of several launches in the window, those whose vehicle has the closure signature come first."""
+    (signature_index): of several launches in the window, those whose vehicle has the closure signature come first.
+    `own_state_sub`: a launch that is not orbital qualifies only when the notice's issuing state (its FIR's) is the
+    launch's own, whether or not that state launches to orbit; a state the text names does not count. With it, a
+    schedule that reads (notam.schedule_windows) is kept to as well: the launch must fall within JOEY_TOL_HOURS of one of the
+    notice's own openings, not only between its first and last."""
     start, end = _dt(n.get("start")), _dt(n.get("end"))
     if not (start and end):
         return None, "no window"
-    lo, hi = start - timedelta(hours=JOEY_TOL_HOURS), end + timedelta(hours=JOEY_TOL_HOURS)
+    tol = timedelta(hours=JOEY_TOL_HOURS)
+    lo, hi = start - tol, end + tol
+    opens = notam.schedule_windows(n.get("schedule"), n["start"], n["end"]) if own_state_sub and n.get("schedule") else None
+    opens = [(_dt(a) - tol, _dt(b) + tol) for a, b in opens or []]
     actor = joey_actor(n, launching)
+    own = n.get("issuing_state") if own_state_sub else None
     centres = _ring_centres(n)
     cands = []
     for g in gcat_recs:
@@ -1255,7 +1690,11 @@ def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: se
         t = _dt(gi["time"])
         if not t or not (lo <= t <= hi) or not g.get("time"):
             continue
+        if opens and not any(a <= t <= b for a, b in opens):
+            continue
         if actor and g.get("country") != actor:
+            continue
+        if own_state_sub and gi.get("kind", P.ORBITAL) != P.ORBITAL and (not own or g.get("country") != own):
             continue
         d = None
         if centres and gi["pad"]:
@@ -1278,6 +1717,76 @@ def joey_window_join(n: dict, gcat_recs: list[dict], g_info: dict, launching: se
     return best[2]["tag"], {"by": "window", "nm": None if best[3] is None else round(best[3]),
                             "after_start_h": round((t - start).total_seconds() / 3600, 2),
                             "candidates": n_cands, **({"signature": True} if signed else {})}
+
+
+DAY_JOIN_H = 24        # a notice open longer than this says too little of a flight GCAT dates only to the day
+DAY_JOIN_REACH = 1.25  # ... and its nearest area lies no farther out than this times the range GCAT gives the flight
+
+
+def day_join(n: dict, noticed: list[dict], g_info: dict):
+    """(GCAT tag, join) for a notice no timed launch joined (joey_window_join) and a flight GCAT gives a date and no time,
+    or (None, reason). The notice has an area, is open DAY_JOIN_H or less, opens on that UTC date, and was issued by the
+    flight's own state; the pad lies within JOEY_NM of the area and, where GCAT gives a range, within DAY_JOIN_REACH times
+    it. The flight must be the only one of that state the notice could be for: a second flight that day, or a timed one
+    in the window within JOEY_NM, joins nothing. `noticed`: the GCAT launches announced by notices (none fired in combat)."""
+    start, end = _dt(n.get("start")), _dt(n.get("end"))
+    centres, state = _ring_centres(n), n.get("issuing_state")
+    if not (start and end and centres and state) or not timedelta(0) < end - start <= timedelta(hours=DAY_JOIN_H):
+        return None, "no launch in the window"
+    tol, cands = timedelta(hours=JOEY_TOL_HOURS), []
+    for g in noticed:
+        gi = g_info[g["id"]]
+        if g.get("country") != state or not gi["pad"]:
+            continue
+        t = _dt(gi["time"])
+        if not t or not (start - tol <= t <= end + tol if g.get("time") else t.date() == start.date()):
+            continue
+        d = min(notam.haversine_nm(la, lo, gi["pad"][1], gi["pad"][0]) for la, lo in centres)
+        if d <= min(JOEY_NM, DAY_JOIN_REACH * g["range_km"] / 1.852 if g.get("range_km") else JOEY_NM):
+            cands.append((d, g))
+    if len(cands) != 1 or cands[0][1].get("time"):
+        return None, "several launches in the window" if len(cands) > 1 else "no launch in the window"
+    d, g = cands[0]
+    return g["tag"], {"by": "window", "nm": round(d), "candidates": 1, "day_only": True}
+
+
+def far_join(n: dict, gcat_recs: list[dict], g_info: dict):
+    """(GCAT tag, join) for a notice whose areas all lie beyond JOEY_NM of the pads its window holds, or (None, reason).
+    A far debris area (a stage falling south of Tasmania for a launch from Plesetsk) is too far for the window join's
+    distance limit. It joins the one timed orbital launch, of a state the notice's text names, whose time its window
+    holds (JOEY_TOL_HOURS either side, its own openings where its schedule reads), whose pad lies beyond JOEY_NM of
+    every area, and whose ground track at GCAT's inclination (either branch, live.track_fit) passes within
+    live.TRACK_NM of an area's edge in the first revolution, at a time the area's window allows. A notice that names
+    no state, or that two such launches fit, joins nothing. Marked `by` "track", with the track's `inc`, `t_min`, `nm`."""
+    start, end = _dt(n.get("start")), _dt(n.get("end"))
+    named, rings = set(n.get("named_states") or []), [r for r in n.get("rings") or [] if len(r) >= 3]
+    if not (start and end and named and rings):
+        return None, "no launch in the window"
+    tol = timedelta(hours=JOEY_TOL_HOURS)
+    opens = notam.schedule_windows(n.get("schedule"), n["start"], n["end"]) if n.get("schedule") else None
+    windows = [(_dt(a), _dt(b)) for a, b in opens] if opens else [(start, end)]
+    centres = _ring_centres(n)
+    fits = []
+    for g in gcat_recs:
+        gi = g_info[g["id"]]
+        t = _dt(gi["time"])
+        if (not t or not g.get("time") or not g.get("inc") or g.get("country") not in named or not gi["pad"]
+                or gi.get("kind", P.ORBITAL) != P.ORBITAL or not any(a - tol <= t <= b + tol for a, b in windows)):
+            continue
+        d = min(notam.haversine_nm(la, lo, gi["pad"][1], gi["pad"][0]) for la, lo in centres)
+        if d <= JOEY_NM:
+            continue
+        lat, lon = gi["pad"][1], gi["pad"][0]
+        hits = [f for north in (True, False) for r in rings
+                if (f := live_track_fit(lat, lon, t, [(g["inc"], north)], r, windows))]
+        if hits:
+            best = min(hits, key=lambda f: f["nm"])
+            fits.append((g, d, best, t))
+    if len(fits) != 1:
+        return None, "several launches in the window" if fits else "no launch in the window"
+    g, d, f, t = fits[0]
+    return g["tag"], {"by": "track", "nm": round(d), "after_start_h": round((t - start).total_seconds() / 3600, 2),
+                      "candidates": 1, "track": {k: f[k] for k in ("inc", "north", "t_min", "nm")}}
 
 
 def joey_notices(xs: list[dict], chart_events: list[dict]) -> list[dict]:
@@ -1327,6 +1836,146 @@ def joey_over_nfc(nfc_nn: list[dict], joey_nn: list[dict]) -> int:
         x["joey"] = True
         n_over += 1
         rings = [r for j in hits for r in j.get("rings") or []]
+        if x.get("ring") and rings:
+            x["gap_nm"] = min(ring_gap_nm(x["ring"], r) for r in rings)
+            x.pop("ring")
+    return n_over
+
+
+# ---------- NOTAM texts quoted on forums ----------
+# history/nsf_notams.json (NASASpaceflight) and nk_notams.json (Novosti Kosmonavtiki), one list (nsfnotams.merge): notices
+# members of the forums quoted in full, read from the Internet Archive's copies of their pages, 2012 on; the only source here of Russia's and Kazakhstan's launch and missile notices before
+# 16 Nov 2026. A cancellation and a window over FORUM_MAX_DAYS are left out (as joey.launch_related). Each notice goes
+# to one record:
+#   1. by NOTAM: a notice the charted notices, Joey0609/notams or NotamForChina hold (same number, a shared FIR) goes
+#      to the record that holds it. Under a charted or a Joey0609 copy it is a check (`held`), its text and area not
+#      shown again; NotamForChina's copy of it becomes the check, since the forum's carries the text;
+#   2. by window and place, as Joey0609's (joey_window_join, with the closure signature), but to any GCAT launch
+#      announced by notices: orbital, suborbital and missile tests (a missile fired in combat, none). A suborbital
+#      launch or missile qualifies only for a notice its own state issued (`own_state_sub`): without that, an orbital
+#      launch's downrange notice (another state's FIR, often naming the launching state), its launch slipped past the
+#      window, went to any sounding rocket or missile within JOEY_NM in it (18 Dec 2026: 22 of 24 such joins wrong,
+#      and 6 of 8 when a state the text names counted). A notice none joins goes to a flight GCAT gives a date and
+#      no time (day_join()); one whose areas lie beyond JOEY_NM goes to the one launch of a state its text names
+#      whose ground track passes the area in the window (far_join(), launch-1.80);
+#   3. else it joins nothing and is counted (`unjoined`, by year and reason).
+
+# A flown launch's path (launch-1.85): the sea warnings and forum-quoted notices joined to it that Russia issued are
+# areas of its path, beside its other notices' (SEA_FORUM_AREAS with RU_ONLY); other states' are drawn and listed only.
+# Leave-one-out on the History list (docs/validation/sea-forum-paths.md): with Russia's, 48 of 62 paths end within 5
+# degrees of the flown heading, against 24 without; with every state's, 584 of 982 against 668. The other switches are
+# tools/backtest_sea_paths.py's and stay as set here in every build: OWN_INC off estimates a flown launch's path
+# without its own inclination, SEA_ONLY and FORUM_ONLY take one source's areas alone.
+SEA_FORUM_AREAS = True
+RU_ONLY = True
+OWN_INC = True
+SEA_ONLY = FORUM_ONLY = False
+
+FORUM_MAX_DAYS = 62    # joey.MAX_DAYS: longer than this is not one launch's notice
+FORUM_NO_FIR_DAYS = 14  # a quote with no FIR joins a record by its number alone only this near the launch's date
+
+
+def forum_kept(n: dict) -> str | None:
+    """None when a forum notice can join a launch, else why not."""
+    if n.get("type") == "cancel":
+        return "cancellation"
+    h = _hours_apart(n.get("start"), n.get("end"))
+    if h is not None and h > FORUM_MAX_DAYS * 24:
+        return f"window over {FORUM_MAX_DAYS} days"
+    return None
+
+
+def forum_targets(doc: dict | None, gcat_recs: list[dict], g_info: dict, launching: set, listed: dict,
+                  held: dict[str, tuple[dict, str]]) -> tuple[dict, dict]:
+    """{target ("chart:<id>", "gcat:<tag>", "nfc:<id>"): [forum notices with `join`]} and counts. `listed`: the
+    NOTAM index signature_joins reads ({number: {FIRs: {GCAT tag}}}); `held`: {"chart"|"joey"|"nfc": ({number:
+    {FIRs: {target}}}, ...)} in that order of rank."""
+    counts = {"notices": 0, "left_out": {}, "by_notam": {}, "by_window": 0, "window_several": 0,
+              "window_by_kind": {}, "unjoined": 0, "unjoined_by_year": {}, "unjoined_why": {}}
+    out: dict[str, list] = {}
+    if not doc:
+        return out, counts
+    xs = []
+    for n in doc.get("notices") or []:
+        counts["notices"] += 1
+        why = forum_kept(n)
+        if why:
+            counts["left_out"][why] = counts["left_out"].get(why, 0) + 1
+        else:
+            xs.append(n)
+    wins = signature_joins(xs, gcat_recs, g_info, launching, listed, own_state_sub=True)
+    wins = [w if w[0] or w[1] != "no launch in the window" else day_join(n, gcat_recs, g_info) for n, w in zip(xs, wins)]
+    wins = [w if w[0] or w[1] != "no launch in the window" else far_join(n, gcat_recs, g_info) for n, w in zip(xs, wins)]
+    kind_of = {g["tag"]: g_info[g["id"]].get("kind") for g in gcat_recs}
+    time_of = {"gcat:" + g["tag"]: _dt(g_info[g["id"]].get("time")) for g in gcat_recs}
+
+    def near(n, target):      # a quote that names no FIR shares its number with other states' notices: the launch's date decides
+        t, a, b = time_of.get(target), _dt(n.get("start")), _dt(n.get("end"))
+        days = timedelta(days=FORUM_NO_FIR_DAYS)
+        return bool(joey_firs(n)) or not (t and a and b) or a - days <= t <= b + days
+
+    for n, (tag, j) in zip(xs, wins):
+        key = (n["number"], joey_firs(n))
+        for via, idx in held.items():
+            hits = {t for t in _key_hits(key, idx) if near(n, t)}
+            if hits:
+                out.setdefault(sorted(hits)[0], []).append({**n, "join": {"by": "notam"}, "held_by": via})
+                counts["by_notam"][via] = counts["by_notam"].get(via, 0) + 1
+                break
+        else:
+            if tag:
+                out.setdefault("gcat:" + tag, []).append({**n, "join": j})
+                counts["by_window"] += 1
+                counts["by_track"] = counts.get("by_track", 0) + (j["by"] == "track")
+                counts["window_several"] += j["candidates"] > 1
+                k = kind_of.get(tag) or P.NOT_KNOWN
+                counts["window_by_kind"][k] = counts["window_by_kind"].get(k, 0) + 1
+                continue
+            counts["unjoined"] += 1
+            y = (n.get("start") or "????")[:4]
+            counts["unjoined_by_year"][y] = counts["unjoined_by_year"].get(y, 0) + 1
+            counts["unjoined_why"][j] = counts["unjoined_why"].get(j, 0) + 1
+    return out, counts
+
+
+def forum_notices(xs: list[dict]) -> list[dict]:
+    """A record's forum notices for the page, each once: the notice's fields, text and areas, and where it was quoted.
+    One the charted notices or Joey0609 hold (`held`) keeps its number, FIRs, window and link only."""
+    out, seen = [], set()
+    for n in xs:
+        if n["id"] in seen:
+            continue
+        seen.add(n["id"])
+        rec = {k: n.get(k) for k in ("id", "number", "fir", "locations", "q_code", "start", "end", "schedule", "lower",
+                                     "upper", "issuing_state", "state_basis", "named_states", "text", "rings", "ring_basis")}
+        q = n.get("quoted") or {}
+        rec["quoted"] = {k: q[k] for k in ("forum", "url", "archived", "posted_utc", "thread_title") if q.get(k)}
+        rec["join"] = n.get("join")
+        if n.get("held_by") in ("chart", "joey"):
+            rec["held"] = n["held_by"]
+            for k in ("text", "rings", "ring_basis", "lower", "upper", "schedule"):
+                rec.pop(k)
+        out.append({k: v for k, v in rec.items() if v not in (None, [], "")})
+    return out
+
+
+def forum_over_nfc(nfc_nn: list[dict], forum_nn: list[dict]) -> int:
+    """NotamForChina's notices that a forum notice with text on the same record also holds become a check (`forum`)."""
+    idx: dict[str, dict] = {}
+    for f in forum_nn:
+        if not f.get("held"):
+            idx.setdefault(f["number"], {}).setdefault(joey_firs(f), []).append(f)
+    n_over = 0
+    for x in nfc_nn:
+        if not x.get("number") or x.get("chart") or x.get("joey"):
+            continue
+        hits = [f for firs, fs in (idx.get(x["number"]) or {}).items()
+                if not firs or not _firs(x.get("fir")) or firs & _firs(x.get("fir")) for f in fs]
+        if not hits:
+            continue
+        x["forum"] = True
+        n_over += 1
+        rings = [r for f in hits for r in f.get("rings") or []]
         if x.get("ring") and rings:
             x["gap_nm"] = min(ring_gap_nm(x["ring"], r) for r in rings)
             x.pop("ring")
@@ -1621,16 +2270,21 @@ def nsf_join(recs: list[dict], doc: dict | None, chart_topics: dict[str, set]) -
 
 def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[dict], now: str,
                 nfc_doc: dict | None = None, joey_doc: dict | None = None, wayback_doc: dict | None = None,
-                world: "overfly.World | None" = None, nsf_doc: dict | None = None,
+                world: "overfly.World | None" = None, nsf_doc: dict | None = None, forum_doc: dict | None = None,
                 site_fixes: list[dict] | None = None, published: list[dict] | None = None,
                 live: dict | None = None, owner_names: dict | None = None,
-                pad_points: list[dict] | None = None, pad_fixes: list[dict] | None = None) -> dict:
+                pad_points: list[dict] | None = None, pad_fixes: list[dict] | None = None,
+                sea_doc: dict | None = None, asat_doc: dict | None = None) -> dict:
     """The History tab's list (data/launches.json). `world` (overfly.World): when given, each record with a flight
     path gets `over`, the countries its ground track crosses (overfly.py). `site_fixes`: history/site_fixes.json's
     list (apply_site_fixes()). `published`: history/published_notices.json's list, closure areas no other source
     carries, each checked against a published copy of its notice and given to its GCAT launch by tag
     (`published_notices`; their areas are the launch's own, `ascent.TIE_NOTAM`). `live`: {matches, areas} of this
-    run's snapshot, for the scheduled launches' paths through their live closure areas (live_paths())."""
+    run's snapshot, for the scheduled launches' paths through their live closure areas (live_paths()). `forum_doc`:
+    history/nsf_notams.json, the NOTAM texts quoted on the NASASpaceflight forum (forum_targets()). `sea_doc`:
+    history/sea_warnings.json, sea and coastal warnings (seawarn.targets(), seawarn.sets()).
+    `asat_doc`: history/asat_tests.json (asat.attach(): the listed ASAT tests, and records of their own for the older
+    ones, out["asat"])."""
     pub_by: dict[str, list] = {}
     for x in published or []:
         pub_by.setdefault(x["tag"], []).append(x)
@@ -1736,11 +2390,21 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             for k in nfc_notice_keys(x):
                 nfc_tags.setdefault(k[0], {}).setdefault(k[1], set()).add(tag)
     joey_win = signature_joins(joey_list, gcat_orbital, g_info, launching, nfc_tags)
+    joey_win = [w if w[0] or w[1] != "no launch in the window" else day_join(n, gcat_noticed, g_info)
+                for n, w in zip(joey_list, joey_win)]
     joey_tags: dict[str, dict] = {}
     for n, (tag, _) in zip(joey_list, joey_win):
         if tag:
             joey_tags.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(tag)
     chart_to_g, join = {}, {}
+    # A reviewed join (history/chart_reviews.json, history.review()) comes before every pass.
+    for e in events:
+        tag = (e.get("review") or {}).get("join")
+        if tag and "gcat:" + tag in g_info:
+            h = _hours_apart(e.get("time"), g_info["gcat:" + tag]["time"])
+            chart_to_g[e["id"]] = "gcat:" + tag
+            join[e["id"]] = {"hours": None if h is None else round(h, 1), "nm": None, "pass": "review", "by": "review",
+                             "same": True, "note": e["review"].get("note")}
     usable = [e for e in events if e["kind"] in ("launch", "upcoming") and e.get("time") and e["time_basis"] != "none"]
 
     def by_place(second: bool):
@@ -1895,6 +2559,30 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
     chart_texts = " ".join(t for e in hist.get("events") or [] for t in e.get("texts") or [])
     wb_by, wb_counts = wayback_targets(wayback_doc, gcat_noticed, g_info, chart_texts)
 
+    # Sea and coastal warnings (seawarn.py); one the charted texts or the archive copies show already is left out.
+    sea_held = {n["id"] for xs in wb_by.values() for n in xs} | {
+        w["id"] for w in (sea_doc or {}).get("warnings") or [] if w["id"] in chart_texts}
+    sea_by, sea_rest, sea_counts = seawarn.targets(sea_doc, [
+        {"tag": g["tag"], "time": _dt(g["time"] or g["date"] + "T00:00:00Z"), "day": not g.get("time"),
+         "orbital": g_info[g["id"]].get("kind", P.ORBITAL) == P.ORBITAL, "country": g.get("country"),
+         "pad": g_info[g["id"]]["pad"]}
+        for g in gcat_noticed if (g.get("time") or re.fullmatch(r"\d{4}-\d\d-\d\d", g.get("date") or ""))
+        and g_info[g["id"]].get("kind") != P.COMBAT_LAUNCH], sea_held)
+
+    # NOTAM texts quoted on the NASASpaceflight forum (see that section above), by target like Joey0609's.
+    joey_key_target: dict[str, dict] = {}
+    for t, ns in joey_by.items():
+        for n in ns:
+            joey_key_target.setdefault(n["number"], {}).setdefault(joey_firs(n), set()).add(t)
+    listed = {k: {f: set(v) for f, v in d.items()} for k, d in nfc_tags.items()}
+    for k, d in joey_tags.items():
+        for f, v in d.items():
+            listed.setdefault(k, {}).setdefault(f, set()).update(v)
+    forum_by, forum_counts = forum_targets(
+        forum_doc, gcat_noticed, g_info, launching, listed,
+        {"chart": {k: {f: {"chart:" + e for e in v} for f, v in d.items()} for k, d in chart_by_key.items()},
+         "joey": joey_key_target, "nfc": nfc_key_target})
+
     # The inclination of the last launch of the same programme (else the same vehicle, when its recent launches
     # agree) from the same site: for a launch whose own payloads have none yet, and for scheduled launches.
     inc_hist: dict[tuple, list] = {}
@@ -1904,6 +2592,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             for p in gi["progs"]:
                 inc_hist.setdefault(("p", gi["site"], p), []).append((gi["time"], g["inc"]))
             inc_hist.setdefault(("v", gi["site"], gi["vehicle"]), []).append((gi["time"], g["inc"]))
+    cls_hist = class_hist((g_info[g["id"]]["progs"], g_info[g["id"]]["time"], g.get("inc")) for g in gcat
+                          if g_info[g["id"]]["kind"] == P.ORBITAL)
 
     def borrowed_inc(site, progs, veh, before):
         for p in progs or []:
@@ -2022,6 +2712,48 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                             "schedule": n.get("schedule")})
         return out
 
+    def add_forum(r: dict, targets: list[str]) -> list[dict]:
+        """The forum's quoted notices on the record, drawn and listed. Returns the areas the path estimate reads (see
+        SEA_FORUM_AREAS): the notices Russia issued (a notice the charted ones or Joey0609 hold is there already). Not
+        read by timing.py or payloads.py."""
+        xs = [n for t in targets for n in forum_by.get(t, [])]
+        if not xs:
+            return []
+        fn = forum_notices(xs)
+        r["forum_notices"] = fn
+        r["sources"].append("forum")
+        forum_over_nfc(r.get("nfc_notices") or [], fn)
+        out = []
+        for n in fn if SEA_FORUM_AREAS and not SEA_ONLY else []:
+            for ring in n.get("rings") or [] if not RU_ONLY or n.get("issuing_state") == "RU" else []:
+                la, lo = notam.centroid(ring)
+                out.append({"ring": ring, "centroid": [round(lo, 4), round(la, 4)],
+                            "tie": A.TIE_NOTAM if (n.get("join") or {}).get("by") == "notam" else A.TIE_WINDOW,
+                            "notice": "forum:" + n["id"], "windows": [[n.get("start"), n.get("end")]],
+                            "schedule": n.get("schedule")})
+        return out
+
+    def add_sea(r: dict, tag: str) -> list[dict]:
+        """Sea and coastal warnings on the record, drawn and listed. Returns the areas the path estimate reads (see
+        SEA_FORUM_AREAS): those of the warnings Russia issued, tied by window and place."""
+        ws = sea_by.get(tag) or []
+        if not ws:
+            return []
+        r["sea_notices"] = [seawarn.for_page(w) for w in ws]
+        r["sources"].append("sea")
+        out = []
+        for w in ws if SEA_FORUM_AREAS and not FORUM_ONLY else []:
+            for a in w.get("areas") or [] if not RU_ONLY or w.get("issuing_state") == "RU" else []:
+                if a.get("ring"):
+                    la, lo = notam.centroid(a["ring"])
+                elif a.get("point"):
+                    lo, la = a["point"][0], a["point"][1]
+                else:
+                    continue
+                out.append({**({"ring": a["ring"]} if a.get("ring") else {}), "centroid": [round(lo, 4), round(la, 4)],
+                            "tie": A.TIE_WINDOW, "notice": "sea:" + w["id"], "windows": w["windows"]})
+        return out
+
     def finish(r: dict, *, areas=None, orbit_code=None, path=True):
         if (r["mtype"] == P.MTYPES[-1] and P.payload_unknown(r.get("payload"))
                 and all(P.payload_unknown(n) for n in (r.get("payloads") or {}).get("names") or [])):
@@ -2046,16 +2778,20 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             inc = None  # a payload's inclination there is its final orbit's, not the launch's
         known_class = (r.get("orbit") in P.CLASS_INC or r.get("orbit") in ("GTO / GEO", "Deep space / lunar")
                        or orbit_code in P.STATION_INC)
+        if not OWN_INC and r["status"] == "launched" and r.get("gcat"):
+            inc = None  # the back-test's leave-one-out: the launch's own inclination is what it is scored against
         if not inc and r["status"] != "notice" and not known_class:
             inc, note = borrowed_inc(site, r.get("programmes"), r.get("vehicle"), r.get("time") or "9999")
+        cls = (class_inc(cls_hist, r.get("programmes"), r.get("time") or "9999")
+               if not inc and r.get("orbit") in P.CLASS_INC else None)
         others: list[dict] = []
         path = infer_path(r.get("pad"), site, bands_by_site.get(site or "", []), areas=areas, inc=inc,
                           inc_note=note, orbit_code=orbit_code, orbit=r.get("orbit"),
                           coarse=coarse_site(r) and r.get("pad_basis") != "chart",
                           time=r.get("time") if r.get("time_basis") == "time" else None, others=others,
-                          orbit_km=r.get("orbit_km"))
+                          orbit_km=r.get("orbit_km"), cls_inc=cls)
         if path:
-            path["_inc"] = _target_inc(inc, note, orbit_code, r.get("orbit"))[0]
+            path["_inc"] = _target_inc(inc, note, orbit_code, r.get("orbit"), cls)[0]
             r["path"] = path
             if world is not None:
                 over = overfly.overflight(world, r)
@@ -2111,6 +2847,12 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                 r["pad"], r["pad_basis"] = pt, "chart"
         r["chart"] = [m["id"] for m in grp]
         r["chart_labels"] = [m["label"] for m in grp]
+        # A reviewed note on a charted event stays beside its name (history/chart_reviews.json): the card says what
+        # was charted and that the review found it unsupported.
+        reviews = [{"label": m["label"], **{k: m["review"][k] for k in ("status", "note", "sources", "reviewed")
+                                            if m["review"].get(k)}} for m in grp if m.get("review")]
+        if reviews:
+            r["chart_reviews"] = reviews
         r["sources"].append("chart")
         r["areas"] = sum(len(m.get("areas") or []) for m in grp)
         if join.get(e["id"]):
@@ -2119,6 +2861,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             r["chart_joins"] = [join.get(m["id"]) for m in grp]  # in the order of `chart`
         if r["mtype"] in (P.MTYPES[-1], P.NO_PAYLOAD) and r.get("kind") == P.ORBITAL:
             progs, mtype = P.programmes(*[x for m in grp for x in (m.get("payload"), m.get("label"), m.get("extra"))])
+            progs = [p for p in progs if not (p == P.ASAT_NAMED and any(history.unsupported(m) for m in grp))]
             if mtype not in (P.MTYPES[-1], P.NO_PAYLOAD):  # GCAT's names classify nothing; the charted name does
                 r["programmes"], r["mtype"], r["mtype_from"] = progs, mtype, "chart"
         h = _hours_apart(e.get("time"), r.get("time"))
@@ -2132,6 +2875,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         if e["id"] in chart_to_g:
             continue
         progs, mtype = P.programmes(e.get("payload"), e.get("label"), e.get("extra"))
+        if history.unsupported(e):  # a name that says ASAT, reviewed and found unsupported: not "named, unconfirmed"
+            progs = [p for p in progs if p != P.ASAT_NAMED]
         future = bool(nowdt and _dt(e.get("time")) and _dt(e["time"]) > nowdt)
         r = {"id": e["id"], "status": "notice", "notice_set": "later" if future else "none", "time": e.get("time"),
              "time_basis": e.get("time_basis"), "actor": e.get("actor"), "label": e.get("label"),
@@ -2143,8 +2888,20 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         areas, copies = chart_parts([e])
         extra = add_nfc(r, nfc_by_chart.get(e["id"], []), copies)
         extra += add_joey(r, ["chart:" + e["id"]], copies)
+        add_forum(r, ["chart:" + e["id"]])
         finish(r, areas=_bear(r.get("pad"), areas + extra), path=False)
         notice_sets += 1
+    sea_sets = seawarn.sets(sea_rest)
+    for ws in sea_sets:
+        w = ws[0]
+        la, lo = seawarn.centres(w)[0]
+        where = next((x["region"] for x in ws if x.get("region")), None)
+        finish({"id": "sea:" + w["id"].replace(" ", "-"), "status": "notice", "notice_set": "sea", "time": w["windows"][0][0],
+                "time_basis": "notice window", "actor": w.get("issuing_state"),
+                "label": " · ".join(x for x in (w["hazard"].capitalize(), where) if x), "vehicle": P.NOT_KNOWN, "payload": None,
+                "programmes": [], "mtype": P.MTYPES[-1], "pad": [round(lo, 4), round(la, 4)], "pad_basis": "area", "site": None,
+                "orbit": P.NOT_KNOWN, "kind": P.NOT_KNOWN, "cancelled": False, "sources": ["sea"], "areas": 0,
+                "sea_notices": [seawarn.for_page(x) for x in ws]}, path=False)
 
     for g in gcat:
         gi = g_info[g["id"]]
@@ -2175,6 +2932,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             attach_chart(r, grp)
         extra = add_nfc(r, nfc_by_tag.get(g["tag"], []) + [x for m in grp for x in nfc_by_chart.get(m["id"], [])], copies)
         extra += add_joey(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp], copies)
+        extra += add_forum(r, ["gcat:" + g["tag"]] + ["chart:" + m["id"] for m in grp])
+        extra += add_sea(r, g["tag"])
         extra += add_wayback(r, g["tag"])
         extra += add_published(r, g["tag"])
         listed = _bear(r["pad"], areas + extra)
@@ -2200,6 +2959,7 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
             r["nfc_unmatched"] = True
         extra = add_nfc(r, [x], [])
         extra += add_joey(r, ["nfc:" + x["id"]], [])
+        add_forum(r, ["nfc:" + x["id"]])
         finish(r, areas=_bear(pad, extra))
 
     def ll2_rec(u: dict, status: str, provisional: bool):
@@ -2238,8 +2998,11 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         r, cl = ll2_rec(u, "upcoming", False)
         finish(r, areas=cl)
 
+    corridor_branches(recs, world)
     borrow_paths(recs, world)
     live_n = live_paths(recs, (live or {}).get("matches") or [], (live or {}).get("areas") or [], bands_by_site, world)
+    from_history = fill_paths(recs, world)
+    cone_n = cones.attach(recs, cones.load())
     recs.sort(key=lambda r: (r.get("time") or "0000", r["id"]))
     kinds = {k: sum(1 for r in recs if r.get("kind") == k) for k in P.KINDS}
     gcat_kinds = {k: sum(1 for gi in g_info.values() if gi["kind"] == k) for k in P.KINDS if k != P.NOT_KNOWN}
@@ -2248,7 +3011,8 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
               "chart_notice_sets": notice_sets, "gcat_joined": len(g_to_chart),
               "provisional": sum(1 for r in recs if r.get("provisional")),
               "upcoming": sum(1 for r in recs if r["status"] == "upcoming"),
-              "paths": {"estimated": sum(1 for r in recs if r.get("path")), "live": live_n}}
+              "paths": {"estimated": sum(1 for r in recs if r.get("path")), "live": live_n,
+                        "from_history": from_history, "cones": cone_n}}
     if nfc_doc:
         nn = [n for r in recs for n in r.get("nfc_notices") or []]
         counts["nfc"] = {**nfc_counts, "own_records": len(nfc_loose),
@@ -2266,6 +3030,15 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                           "nfc_held": sum(1 for r in recs for x in r.get("nfc_notices") or [] if x.get("joey"))}
     if wayback_doc:
         counts["wayback"] = {**wb_counts, "records": sum(1 for r in recs if r.get("archive_notices"))}
+    if forum_doc:
+        fn = [n for r in recs for n in r.get("forum_notices") or []]
+        counts["forum"] = {**forum_counts, "records": sum(1 for r in recs if r.get("forum_notices")),
+                           "on_records": len(fn), "drawn": sum(1 for n in fn if n.get("rings")),
+                           "held": sum(1 for n in fn if n.get("held")),
+                           "nfc_held": sum(1 for r in recs for x in r.get("nfc_notices") or [] if x.get("forum"))}
+    if sea_doc:
+        counts["sea"] = {**sea_counts, "records": sum(1 for r in recs if r.get("sea_notices") and r["status"] != "notice"),
+                         "sets": len(sea_sets), "in_sets": sum(map(len, sea_sets))}
     if nsf_doc:
         topics = {r["id"]: {m.group(1) for eid in r.get("chart") or [] for e in all_copies.get(eid, [])
                             for u in e.get("links") or [] for m in [re.search(r"[?&;]topic=(\d+)", u)] if m}
@@ -2286,10 +3059,13 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         if r.get("site") and r["site"] not in seen and r.get("pad") and "ll2" in r["sources"]:
             seen.add(r["site"])
             site_list.append({"name": r["site"], "lon": r["pad"][0], "lat": r["pad"][1], "country": r.get("actor")})
-    out = {"generated_at": now, "ledger_since": ledger.get("since"), "counts": counts, "sites": site_list,
+    asat_block = ASAT.attach(recs, asat_doc)
+    out = {"generated_at": now, "ledger_since": ledger.get("since"), "missiles_since": ledger.get("missiles_since"), "counts": counts, "sites": site_list,
            "mtypes": P.MTYPES, "orbits": P.ORBITS, "kinds": P.KINDS, "kind_notes": P.KIND_NOTES,
            "programme_notes": P.NOTES, "default_path_nm": DEFAULT_PATH_NM,
            "records": recs}
+    if asat_block:
+        out["asat"] = asat_block
     if owner_names:
         out["owners"] = _owner_labels(owner_names, recs)
     if site_fixes:
@@ -2304,6 +3080,10 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
         out["joey"] = {k: joey_doc.get(k) for k in ("source", "commit", "licence", "attribution", "rule")}
         out["joey"].update(licence_file=JOEY_LICENCE_FILE, agree_nm=NFC_AGREE_NM, tol_hours=JOEY_TOL_HOURS,
                            nm=JOEY_NM)
+    if forum_doc:
+        out["forum"] = {"source": forum_doc.get("source"), "host": forum_doc.get("host"), "note": forum_doc.get("note"),
+                        "generated_at": forum_doc.get("generated_at"), "tol_hours": JOEY_TOL_HOURS, "nm": JOEY_NM,
+                        "max_days": FORUM_MAX_DAYS}
     if wayback_doc:
         out["wayback"] = {"source": wayback_doc.get("source"), "rule": wayback_doc.get("rule"),
                           "tol_hours": WB_TOL_HOURS, "tfr_nm": WB_TFR_NM, "tfr_max_days": WB_TFR_MAX_DAYS}

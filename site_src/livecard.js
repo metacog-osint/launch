@@ -11,11 +11,15 @@
    vehicleCall() the same for the vehicle behind a closure with no listed launch (the snapshot's `unlisted` rows).
    siteNote()    that closure's site: the site and its distance, or, where its areas fit no one site, "Unclear" and
                  each area's bearing and distance (launch/unlisted.py `geometry`).
+   estimates()   the closures with no listed launch whose areas earlier launches used and that have an estimated
+                 path (launch/unlistedpath.py), not yet flown: what the Live map draws for them.
+   estimateFacts() an estimate's facts in words: pad, azimuth, inclination, the path's basis and the far areas joined.
    planeNote()   the orbit plane a scheduled launch's window points at (launch/nodetime.py), or why there is none.
    lonArc()      the shortest span of longitude that holds every point, so the map's first view can hold every
                  scheduled pad on a narrow screen (east may pass 180, as MapLibre's bounds allow).
    Times stay UTC strings here; the page formats them in the viewer's zone. */
 
+import { coneText } from "./cones.js";
 import { noCall, word } from "./nocall.js";
 
 export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.test(u.trim()) ? u.trim() : null);
@@ -24,9 +28,13 @@ export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\/[^\s]/i.tes
 export const LANE_NAMES = {
   tfr: "FAA TFRs", orbit: "Orbit's launch list", cordon: "NGA navigational warnings (via Cordon)",
   nms: "NOTAMs (FAA NMS-API via Cordon)", schedule: "Launch Library 2 schedule", news: "launch news links",
-  rll: "RocketLaunch.Live schedule",
+  rll: "RocketLaunch.Live schedule", swx: "space weather (NOAA, read from Noisefloor)",
 };
-export const STALE_H = 13; // a run every 6 hours: two missed runs and some slack
+/* A record's space weather line (launch/swx.py) with its UTC times put in the reader's own zone. NOAA's forecast
+   day stays a UTC day, as NOAA gives it. */
+export const swxText = (s, fmt) => (!s || !s.text ? "" : s.text.replace(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g,
+  (m, d, t) => fmt(`${d}T${t}:00Z`) || m));
+export const STALE_H = 3; // a run every hour: two missed runs and some slack
 
 const hoursBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 3.6e6;
 
@@ -114,7 +122,9 @@ export function hoverText(x, fmt) {
     return `${r.label || u.name || "Scheduled launch"} · NET ${fmt(r.time || u.net)} · click for the launch`;
   }
   if (x.kind === "recent") return `${x.r.label || x.r.payload || x.r.id} · launched ${fmt(x.r.time)} · click for details`;
+  if (x.kind === "mine") return `Your assessment: ${x.n.about.label}, from ${x.at.name} · click for the card`;
   if (x.kind === "stack") return `${x.keys.length} launches at this pad · click to list them`;
+  if (x.kind === "unlisted") return `Estimated path: closure with no listed launch near ${x.u.site} · opens ${fmt(x.u.start)} · click for details`;
   return "";
 }
 
@@ -137,9 +147,53 @@ export const PAYLOAD_NOT_KNOWN = "Payload not known";   // launch/payloads.py UN
 export function payloadCall(r) {
   const c = ((r && r.call) || {}).payload_series;
   if (!c) return null;
-  if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: noCall(c) + "." } : null;
+  const alt = alternatives(c);
+  if (!c.made) return c.why && (!r.mtype || r.mtype === PAYLOAD_NOT_KNOWN) ? { made: false, text: noCall(c) + "." + (alt ? " " + alt : "") } : null;
+  if (c.claims) {   // from public claims (launch/claimcall.py words())
+    const n = c.claims.length;
+    return { made: true, claims: c.claims, text: `${odds(c)}, from ${n} unconfirmed public claim${n === 1 ? "" : "s"} posted ` +
+      `before lift-off; no closure area gives a call. ${basis(c).replace("this rule was right", `a claim ${c.rested_on === "reported" ? "reported by others" : "worked out or guessed"} was right`)}` + (alt ? " " + alt : "") };
+  }
+  if ((c.inputs || []).includes(BASE_RATES)) {   // launch/baserates.py words()
+    const from = c.n_site ? `what the vehicle's ${c.n_site} earlier launches from this site carried`
+      : `what the vehicle's ${c.n_vehicle} earlier launches carried (none from this site)`;
+    return { made: true, text: `${odds(c)}, from base rates: ${from}, recent ones counting more; no closure area or ` +
+      `public claim gives a call.` + (c.cases ? ` Tested on launches since 2023, such calls at sites in this region ` +
+      `(${c.region}) were right ${c.right} of ${c.cases}.` : "") + ` Confidence: ${c.confidence}, because ${c.why_confidence}.` +
+      (alt ? " " + alt : "") };
+  }
+  if ((c.inputs || []).includes(NEAR_REPEATS)) {   // launch/repeats.py call_near()
+    return { made: true, text: `${odds(c)}. No earlier launch of this vehicle used the same area; ${earlier(c).toLowerCase()} ` +
+      `of it on an area overlapping this one by up to ${pc(c.iou)}% (intersection over union) carried ${c.value}. ${basis(c)}` +
+      (alt ? " " + alt : "") };
+  }
   return { made: true, text: `${odds(c)}. ${earlier(c)} of this vehicle on this closure area ` +
-    `with a known payload carried ${c.value}. ${basis(c)}` };
+    `with a known payload carried ${c.value}. ${basis(c)}` + (alt ? " " + alt : "") };
+}
+/* The public claims on file for a launch (launch/claimcall.py show()), each posted before lift-off, oldest first:
+   { lines: [{ text, href }], differ } or null where there are none. All are listed, conflicting ones included, and every
+   one is marked unconfirmed. `differ` says the claims name more than one series. */
+const RESTED = { reported: "reported by others", "worked out": "worked out", announced: "says it was announced",
+  "not stated": "does not say what it rests on" };
+const KIND = { watcher: "a launch watcher", member: "a forum member", outlet: "a news outlet", agency: "an agency",
+  operator: "the operator" };
+export function claimsNote(r, fmt) {
+  const cs = (r && r.public_claims) || [];
+  if (!cs.length) return null;
+  return { differ: new Set(cs.map((c) => c.series)).size > 1,
+    lines: cs.map((c) => ({ href: safeUrl(c.link),
+      text: `${c.series}: ${c.firmness === "guessed" ? "guessed" : "stated"}, ${RESTED[c.rested_on] || c.rested_on}; ` +
+        `${KIND[c.source_kind] || c.source_kind}, posted ${fmt(c.posted_utc)}. Unconfirmed.` })) };
+}
+export const BASE_RATES = "base rates";   // launch/baserates.py INPUT
+export const NEAR_REPEATS = "near-repeat areas";   // launch/repeats.py NEAR_INPUT
+
+/* A call's ranked alternatives from base rates (launch/baserates.py alternatives()): "" where it carries none. */
+export function alternatives(c) {
+  const rest = (c.ranked || []).filter((x) => x.series !== c.value);
+  if (!rest.length && !c.other) return "";
+  const parts = rest.map((x) => `${x.series} ${pc(x.p)}%`).join(", ");
+  return `${c.made ? "Next most likely from base rates" : "Base rates for this vehicle and site"}: ${parts}${parts ? "; " : ""}other ${pc(c.other || 0)}%.`;
 }
 const pc = (x) => Math.round(100 * x);
 const odds = (c) => `${c.value} is ${term(c.p).toLowerCase()} (${pc(c.p)}% chance)`;
@@ -154,7 +208,7 @@ export const term = (p) => p < 0.05 ? "Almost no chance" : p < 0.2 ? "Very unlik
 const WHY_CONFIDENCE = { low: "it rests on a single earlier launch", moderate: "two or more earlier launches agree" };
 const basis = (c) => `The ${pc(c.p)}% is how often this rule was right when tested on past launches: ${c.right} of ${c.cases} ` +
   `(allowing for that number of cases, the true rate could be ${pc(c.lo)} to ${pc(c.hi)}%). Confidence: ${c.confidence}` +
-  (WHY_CONFIDENCE[c.confidence] ? `, because ${WHY_CONFIDENCE[c.confidence]}.` : ".");
+  ((c.why_confidence || WHY_CONFIDENCE[c.confidence]) ? `, because ${c.why_confidence || WHY_CONFIDENCE[c.confidence]}.` : ".");
 
 /* The vehicle call of a closure with no listed launch: { made, text, short }, null where the data carries none. The
    word and the reason are always given where there is no call: nothing else on the page names a vehicle for it. */
@@ -167,13 +221,62 @@ export function vehicleCall(u) {
       `${c.value}. ${basis(c)}` };
 }
 
+/* The vehicle call of a scheduled launch beside the listing's (launch/repeats.py listed_vehicle, launch-1.61):
+   { made, agrees, short, text }, null where no call is made (the listing's vehicle then stands alone). */
+export const DROP_DISTANCES = "drop distances";   // launch/repeats.py DROP_INPUT
+export function listedVehicleCall(r) {
+  const c = ((r && r.call) || {}).vehicle;
+  if (!c || !c.made) return null;
+  const listed = c.listed || (r && r.vehicle) || "no vehicle", same = c.value === listed;
+  const how = (c.inputs || []).includes(DROP_DISTANCES)
+    ? `No earlier launch used its closure areas; ${earlier(c).replace(/^./, (x) => x.toLowerCase())} from this site with closure areas at the same distances from the pad (within ${c.tol_nm} NM) flew ${c.value}.`
+    : `${earlier(c)} on its closure areas flew ${c.value}.`;
+  return { made: true, agrees: same,
+    short: `LL2 lists ${listed}; Launch's call: ${c.value}, ${term(c.p).toLowerCase()}, ${pc(c.p)}%`,
+    text: `Launch Library 2 lists ${listed}; Launch's call: ${c.value}, ${term(c.p).toLowerCase()}, ${pc(c.p)}% ` +
+      `(${same ? "the same vehicle" : "a different vehicle"}). ${how} ${basis(c)}` +
+      (same ? "" : " That rate is for naming the vehicle that flew on all past launches; how often Launch is right when it differs from the listing is scored as such calls are made.") };
+}
+
 /* The site of a closure with no listed launch: { short, nm, text }. Where its areas fit no one launch site the row names
    none (`site` null): the word, the reason and each area's bearing and distance, nothing more. */
 export function siteNote(u) {
-  if (u && u.site) return { short: u.site, nm: (u.expect || {}).nm ?? null, text: u.site };
+  if (u && u.site) return { short: u.site, nm: (u.expect || {}).nm ?? u.nm ?? null, text: u.site };
   const c = (u && u.site_call) || { state: "unclear" };
   const geo = ((u && u.geometry) || []).map((g) => `${g.key} ${g.bearing}°, ${g.nm} NM from ${g.from}`);
   return { short: word(c.state), nm: null, text: noCall(c) + "." + (geo.length ? " " + geo.join("; ") + "." : "") };
+}
+
+/* Expected liftoff of the scheduled launch `r`: Launch's own band (launch/predictions.py `_liftoff`: the plane row's, else
+   the nearest tied closure whose site has usual times), and, where the listing gives the time to the minute or second and
+   was read LISTED_H hours or less before it, that time, From the schedule. LISTED: what a listing that near was worth on
+   past launches (docs/validation/liftoff.md). Only the band is Launch's own, and only the band is scored.
+   { schedule, text }, null where there is neither. */
+export const LISTED_H = 2, LISTED = { min: 5, right: 157, cases: 218 };
+const FINE = { Second: "second", Minute: "minute" };
+export function liftoffNote(r, snap, fmt, span) {
+  if (!r || !r.ll2 || !snap) return null;
+  const areas = snap.areas || [], p = (snap.planes || []).find((x) => x.launch === r.ll2);
+  let band = p && p.liftoff_band, near = null, win = null;
+  const tied = ((r.live || {}).closures || []).filter((c) => c.level === "time and place" || c.level === "grouped" || c.named)
+    .sort((a, b) => (a.nm || 0) - (b.nm || 0));
+  for (const c of tied) {
+    const x = (areas[c.i] || {}).expect, t = Date.parse((c.window || [])[0]);
+    if (!x || !Number.isFinite(t)) continue;
+    near = x; win = c.window;
+    if (!band) band = [x.q1_min, x.q3_min].map((m) => new Date(t + m * 60000).toISOString().slice(0, 19) + "Z");
+    break;
+  }
+  const net = Date.parse(r.time), read = Date.parse(snap.generated_at), lead = (net - read) / 3600000;
+  // A listed time outside the closure's window is not taken over the band: one of the two is out of date.
+  const listed = FINE[r.net_precision] && lead >= 0 && lead <= LISTED_H && (!win || (net >= Date.parse(win[0]) && net <= Date.parse(win[1])));
+  const n = near ? near.launches : p && (p.timing || {}).launches;
+  const own = band ? `${span(band[0], band[1])}, the middle half of ${n ? n + " " : ""}past launches from the site, counted from the closure's opening` : "";
+  if (listed) {
+    return { schedule: true, text: `From the schedule: ${fmt(r.time)}, listed to the ${FINE[r.net_precision]}. With ${LISTED_H} hours to go such a ` +
+      `listing was within ${LISTED.min} minutes in ${LISTED.right} of ${LISTED.cases} past launches.` + (own ? ` Launch's own estimate: ${own}.` : "") };
+  }
+  return own ? { schedule: false, text: `${own[0].toUpperCase()}${own.slice(1)}.` } : null;
 }
 
 /* The plane of the scheduled launch `r` in words, from the snapshot's `planes` and `planes_unread`; null where it has
@@ -219,4 +322,45 @@ export function homeFrame(lats, { zoom, height, lat = 20, top = 16, bottom = 50,
   const w = 512 * 2 ** z, min = south * w - height / 2 + bottom, max = north * w + height / 2 - top;
   const usual = mercY(lat) * w, y = min > max ? min : Math.min(Math.max(usual, min), max);
   return { lat: y === usual ? lat : mercLat(y / w), zoom: z };
+}
+
+/* The closures with no listed launch that have an estimated path (launch/unlistedpath.py `estimate`), leaving out a
+   row a GCAT launch has flown in (`flown`): the Live map draws these, dashed, and gives each a card. */
+export const estimates = (rows) => (rows || []).filter((u) => u && !u.flown && u.estimate && u.estimate.path && Array.isArray(u.estimate.pad));
+
+/* A far area joined to a closure row (unlistedpath.downrange): on its ascent line, or under its ground track. */
+export function downrangeText(d) {
+  if (d.ascent) return `${d.key}: on the ascent line, ${d.along_nm} NM from the pad (${d.off_deg}° off the bearing to the row's farthest area)`;
+  return `${d.key}: under the ${d.inc}° ground track${d.north ? " (northbound)" : ""}, about ${Math.round(d.t_min)} min after liftoff` +
+    (d.nm ? `, ${d.nm} NM from its edge` : "");
+}
+
+/* An estimate's facts as [label, text] pairs (times are left to the page). */
+export function estimateFacts(u) {
+  const e = (u && u.estimate) || {}, out = [];
+  const ll = (v, p, n) => `${Math.abs(v).toFixed(2)}°${v < 0 ? n : p}`;
+  if (Array.isArray(e.pad)) out.push(["Pad", `${ll(e.pad[1], "N", "S")} ${ll(e.pad[0], "E", "W")} (${e.pad_basis})`]);
+  if (e.azimuth !== undefined && e.azimuth !== null) out.push(["Azimuth", `${e.azimuth}° from the pad` + ((e.through || []).length ? `, through ${e.through.join(", ")}` : "")]);
+  const i = e.inclination;
+  out.push(["Inclination", i ? `about ${i.inc}°, ${i.basis}; ${i.n === 1 ? "one launch" : `${i.n} launches, ${i.lo}° to ${i.hi}°`}`
+    : "not estimated: the earlier launches on these areas have no inclination in GCAT"]);
+  if (e.path && e.path.basis) out.push(["Path", `${e.path.nm} NM drawn: ${e.path.basis}`]);
+  if (e.path && coneText(e.path)) out.push(["Cone", coneText(e.path).replace(/^Cone: /, "")]);
+  const far = (u.downrange || []).filter((d) => !d.ascent);
+  if (far.length) out.push(["Far areas", far.map(downrangeText).join("; ")]);
+  const asc = (u.downrange || []).filter((d) => d.ascent);
+  if (asc.length) out.push(["Ascent areas joined", asc.map(downrangeText).join("; ")]);
+  return out;
+}
+
+/* Why a closure is an upper stage's disposal area (launch/live.py disposal), in words. */
+export function disposalText(d) {
+  if (!d) return "";
+  if (d.by === "downrange") return `Far downrange of the closure with no listed launch near ${d.site}: under the ${d.inc}° ground track about ${Math.round(d.t_min)} min after liftoff, past the climb.`;
+  if (d.by === "tied") return `On ${d.name || "a scheduled launch"}, ${d.nm.toLocaleString("en-US")} NM from its pad` +
+    (d.t_min !== undefined ? `, under its ground track about ${d.t_min} min after NET` : "") +
+    (d.after_min !== undefined && d.after_min >= 30 ? `, opening ${d.after_min} min after NET` : "") + ": past the climb's first pass.";
+  if (d.by === "named") return `${d.via ? `${d.via}, with the same window over the same area,` : "Its notice"} names ${d.name || "a scheduled launch"} or its vehicle, the only listed launch that fits: ${d.nm.toLocaleString("en-US")} NM from its pad, opening ${d.after_min} min after NET, past the climb's first pass.`;
+  if (d.by === "far") return `Tied to no launch, and ${d.site_nm.toLocaleString("en-US")} NM from the nearest launch site, with short windows: no launch's climb reaches that far, so a stage's disposal (or something else falling) is the likely use. It names no launch.`;
+  return "";
 }

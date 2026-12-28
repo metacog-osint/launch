@@ -391,6 +391,28 @@ def _event(ev: dict, withheld_at: list[list[float]] | None = None) -> tuple[dict
     }, held
 
 
+def review(events: list[dict], table: list[dict]) -> int:
+    """Reviewed notes on charted events (history/chart_reviews.json). Each row names the charted name (`label`, the
+    event's first line as charted) and gives the status (`unsupported`: the chart's claim has no support), the GCAT
+    launch its notices go with (`join`, a GCAT tag), why (`note`) and where it comes from (`sources`). The event
+    keeps its charted name, vehicle, payload and id: the chart is the record of what was charted, and the review
+    sits beside it as `review`. Returns how many events were reviewed."""
+    by = {r["label"]: r for r in table}
+    done = 0
+    for e in events:
+        r = by.get(e.get("label"))
+        if not r:
+            continue
+        e["review"] = {k: r[k] for k in ("status", "join", "note", "sources", "reviewed") if r.get(k)}
+        done += 1
+    return done
+
+
+def unsupported(e: dict) -> bool:
+    """True when a reviewed note says the chart's claim has no support (an ASAT or Nudol name here is no test)."""
+    return (e.get("review") or {}).get("status") == "unsupported"
+
+
 def scrub(text: str) -> str:
     """A notice's text without any line that is not part of a public notice (see RESTRICTED and SOURCE_LINE) and
     without links."""

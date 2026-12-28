@@ -50,6 +50,11 @@ out.causeRows = M.cardRows(cs, { rows: [{ key: "liftoff", predicted: "x", verdic
   { key: "path", predicted: 1, verdict: "hit", cause: { id: "spread" } }, { key: "node_time", predicted: 1, verdict: "miss" }] })
   .map((r) => r.cause);
 out.causeWords = [M.causeWords(cs, M.scoreFor(cs, "liftoff")), M.causeWords(null, M.scoreFor(null, "liftoff"))];
+const ll2 = { facts: { vehicle: { n: 0 }, payload_series: { n: 1, agree: 0, differ: 1, "Launch right": 1, "listing right": 0, neither: 0,
+  open: 0, ahead: 1, behind: 0, measured: 1, median_h: 95.95 } } };
+out.ll2 = [M.ll2Line(ll2), M.ll2Line(null)];
+out.est = [{ label: "Inclination", unit: "deg", n: 0, hits: 0, misses: 0, open: 0, no_launch: 1 },
+  { label: "Azimuth from the pad", unit: "deg", n: 3, hits: 1, misses: 1, open: 1, median_abs_err: 4.5, no_orbit: 1 }].map(M.estimateLine);
 console.log(JSON.stringify(out));
 """
 
@@ -140,6 +145,11 @@ class MethodView(unittest.TestCase):
         self.assertEqual((rows["vehicle"]["predicted"], rows["vehicle"]["listed"], rows["vehicle"]["error"]), ("Unknown", "LM-4B", "—"))   # this file has no `state`
         self.assertEqual(self.o["verdicts"], ["not known yet", "not scored", "odd"])
 
+    def test_the_estimate_of_a_closure_has_its_n(self):
+        self.assertEqual(self.o["est"], [
+            "Inclination: n = 0, no launch to score it yet; nothing flew in 1 closure, counted apart",
+            "Azimuth from the pad: 1 of 2 hit, median error 4.5°, 1 open; 1 flew suborbital, no orbit to compare"])
+
     def test_causes(self):
         """A miss shows its cause by name from the file's list (its id where the list lacks it); a hit shows none."""
         self.assertEqual(self.o["causeRows"], ["Outside the band, within its spread", "", ""])
@@ -150,6 +160,13 @@ class MethodView(unittest.TestCase):
         self.assertEqual(self.o["docs"][1], "https://example.org/x")
         self.assertTrue(self.o["docs"][2].endswith("/doctrine/method.md"))
         self.assertEqual(self.o["values"], ["<2026-12-11T03:11:00Z> to <2026-12-11T03:20:00Z>", "97.5° to 98.3°", "—", "10:30"])
+
+    def test_calls_against_the_listing(self):
+        line, none = self.o["ll2"]
+        self.assertIn("Vehicle: n = 0, no call made yet", line)
+        self.assertIn("Payload series: 1 call, 0 agreed with the listing, 1 differed (Launch right 1", line)
+        self.assertIn("median +96.0 h before Launch Library 2 carried what flew (n = 1)", line)
+        self.assertEqual(none, "No calls are compared with Launch Library 2 yet.")
 
     def test_page_wiring(self):
         html = (SRC / "index.html").read_text(encoding="utf-8")

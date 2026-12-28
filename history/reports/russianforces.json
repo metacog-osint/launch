@@ -1,0 +1,941 @@
+{
+ "schema": "reports/2",
+ "run": "russianforces",
+ "generated_at": "2026-12-22T15:37:30Z",
+ "source_note": "Pavel Podvig's russianforces.org blog posts from 2022 to 2026 that give notice windows, cancellations or outcomes of Russian missile tests, read from copies of the posts (robots.txt allows /blog/). Each is dated by the page's own post date, to the day; a claim added in a later UPDATE is dated only by the page read. Facts in Launch's words; no post text kept. Analyst claims (grade C), unchecked unless GCAT lists the launch.",
+ "n": 27,
+ "reports": [
+  {
+   "id": "rf:2022_06_test_of_a_sirena-m_command_mis:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2022/06/test_of_a_sirena-m_command_mis.shtml",
+   "title": "Podvig: a notice closed the Plesetsk-to-Kura areas from 6 to 9 June 2022, read as a Sirena-M command missile test",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2022-06-06T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2022-06-09T23:59:59Z"
+   },
+   "posted_utc": "2022-06-09T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2022-06-09T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2022-06",
+    "vehicle": "Sirena-M (Yars-based)",
+    "site": "Plesetsk",
+    "gcat": "2022-S136",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2023_02_failed_flight_test_of_sarmat:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2023/02/failed_flight_test_of_sarmat.shtml",
+   "title": "Podvig: the launch window for the second Sarmat test was 15 to 25 February 2023",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2023-02-15T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2023-02-25T23:59:59Z"
+   },
+   "posted_utc": "2023-02-20T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2023-02-20T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2023-02-20",
+    "vehicle": "Sarmat",
+    "site": "Plesetsk",
+    "gcat": "2023-S05",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2023_02_failed_flight_test_of_sarmat:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2023/02/failed_flight_test_of_sarmat.shtml",
+   "title": "Podvig: the second Sarmat test, on 20 February 2023, failed (second stage reported; US sources confirmed the failure)",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "failure"
+   },
+   "posted_utc": "2023-02-20T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2023-02-20T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2023-02-20",
+    "vehicle": "Sarmat",
+    "site": "Plesetsk",
+    "gcat": "2023-S05",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2023_10_reported_failure_of_sarmat:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2023/10/reported_failure_of_sarmat.shtml",
+   "title": "Podvig: Russia published a NOTAM ahead of a planned Sarmat test around 31 October 2023",
+   "title_kind": "ours",
+   "claim": "notice",
+   "posted_utc": "2023-10-31T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2023-10-31T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2023-10-31",
+    "vehicle": "Sarmat",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2023_10_reported_failure_of_sarmat:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2023/10/reported_failure_of_sarmat.shtml",
+   "title": "Podvig relays one unconfirmed report that a Sarmat test on 31 October 2023 failed about 77 seconds into flight",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "failure (one report, not confirmed)"
+   },
+   "posted_utc": "2023-10-31T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2023-10-31T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2023-10-31",
+    "vehicle": "Sarmat",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2024_09_a_failed_test_of_sarmat_destro:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2024/09/a_failed_test_of_sarmat_destro.shtml",
+   "title": "Podvig: a NOTAM posted on 17 September 2024 set a Sarmat test window of 19 to 23 September 2024",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2024-09-19T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2024-09-23T23:59:59Z"
+   },
+   "posted_utc": "2024-09-23T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2024-09-23T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2024-09-19",
+    "vehicle": "Sarmat",
+    "site": "Plesetsk",
+    "gcat": "2024-A09",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2024_09_a_failed_test_of_sarmat_destro:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2024/09/a_failed_test_of_sarmat_destro.shtml",
+   "title": "Podvig: the Sarmat test NOTAM was apparently cancelled at the end of 19 September 2024",
+   "title_kind": "ours",
+   "claim": "cancellation",
+   "extract": {
+    "window_end_utc": "2024-09-19T23:59:59Z"
+   },
+   "posted_utc": "2024-09-23T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2024-09-23T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2024-09-19",
+    "vehicle": "Sarmat",
+    "site": "Plesetsk",
+    "gcat": "2024-A09",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2024_09_a_failed_test_of_sarmat_destro:3",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2024/09/a_failed_test_of_sarmat_destro.shtml",
+   "title": "Podvig: satellite images of 21 September 2024 show the Plesetsk test silo badly damaged; the Sarmat test failed",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "failure"
+   },
+   "posted_utc": "2024-09-23T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2024-09-23T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2024-09-19",
+    "vehicle": "Sarmat",
+    "site": "Plesetsk",
+    "gcat": "2024-A09",
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "gcat:2024-A09",
+    "at": "2026-12-17T22:48:05Z"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2024_10_strategic_forces_exercise_incl:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2024/10/strategic_forces_exercise_incl.shtml",
+   "title": "Podvig: the 29 October 2024 strategic exercise included a Bulava launch from the Sea of Okhotsk",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "lift-off"
+   },
+   "posted_utc": "2024-10-29T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2024-10-29T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2024-10-29",
+    "vehicle": "Bulava",
+    "site": "Sea of Okhotsk",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_11_a_failed_test_launch_in_yasnyy:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/11/a_failed_test_launch_in_yasnyy.shtml",
+   "title": "Podvig: Russia issued NOTAMs for Yasnyy and for Kura before the 28 November 2025 launch attempt",
+   "title_kind": "ours",
+   "claim": "notice",
+   "posted_utc": "2025-11-28T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-11-28T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-11-28",
+    "vehicle": "Sarmat (most likely)",
+    "site": "Yasnyy",
+    "gcat": "2025-A06",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_11_a_failed_test_launch_in_yasnyy:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/11/a_failed_test_launch_in_yasnyy.shtml",
+   "title": "Podvig: an ICBM, most likely Sarmat, failed about 7 seconds after a silo launch near Yasnyy on 28 November 2025",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "failure"
+   },
+   "posted_utc": "2025-11-28T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-11-28T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-11-28",
+    "vehicle": "Sarmat (most likely)",
+    "site": "Yasnyy",
+    "gcat": "2025-A06",
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "gcat:2025-A06",
+    "at": "2026-12-17T22:48:05Z"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_12_a_cancelled_or_postponed_yars_:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/12/a_cancelled_or_postponed_yars_.shtml",
+   "title": "Podvig: NOTAMs issued 1 December 2025 pointed to an ICBM launch from Plesetsk to Kura in a 3 to 7 December 2025 window",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2025-12-03T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2025-12-07T23:59:59Z"
+   },
+   "posted_utc": "2025-12-02T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-12-02T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-12-03",
+    "vehicle": "Yars",
+    "site": "Plesetsk",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_12_a_cancelled_or_postponed_yars_:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/12/a_cancelled_or_postponed_yars_.shtml",
+   "title": "Podvig: those NOTAMs were cancelled on 2 December 2025; the launch was cancelled or postponed",
+   "title_kind": "ours",
+   "claim": "cancellation",
+   "extract": {
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2025-12-02T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-12-02T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-12-03",
+    "vehicle": "Yars",
+    "site": "Plesetsk",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_12_was_there_a_bulava_launch_in_j:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/12/was_there_a_bulava_launch_in_j.shtml",
+   "title": "Podvig: June 2025 NOTAMs fit a Bulava test from the Barents Sea to Kura, window 20 June 05:00 to 21 June 17:00 (zone not stated)",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2025-06-20T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2025-06-21T23:59:59Z"
+   },
+   "posted_utc": "2025-12-07T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-12-07T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-06-20",
+    "vehicle": "Bulava",
+    "site": "Barents Sea",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_12_was_there_a_bulava_launch_in_j:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/12/was_there_a_bulava_launch_in_j.shtml",
+   "title": "Podvig: the June 2025 Bulava NOTAMs expired without a cancellation; the launch was probably scrubbed, not certain",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "probably no launch (not certain)"
+   },
+   "posted_utc": "2025-12-07T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-12-07T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-06-21",
+    "vehicle": "Bulava",
+    "site": "Barents Sea",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_12_was_there_a_bulava_launch_in_j:3",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/12/was_there_a_bulava_launch_in_j.shtml",
+   "title": "Podvig: the NOTAM for the 22 October 2025 Sineva launch ran 21 to 28 October and was cancelled at 12:48 on 22 October (zone not stated)",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2025-10-21T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2025-10-28T23:59:59Z"
+   },
+   "posted_utc": "2025-12-07T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-12-07T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-10-22",
+    "vehicle": "Sineva",
+    "site": "Barents Sea",
+    "gcat": "2025-S54",
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "gcat:2025-S54",
+    "at": "2026-12-17T22:48:05Z"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_12_another_attempt_to_launch_yars:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/12/another_attempt_to_launch_yars.shtml",
+   "title": "Podvig: a NOTAM for another Yars launch from Plesetsk opened its window at 06:00 UTC on 25 December 2025",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2025-12-25T06:00:00Z",
+    "net_precision": "minute"
+   },
+   "posted_utc": "2025-12-26T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-12-26T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-12-25",
+    "vehicle": "Yars",
+    "site": "Plesetsk",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_12_another_attempt_to_launch_yars:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/12/another_attempt_to_launch_yars.shtml",
+   "title": "Podvig: the NOTAMs were cancelled about 08:20 UTC on 26 December 2025, with no launch reported; a cancellation is more likely",
+   "title_kind": "ours",
+   "claim": "cancellation",
+   "extract": {
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2025-12-26T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2025-12-26T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-12-26",
+    "vehicle": "Yars",
+    "site": "Plesetsk",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2026_05_exercise_of_strategic_forces_h:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2026/05/exercise_of_strategic_forces_h.shtml",
+   "title": "Podvig: NOTAMs had placed the strategic exercise around 9 to 11 May 2026; it was held on 21 May 2026",
+   "title_kind": "ours",
+   "claim": "slip",
+   "extract": {
+    "prev_net_utc": "2026-05-09T00:00:00Z",
+    "net_utc": "2026-05-21T00:00:00Z",
+    "net_precision": "day",
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2026-05-21T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-05-21T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2026-05-21",
+    "vehicle": "Yars",
+    "site": "Plesetsk",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2026_09_attempted_test_launch_probably:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2026/09/attempted_test_launch_probably.shtml",
+   "title": "Podvig: NOTAMs for Dombarovsky, stage drop areas in Tyumen and KhMAO, and Kura covered a 3 to 5 September 2026 window, read as an Avangard test",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2026-09-03T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2026-09-05T23:59:59Z"
+   },
+   "posted_utc": "2026-09-07T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-09-07T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2026-09-03",
+    "vehicle": "Avangard (likely)",
+    "site": "Dombarovsky",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2026_09_attempted_test_launch_probably:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2026/09/attempted_test_launch_probably.shtml",
+   "title": "Podvig: the 3 to 5 September 2026 launch from Dombarovsky appears to have been cancelled",
+   "title_kind": "ours",
+   "claim": "cancellation",
+   "extract": {
+    "reason": "not stated",
+    "reason_kind": "not_stated"
+   },
+   "posted_utc": "2026-09-07T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-09-07T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2026-09-03",
+    "vehicle": "Avangard (likely)",
+    "site": "Dombarovsky",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2026_09_attempted_test_launch_probably:3",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2026/09/attempted_test_launch_probably.shtml",
+   "title": "Podvig: a warning for the areas around Kura ran 25 August to 5 September 2026, covering the late-August Yars launch",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2026-08-25T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2026-09-05T23:59:59Z"
+   },
+   "posted_utc": "2026-09-07T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-09-07T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2026-08-28",
+    "vehicle": "Yars",
+    "site": "Plesetsk",
+    "gcat": "2026-S259",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2026_10_bulava_slbm_launched_westward_:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2026/10/bulava_slbm_launched_westward_.shtml",
+   "title": "Podvig: a Bulava was launched from Generalissimus Suvorov in the Sea of Okhotsk on 28 October 2026, almost certainly to Chizha",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "lift-off"
+   },
+   "posted_utc": "2026-10-28T00:00:00Z",
+   "posted_precision": "day",
+   "time_basis": "source",
+   "first_seen_utc": null,
+   "published_utc": "2026-10-28T00:00:00Z",
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2026-10-28",
+    "vehicle": "Bulava",
+    "site": "Sea of Okhotsk",
+    "gcat": "2026-S266",
+    "tie": "named"
+   },
+   "check": {
+    "state": "confirmed",
+    "by": "gcat:2026-S266",
+    "at": "2026-12-17T22:48:05Z"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2025_07_knyaz_pozharsky_submarine_tran:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2025/07/knyaz_pozharsky_submarine_tran.shtml",
+   "title": "Podvig: a NOTAM pointed to a Bulava launch planned in a 19 to 21 June 2025 window",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "net_utc": "2025-06-19T00:00:00Z",
+    "net_precision": "day",
+    "window_end_utc": "2025-06-21T23:59:59Z"
+   },
+   "posted_utc": null,
+   "time_basis": "capture",
+   "captured_utc": "2026-12-18T21:49:11Z",
+   "first_seen_utc": null,
+   "published_utc": null,
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2025-06-19",
+    "vehicle": "Bulava",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2024_10_strategic_forces_exercise_incl:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2024/10/strategic_forces_exercise_incl.shtml",
+   "title": "Podvig: NAVAREA XIII 133/24 and 134/24 covered the Bulava launch areas of the October 2024 exercise",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIII 133/24",
+     "NAVAREA XIII 134/24"
+    ]
+   },
+   "posted_utc": null,
+   "time_basis": "capture",
+   "captured_utc": "2026-12-18T21:49:52Z",
+   "first_seen_utc": null,
+   "published_utc": null,
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2024-10-29",
+    "vehicle": "Bulava",
+    "site": "Sea of Okhotsk",
+    "tie": "named"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2023_10_annual_exercise_of_strategic_f_2:1",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2023/10/annual_exercise_of_strategic_f_2.shtml",
+   "title": "Podvig: NAVAREA XIII 129/23 and a submarine leaving Vilyuchinsk on 15 October 2023 pointed to a Bulava launch in the October 2023 exercise",
+   "title_kind": "ours",
+   "claim": "notice",
+   "extract": {
+    "notices": [
+     "NAVAREA XIII 129/23"
+    ]
+   },
+   "posted_utc": null,
+   "time_basis": "capture",
+   "captured_utc": "2026-12-18T21:51:08Z",
+   "first_seen_utc": null,
+   "published_utc": null,
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2023-10-25",
+    "vehicle": "Bulava",
+    "site": "Sea of Okhotsk",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  },
+  {
+   "id": "rf:2023_10_annual_exercise_of_strategic_f_2:2",
+   "kind": "social",
+   "platform": "web",
+   "publisher": "Pavel Podvig (russianforces.org)",
+   "author_kind": "analyst",
+   "grade": "C",
+   "url": "https://russianforces.org/blog/2023/10/annual_exercise_of_strategic_f_2.shtml",
+   "title": "Podvig: the Bulava launch planned for the October 2023 exercise did not happen",
+   "title_kind": "ours",
+   "claim": "outcome",
+   "extract": {
+    "outcome": "no launch"
+   },
+   "posted_utc": null,
+   "time_basis": "capture",
+   "captured_utc": "2026-12-18T21:51:08Z",
+   "first_seen_utc": null,
+   "published_utc": null,
+   "retro": true,
+   "lang": "en",
+   "launch_hint": {
+    "date": "2023-10-25",
+    "vehicle": "Bulava",
+    "site": "Sea of Okhotsk",
+    "tie": "inferred"
+   },
+   "check": {
+    "state": "unchecked"
+   },
+   "run": "russianforces",
+   "via": "browser"
+  }
+ ]
+}

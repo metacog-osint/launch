@@ -1,0 +1,22 @@
+{
+ "schema": "test-claims/1",
+ "about": "Public analysts' claims about missile tests, entered by hand. Each is unverified and attributed by name, in Launch's words, with no post text. A claim never sets, changes or removes a closure's label, and is not a feed item. `analysts` is the register of names; a claim points to it by key. `posted_utc` is the platform's own time; where that is not held, it is null and `posted_by_utc` is the latest time the post can have gone up. `area` is an id in test_areas.json, or null. `notices` holds only the notice numbers the post itself gives. `url` is null where the post's link is not held.",
+ "analysts": {
+  "sykala": {"name": "Cecilia Sykala", "accounts": {"x": "CeciliaSykala"}}
+ },
+ "claims": [
+  {
+   "id": "test-claim:2026-12-17:01",
+   "analyst": "sykala",
+   "platform": "x",
+   "url": null,
+   "posted_utc": null,
+   "posted_by_utc": "2026-12-17T12:37:00Z",
+   "claim": "NOTAMs point to a possible Chinese ballistic missile test about 75 minutes after the post, with Minfeng, Xinjiang, marked on a map. A second post said 45 minutes.",
+   "state": "CN",
+   "area": "cn-taklamakan",
+   "notices": [],
+   "basis": "screenshot of the posts"
+  }
+ ]
+}

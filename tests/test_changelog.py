@@ -121,6 +121,45 @@ class ChangeLog(unittest.TestCase):
         w = changelog.report_events([dict(REPORTS["reports"][0], watcher="test-watcher")])
         self.assertEqual((w[0]["watcher"], w[0]["grade"]), ("test-watcher", "B"))
 
+    def test_a_report_with_no_post_time_stands_at_its_earliest_capture_as_an_upper_bound(self):
+        base = {"id": "x:1", "kind": "forum", "grade": "C", "title": "A title", "published_utc": None, "posted_utc": None,
+                "first_seen_utc": None, "time_basis": "capture", "captured_utc": "2026-12-02T10:00:00Z"}
+        e = changelog.report_events([base])[0]
+        self.assertEqual((e["at"], e["at_basis"]), ("2026-12-02T10:00:00Z", "capture"))
+        self.assertNotIn("seen", e)
+        # Launch's own live read counts when it is the earlier of the two
+        e = changelog.report_events([dict(base, first_seen_utc="2026-12-01T09:00:00Z")])[0]
+        self.assertEqual((e["at"], e["at_basis"], e["seen"]), ("2026-12-01T09:00:00Z", "capture", "2026-12-01T09:00:00Z"))
+        # a post time, where the source gives one, stands as before
+        e = changelog.report_events([dict(base, time_basis="source", published_utc="2026-12-01T03:00:00Z")])[0]
+        self.assertEqual(e["at"], "2026-12-01T03:00:00Z")
+        self.assertNotIn("at_basis", e)
+        # capture basis with no capture and no read: still left out
+        self.assertEqual(changelog.report_events([dict(base, captured_utc=None)]), [])
+
+    def test_a_forum_record_tied_by_its_gcat_tag_stands_in_that_launch_log_with_its_claim_and_facts(self):
+        f = {"id": "nsfw:1@2", "kind": "forum", "publisher": "A forum", "grade": "C", "title": "Test-1 : NET 5 December",
+             "url": "https://example.org/t", "claim": "slip", "time_basis": "source", "published_utc": "2026-11-30T10:00:00Z",
+             "first_seen_utc": None, "retro": True, "via": "archive", "launch_hint": {"gcat": "2026-900"},
+             "extract": {"net_utc": "2026-12-05T00:00:00Z", "net_precision": "day", "reason_kind": "weather",
+                         "notices": ["A1/26"]}}
+        rep = {"reports": REPORTS["reports"] + [f, {**f, "id": "nsfw:1@3", "launch_hint": {"gcat": "2026-901"}}]}
+        tags = changelog.gcat_ll2({"launches": [{"ll2": L, "record": "gcat:2026-900"}, {"ll2": "x", "record": "hist:9"}]},
+                                  [{"id": "gcat:2026-902", "ll2": "y"}, {"id": "gcat:2026-903", "ll2": None}])
+        self.assertEqual(tags, {"2026-900": L, "2026-902": "y"})
+        doc = changelog.build(store(), LL2, LEDGER, NMS, rep, None, NOW, None, tags)
+        got = [x for e in doc["launches"] for x in e["events"] if x["kind"] == "report" and x.get("claim")]
+        self.assertEqual(len(got), 1)          # the record whose tag no launch here carries is not placed
+        self.assertEqual((got[0]["at"], got[0]["claim"], got[0]["retro"]), ("2026-11-30T10:00:00Z", "slip", True))
+        self.assertEqual(got[0]["extracted"], {"notices": ["A1/26"], "new_net": "2026-12-05T00:00:00Z",
+                                               "new_net_precision": "day", "reason": "weather"})
+        # without the tags nothing changes: the record waits in the report log
+        doc = changelog.build(store(), LL2, LEDGER, NMS, rep, None, NOW)
+        self.assertFalse([x for e in doc["launches"] for x in e["events"] if x.get("claim")])
+        # a claim of "other", a reason not stated and an empty extract add nothing to the event
+        e = changelog.report_events([{**f, "claim": "other", "extract": {"reason_kind": "not_stated"}, "via": None}])[0]
+        self.assertFalse({"claim", "extracted", "retro"} & set(e))
+
     def test_an_unconfirmed_claim_is_marked_and_never_tied_to_what_its_post_did_not_name(self):
         c = {"id": "unconfirmed-2026-12-02:01", "kind": "social", "publisher": "X", "grade": "C", "title": "A post says so",
              "published_utc": "2026-12-01T05:00:00Z", "first_seen_utc": None, "check": {"state": "unconfirmed"}}
@@ -250,6 +289,57 @@ class ChangeLog(unittest.TestCase):
     def test_empty_stores(self):
         doc = changelog.build(None, None, None, None, None, None, NOW)
         self.assertEqual((doc["n"], doc["launches"], doc["since"]), (0, [], None))
+
+
+def notice(num, at, span, areas=((300, 170),), **kw):
+    return {"kind": "notice", "at": at, "tied": at, "number": num, "span": list(span),
+            "areas": [{"area": num, "distance_nm": d, "azimuth": a} for d, a in areas], **kw}
+
+
+NET = "2026-12-10T12:00:00Z"
+SPAN = ("2026-12-10T11:30:00Z", "2026-12-10T14:00:00Z")
+
+
+class Watch(unittest.TestCase):
+    def test_the_published_log_carries_a_watch(self):
+        doc = changelog.build(store(), LL2, LEDGER, NMS, REPORTS, None, NOW)
+        self.assertEqual(doc["launches"][0]["watch"], [])
+
+    def test_a_replaced_notice_says_whether_its_areas_moved(self):
+        ev = [notice("A1/26", "2026-12-05T00:00:00Z", SPAN),
+              notice("A2/26", "2026-12-07T00:00:00Z", SPAN, replaces="A1/26"),
+              notice("A3/26", "2026-12-08T00:00:00Z", SPAN, areas=((300, 170), (600, 175)), replaces="A2/26"),
+              notice("A4/26", "2026-12-09T00:00:00Z", SPAN, replaces="A0/26")]
+        w = changelog.watch(ev, NET, "Minute", None)
+        self.assertEqual([(x["number"], x["areas_changed"]) for x in w],
+                         [("A2/26", False), ("A3/26", True), ("A4/26", None)])
+
+    def test_older_than_the_watch_is_left_out(self):
+        ev = [notice("A2/26", "2026-12-01T00:00:00Z", SPAN, replaces="A1/26")]
+        self.assertEqual(changelog.watch(ev, NET, "Minute", None), [])
+
+    def test_cancelled_and_expired(self):
+        ev = [notice("A1/26 ZXXX", "2026-12-05T00:00:00Z", SPAN),
+              {"kind": "notice-cancelled", "at": "2026-12-09T00:00:00Z", "number": "A1/26 ZXXX", "by": "A9/26"},
+              {"kind": "notice-expired", "at": "2026-12-09T06:00:00Z", "number": "B1/26", "end": "2026-12-11T00:00:00Z"}]
+        w = changelog.watch(ev, NET, "Minute", None)
+        self.assertEqual([x["flag"] for x in w], ["notice-cancelled", "notice-expired"])
+
+    def test_a_move_out_of_the_notices(self):
+        ev = [notice("A1/26", "2026-12-05T00:00:00Z", SPAN),
+              {"kind": "net", "at": "2026-12-09T03:00:00Z", "from": NET, "to": "2026-12-10T20:00:00Z", "shift_h": 8}]
+        w = changelog.watch(ev, "2026-12-10T20:00:00Z", "Minute", None)
+        self.assertEqual((w[0]["flag"], w[0]["at"]), ("net-outside", "2026-12-09T03:00:00Z"))
+        w = changelog.watch(ev, "2026-12-12T12:00:00Z", "Minute", None)
+        self.assertEqual(w[0]["flag"], "day-disagrees")
+        self.assertEqual(changelog.watch(ev, "2026-12-10T20:00:00Z", "Day", None), [])
+        self.assertEqual(changelog.watch(ev, "2026-12-10T11:00:00Z", "Minute", None), [])   # an hour early counts
+
+    def test_the_flown_time_rules_and_a_notice_tied_after_it_is_not_read(self):
+        ev = [notice("A1/26", "2026-12-11T00:00:00Z", SPAN)]
+        self.assertEqual(changelog.watch(ev, NET, "Minute", {"net": "2026-12-10T12:05:00Z"}), [])
+        ev = [notice("A1/26", "2026-12-05T00:00:00Z", SPAN)]
+        self.assertEqual(changelog.watch(ev, NET, "Minute", {"net": "2026-12-10T16:00:00Z"})[0]["flag"], "net-outside")
 
 
 if __name__ == "__main__":

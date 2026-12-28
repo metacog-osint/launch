@@ -6,10 +6,11 @@
      { generated_at, method,
        predictions: [{ key, label, unit, hit_rule, n, hits, misses, open, not_made, states, expected_rate, median_abs_err,
                        p90_abs_err, newest: { id, label, time }, last_changed, doc, causes: { <cause>: n },
-                       by_site: [{ site, n, hits, median_abs_err }] }],
+                       by_site: [{ site, n, hits, median_abs_err, brier }], by_country: [{ country, ... }],
+                       by_vehicle: [{ vehicle, ... }] }],
        causes: [{ id, label, rule, fault, keys }],
        repeats: [{ id, key, cause, label, rule, n, since, fixtures: [{ id, record, label, time, error }] }],
-       launches: [{ id, record, label, time, site, listed_before,
+       launches: [{ id, record, label, time, site, country, vehicle, listed_before,
                     rows: [{ key, predicted, predicted_text, range, predicted_at, method, recovered, listed, actual,
                              actual_text, actual_source, error, verdict, p, brier, state, why, closure,
                              cause: { id, inputs, current } }] }],
@@ -44,7 +45,8 @@ export const ENTRIES = [
     key: "liftoff", title: "Liftoff time",
     says: "When a launch from a site would lift off in a closure's window, if one comes. A closure area near a launch " +
       "site carries that site's usual liftoff time: \"if a launch from there, around 03:12\". For a scheduled launch " +
-      "whose areas match in time and place, the liftoff band is the middle half of the site's past launches.",
+      "whose areas match in time and place, the liftoff band is the middle half of the site's past launches. With 2 hours or less to go, a time listed " +
+      "to the minute or second stands beside it, marked From the schedule. It is the listing's, so it is not scored here.",
     from: "The opening of the nearest closure (a NOTAM, a Notice to Air Missions, or a navigational warning for " +
       "shipping) plus the site's median minutes from opening to liftoff, over its past launches whose notice lay " +
       "within 450 NM of the pad with a window of 6 h or less. A site needs 5 such launches.",
@@ -67,7 +69,7 @@ export const ENTRIES = [
     calibrated: "Rules are replayed on stored notices and the launches that flew. The closures recorded on a " +
       "scheduled launch are checked against what flew: on 10 Dec 2026, of 79, 57 flew in their window, 2 outside it, " +
       "20 still pending. The vehicle's name alone tied 18 stored notices to 9 past launches, none to the wrong one.",
-    changed: "launch-1.21", doc: PRED + "notice-tie",
+    changed: "launch-1.66", doc: PRED + "notice-tie",
     reading: "A hit says the launch flew inside the window, not that the notice was issued for it. A notice tied by the vehicle's name alone says nothing of the orbit, so its area feeds no other figure here but the liftoff time. A launch with no notice tied is counted apart, not as a miss. For launches of 20 to 27 Nov 2026 only tied ones were kept, so the rate looks better than it was.",
   },
   {
@@ -109,14 +111,18 @@ export const ENTRIES = [
     key: "path", title: "Flight path and far area",
     says: "An estimated line from the pad through the matched closure areas and on along the orbit's heading. Where " +
       "the far notice is not out yet, it runs on toward where earlier launches with the same near areas had their " +
-      "farthest area. An estimate drawn on the map; a ground track is not airspace.",
+      "farthest area. With no closure area and no orbit to go on, a weak estimate from past flights: the vehicle's last " +
+      "launch from the pad, else the site's usual bearing. An estimate drawn on the map, inside a cone of how far past " +
+      "estimates of the same kind were off; a ground track is not airspace.",
     from: "The matched areas within 2,500 NM of the pad, the inclination's heading after the last area, and the " +
       "farthest areas of earlier launches from within 30 NM of the pad that had an area within 10 NM of each of this " +
       "launch's areas (the median of the last three such launches).",
     calibrated: "Back-test with each launch's farthest notice taken away, matched only against launches flown before " +
       "it (426 launches): the far area lay a median 2.8 NM off the line, against 10.0 NM for a line through the near " +
-      "areas alone; 90% within 38.7 NM, against 65.6.",
-    changed: "launch-1.14", doc: PRED + "path",
+      "areas alone; 90% within 38.7 NM, against 65.6. A path from past flights alone, back-tested on 95 launches since " +
+      "2016: 27% ended within 5° of the heading flown, the median 15° off. The Live map's cones: the error 80% of " +
+      "back-tested estimates of each kind fell within (docs/validation/cones.md).",
+    changed: "launch-1.54", doc: PRED + "path",
     reading: "The score tests the path's heading where it ends. It does not say how far to one side the rocket flew, or where a stage fell.",
   },
   {
@@ -125,14 +131,16 @@ export const ENTRIES = [
       "the chance that the call is right. A call is made only where the closure's area repeats one that earlier " +
       "launches used and all of them flew on the same vehicle. Otherwise it reads Unknown (nothing to go on) or Unclear " +
       "(the earlier launches differ, or the closure's areas do not all fit a launch from one site), with the reason. " +
-      "For a listed launch the vehicle shown is the schedule's.",
+      "A listed launch with a closure area tied to it also gets a call of Launch's own, from the same areas or from " +
+      "drop distances; it can differ from the listing's. With no call, the listing's is shown.",
     from: "The closure's areas more than 50 NM from the site's pad, against the areas of every earlier launch to orbit " +
       "from within 30 NM of it. Two areas are the same when every corner of each lies within 1 NM of a corner of the " +
-      "other.",
+      "other. A closure whose windows all run over 6 h, up to a day, is read only where its area fits the site's past " +
+      "launches in place; such closures also count at sites with no timing figures, such as Plesetsk.",
     calibrated: "Each past launch read only from the launches before it (253 calls, to 14 Dec 2026): right 86% of the " +
       "time after one earlier launch (100 of 116) and 97% after two or more (133 of 137). Those are the chances a " +
       "call carries. On the same launches, naming the vehicle the site had flown most was right 33% of the time.",
-    changed: "launch-1.19", doc: PRED + "vehicle",
+    changed: "launch-1.61", doc: PRED + "vehicle",
     reading: "The call is frozen when the closure's first window opens, and scored by the launch that flies in a window. A closure where nothing flew is counted apart, not as a miss. The chances are pooled over all sites, and 216 of the 253 past calls were Chinese launches. They come from launches that flew, so a call says nothing of whether one will.",
   },
   {
@@ -140,17 +148,30 @@ export const ENTRIES = [
     says: "Which payload series (a satellite family, such as Yaogan or Gaofen) a scheduled launch carries, with the " +
       "chance that the call is right. A call is made only where the launch's closure area repeats one that earlier " +
       "launches used and all of them flew the same series. Otherwise it reads Unknown (nothing to go on) or Unclear " +
-      "(the earlier launches differ), with the reason. A suborbital flight has no orbit to read, so it doesn't apply there.",
+      "(the earlier launches differ), with the reason. Where no closure area gives a call, a public claim posted before " +
+      "lift-off may name the series instead, marked unconfirmed. A suborbital flight has no orbit to read, so it doesn't apply there.",
     from: "The closure areas tied to the launch more than 50 NM from its pad, against the areas of every earlier " +
       "launch from within 30 NM of that pad. Two areas are the same when every corner of each lies within 1 NM of a " +
       "corner of the other. Only earlier launches of the same vehicle with a known payload count, and a heading such " +
       "as \"Rideshare\" is not a series.",
-    calibrated: "Each past launch read only from the launches before it (148 calls, to 14 Dec 2026): right 72% of the " +
-      "time after one earlier launch (63 of 87) and 87% after two or more (53 of 61). Those are the chances a call " +
-      "carries. On the same launches, naming the series the vehicle had flown most from the site was right 48% and " +
-      "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.067, not yet " +
-      "settled: its 95% range, -0.007 to +0.130, includes no gain.",
-    changed: "launch-1.18", doc: PRED + "payload-series",
+    calibrated: "Each past launch read only from the launches before it (148 calls, to 23 Dec 2026): right 73% of the " +
+      "time after one earlier launch (64 of 88) and 87% after two or more (52 of 60). Those are the chances a call " +
+      "carries. On the same launches, naming the series the vehicle had flown most from the site was right 49% and " +
+      "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.068; its " +
+      "95% range, +0.002 to +0.131, only just leaves out no gain. A call from public claims carries the rate of " +
+      "claims resting on the same thing in forum thread titles before lift-off: 90% for one reported by others (45 of " +
+      "50) and 72% for one worked out or guessed (18 of 25). Claims from other kinds of source have no record of their own yet. " +
+      "A call from base rates (launch-1.45), where nothing else gives one, carries the vehicle and site's rate, pulled " +
+      "toward the vehicle's rate from any site and leaving a share for a series new to it; its settings were fixed on " +
+      "launches before 2023 and tested on the 1,069 since: where it said 94% the series flew 91% of the time, against " +
+      "99% and 69% for plain shares. It is made only at China coastal (60% or more), China inland (70%) and Russian " +
+      "sites (50%), where such calls since 2023 were right 14 of 15, 4 of 7 and 25 of 39 times. " +
+      "Where no earlier launch of the vehicle used the same area, one whose area overlaps it by 70% or more " +
+      "(intersection over union) stands in, by the same rule (launch-1.47). The 70% was set on launches before 2023. " +
+      "Launch makes no such call at China's coastal sites, where they added more wrong calls than right; elsewhere, on " +
+      "launches since 2023, they were right 22 of 31 times and, against base rates on the same launches, added 18 right " +
+      "calls and 7 wrong. They carry their own rate, 70% (31 of 44 on all past launches).",
+    changed: "launch-1.47", doc: PRED + "payload-series",
     reading: "Of calls given 87%, about one in eight should miss. The chances are pooled over all sites, and 125 of the 148 past calls were Chinese launches. The same area can serve another payload on the same corridor, and that is how a call misses.",
   },
   {
@@ -181,6 +202,18 @@ export function target(hash) {
 
 const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 
+/* One prediction's scored calls split by launch site, launching country and vehicle (scores.json by_site, by_country,
+   by_vehicle), for the tables under its entry. A split with no group is left out; the Brier column shows only where
+   some group's calls carry a probability. */
+export function splits(s) {
+  const one = (title, head, xs, field, name = (v) => v) => ({ title, head,
+    rows: (xs || []).filter(Boolean).map((r) => ({ name: r[field] ? name(r[field]) : "?", n: r.n, hits: r.hits,
+      median_abs_err: r.median_abs_err, brier: num(r.brier) })),
+    brier: (xs || []).some((r) => r && num(r.brier) !== null) });
+  return [one("By launch site", "Site", s.by_site, "site"), one("By launching country", "Country", s.by_country, "country", countryName),
+    one("By vehicle", "Vehicle", s.by_vehicle, "vehicle")].filter((x) => x.rows.length);
+}
+
 /* One prediction's score, read defensively. state: "none" (no file or no row), "zero" (n = 0), "scored". */
 export function scoreFor(scores, key) {
   const entry = ENTRIES.find((e) => e.key === key) || {};
@@ -188,6 +221,7 @@ export function scoreFor(scores, key) {
   const base = { key, label: (p && p.label) || entry.title || key, unit: (p && p.unit) || "",
     hit_rule: (p && p.hit_rule) || "", changed: p ? p.last_changed || null : entry.changed || null, expected: p ? num(p.expected_rate) : null,
     doc: docUrl((p && p.doc) || entry.doc), by_site: ((p && p.by_site) || []).filter(Boolean),
+    by_country: ((p && p.by_country) || []).filter(Boolean), by_vehicle: ((p && p.by_vehicle) || []).filter(Boolean),
     causes: (p && p.causes && typeof p.causes === "object") ? p.causes : {} };
   const n = p ? num(p.n) : null;
   if (p) { base.no_launch = num(p.no_launch) || 0; base.states = p.states || {}; }
@@ -208,6 +242,42 @@ export function causeLabel(scores, id) {
 /* "Listed time passed over 1; Outside the band, within its spread 1", or "" with no miss given a cause. */
 export function causeWords(scores, s) {
   return Object.entries(s.causes || {}).filter(([, n]) => num(n)).map(([id, n]) => `${causeLabel(scores, id)} ${n}`).join("; ");
+}
+
+/* The after-action reviews in one place (launch/digest.py does the same for the private copy): each scored row with a
+   cause, newest first, and the counts by cause, by launch site, by launching country and by vehicle. Country and
+   vehicle are the launch's own in scores.json (the country is GCAT's state code); a launch without one reads "not
+   known". Nothing here makes a cause; it only counts what scores.json says. */
+export const NOT_KNOWN = "not known";
+let REGION = null;
+try { REGION = new Intl.DisplayNames(["en"], { type: "region" }); } catch { REGION = null; }
+/* A state code as a country name ("CN" -> "China"); "not known" and codes Intl does not know stay as they are. */
+export function countryName(cc) {
+  if (!cc || cc === NOT_KNOWN) return NOT_KNOWN;
+  try { return (REGION && REGION.of(cc)) || cc; } catch { return cc; }
+}
+export function reviewCounts(scores) {
+  const fault = new Map(((scores && scores.causes) || []).filter(Boolean).map((c) => [c.id, c.fault]));
+  const rows = [];
+  ((scores && scores.launches) || []).filter(Boolean).forEach((l) => (l.rows || []).forEach((r) => {
+    const c = (r && r.cause) || {};
+    if (!c.id) return;
+    rows.push({ id: l.id, record: l.record || "", launch: l.label || l.id, time: l.time || "", site: l.site || NOT_KNOWN,
+      country: l.country || NOT_KNOWN, vehicle: l.vehicle || NOT_KNOWN, key: r.key, verdict: r.verdict || "", cause: c.id, label: causeLabel(scores, c.id),
+      current: !!c.current, fault: fault.get(c.id) === true });
+  }));
+  rows.sort((a, b) => b.time.localeCompare(a.time) || a.key.localeCompare(b.key));
+  const tally = (xs, f) => {
+    const m = new Map();
+    xs.forEach((x) => { const k = f(x); m.set(k, (m.get(k) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || (a[0] === NOT_KNOWN) - (b[0] === NOT_KNOWN) || String(a[0]).localeCompare(String(b[0])));
+  };
+  const by = (field) => tally(rows, (r) => r[field]).map(([k, n]) =>
+    ({ name: k, n, causes: tally(rows.filter((r) => r[field] === k), (r) => r.cause).map(([id, m]) => ({ id, label: causeLabel(scores, id), n: m })) }));
+  const byCause = tally(rows, (r) => r.cause).map(([id, n]) => ({ id, label: causeLabel(scores, id), n,
+    current: rows.filter((r) => r.cause === id && r.current).length, fault: fault.get(id) === true }));
+  return { launches: ((scores && scores.launches) || []).filter(Boolean).length, rows, byCause,
+    bySite: by("site"), byCountry: by("country"), byVehicle: by("vehicle"), repeats: ((scores && scores.repeats) || []).filter((r) => r && r.id) };
 }
 
 const withUnit = (x, unit) => {
@@ -347,6 +417,10 @@ function longTable(head, rows) {
   wrap.appendChild(t);
   if (rows.length <= SHOW_ROWS) return wrap;
   wrap.classList.add("m-capped");
+  // A box that scrolls on its own takes the keyboard focus, so it can be scrolled without a pointer.
+  wrap.tabIndex = 0;
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", `Table of ${rows.length} rows: ${head.map((h) => h.label || h).join(", ")}`);
   const box = mk("div"), b = mk("button", "linkish", `Show all ${rows.length}`);
   b.type = "button";
   b.addEventListener("click", () => {
@@ -355,6 +429,50 @@ function longTable(head, rows) {
   });
   box.append(wrap, b);
   return box;
+}
+
+/* Lead over the community (data/leadtime.json, launch/leadtime.py): how far ahead of the NASASpaceflight forum, known
+   watchers and Launch Library 2 Launch first showed each launch or closure. Lead is the source's time less Launch's,
+   positive when Launch was first. */
+export const LEAD_SOURCES = [["forum", "NASASpaceflight forum"], ["watchers", "Known watchers"], ["ll2", "Launch Library 2"]];
+const hrs = (h) => (h === null || h === undefined ? "—" : (h > 0 ? "+" : h < 0 ? "−" : "") + Math.abs(h).toFixed(1) + " h");
+export function leadLine(lead) {
+  if (!lead || !lead.flag) return "No lead times are published yet.";
+  const parts = LEAD_SOURCES.map(([k, name]) => {
+    const s = lead.flag[k] || {};
+    return `${name}: ahead on ${s.ahead || 0} of ${s.n || 0}` + (s.measured ? `, median lead ${hrs(s.median_h)}` : ", no lead measured");
+  });
+  return `Since ${String(lead.since || "").slice(0, 10)}, ${lead.n} launches and closures. ` + parts.join("; ") +
+    `. ${lead.open_rows} row${lead.open_rows === 1 ? " is" : "s are"} still open, waiting for an archived copy of the forum.`;
+}
+export function leadCell(j) {
+  if (!j) return "—";
+  if ("lead_h" in j) return `${j.status}, ${hrs(j.lead_h)}`;
+  if ("at_most_h" in j) return `behind, at least ${hrs(-j.at_most_h).replace("+", "")} (${j.basis})`;
+  return j.status;
+}
+export function leadSection(lead, fmt = (t) => t) {
+  const sec = mk("section", "card m-lead");
+  sec.append(mk("h2", "", "Ahead of the community?"), mk("p", "small", leadLine(lead)));
+  if (!lead || !lead.flag) return sec;
+  const c = (s, k) => String((s || {})[k] || 0);
+  sec.appendChild(longTable(["Source", { label: "Counted", num: true }, { label: "Ahead", num: true }, { label: "Behind", num: true },
+    { label: "Same run", num: true }, { label: "Missed", num: true }, { label: "Nothing flew", num: true }, { label: "Median lead", num: true },
+    { label: "Range", num: true }, { label: "Open or none", num: true }],
+    LEAD_SOURCES.map(([k, name]) => { const s = lead.flag[k] || {};
+      return [name, c(s, "n"), c(s, "ahead"), c(s, "behind"), c(s, "same run"), c(s, "missed"), c(s, "nothing flew"), hrs(s.median_h),
+        s.measured ? `${hrs(s.min_h)} to ${hrs(s.max_h)}` : "—", String((s.open || 0) + (s.none || 0))]; })));
+  const nm = lead.named || {}, named = LEAD_SOURCES.reduce((a, [k]) => a + ((nm[k] || {}).n || 0), 0);
+  sec.appendChild(mk("p", "small muted", "Flagging a closure counts as first notice. Naming the vehicle is scored apart: " +
+    (named ? LEAD_SOURCES.map(([k, name]) => `${name} ahead on ${(nm[k] || {}).ahead || 0} of ${(nm[k] || {}).n || 0}`).join("; ") + "."
+      : "no vehicle call has been made for a closure yet.") + " Closures where nothing flew count against the share ahead. " +
+    "A forum post is known only from an archived copy: with none the row is open, never ahead. Behind \"at least\" is a bound " +
+    "from a capture or from a Launch Library 2 note citing the post. Lead is the source's time less Launch's first showing."));
+  const rows = (lead.rows || []).filter((r) => r.outcome !== "pending").map((r) => [r.name || r.id, r.outcome,
+    r.shown ? fmt(r.shown) : "never", ...LEAD_SOURCES.map(([k]) => leadCell((r.flag || {})[k]))]);
+  sec.appendChild(longTable(["Launch or closure", "Outcome", "Launch first showed", ...LEAD_SOURCES.map(([, n]) => n)], rows));
+  sec.appendChild(mk("p", "small muted", "")).append(link("data/leadtime.json", "Every row, with each time kept"), ".");
+  return sec;
 }
 
 /* Render the Method tab into `box`. opts: fmt (UTC -> viewer's zone, zone named), example(key) -> Node or null (a
@@ -398,14 +516,19 @@ export function render(box, scores, opts = {}) {
     d.appendChild(dl);
     const ex = opts.example ? opts.example(e.key) : null;
     if (ex) { const w = mk("div", "m-example"); w.append(mk("p", "small m-k", "Worked on today's data"), ex); d.appendChild(w); }
-    if (s.by_site.length) {
+    splits(s).forEach(({ title, head, rows, brier }) => {
       const bs = mk("div", "m-sites small");
-      bs.appendChild(mk("p", "m-k", "By launch site"));
-      bs.appendChild(longTable(["Site", { label: "Scored", num: true }, { label: "Hits", num: true }, { label: "Median error", num: true }],
-        s.by_site.map((r) => [r.site || "?", String(num(r.n) ?? "—"), String(num(r.hits) ?? "—"),
-          num(r.median_abs_err) === null ? "—" : withUnit(r.median_abs_err, s.unit)])));
+      bs.appendChild(mk("p", "m-k", title));
+      const cols = [head, { label: "Scored", num: true }, { label: "Hits", num: true }, { label: "Median error", num: true }];
+      if (brier) cols.push({ label: "Brier", num: true });
+      bs.appendChild(longTable(cols, rows.map((r) => {
+        const out = [r.name, String(num(r.n) ?? "—"), String(num(r.hits) ?? "—"),
+          num(r.median_abs_err) === null ? "—" : withUnit(r.median_abs_err, s.unit)];
+        if (brier) out.push(num(r.brier) === null ? "—" : String(r.brier));
+        return out;
+      })));
       d.appendChild(bs);
-    }
+    });
     intro.appendChild(d);
   });
   box.appendChild(intro);
@@ -451,6 +574,8 @@ export function render(box, scores, opts = {}) {
   }
   box.appendChild(sc);
 
+  box.appendChild(reviewSection(box, scores, fmt));
+
   const learn = mk("section", "card m-learn");
   learn.appendChild(mk("h2", "", "How Launch learns"));
   const ol = mk("ol", "small");
@@ -480,6 +605,100 @@ export function render(box, scores, opts = {}) {
     link(REPO + VALID, "back-tests"), ", ", link(REPO + METHOD_MD, "the method in full"), ").");
   learn.appendChild(ol);
   box.appendChild(learn);
+  if (opts.lead !== undefined) box.appendChild(leadSection(opts.lead, fmt));
+  if (scores && (scores.closure_estimates || []).length) box.appendChild(estimateSection(scores));
+  if (scores && scores.lead_over_ll2) box.appendChild(ll2Section(scores.lead_over_ll2));
+}
+
+/* The estimate of a closure with no listed launch (data/scores.json closure_estimates, launch/predictions.py ESTIMATES):
+   its inclination, azimuth and payload series against the launch that flew in the window. Every count with its n. */
+export function estimateLine(p) {
+  const n = num(p.n) || 0, done = (p.hits || 0) + (p.misses || 0), idle = p.no_launch || 0;
+  return `${p.label}: ` + (n ? hitWords({ n, hits: p.hits || 0, misses: p.misses || 0, expected: num(p.expected_rate),
+      rate: done ? (p.hits || 0) / done : null }) +
+      (num(p.median_abs_err) !== null ? `, median error ${withUnit(p.median_abs_err, p.unit)}` : "") +
+      (p.open && done ? `, ${p.open} open` : "") : "n = 0, no launch to score it yet") +
+    (idle ? `; nothing flew in ${idle} closure${idle === 1 ? "" : "s"}, counted apart` : "") +
+    (p.no_orbit ? `; ${p.no_orbit} flew suborbital, no orbit to compare` : "");
+}
+export function estimateSection(scores) {
+  const sec = mk("section", "card m-est"), ul = mk("ul", "small");
+  for (const p of scores.closure_estimates) ul.appendChild(mk("li", "", estimateLine(p) + "."));
+  sec.append(mk("h2", "", "Closures with no listed launch: the estimate"), ul,
+    mk("p", "small muted", "Where earlier launches used a closure's areas, Launch gives the orbit, bearing and payload series " +
+      "those launches point to. Each is kept as it stood when the first window opened and scored by the launch that " +
+      "flew in it. These are in no count of the listed launches above."));
+  const a = mk("a", "small", "The hit rules"); a.href = docUrl(scores.closure_estimates[0].doc);
+  sec.appendChild(a);
+  return sec;
+}
+
+/* Launch's own calls against Launch Library 2's listing (data/scores.json lead_over_ll2, launch/ll2lead.py). Every count
+   with its n; a median only where one was measured. */
+export const LL2_FACTS = [["vehicle", "Vehicle"], ["payload_series", "Payload series"]];
+export function ll2Line(l) {
+  if (!l || !l.facts) return "No calls are compared with Launch Library 2 yet.";
+  return LL2_FACTS.map(([k, name]) => {
+    const s = l.facts[k] || {}, n = s.n || 0;
+    if (!n) return `${name}: n = 0, no call made yet`;
+    const differ = s.differ || 0;
+    return `${name}: ${n} call${n === 1 ? "" : "s"}, ${s.agree || 0} agreed with the listing, ${differ} differed` +
+      (differ ? ` (Launch right ${s["Launch right"] || 0}, listing right ${s["listing right"] || 0}, neither ${s.neither || 0}, open ${s.open || 0})` : "") +
+      (s.measured ? `; median ${hrs(s.median_h)} before Launch Library 2 carried what flew (n = ${s.measured})` : "; no lead measured");
+  }).join(". ") + ".";
+}
+export function ll2Section(l) {
+  const sec = mk("section", "card m-ll2");
+  sec.append(mk("h2", "", "Calls against Launch Library 2"), mk("p", "small", ll2Line(l)));
+  if (!l || !l.facts) return sec;
+  const c = (s, k) => String((s || {})[k] || 0);
+  sec.appendChild(longTable(["Fact", { label: "Calls", num: true }, { label: "Agreed", num: true }, { label: "Differed", num: true },
+    { label: "Launch right", num: true }, { label: "Listing right", num: true }, { label: "Neither", num: true }, { label: "Open", num: true },
+    { label: "Ahead", num: true }, { label: "Behind", num: true }, { label: "Median lead", num: true }],
+    LL2_FACTS.map(([k, name]) => { const s = l.facts[k] || {};
+      return [name, c(s, "n"), c(s, "agree"), c(s, "differ"), c(s, "Launch right"), c(s, "listing right"), c(s, "neither"), c(s, "open"),
+        c(s, "ahead"), c(s, "behind"), hrs(s.median_h)]; })));
+  sec.appendChild(mk("p", "small muted", "A call differs when it names something other than the listing, or the listing named none. " +
+    "Lead is the first time Launch Library 2 carried what flew less the first run in which Launch made the call. " +
+    "The flight path is not compared: Launch Library 2 gives an orbit name, not a path."));
+  return sec;
+}
+
+/* "Every miss, reviewed": the counts reviewCounts() gives, as tables. */
+function reviewSection(box, scores, fmt) {
+  const sec = mk("section", "card m-reviews"); sec.id = "m-reviews";
+  sec.appendChild(mk("h2", "", "Every miss, reviewed"));
+  const d = reviewCounts(scores);
+  const p = mk("p", "small");
+  p.append("After a launch flies, each prediction that missed, and each launch with no closure notice tied to it beforehand, " +
+    "is reviewed for its cause, from the fixed list (", link(REPO + PRED + "causes", "causes"), ", ",
+    link(REPO + PRED + "untied", "launches with no notice tied"), "). ");
+  if (!d.rows.length) { p.append("No review has named a cause yet."); sec.appendChild(p); return sec; }
+  p.append(`${d.launches} launches are scored; ${d.rows.length} of their readings carry a cause. ` +
+    "A cause counts as current when the reading was made by the rules in force now. A cause marked as a fault points at " +
+    "a rule of Launch's to change; the others (a notice that does not exist, a miss within a band's own spread) do not.");
+  sec.appendChild(p);
+  const cs = (xs) => xs.map((c) => `${c.label} ${c.n}`).join("; ");
+  sec.append(mk("h3", "", "By cause"), longTable(["Cause", { label: "Readings", num: true }, { label: "Current", num: true }, "A fault"],
+    d.byCause.map((c) => [c.label, String(c.n), String(c.current), c.fault ? "yes" : "no"])));
+  sec.append(mk("h3", "", "By launch site"), longTable(["Site", { label: "Readings", num: true }, "Causes"],
+    d.bySite.map((s) => [s.name, String(s.n), cs(s.causes)])));
+  sec.append(mk("h3", "", "By launching country"), longTable(["Country", { label: "Readings", num: true }, "Causes"],
+    d.byCountry.map((s) => [countryName(s.name), String(s.n), cs(s.causes)])));
+  sec.append(mk("h3", "", "By vehicle"), longTable(["Vehicle", { label: "Readings", num: true }, "Causes"],
+    d.byVehicle.map((s) => [s.name, String(s.n), cs(s.causes)])));
+  sec.appendChild(mk("p", "small", d.repeats.length
+    ? "Seen twice under the current rules, so published as a fault: " + d.repeats.map((r) =>
+      `${(ENTRIES.find((e) => e.key === r.key) || {}).title || r.key}, ${causeLabel(scores, r.cause).toLowerCase()} (${r.n})`).join("; ") + "."
+    : "No cause is seen twice under the current rules."));
+  sec.appendChild(mk("h3", "", "Each reading with a cause"));
+  sec.appendChild(longTable(["Flew", "Launch", "Site", "Prediction", "Verdict", "Cause", "Current"],
+    d.rows.map((r) => {
+      const name = mk("span"); name.append(r.record ? link("#history?" + new URLSearchParams({ sel: r.record }), r.launch) : r.launch);
+      const what = mk("span"); what.append(KEYS.includes(r.key) ? entryLink(box, r.key, (ENTRIES.find((e) => e.key === r.key) || {}).title || r.key) : r.key);
+      return [r.time ? fmt(r.time) : "—", name, r.site, what, VERDICTS[r.verdict] || r.verdict, r.label, r.current ? "yes" : "no"];
+    })));
+  return sec;
 }
 
 /* Open one entry and bring it into view. */

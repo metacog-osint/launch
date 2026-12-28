@@ -1,0 +1,165 @@
+{
+ "rule": "Rebuilding the repeat-area rates (history/repeat_cal.json) from the launches flown since they were last set, with the before and after numbers kept (history/rerate_log.json, append-only). A rate is how often a call of one class was right on past launches, each read from the launches before it alone (`repeats.calibrate`). Classes: the payload series and the vehicle after one earlier launch on the area or two and more, the payload series from near repeats, and the vehicle from drop distances. A rebuild re-reads every class on all launches flown so far, the scored ones among them, because a scored launch joins the history once GCAT lists it. Whether a rebuild ships is decided on stored launches, not on the scores alone. The scores hold too few outcomes for a test of their own for a long time (the payload ledger had one in December 2026), so they are reported beside the back-test as a check. The back-test (`backtest`): over the BACKTEST_YEARS before the read, each call is scored twice, with the rate fixed at the start of that span and with the rate rebuilt at the start of each REFIT_MONTHS block from the calls before it. A rebuild ships unless rebuilding scores clearly worse than keeping the rates fixed: the paired difference in Brier score, call by call, has a 95% range (BOOT resamples) wholly above zero. A difference inside the noise does not stop it, since both are the same rule read on more launches. When it is stopped, the stored rates stay and the log says why. Offline. `tools/launch.py rerate` runs it.",
+ "runs": [
+  {
+   "run_at": "2026-12-25T19:33:02Z",
+   "launches_read": "2026-12-25T18:46:23Z",
+   "before_read": "2026-12-23T04:38:24Z",
+   "before": {
+    "payload_series 1": {
+     "k": 64,
+     "n": 88,
+     "rate": 0.73
+    },
+    "payload_series 2+": {
+     "k": 52,
+     "n": 60,
+     "rate": 0.87
+    },
+    "vehicle 1": {
+     "k": 100,
+     "n": 116,
+     "rate": 0.86
+    },
+    "vehicle 2+": {
+     "k": 133,
+     "n": 137,
+     "rate": 0.97
+    },
+    "near_series all": {
+     "k": 31,
+     "n": 44,
+     "rate": 0.7
+    },
+    "vehicle_drop all": {
+     "k": 60,
+     "n": 74,
+     "rate": 0.81
+    }
+   },
+   "after": {
+    "payload_series 1": {
+     "k": 64,
+     "n": 88,
+     "rate": 0.73
+    },
+    "payload_series 2+": {
+     "k": 52,
+     "n": 60,
+     "rate": 0.87
+    },
+    "vehicle 1": {
+     "k": 101,
+     "n": 117,
+     "rate": 0.86
+    },
+    "vehicle 2+": {
+     "k": 133,
+     "n": 137,
+     "rate": 0.97
+    },
+    "near_series all": {
+     "k": 31,
+     "n": 44,
+     "rate": 0.7
+    },
+    "vehicle_drop all": {
+     "k": 60,
+     "n": 74,
+     "rate": 0.81
+    }
+   },
+   "changed": [
+    "vehicle 1"
+   ],
+   "since": {
+    "after": "2026-12-23T04:38:24Z",
+    "n": 1,
+    "right": 1,
+    "brier": 0.0196
+   },
+   "backtest": {
+    "start": "2024-12-01",
+    "refit_months": 1,
+    "n": 212,
+    "fixed": 0.1219,
+    "refit": 0.1225,
+    "diff": {
+     "mean": 0.0006,
+     "lo": -0.0015,
+     "hi": 0.0028
+    },
+    "by_class": [
+     {
+      "cls": "near_series",
+      "group": "all",
+      "before": 29,
+      "n": 15,
+      "fixed_rate": 0.69,
+      "fixed": 0.1975,
+      "refit": 0.2011
+     },
+     {
+      "cls": "payload_series",
+      "group": "1",
+      "before": 48,
+      "n": 40,
+      "fixed_rate": 0.771,
+      "fixed": 0.2286,
+      "refit": 0.228
+     },
+     {
+      "cls": "payload_series",
+      "group": "2+",
+      "before": 37,
+      "n": 23,
+      "fixed_rate": 0.892,
+      "fixed": 0.148,
+      "refit": 0.1488
+     },
+     {
+      "cls": "vehicle",
+      "group": "1",
+      "before": 69,
+      "n": 48,
+      "fixed_rate": 0.87,
+      "fixed": 0.1248,
+      "refit": 0.1258
+     },
+     {
+      "cls": "vehicle",
+      "group": "2+",
+      "before": 74,
+      "n": 63,
+      "fixed_rate": 0.959,
+      "fixed": 0.0162,
+      "refit": 0.0161
+     },
+     {
+      "cls": "vehicle_drop",
+      "group": "all",
+      "before": 51,
+      "n": 23,
+      "fixed_rate": 0.804,
+      "fixed": 0.1442,
+      "refit": 0.1463
+     }
+    ]
+   },
+   "ledger": {
+    "payload_series": {
+     "n": 1,
+     "hits": 1,
+     "brier": 0.017
+    },
+    "vehicle": {
+     "n": 0,
+     "hits": 0,
+     "brier": null
+    }
+   },
+   "shipped": true,
+   "why": "rebuilding scored not clearly worse than fixed rates: Brier 0.1225 rebuilt against 0.1219 fixed on 212 calls, difference +0.0006 (95% range -0.0015 to +0.0028)"
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "rule": "Half-angle of each kind's cone: the error 80% of back-tested estimates of that kind fell within, rounded up, 2 to 60 degrees; a kind with fewer than 8 takes the widest measured. tools/backtest_cones.py, docs/validation/cones.md.",
+ "inputs": {
+  "launches": "2026-12-23T05:17:17Z",
+  "scores": "2026-12-23T05:17:17Z",
+  "since": "2016"
+ },
+ "kinds": {
+  "areas": {
+   "deg": 9,
+   "n": 17,
+   "measured": true
+  },
+  "orbit": {
+   "deg": 9,
+   "n": 651,
+   "measured": true
+  },
+  "vehicle": {
+   "deg": 55,
+   "n": 60,
+   "measured": true
+  },
+  "corridor": {
+   "deg": 48,
+   "n": 10,
+   "measured": true
+  },
+  "site": {
+   "deg": 48,
+   "n": 15,
+   "measured": true
+  },
+  "nearby": {
+   "deg": 60,
+   "n": 8,
+   "measured": true
+  },
+  "unlisted": {
+   "deg": 60,
+   "n": 0,
+   "measured": false
+  }
+ },
+ "median": {
+  "areas": 1.5,
+  "orbit": 3.4,
+  "vehicle": 21.7,
+  "corridor": 24.0,
+  "site": 13.1,
+  "nearby": 48.8
+ },
+ "scored": {
+  "areas": {
+   "n": 17,
+   "median": 1.5,
+   "within_cone": 13
+  },
+  "orbit": {
+   "n": 1,
+   "median": 57.4,
+   "within_cone": 0
+  }
+ }
+}

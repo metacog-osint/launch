@@ -53,12 +53,17 @@ _V = [  # (pattern on the upper-cased name, canonical name); the first match win
     (r"^NEW GLENN", "New Glenn"),
     (r"^(?:FIREFLY )?ALPHA", "Alpha"),
     (r"^MINOTAUR", "Minotaur"),
-    (r"^DELTA ?(?:IV|4)", "Delta IV Heavy"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:H\b|HEAVY)", "Delta IV Heavy"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM) ?\+ ?\(?4 ?, ?2", "Delta IV Medium+ (4,2)"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM) ?\+ ?\(?5 ?, ?2", "Delta IV Medium+ (5,2)"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM) ?\+ ?\(?5 ?, ?4", "Delta IV Medium+ (5,4)"),
+    (r"^DELTA ?(?:IV|4)[ -]?(?:M|MEDIUM)\b", "Delta IV Medium"),
+    (r"^DELTA ?(?:IV|4)(?![0-9A-Z])", "Delta IV"),  # no variant given (Delta II names such as Delta 4925 do not match)
     (r"^H-?3", "H3"),
     (r"^H-?II?A|^H-?2A", "H-IIA"),
     (r"^ARIANE ?6", "Ariane 6"),
     (r"^ARIANE ?5", "Ariane 5"),
-    (r"^VEGA ?C", "Vega C"),
+    (r"^VEGA[ -]?C", "Vega C"),
     (r"^VEGA", "Vega"),
     (r"^PSLV", "PSLV"),
     (r"^GSLV ?MK ?III|^LVM ?3", "LVM3"),
@@ -164,10 +169,15 @@ def payload_unknown(payload: str | None) -> bool:
     """True when the payload field names nothing ("Unk Payload", "Payload", "???", blank)."""
     return bool(_NO_PAYLOAD.search((payload or "").strip().upper()))
 
+ASAT_NAMED = "ASAT test (named, unconfirmed)"
+# The grades of history/asat_tests.json (launch/asat.py, doctrine/method.md).
+ASAT_CONFIRMED, ASAT_REPORTED = "ASAT test (confirmed)", "ASAT test (reported or alleged)"
+
 # (pattern on the upper-cased text, programme, mission type, note). Ordered: the first programme found gives the
 # mission type; every programme found is listed. Patterns need word starts so "SY" does not match inside words.
 PROGRAMMES = [
-    (r"RE-?ENTRY|\bLANDING\b|\bSPLASHDOWN|\bDEORBIT|\bRETURN\b", "Reentry or landing", REENTRY, ""),
+    # A "Deorbit Sail" is a drag sail a stage carries (CZ-2D, PSLV DMC3), not a reentry mission.
+    (r"RE-?ENTRY|\bLANDING\b|\bSPLASHDOWN|\bDEORBIT(?! ?SAIL)|\bRETURN\b", "Reentry or landing", REENTRY, ""),
     # China
     # "Yaogan" is the Chinese word for remote sensing: after a word of three or more letters it names a customer's
     # satellite ("Aerjiliya Yaogan-3A" is Algeria's Alsat-3A, "Bajistan Yaogan" Pakistan's), not the series.
@@ -191,9 +201,10 @@ PROGRAMMES = [
     (r"\bTIANMU", "Tianmu-1", WX, "radio occultation"),
     (r"\bYUNHAI", "Yunhai", WX, "assessed military weather"),
     (r"\bYUNYAO", "Yunyao", WX, ""),
+    # Jilin-1 first: GCAT names its satellites "Jilin-1 Gaofen 02A", and the series is Jilin-1, not Gaofen.
+    (r"\bJILIN|\bJL-?1\b", "Jilin-1", EO, ""),
     (r"\bGAO ?FEN|\bGF-?\d", "Gaofen", EO, ""),
     (r"\bXINGSHIDAI|\bXSD\b|\bXSD-", "Xingshidai", EO, ""),
-    (r"\bJILIN|\bJL-?1\b", "Jilin-1", EO, ""),
     (r"\bHAIYANG[ -]?\d|\bHY-?\d[A-Z]?\b", "Haiyang", EO, ""),
     (r"\bHUANJING|\bHJ-?\d", "Huanjing", EO, ""),
     (r"\bZIYUAN|\bZY-?\d", "Ziyuan", EO, ""),
@@ -206,7 +217,7 @@ PROGRAMMES = [
     (r"\bTIANYI|\bTIANPING|\bLONGJIANG|\bDIER\b|\bDEAR-\d|\bXIWANG|\bXI WANG", "Chinese technology", TECH, ""),
     (r"\bZHANG ?HENG", "Zhangheng", SCI, ""),
     (r"\bQINGZHOU", "Qingzhou", CARGO, ""),
-    (r"\bTIANLIAN", "Tianlian", COM, "data relay"),
+    (r"\bTIAN ?LIAN", "Tianlian", COM, "data relay"),
     (r"\bTIANTONG", "Tiantong", COM, ""),
     (r"\bZHONGXING|\bCHINASAT|\bZX-?\d", "Zhongxing (ChinaSat)", COM, ""),
     (r"\bSHEN ?ZHOU|\bSZ-?\d", "Shenzhou", CREW, ""),
@@ -217,7 +228,7 @@ PROGRAMMES = [
     (r"\bEINSTEIN PROBE|\bSVOM\b|\bXUNTIAN|\bASO-S|\bSMILE\b", "Chinese science", SCI, ""),
     # Russia
     (r"\bRASSVET|BUREAU ?1440|\bBYURO", "Rassvet", LEOBB, ""),
-    (r"\bGLONASS", "GLONASS", NAV, ""),
+    (r"\bGLONASS|\bURAGAN", "GLONASS", NAV, ""),  # GCAT files Uragan-M launches under Kosmos, the series in the mission field
     (r"\bPROGRESS|7K-TGM", "Progress", CARGO, ""),
     (r"\bSOYUZ MS|11F732", "Soyuz MS", CREW, ""),
     (r"\bMETEOR\b|\bMETEOR-M", "Meteor-M", WX, ""),
@@ -270,7 +281,9 @@ PROGRAMMES = [
      r"\bMEHDA|\bKAIHAN|\bNEXTSAT|\bNEXSAT|\bTECH DEMO|\bTANTRUM\b|\bSAHMAN|\bSWIFT REBOOST|\bMRV\b|\bMEPS?\b|"
      r"\bISTD-\d|\bJIGUANG ZUANSHI", "Technology (other)", TECH, ""),
     (r"\bMACH-TB|\bHASTE\b", "Hypersonic test (HASTE)", MSL, "suborbital"),
-    (r"\bASAT\b|\bNUDOL", "ASAT test (possible)", MSL, ""),
+    # A name that says ASAT or Nudol is no test: the reviewed list (history/asat_tests.json, launch/asat.py) grades
+    # the tests and takes this programme off the records it lists.
+    (r"\bASAT\b|\bNUDOL", ASAT_NAMED, MSL, "a name that says ASAT or Nudol; not a graded test"),
     (r"\bYARS|\bBULAVA|\bSARMAT|\bSINEVA|\bICBM|\bSLBM|\bMISSILE|\bAVANGARD|\bMINUTEMAN|\bTRIDENT|\bJULANG|"
      r"\bJL-[23]\b|\bDF-\d|\bFOBS\b", "Missile test", MSL, ""),
     (r"\bMAIDEN|\bINAUGURAL|\bTEST FLIGHT|\bDEMO FLIGHT|\bFIRST FLIGHT|\bDUMMY|\bMASS SIMULATOR|"
@@ -288,7 +301,7 @@ PROGRAMMES = [
     (r"\bTIANXING|\bCHUANGXIN-?\d", "Chinese technology", TECH, ""),
     (r"(?<!YUNXIAO )\bTANLUO?ZHE", "Chinese science", SCI, ""),  # Tanluzhe-1, not the Yunxiao Tanluzhe of 2026-220
     (r"COSMOS WILL SEE YOU NOW", "Open Cosmos telecom", LEOBB, "Ka-band LEO telecom constellation"),
-    (r"\bLINGXI|\bYINHE-\d", "GalaxySpace", TECH, "communications tests"),
+    (r"\bLINGXI|\bYINHE[ -]?\d", "GalaxySpace", TECH, "communications tests"),
 ]
 # GCAT's organisation codes for PLA bodies (gcat-orgs: ZZB General Armaments Dept, ZLZB Strategic Support Force,
 # JHB Military Aerospace Force; GCAT keeps filing payloads under ZZB and ZLZB after the 2016 and 2024 reorganisations).
@@ -297,6 +310,8 @@ PLA_OWNED = "PLA owner (GCAT)"
 PROGRAMMES = [(re.compile(p), name, mt, note) for p, name, mt, note in PROGRAMMES]
 NOTES = {name: note for _, name, _, note in PROGRAMMES if note}
 NOTES[PLA_OWNED] = "a payload GCAT files under a PLA body"
+NOTES[ASAT_CONFIRMED] = "the testing state acknowledged the test or its programme, or the target was hit and left catalogued debris"
+NOTES[ASAT_REPORTED] = "known from other governments' statements, analysts' lists or the press"
 MTYPE_OF = {name: mt for _, name, mt, _ in PROGRAMMES}
 MTYPE_OF[PLA_OWNED] = MIL
 
@@ -367,7 +382,7 @@ KIND_NOTES = {
     LOFTED: "a missile test on a lofted, high-apogee path (GCAT code L)",
     COMBAT_LAUNCH: "a missile fired in combat: an attack, or an interception of one (GCAT code M, category Weapon "
                    "or Interceptor Weapon)",
-    NOT_KNOWN: "a charted notice or notice set that no GCAT launch is joined to",
+    NOT_KNOWN: "a notice or notice set that no GCAT launch is joined to",
 }
 # Mission type for a suborbital launch whose payload names give none (GCAT categories of sounding-rocket flights).
 _SUB_TECH = {"Test", "Tech", "Hypersonic", "Aeron", "Target", "Static Fail", "R&D"}

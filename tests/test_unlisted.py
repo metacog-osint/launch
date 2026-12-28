@@ -285,5 +285,200 @@ class IssuedTogether(unittest.TestCase):
         self.assertEqual(unlisted.span([104, 137, 262]), 158)
 
 
+
+class SiteHeading(unittest.TestCase):
+    """A row names a site only where its areas lie on a heading a launch to orbit has flown from there (headings())."""
+    A6238 = [[97.82972, 36.60806], [96.405, 36.73611], [96.42278, 36.8425], [97.83639, 36.64389], [97.82972, 36.60806]]
+    A6239 = [[88.98111, 38.75583], [88.18444, 39.23028], [88.41972, 39.465], [89.21167, 38.9925], [88.98111, 38.75583]]
+    A6679 = [[95.04222, 38.00833], [93.71028, 37.93556], [93.72444, 37.77472], [95.04222, 37.84667], [95.04222, 38.00833]]
+    A6149 = [[109.53333, 39.21667], [110.11667, 39.15], [110.08333, 38.9], [109.48333, 38.96667], [109.53333, 39.21667]]
+    A6150 = [[84.4, 39.65], [86.71667, 39.76667], [86.75, 39.18333], [84.4, 39.06667], [84.4, 39.65]]
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent / "history"
+        led = json.loads((root / "ledger.json").read_text(encoding="utf-8"))["launches"]
+        cls.sites = unlisted.places(led, json.loads((root / "timing.json").read_text(encoding="utf-8"))["sites"])
+        flown = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]} for x in led
+                 if x.get("kind") == "orbital" and x.get("inc") is not None and (x.get("site") or {}).get("lat") is not None]
+        cls.head = unlisted.headings(flown, cls.sites)
+
+    def rows(self, areas, start, end, issued, **kw):
+        a = [{"source": "faa-nms", "id": k, "ring": r, "windows": [{"start": start, "end": end}], "issued": issued,
+              "state": "CN"} for k, r in areas.items()]
+        now = datetime.fromisoformat(issued.replace("Z", "+00:00"))
+        return unlisted.closures(a, [], self.sites, now, **{"site_headings": self.head, **kw})
+
+    def test_two_areas_on_one_side_but_no_flown_heading(self):
+        """1 Dec 2026: 211 and 262 degrees from Jiuquan, 51 apart, so the spread alone let the site stand."""
+        args = ({"A6238/26 ZLHW": self.A6238, "A6239/26 ZWUQ": self.A6239}, "2026-12-01T02:15:00Z",
+                "2026-12-01T03:30:00Z", "2026-11-27T09:05:00Z")
+        self.assertEqual([r["site"] for r in self.rows(*args, site_headings=None)], ["Jiuquan"])
+        u, = self.rows(*args)
+        self.assertEqual((u["site"], u["expect"], u["site_call"]["state"]), (None, None, "unclear"))
+        self.assertIn("bearing 262 from Jiuquan is 69 degrees off", u["site_call"]["why"])
+        self.assertNotIn("degrees apart", u["site_call"]["why"])
+        self.assertEqual([g["bearing"] for g in u["geometry"]], [211, 262])
+
+    def test_a_single_area_off_every_heading(self):
+        u, = self.rows({"A6679/26 ZLHW": self.A6679}, "2026-12-24T08:20:00Z", "2026-12-24T11:00:00Z",
+                       "2026-12-23T02:20:00Z")
+        self.assertIsNone(u["site"])
+        self.assertIn("bearing 238 from Jiuquan is 45 degrees off", u["site_call"]["why"])
+
+    def test_a_westward_heading_that_is_flown_keeps_the_site(self):
+        """27 Nov 2026: 279 and 280 degrees from Taiyuan, which has flown west to 142-degree orbits since January."""
+        u, = self.rows({"A6149/26 ZBPE": self.A6149, "A6150/26 ZWUQ": self.A6150}, "2026-11-27T04:59:00Z",
+                       "2026-11-27T05:28:00Z", "2026-11-23T09:55:00Z")
+        self.assertEqual((u["site"], len(u["notices"])), ("Taiyuan", 2))
+
+    def test_no_heading_history_and_sea_launches_are_not_tested(self):
+        self.assertNotIn("Yellow Sea (sea launch)", self.head)
+        self.assertEqual(unlisted.heading_off(238, None), 0)
+        self.assertEqual(unlisted.heading_off(350, [10, 180]), 20)
+        self.assertEqual(unlisted.headings([], SITES), {})
+
+
+class TestAreas(unittest.TestCase):
+    """launch-1.41: a closure in a missile test area is a row only where a launch to orbit could explain it too."""
+    JILANTAI = {"id": "cn-jilantai", "name": "Jilantai", "state": "CN"}      # any_heights in history/test_areas.json
+    CHIZHA = {"id": "ru-chizha", "name": "Chizha", "state": "RU"}
+    WALLOPS = {"id": "us-wallops", "name": "Wallops", "state": "US", "orbital_site": True}
+
+    def run_it(self, *areas, fit=None):
+        return unlisted.closures(list(areas), [], SITES, NOW, long_fit=fit)
+
+    def test_a_chinese_range_is_out_even_where_it_fits(self):
+        self.assertEqual(self.run_it(area(test_area=self.JILANTAI), fit=lambda r, p: "fits"), [])
+
+    def test_a_notice_issued_together_with_it_is_out_and_another_is_not(self):
+        kw = {"issued": "2026-11-28T06:00:00Z", "state": "CN"}
+        rng = area("A1/26", test_area=self.JILANTAI, **kw)
+        self.assertEqual(self.run_it(rng, area("A2/26", **kw)), [])
+        rows = self.run_it(rng, area("A3/26", issued="2026-11-28T09:00:00Z", state="CN"))
+        self.assertEqual([n["key"] for n in rows[0]["notices"]], ["A3/26"])
+
+    def test_elsewhere_the_place_decides(self):
+        a = area(test_area=self.CHIZHA)
+        self.assertEqual(self.run_it(a, fit=lambda r, p: None), [])
+        self.assertEqual(self.run_it(a, fit=lambda r, p: "fits")[0]["test_area"], self.CHIZHA)
+        self.assertEqual(len(self.run_it(a)), 1)   # no place rule given: nothing to say it is the range's alone
+
+    def test_a_shared_site_stays_and_names_the_area(self):
+        from launch import feed
+        [row] = self.run_it(area(test_area=self.WALLOPS), fit=lambda r, p: None)
+        self.assertEqual(row["test_area"], self.WALLOPS)
+        store = schedule.empty()
+        unlisted.apply(store, [row], SITES, "2026-11-21T20:00:00Z")
+        pub = schedule.active(store, NOW)[0]
+        item = feed._upcoming_item(pub, "2026-11-21T20:00:00Z", "2026-11-21T20:00:00Z", {}, rows={"A1/26": row})
+        self.assertIn("also lies in a listed missile test area: Wallops.", item["properties"]["summary"])
+
+    def test_no_label_no_key(self):
+        self.assertNotIn("test_area", self.run_it(area())[0])
+
+
+class LongWindows(unittest.TestCase):
+    """launch-1.20: an area whose windows ahead are all over 6 h, up to 24 h, is a row only where it fits the nearest
+    site in place. Fixtures from the NMS ledger: Q3478/26 (Plesetsk, 9 h a day over three days) and A4759/26 VVHN
+    (a Vietnamese rocket-firing area 260 NM from Wenchang)."""
+    PLES = {"pad": [40.5, 62.9], "launches": 79, "from": "gcat"}
+    Q3478 = [[33.66667, 69.8], [34.38333, 69.56667], [33.66667, 69.56667], [33.66667, 69.8]]
+    A4759 = [[106.65806, 21.50944], [106.975, 21.52028], [106.975, 21.43889], [106.61111, 21.425],
+             [106.65806, 21.50944]]
+
+    @staticmethod
+    def plesetsk(**kw):
+        return {"source": "faa-nms", "id": "Q3478/26 ULLL", "ring": LongWindows.Q3478,
+                "windows": [{"start": f"2026-12-{d}T06:00:00Z", "end": f"2026-12-{d}T15:00:00Z"} for d in (10, 11, 12)],
+                **kw}
+
+    def test_long_window_fits_in_place_is_a_row(self):
+        sites = {**SITES, "Plesetsk": self.PLES}
+        now = datetime(2026, 12, 9, tzinfo=timezone.utc)
+        rows = unlisted.closures([self.plesetsk()], [], sites, now, long_fit=lambda ring, pad: "fits")
+        self.assertEqual(len(rows), 1)
+        r = rows[0]
+        self.assertEqual((r["site"], r["long"], r["expect"], r["more_windows"], r["pad"]),
+                         ("Plesetsk", "fits", None, 2, [40.5, 62.9]))
+        self.assertEqual((r["start"], r["end"]), ("2026-12-10T06:00:00Z", "2026-12-10T15:00:00Z"))
+        self.assertGreater(r["nm"], 400)
+        rec = unlisted.record_rows(rows, sites, {"records": []})[0]
+        self.assertEqual((rec["long"], rec["lat"]), ("fits", 62.9))
+
+    def test_long_window_record_and_feed_say_why(self):
+        from launch import feed
+        sites = {**SITES, "Plesetsk": self.PLES}
+        now = datetime(2026, 12, 9, tzinfo=timezone.utc)
+        rows = unlisted.closures([self.plesetsk()], [], sites, now, long_fit=lambda ring, pad: "an orbit flown from here")
+        store = schedule.empty()
+        unlisted.apply(store, rows, sites, "2026-12-09T00:00:00Z")
+        pub = schedule.active(store, now)[0]
+        self.assertEqual(pub["closure"]["long"], "an orbit flown from here")
+        item = feed._upcoming_item(pub, "2026-12-09T00:00:00Z", "2026-12-09T00:00:00Z", {})
+        self.assertIn("runs over 6 hours, so it is shown only because the area fits the site's history in place "
+                      "(an orbit flown from here)", item["properties"]["summary"])
+
+    def test_long_window_reading_keeps_its_long_windows_and_pad(self):
+        from launch import predictions
+        sites = {**SITES, "Plesetsk": self.PLES}
+        a = self.plesetsk()
+        rows = unlisted.closures([a], [], sites, datetime(2026, 12, 9, tzinfo=timezone.utc), long_fit=lambda r, p: "fits")
+        snap = {"generated_at": "2026-12-09T00:00:00Z", "unlisted": rows, "areas": [a], "method_version": "launch-1.23"}
+        [e] = predictions.capture_closures(snap, SITES)   # timing's sites alone: the row's own pad stands
+        self.assertEqual((e["pad"], len(e["windows"]), e["opens"]), ([40.5, 62.9], 3, "2026-12-10T06:00:00Z"))
+
+    def test_long_window_left_out_without_a_fit_or_the_rule(self):
+        sites = {**SITES, "Plesetsk": self.PLES}
+        now = datetime(2026, 12, 9, tzinfo=timezone.utc)
+        self.assertEqual(unlisted.closures([self.plesetsk()], [], sites, now), [])
+        self.assertEqual(unlisted.closures([self.plesetsk()], [], sites, now, long_fit=lambda ring, pad: None), [])
+        over = self.plesetsk(windows=[{"start": "2026-12-10T06:00:00Z", "end": "2026-12-11T07:00:00Z"}])
+        self.assertEqual(unlisted.closures([over], [], sites, now, long_fit=lambda ring, pad: "fits"), [])
+
+    def test_long_window_listed_launch_removes_it(self):
+        sites = {**SITES, "Plesetsk": self.PLES}
+        now = datetime(2026, 12, 9, tzinfo=timezone.utc)
+        rec = listed(net="2026-12-11T09:00:00Z", lat=62.93, lon=40.45, name="Angara-1.2")
+        self.assertEqual(unlisted.closures([self.plesetsk()], [rec], sites, now, long_fit=lambda ring, pad: "fits"), [])
+
+    def test_site_with_no_timing_gives_no_expected_time(self):
+        from launch import timing
+        ring = [[40.3, 62.8], [40.7, 62.8], [40.7, 63.0], [40.3, 63.0], [40.3, 62.8]]
+        self.assertIsNone(timing.expect(ring, "2026-12-10T06:00:00Z", "2026-12-10T07:00:00Z", {"Plesetsk": self.PLES}))
+
+    def test_places_adds_sites_with_history_away_from_timing_sites(self):
+        rows = ([{"kind": "orbital", "time": "2020-01-01T00:00:00Z",
+                  "site": {"name": "Plesetsk", "lat": 62.9 + i / 100, "lon": 40.6}} for i in range(10)]
+                + [{"kind": "orbital", "time": "2020-01-01T00:00:00Z",
+                    "site": {"name": "Jiuquan GCAT", "lat": 41.0, "lon": 100.4}} for _ in range(12)]
+                + [{"kind": "orbital", "time": "2012-01-01T00:00:00Z",
+                    "site": {"name": "Old", "lat": 0.0, "lon": 0.0}} for _ in range(12)])
+        out = unlisted.places(rows, SITES)
+        self.assertEqual(sorted(out), ["Jiuquan", "Plesetsk"])
+        self.assertEqual(out["Jiuquan"], SITES["Jiuquan"])
+        self.assertEqual(out["Plesetsk"]["launches"], 10)
+
+    def test_real_history_fixtures(self):
+        """The committed history: Q3478/26 fits Plesetsk in place; A4759/26 VVHN gives no row."""
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent / "history"
+        led = json.loads((root / "ledger.json").read_text(encoding="utf-8"))["launches"]
+        pat = json.loads((root / "patterns.json").read_text(encoding="utf-8"))["corridors"]
+        tim = json.loads((root / "timing.json").read_text(encoding="utf-8"))["sites"]
+        flown = [{"lat": x["site"]["lat"], "lon": x["site"]["lon"], "inc": x["inc"]} for x in led
+                 if x.get("kind") == "orbital" and x.get("inc") is not None and (x.get("site") or {}).get("lat") is not None]
+        sites, fit = unlisted.places(led, tim), unlisted.place_fit(pat, flown)
+        rows = unlisted.closures([self.plesetsk()], [], sites, datetime(2026, 12, 9, tzinfo=timezone.utc), long_fit=fit)
+        self.assertEqual([r["site"] for r in rows], ["Plesetsk"])
+        self.assertIn("orbit flown from this site", rows[0]["long"])
+        vn = {"source": "faa-nms", "id": "A4759/26 VVHN", "ring": self.A4759,
+              "windows": [{"start": f"2026-12-{d:02d}T01:00:00Z", "end": f"2026-12-{d:02d}T09:30:00Z"} for d in range(5, 11)]}
+        self.assertEqual(unlisted.closures([vn], [], sites, datetime(2026, 12, 4, 12, tzinfo=timezone.utc), long_fit=fit), [])
+
+
 if __name__ == "__main__":
     unittest.main()

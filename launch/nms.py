@@ -48,7 +48,8 @@ UNL_MAX_HOURS = joey.CN_MAX_HOURS
 LEDGER_URL = "https://launch.theintelligence.company/data/nms-closures.json"
 LEDGER_ABOUT = ("Every NMS closure notice Launch has kept (nms.keep), ended ones included, and every route notice (a "
                 "notice closing or changing air routes for a space launch, bounding no area: kept 'route', no rings; "
-                "nms.route_notice), kept for good: one record "
+                "nms.route_notice), and every notice that says a missile was launched (kept 'report', no rings; "
+                "nms.launch_report), kept for good: one record "
                 "per version (number, FIR, lastUpdated), with when Launch first and last saw it in Cordon's active "
                 "set (first_seen, last_seen), and marks, nothing removed: cancelled_by and cancel_issued (a "
                 "cancellation of the notice: Cordon's NMS archive, 19 Nov to 10 Dec 2026), replaced_by, and "
@@ -115,6 +116,135 @@ def off_live(text: str | None) -> str | None:
 
 RECUR_NM = 25                   # an area centred this close to a past launch closure area is "recurring"
 RECUR_MAX_DAYS = 7
+
+# ---------- missile test areas (history/test_areas.json) ----------
+
+# China closes the air over its Xinjiang test ranges in pieces that the other rules miss: a column closed only below a
+# height ("AT 9,800M AND BELOW", A6563/26 ZWUQ) or only above one ("AT 11,300M AND ABOVE", A6594/26 ZWUQ), and danger
+# areas open in two periods of 2 h 18 min across 15.6 h (A6549/26 ZXXX). Measured on Cordon's NMS archive, 1-18 Dec
+# 2026: of 55 area notices in China's FIRs, 8 such pieces were dropped, all over the Taklamakan Desert and Lop Nur.
+TEST_AREAS = "history/test_areas.json"
+TEST_MAX_HOURS = 24             # test-area: the whole window, or ...
+TEST_MAX_PERIOD_HOURS = 3       # ... every period of a D) schedule, within joey.CN_MAX_DAYS
+# A surface-to-unlimited area in any test area, open a few hours a day over several days, is how a firing window is
+# filed outside China: "AERIAL ACT INPR" off Odisha (A2461/26 VECF, 23-24 Dec, 0330-0730), Anheung's corridors over the
+# Yellow Sea (E5503/26 RKRR), "TEST(FIRING) WILL TAKE PLACE" off Sinop (A5857/26 LTAA). unl-area stops at periods of 2 h
+# over 4 days. The ranges that close almost daily do so for 6 h or more at a time (Kapustin Yar 10 h, Chizha 6 to 12 h).
+TEST_WINDOW_HOURS = 4           # test-window: every period of the D) schedule, and ...
+TEST_WINDOW_DAYS = 7            # ... the whole window
+_TEST_CACHE: dict[str, list[dict]] = {}
+
+
+def test_areas(root: Path | None = None) -> list[dict]:
+    """The missile test areas of history/test_areas.json (read once a run)."""
+    p = (root or Path(__file__).resolve().parent.parent) / TEST_AREAS
+    key = str(p)
+    if key not in _TEST_CACHE:
+        _TEST_CACHE[key] = json.loads(p.read_text(encoding="utf-8")).get("areas") or [] if p.exists() else []
+    return _TEST_CACHE[key]
+
+
+def _inside(lat: float, lon: float, ring: list) -> bool:
+    """Ray casting on [lon, lat] points (no test area crosses the antimeridian)."""
+    hit = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+def in_test_area(lat: float, lon: float, a: dict) -> bool:
+    """Is a point inside a test area's outline, or within its radius?"""
+    if a.get("ring"):
+        return _inside(lat, lon, a["ring"])
+    return bool(a.get("centre")) and (notam.haversine_nm(lat, lon, a["centre"][1], a["centre"][0])
+                                      <= a.get("radius_km", 0) / 1.852)
+
+
+def test_area(rings: list, areas: list[dict] | None = None) -> dict | None:
+    """The first test area holding the centre of one of the rings, as {id, name, state[, host, orbital_site]}, or
+    None."""
+    areas = test_areas() if areas is None else areas
+    for r in rings or []:
+        if not r or len(r) < 3:
+            continue
+        la, lo = notam.centroid(r)
+        for a in areas:
+            if in_test_area(la, lo, a):
+                return {k: a[k] for k in ("id", "name", "state", "host", "orbital_site") if k in a}
+    return None
+
+
+PAIR_MAX_DAYS = 7   # test-pair: each closure open at most this long
+
+
+def pair_candidate(n: dict, rings: list) -> dict | None:
+    """A parsed notice keep() did not keep that may form a test pair: an area or warning (Q-code R.. or W..) from the
+    surface to unlimited, open at most PAIR_MAX_DAYS, centred in a test area with pairs_with. -> that test area."""
+    code = ((n.get("q") or {}).get("code") or "")
+    span = _span_h(n)
+    if n.get("type") == "cancel" or code[1:2] not in AREA_SUBJECTS or not rings or not _unl(n) \
+            or span is None or span > PAIR_MAX_DAYS * 24 or NOT_LAUNCH.search(n.get("e_text") or ""):
+        return None
+    t = test_area(rings, [a for a in test_areas() if a.get("pairs_with")])
+    return t
+
+
+def companion_candidate(n: dict, rings: list) -> bool:
+    """A notice keep() passed over that may be kept as a companion (companions()): an area (Q-code subject R.. or W..)
+    bounded in its text, from the surface to unlimited, open at most RECUR_MAX_DAYS, with no NOT_LAUNCH words."""
+    if n.get("type") == "cancel" or n.get("permanent") or not rings or not n.get("start") or not n.get("end"):
+        return False
+    span = _span_h(n)
+    code = (n.get("q") or {}).get("code") or ""
+    return (span is not None and span <= RECUR_MAX_DAYS * 24 and code[1:2] in AREA_SUBJECTS and _unl(n)
+            and not NOT_LAUNCH.search(n.get("e_text") or ""))
+
+
+def _sig(n: dict) -> tuple:
+    return (n.get("issuing_state"), n.get("start"), n.get("end"), " ".join((n.get("schedule") or "").split()))
+
+
+def companions(cands: list[tuple[dict, dict]], kept: list[dict]) -> list[tuple[dict, list[str]]]:
+    """Companion areas (launch-1.56): each candidate (feature, parsed notice; companion_candidate()) that one state
+    issued with the same B), C) and D) as a notice kept by another rule. A state files the areas of one launch as
+    separate notices with one schedule, and the far ones lie near nothing in Launch's history: Russia's E1093/26 USTV
+    (Western Siberia, 907 NM east of Plesetsk) beside Q4578/26 and Q4579/26 ULLL, 22-27 Dec 2026, daily 2100-0900. On
+    Cordon's set of 22 Dec 2026 this kept E1093/26 alone. Four more had the schedule of a kept notice, Kourou's pad
+    danger areas for Ariane 6 VA272 and Vega VV31, but name the area (SO-D1) without bounding it, and a Q-line circle
+    is not kept by this rule. -> (feature, the kept notices it goes with)."""
+    by: dict[tuple, list[str]] = {}
+    for k in kept:
+        if k.get("start") and k.get("issuing_state"):
+            by.setdefault(_sig(k), []).append(f"{k.get('number')} {k.get('fir') or ''}".strip())
+    return [(f, sorted(by[_sig(n)])) for f, n in cands if n.get("issuing_state") and _sig(n) in by]
+
+
+def pair_tests(cands: list[tuple[dict, dict]]) -> list[tuple[dict, dict]]:
+    """Test pairs among the candidates, each (feature, notice): two closures in paired test areas (pairs_with) whose
+    windows overlap. Measured on Cordon's NMS archive, 19 Nov to 18 Dec 2026: one pair, N1723/26 UWWW (Dombarovsky)
+    and Y0951/26 UHMM (Kura), 8 Dec 00Z to 10 Dec 23:59Z. -> (feature, pair) for every closure in a pair, `pair`
+    naming the other areas and notices."""
+    pairs = {a["id"]: set(a.get("pairs_with") or []) for a in test_areas()}
+    out = []
+    for f, n in cands:
+        mine = n["test_area"]["id"]
+        hits = [m for g, m in cands if m is not n and m["test_area"]["id"] in pairs.get(mine, ())
+                and m["start"] < n["end"] and n["start"] < m["end"]]
+        if hits:
+            out.append((f, {"areas": sorted({mine} | {m["test_area"]["id"] for m in hits}),
+                            "with": sorted(f"{m['number']} {m.get('fir') or ''}".strip() for m in hits)}))
+    return out
+
+
+def settle_tests(areas: list[dict], matches: list[dict]) -> None:
+    """At a test area that is also an orbital launch site (orbital_site), a closure a listed launch fits in time and
+    place is that launch's: its test_area gains `listed` (the launch's name) and the page sets the label aside."""
+    fit = {m.get("area"): m.get("launch_name") for m in matches or [] if m.get("level") == "time and place"}
+    for a in areas or []:
+        t = a.get("test_area")
+        if t and t.get("orbital_site") and a.get("id") in fit:
+            t["listed"] = fit[a["id"]] or "a listed launch"
 
 
 class Waiting(Exception):
@@ -211,7 +341,7 @@ def _unl(n: dict) -> bool:
     return unl and _surface(n)
 
 
-def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
+def keep(n: dict, rings: list, past: list[tuple[float, float]], tests: list[dict] | None = None) -> str | None:
     """Why a parsed NOTAM is kept, or None. Not kept: a cancellation, a permanent notice, a window over
     joey.MAX_DAYS, or text in NOT_LAUNCH (model rockets, gun, mortar and flare firing, lasers, fireworks,
     balloons, drones, general aviation, aerobatics). Kept, first that applies:
@@ -224,8 +354,14 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
       unl-area          any state: a restricted, danger or prohibited area or a warning (Q-code R.. or W..) from
                         the surface to unlimited, open at most UNL_MAX_HOURS, or at most joey.CN_MAX_DAYS in
                         periods of at most joey.CN_MAX_PERIOD_HOURS (the "-UNL" search, everywhere);
+      test-area         the same kind of area, at any heights, centred in a missile test area marked any_heights
+                        (test_areas(): history/test_areas.json, `tests` when given), open at most TEST_MAX_HOURS, or at most
+                        joey.CN_MAX_DAYS in periods of at most TEST_MAX_PERIOD_HOURS;
+      test-window       a restricted, danger or prohibited area or a warning from the surface to unlimited, centred in
+                        any missile test area, open at most TEST_WINDOW_DAYS in periods of at most TEST_WINDOW_HOURS;
       recurring-area    the same kind of area from the surface, open at most RECUR_MAX_DAYS, centred within RECUR_NM of a closure
-                        area in Launch's history (charted, NotamForChina, Joey0609/notams)."""
+                        area in Launch's history (charted, NotamForChina, Joey0609/notams).
+    Two more are given over the whole set by apply(): test-pair (pair_tests()) and companion (companions())."""
     if n.get("type") == "cancel" or n.get("permanent"):
         return None
     span = _span_h(n)
@@ -249,6 +385,14 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
         per = joey._periods(n.get("schedule"))
         if per and span <= joey.CN_MAX_DAYS * 24 and max(per) <= joey.CN_MAX_PERIOD_HOURS:
             return "unl-area"
+    if rings and test_area(rings, [a for a in (test_areas() if tests is None else tests) if a.get("any_heights")]):
+        per = joey._periods(n.get("schedule"))
+        if span <= TEST_MAX_HOURS or (per and span <= joey.CN_MAX_DAYS * 24 and max(per) <= TEST_MAX_PERIOD_HOURS):
+            return "test-area"
+    if rings and _unl(n) and span <= TEST_WINDOW_DAYS * 24:
+        per = joey._periods(n.get("schedule"))
+        if per and max(per) <= TEST_WINDOW_HOURS and test_area(rings, test_areas() if tests is None else tests):
+            return "test-window"
     if span <= RECUR_MAX_DAYS * 24 and rings and past and _surface(n):
         for r in rings:
             la, lo = notam.centroid(r)
@@ -257,8 +401,9 @@ def keep(n: dict, rings: list, past: list[tuple[float, float]]) -> str | None:
     return None
 
 
-def notice(f: dict, past: list[tuple[float, float]]) -> dict | None:
-    """One NMS feature -> Launch's record of the notice, or None when it is not kept."""
+def notice(f: dict, past: list[tuple[float, float]], force: str | None = None) -> dict | None:
+    """One NMS feature -> Launch's record of the notice, or None when it is not kept (`force`: the rule that keeps
+    it, given by a pass over the whole set such as pair_tests)."""
     raw = icao_text(f)
     if not raw:
         return None
@@ -269,7 +414,7 @@ def notice(f: dict, past: list[tuple[float, float]]) -> dict | None:
     rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
              and not (s.get("derived") or "").startswith("Q-line")]
     basis = "text" if rings else None
-    why = keep(n, rings, past)
+    why = force or keep(n, rings, past)
     if not why:
         return None
     if not rings:
@@ -286,7 +431,7 @@ def notice(f: dict, past: list[tuple[float, float]]) -> dict | None:
             "issuing_state": n.get("issuing_state"), "named_states": n.get("named_states") or [],
             "kept": why, "rings": [[[round(x, 5), round(y, 5)] for x, y in r] for r in rings], "ring_basis": basis,
             "issued": meta.get("issued"), "last_updated": meta.get("lastUpdated"), "text": n.get("e_text") or "",
-            "off_live": off_live(n.get("e_text"))}
+            "off_live": off_live(n.get("e_text"))} | ({"test_area": ta} if (ta := test_area(rings)) else {})
 
 
 # ---------- route notices: launch-caused, bounding no area (ideas#1019) ----------
@@ -359,6 +504,11 @@ def route_record(f: dict) -> dict | None:
     kind = route_notice(n, rings)
     if not kind:
         return None
+    return _bare(f, n) | {"kept": "route", "route_kind": kind, "routes": route_names(n.get("e_text"))}
+
+
+def _bare(f: dict, n: dict) -> dict:
+    """The ledger's record of a notice with no area of its own: no rings, the Q-line's circle as its only place."""
     meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
     q = n.get("q") or {}
     return {"id": meta.get("id"), "number": n.get("number") or meta.get("number"), "type": n.get("type"),
@@ -366,10 +516,41 @@ def route_record(f: dict) -> dict | None:
             "locations": n.get("locations") or [], "q_code": q.get("code"), "start": n.get("start"),
             "end": n.get("end"), "schedule": n.get("schedule"), "lower": n.get("lower"),
             "upper": (n.get("upper") or "").split("\n")[0].strip() or None, "issuing_state": n.get("issuing_state"),
-            "named_states": n.get("named_states") or [], "kept": "route", "route_kind": kind,
-            "routes": route_names(n.get("e_text")), "rings": [], "q_centre": q.get("centre"),
+            "named_states": n.get("named_states") or [], "rings": [], "q_centre": q.get("centre"),
             "q_radius_nm": q.get("radius_nm"), "issued": meta.get("issued"), "last_updated": meta.get("lastUpdated"),
             "text": n.get("e_text") or ""}
+
+
+# A notice filed after a launch, by a neighbour's air traffic authority: "MISSILE LAUNCHED FROM NORTH KOREA" (Incheon),
+# "OBJECT POTENTIALLY BALLISTIC MISSILE POSSIBLY LAUNCHED FROM NORTH KOREA" (Fukuoka). launch/reported.py.
+REPORT_WORDS = re.compile(r"\bMISSILES?\s+(?:POSSIBLY\s+|HAS\s+BEEN\s+|WAS\s+)?LAUNCHED\s+FROM\s+(?:THE\s+)?"
+                          r"(?:NORTH\s+KOREA|DPRK)\b")
+REPORT_MAX_H = 48
+
+
+def launch_report(n: dict) -> str | None:
+    """The state a parsed NOTAM says a missile was launched from, or None. Not a cancellation; open at most
+    REPORT_MAX_H: a standing warning of an expected launch is not a report of one."""
+    span = _span_h(n)
+    if n.get("type") == "cancel" or span is None or span > REPORT_MAX_H:
+        return None
+    return "KP" if REPORT_WORDS.search((n.get("e_text") or "").upper()) else None
+
+
+def reports_from_set(feats: list[dict]) -> list[dict]:
+    """The launch reports in Cordon's launch-areas subset, once per number and FIR: kept "report", `reported_state`."""
+    out: dict[str, dict] = {}
+    for f in feats:
+        raw = icao_text(f)
+        try:
+            n = notam.parse(raw) if raw else None
+        except notam.ParseError:
+            n = None
+        state = launch_report(n) if n else None
+        if state:
+            r = _bare(f, n) | {"kept": "report", "reported_state": state}
+            out[_route_key(r)] = r
+    return sorted(out.values(), key=lambda r: (r.get("issued") or "", r.get("number") or ""))
 
 
 def _route_key(r: dict) -> str:
@@ -458,7 +639,7 @@ def dropped(feats: list[dict], now: datetime) -> dict:
             continue
         rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
                  and not (s.get("derived") or "").startswith("Q-line")]
-        if keep(n, rings, []) or route_notice(n, rings) or (_dt(n.get("end")) or now) < cut:
+        if keep(n, rings, []) or route_notice(n, rings) or launch_report(n) or (_dt(n.get("end")) or now) < cut:
             continue
         meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
         q = n.get("q") or {}
@@ -493,6 +674,8 @@ def apply(store: dict, feats: list[dict], past, now: datetime, replace_all: bool
     cancelling NOTAM removes the one it refers to; a notice ended over a day ago is dropped."""
     out = {} if replace_all else dict(store)
     counts = {"features": len(feats), "kept_new": 0, "removed": 0}
+    cands: list[tuple[dict, dict]] = []   # pair_candidate()s, paired after the loop
+    comps: list[tuple[dict, dict]] = []   # companion_candidate()s, matched to the kept notices after the loop
     for f in feats:
         raw = icao_text(f)
         try:
@@ -506,6 +689,24 @@ def apply(store: dict, feats: list[dict], past, now: datetime, replace_all: bool
         k = notice(f, past)
         if k:
             out[_key(k)] = k
+            counts["kept_new"] += 1
+        elif n:
+            rings = [s["ring"] for s in n["shapes"] if s["kind"] in ("polygon", "circle")
+                     and not (s.get("derived") or "").startswith("Q-line")]
+            t = pair_candidate(n, rings)
+            if t and n.get("start") and n.get("end"):
+                cands.append((f, {**n, "fir": (n.get("q") or {}).get("fir"), "test_area": t}))
+            elif companion_candidate(n, rings):
+                comps.append((f, n))
+    for f, pair in pair_tests(cands):
+        k = notice(f, past, force="test-pair")
+        if k:
+            out[_key(k)] = k | {"pair": pair}
+            counts["kept_new"] += 1
+    for f, with_ in companions(comps, list(out.values())):
+        k = notice(f, past, force="companion")
+        if k and _key(k) not in out:
+            out[_key(k)] = k | {"companion": with_}
             counts["kept_new"] += 1
     cut = now - timedelta(days=1)
     for key in [k for k, v in out.items() if (_dt(v.get("end")) or now) < cut]:
@@ -526,10 +727,38 @@ def from_set(feats: list[dict], index: dict, past, now: datetime) -> dict:
         if n.get("off_live"):
             off[n["off_live"]] = off.get(n["off_live"], 0) + 1
     routes = routes_from_set(feats, now)
+    cancels = cancels_from_set(feats)
+    reports = reports_from_set(feats)
     return {"env": index.get("env"), "mode": "cordon", "via": CORDON_NOTAMS, "bulk_at": index.get("bulk_at"),
             "pulled_to": index.get("pulled_to"), "cordon_status": index.get("lane_status"), "requests": 0,
-            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off, "routes": len(routes)},
-            "source_note": SOURCE_NOTE, "notices": notices, "routes": routes}
+            "counts": {**res["counts"], "kept_by_rule": kinds, "off_live": off, "routes": len(routes), "reports": len(reports),
+                       "cancels": len(cancels)},
+            "source_note": SOURCE_NOTE, "notices": notices, "routes": routes, "cancels": cancels,
+            "reports": reports}
+
+
+def cancels_from_set(feats: list[dict]) -> list[dict]:
+    """The cancellations (NOTAMC) in Cordon's launch-areas subset, as CANCELS_FILE's rows (number, refers_to, fir,
+    issued) with `basis` CANCELS_LIVE. Cordon holds a cancellation there for 7 days once it removes a notice the
+    subset passed (from 17 Dec 2026). The notice it cancels is read from its text, else from Cordon's `cancels`
+    mark; the FIR is NMS's affectedFir. A row without number, notice or FIR is left out; once per number and FIR."""
+    out: dict[str, dict] = {}
+    for f in feats:
+        meta = ((f.get("properties") or {}).get("coreNOTAMData") or {}).get("notam") or {}
+        if meta.get("type") != "C":
+            continue
+        ref = None
+        raw = icao_text(f)
+        try:
+            ref = notam.parse(raw).get("refers_to") if raw else None
+        except notam.ParseError:
+            pass
+        ref = ref or (str((f.get("properties") or {}).get("cancels") or "").split("|")[0] or None)
+        row = {"number": meta.get("number"), "refers_to": ref, "fir": meta.get("affectedFir"),
+               "issued": _z(meta.get("issued")) or None, "basis": CANCELS_LIVE}
+        if row["number"] and row["refers_to"] and row["fir"]:
+            out[_nf(row["number"], row["fir"])] = row
+    return sorted(out.values(), key=lambda r: (r["issued"] or "", r["number"]))
 
 
 def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = None) -> list[dict]:
@@ -559,8 +788,20 @@ def areas(state: dict, tfr_ids: set[str] | None = None, sites: dict | None = Non
                         "expect": timing.expect(ring, wins[0][0], wins[0][1], sites or {}), "text": n.get("text") or ""}
                        | ({"off_live": off} if off else {})
                        | ({"read_faults": faults} if faults else {})
-                       | ({"state": n["issuing_state"]} if n.get("issuing_state") else {}))
+                       | ({"state": n["issuing_state"]} if n.get("issuing_state") else {})
+                       | ({"test_area": n["test_area"]} if n.get("test_area") else {})
+                       | ({"pair": n["pair"]} if n.get("pair") else {}))
     return out
+
+
+def stored_areas(led: dict | None) -> list[dict]:
+    """The closure ledger's notices as areas with their texts, the latest version of each, cancellations left out."""
+    latest: dict[tuple, dict] = {}
+    for n in (led or {}).get("notices") or []:
+        k = (n.get("number"), n.get("fir"))
+        if n.get("type") != "cancel" and (k not in latest or (n.get("last_updated") or "") > (latest[k].get("last_updated") or "")):
+            latest[k] = n
+    return [{**x, "key": x["id"]} for x in areas({"notices": list(latest.values())})]
 
 
 # ---------- the ledger: every closure notice ever kept ----------
@@ -603,6 +844,8 @@ def ledger(docs: list, fresh: list[dict], at: str) -> dict:
 # ---------- cancelled, replaced and early-gone notices: the ledger's marks and the change log's events (ideas#1023) ----
 
 CANCELS_FILE = "history/nms_cancels.json"   # cancellations from Cordon's NMS archive, 19 Nov to 10 Dec 2026
+CANCELS_ARCHIVE = "Cordon's NMS archive"     # basis of CANCELS_FILE's rows (read after the fact)
+CANCELS_LIVE = "Cordon's launch-areas subset"   # basis of the live lane's rows (cancels_from_set)
 EVENTS_FILE = "nms-notices.json"            # data/changelog-events/: notice-cancelled and notice-expired events
 LEFT_MAX_SHARE = 0.5   # a read that would mark more than this share of the notices in force as gone marks none
 
@@ -621,8 +864,9 @@ def mark_left(led: dict, fresh: list[dict] | None, at: str, ref: str | None = No
               cancels: list[dict] | None = None) -> dict:
     """Marks on the ledger's records (every version of a number and FIR alike); nothing is removed.
       cancelled_by, cancel_issued   a cancellation (NOTAMC) that names the notice and its FIR (both present), issued
-                                    at or after the notice: from `cancels` (CANCELS_FILE's rows). Launch's live
-                                    lane sees no cancellations: Cordon's launch-areas subset leaves them out.
+                                    at or after the notice: from `cancels` (CANCELS_FILE's rows, and the live
+                                    lane's from Cordon's launch-areas subset); the earliest wins. `cancel_basis`:
+                                    the row's `basis` (CANCELS_ARCHIVE when it has none).
       replaced_by                   a later ledger record of the same FIR replaces it (its `refers_to`).
       first_missing                 the first read (`at`) whose active set lacked the notice while its stated end was
                                     still to come (later than `ref`, the time the set was taken, Cordon's
@@ -644,7 +888,8 @@ def mark_left(led: dict, fresh: list[dict] | None, at: str, ref: str | None = No
             continue
         for r in groups[k]:
             if not r.get("cancel_issued") or _z(c.get("issued")) < r["cancel_issued"]:
-                r.update({"cancelled_by": c.get("number"), "cancel_issued": _z(c.get("issued"))})
+                r.update({"cancelled_by": c.get("number"), "cancel_issued": _z(c.get("issued")),
+                          "cancel_basis": c.get("basis") or CANCELS_ARCHIVE})
     for r in recs:
         k = _nf(r.get("refers_to"), r.get("fir"))
         if r.get("refers_to") and r.get("fir") and k in groups and k != _nf(r.get("number"), r.get("fir")):
@@ -701,9 +946,10 @@ def left_events(led: dict | None, launch_ledger: dict | None) -> dict:
             continue
         base = {"number": k, "source": "faa-nms", "fir": r.get("fir")}
         if r.get("cancelled_by"):
+            basis = r.get("cancel_basis") or CANCELS_ARCHIVE
             ev = {**base, "kind": "notice-cancelled", "at": r["cancel_issued"], "at_basis": "issued",
-                  "by": f"{r['cancelled_by']} {r.get('fir') or ''}".strip(), "retro": True,
-                  "basis": "Cordon's NMS archive"}
+                  "by": f"{r['cancelled_by']} {r.get('fir') or ''}".strip(), "basis": basis} \
+                | ({"retro": True} if basis == CANCELS_ARCHIVE else {})
         elif r.get("first_missing") and not r.get("replaced_by"):
             ev = {**base, "kind": "notice-expired", "at": r["first_missing"], "at_basis": "first missing",
                   "end": _z(r.get("end")), "last_seen": _z(r.get("last_seen"))}

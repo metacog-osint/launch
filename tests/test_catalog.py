@@ -63,6 +63,11 @@ class Names(unittest.TestCase):
 
     def test_programmes(self):
         self.assertEqual(P.programmes("Yaogan-40 04A-C")[0], ["Yaogan"])
+        # A drag sail carried by the stage is not a reentry mission.
+        self.assertEqual(P.programmes("YG-35 02", "Yaogan 35 02 zu 01 xing", "CZ-2D Deorbit Sail 1"),
+                         (["Yaogan"], P.MIL_A))
+        self.assertEqual(P.programmes("DeOrbitSail")[0], [])
+        self.assertEqual(P.programmes("Deorbit burn")[0], ["Reentry or landing"])
         self.assertEqual(P.programmes("Rassvet-3 G1")[1], "LEO broadband constellation")
         self.assertEqual(P.programmes("Tongxin Jishu Shiyan 24")[0], ["TJS"])  # not also Shiyan
         self.assertEqual(P.programmes("Xingwang Digui 27A-I")[0], ["Guowang (SatNet)"])
@@ -329,9 +334,14 @@ class StoredClosures(unittest.TestCase):
         self.assertEqual(len(catalog.closures_holding([c], "2026-11-20T12:00:00Z", "Minute")), 1)
         self.assertEqual(catalog.closures_holding([c], "2026-11-20T11:00:00Z", "Minute"), [])
 
-    def test_coarse_time_cannot_rule_a_closure_out(self):
+    def test_coarse_listing_keeps_only_closures_naming_its_mission(self):
         c = self.closure("u1|A", self.R1, "2026-11-20T12:30:00Z", "2026-11-20T13:00:00Z")
-        self.assertEqual(len(catalog.closures_holding([c], "2026-11-01T00:00:00Z", "Month")), 1)
+        # A Month or Year listing's date is a placeholder: a window holding it says nothing.
+        self.assertEqual(catalog.closures_holding([c], "2026-11-30T00:00:00Z", "Month"), [])
+        self.assertEqual(catalog.closures_holding([c], "2026-12-31T00:00:00Z", "Year"), [])
+        named = {**c, "named": "Demo Flight"}
+        self.assertEqual(catalog.closures_holding([named], "2026-12-31T00:00:00Z", "Year"), [named])
+        self.assertEqual(len(catalog.closures_holding([c], "2026-11-20T12:00:00Z", None)), 1)
         self.assertEqual(len(catalog.closures_holding([c], "2026-11-20T00:00:00Z", "Day")), 1)
         self.assertEqual(catalog.closures_holding([c], "2026-11-25T00:00:00Z", "Day"), [])
 
@@ -703,6 +713,15 @@ class NoPad(unittest.TestCase):
         self.assertEqual(P.vehicle("/ Falcon 9 / Optus X"), "Falcon 9")
         self.assertEqual(P.vehicle("Super Heavy Block 1/2"), "Starship")
 
+    def test_delta_iv_variants_keep_their_own_names(self):
+        for raw, name in (("Delta 4H", "Delta IV Heavy"), ("Delta 4H B", "Delta IV Heavy"), ("Delta 4H/Star 48BV", "Delta IV Heavy"),
+                          ("Delta IV Heavy", "Delta IV Heavy"), ("Delta 4M", "Delta IV Medium"),
+                          ("Delta 4M+(4,2)", "Delta IV Medium+ (4,2)"), ("Delta 4M+(5,2) A", "Delta IV Medium+ (5,2)"),
+                          ("Delta 4M+(5,4)", "Delta IV Medium+ (5,4)"), ("Delta IV Medium+ (4,2)", "Delta IV Medium+ (4,2)"),
+                          ("Delta IV", "Delta IV")):
+            self.assertEqual(P.vehicle(raw), name, raw)
+        self.assertEqual(P.vehicle("Delta 4925-8"), "Delta 4925-8")  # a Delta II, not a Delta IV
+
 
 class SiteFixes(unittest.TestCase):
     SITES2 = dict(SITES, JQ={"name": "Jiuquan", "gcat_name": "Jiuquan", "lat": 41.31, "lon": 100.31, "country": "CN"},
@@ -784,6 +803,20 @@ class Suborbital(unittest.TestCase):
         self.assertEqual(u["site"]["name"], "Sunan")
         self.assertEqual(out["2025-001"]["inc"], 51.6)
         self.assertNotIn("apogee_km", out["2025-001"])
+
+    def test_missile_tests_go_back_further_than_the_rest(self):
+        cols = ("Launch_Tag", "Launch_Date", "LV_Type", "Launch_Site", "LaunchCode", "Category", "Agency")
+        rows = [dict(zip(cols, x)) for x in (
+            ("2010-S59", "2010 Oct  7 0715", "Bulava", "BELA", "MS", "R&D?", "VMF"), ("2010-S60", "2010 Oct  8", "Scud", "BELA", "MS", "Weapon", "VMF"),
+            ("2010-001", "2010 Oct  9", "Rokot", "BELA", "OS", "Sat", "VMF"), ("2008-S01", "2008 Oct  9", "Bulava", "BELA", "MS", "R&D?", "VMF"),
+            ("2012-S01", "2012 Oct  9", "Black Brant", "BELA", "SS", "Aeron", "VMF"))]
+        sites = {"BELA": {"name": "White Sea", "full_name": "White Sea", "lat": 65.5, "lon": 38.0, "country": "RU"}}
+        tags = lambda **kw: [g["tag"] for g in catalog.from_gcat_tables(rows, [], sites, {}, NOW, **kw)]
+        self.assertEqual(tags(), ["2012-S01"])
+        self.assertEqual(tags(missiles_since="2009-01-01"), ["2010-S59", "2012-S01"])
+        m = catalog.merge({"since": "2012-01-01", "missiles_since": "2009-01-01"}, {"since": "2012-01-01"})
+        self.assertEqual((m["since"], m["missiles_since"]), ("2012-01-01", "2009-01-01"))
+        self.assertNotIn("missiles_since", catalog.merge({"since": "2012-01-01"}))
 
     def test_record_kind_orbit_and_no_borrowed_path(self):
         # An orbital launch from the same site would lend its inclination to an orbital launch; not to a sounding rocket.

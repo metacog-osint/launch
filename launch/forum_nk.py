@@ -9,7 +9,9 @@ What this reader keeps, per thread, from page 1 of the latest archived copy (SMF
 - each post's id and forum time (and the time of an edit the page shows), converted to UTC;
 - the title as it stood at each reply: SMF shows every reply under the subject the thread had when it was written, so
   a run of replies under one title dates that title (no later than its first reply), and a change of date in the
-  title is a slip;
+  title is a slip. This holds only for replies written from `SUBJECTS_FROM` on (older replies all show the thread's
+  final title), and only in a thread whose replies show two titles or more: some renames are applied to every
+  reply, and a thread showing one title throughout cannot be told from one renamed that way;
 - the notice numbers each post's own words carry (quotes of earlier posts removed), the dates it states, its links,
   and whether it uses a slip, scrub or cancellation word, with the reason class those words point at.
 Post text, member names and avatars are never kept: only the facts above leave the page.
@@ -37,6 +39,8 @@ import statistics
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import forums
+
 SOURCE = "novosti-kosmonavtiki"
 PREFIX = "nk"
 RUN = "nk-wayback"
@@ -45,6 +49,16 @@ HOST = "https://forum.novosti-kosmonavtiki.ru"
 BOARD_OFFSET = timedelta(hours=3)   # Moscow
 MSK = timezone(BOARD_OFFSET)
 UTC = timezone.utc
+# Replies written before this time do not keep the title of their day: each shows the thread's final title (a reply
+# of 2006 under a title giving a 2020 launch time to the second). Measured on 1,163 archived threads, 21 Dec 2026:
+# of 1,597 title changes seen between replies, 1,589 fall on or after this reply, the first of the unbroken run;
+# the 8 earlier ones are single odd replies. So a reply's subject dates a title only from here on, and a first
+# post edited before it gives its thread's title no time either.
+# A thread whose replies all show one title is not dated by them: where the replies show a change of title, a time
+# given to the minute first appears a median 3 days before it (318 titles, 97 in 100 within 58 days); where they
+# show one title only, a median 53 days before (34 titles, 10 of them over 120 days), which is a later rename shown
+# on every reply, not a launch time known months ahead.
+SUBJECTS_FROM = "2020-06-10T19:12:13Z"
 
 # ---- notices, dates and words ---------------------------------------------------------------------------------
 # An ICAO NOTAM number: a series letter (Latin, or the Cyrillic letters Russian domestic NOTAMs use), four digits,
@@ -358,8 +372,10 @@ def parse_thread(page: str, captured: datetime | None = None) -> dict | None:
 def title_history(posts: list[dict]) -> list[dict]:
     """The thread's titles in the order replies show them, each with the first reply that shows it. The first post
     shows the current title (edited in place), so it is left out; one reply showing an older title between two runs
-    of the newer one (A, B, A, B) is dropped as a moved or odd post."""
-    seq = [(p["subject"], p["msg"], p["posted_utc"]) for p in posts[1:] if p.get("subject") and p.get("posted_utc")]
+    of the newer one (A, B, A, B) is dropped as a moved or odd post. Replies written before `SUBJECTS_FROM` show the
+    final title whatever stood then, so they are left out too."""
+    seq = [(p["subject"], p["msg"], p["posted_utc"]) for p in posts[1:]
+           if p.get("subject") and p.get("posted_utc") and p["posted_utc"] >= SUBJECTS_FROM]
     runs: list[list] = []
     for s, msg, at in seq:
         if runs and runs[-1][0] == s:
@@ -481,13 +497,14 @@ def thread_records(th: dict, ts: str, served: str) -> list[dict]:
     archive = f"https://web.archive.org/web/{ts}/{thread_url(topic)}"
     out = []
     hist = title_history(th["posts"])
+    if len(hist) < 2:
+        hist = []   # one title on every reply: the replies do not date it (see SUBJECTS_FROM)
     cur = th.get("title")
     first = th["posts"][0] if th["posts"] else {}
     if cur and (not hist or hist[-1]["title"] != cur):
-        if first.get("edited_utc") and (not hist or first["edited_utc"] >= hist[-1]["first_utc"]):
+        if (first.get("edited_utc") and first["edited_utc"] >= SUBJECTS_FROM
+                and (not hist or first["edited_utc"] >= hist[-1]["first_utc"])):
             hist.append({"title": cur, "msg": first["msg"], "first_utc": first["edited_utc"], "basis": "edit"})
-        elif not hist and first.get("posted_utc") and not first.get("edited_utc"):
-            hist.append({"title": cur, "msg": first["msg"], "first_utc": first["posted_utc"], "basis": "source"})
         else:
             hist.append({"title": cur, "msg": None, "first_utc": None, "basis": "capture"})
     prev = None
@@ -526,6 +543,24 @@ def thread_records(th: dict, ts: str, served: str) -> list[dict]:
         title = p.get("subject") or th.get("title") or ""
         out.append(_record(f"{PREFIX}:{topic}.{p['msg']}", post_url(topic, p["msg"]), archive, title, "notice",
                            posted, basis, captured, _hint(read_title(title)), {"notices": ns[:12]}))
+    return out
+
+
+WITHDRAWN_BY = ("Launch's reader: the time given is not when this title was set (the forum shows a later rename on "
+                "earlier posts), so the record is withdrawn, not corrected")
+
+
+def carry_withdrawn(earlier: list[dict], recs: list[dict], at: str) -> list[dict]:
+    """Records an earlier build published and this one no longer makes: the report log keeps every record for good,
+    so each stays in the file, marked `contradicted` with the reason, and is never silently dropped."""
+    made = {r["id"] for r in recs}
+    out = []
+    for r in earlier:
+        if r.get("id") in made:
+            continue
+        if (r.get("check") or {}).get("state") != "contradicted":
+            r = {**r, "check": {"state": "contradicted", "by": WITHDRAWN_BY, "at": at}}
+        out.append(r)
     return out
 
 
@@ -666,6 +701,46 @@ def held(raw: Path) -> list[tuple[dict, str, str]]:
     return out
 
 
+class Smf21(forums.Smf):
+    """Simple Machines Forum 2.1 pages, as this forum serves them: the addresses are SMF's, the layout is its own.
+    For nsfnotams.build, which reads quoted notices and takes each post's number and time from here."""
+    name = "smf21"
+
+    def parse_thread(self, page: str, shown: datetime | None = None) -> dict | None:
+        th = parse_thread(page, (shown - BOARD_OFFSET).replace(tzinfo=UTC) if shown else None)
+        if not th or not th["posts"]:
+            return None
+        b = re.findall(r'href="[^"]*[?&;]board=(\d+)\.0"', page)
+        def naive(t):
+            return datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ") + BOARD_OFFSET if t else None
+        return {"thread": th["topic"], "board": b[-1] if b else None, "title": th["title"],
+                "posts": [{"post": p["msg"], "time": naive(p["posted_utc"])} for p in th["posts"]]}
+
+
+class Held:
+    """The pages the first fetch kept (fetch_log.tsv and pages/<key>.gz), read the way forums.Archive gives its own."""
+
+    def __init__(self, raw: Path):
+        self.raw = Path(raw)
+
+    def pages(self):
+        for line in (self.raw / "fetch_log.tsv").read_text(encoding="utf-8").splitlines():
+            f = line.split("\t")
+            if len(f) < 7 or f[1] != "200" or "/web/" not in f[6] or "topic=" not in f[5]:
+                continue
+            ts = f[6].split("/web/")[1][:14]
+            key = forums.url_surt(HOST.split("//")[1]) + f[5].split(HOST.split("//")[1], 1)[1]
+            yield ts, key, ts, {"f": f"pages/{f[3]}.gz"}
+
+    def read(self, g: dict) -> bytes | None:
+        p = self.raw / g["f"]
+        return gzip.decompress(p.read_bytes()) if p.exists() else None
+
+
+forums.register(forums.Source("nk", HOST.split("//")[1], Smf21(), PUBLISHER, utc_offset=3.0, lang="ru",
+                              clock_note="Moscow, UTC+3"))
+
+
 def issue_times(joey: Path | None, nms: Path | None) -> dict[str, list]:
     """Notice number -> [(issue time or None, start time)] from Launch's own notice sources: JOEY's archived NOTAMs
     (a creation time on some) and the NOTAM Search closures file (an issue time on all)."""
@@ -725,6 +800,12 @@ def main(argv=None) -> int:
     (a.root / "history" / "forums_nk.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
                                                        encoding="utf-8")
     recs = [r for th, ts, served in threads for r in thread_records(th, ts, served)]
+    prior = a.root / "history" / "reports" / f"{RUN}.json"   # read before it is deleted for `reports add`
+    if prior.exists():
+        gone = carry_withdrawn(json.loads(prior.read_text(encoding="utf-8")).get("reports") or [], recs,
+                               datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        print(f"{len(gone)} earlier records no longer made: kept, marked contradicted")
+        recs += gone
     out = a.raw / "nk-records.json"   # then: python tools/launch.py reports add FILE --name nk-wayback
     out.write_text(json.dumps({"source_note": SOURCE_NOTE, "reports": recs}, ensure_ascii=False, indent=1) + "\n",
                    encoding="utf-8")
@@ -736,6 +817,7 @@ def main(argv=None) -> int:
 SOURCE_NOTE = ("Novosti Kosmonavtiki forum launch threads, page 1 of the latest archive.org copy of each. Times are "
                "the forum's own (Moscow, UTC+3, converted to UTC). A thread title's time is the first reply that "
                "shows it (it stood no later than then), or the first post's edit time for the current title. "
+               "A title is dated only in a thread whose replies since June 2020 show a change of title. "
                "Members are not named; no post text is kept.")
 
 if __name__ == "__main__":

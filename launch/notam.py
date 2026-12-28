@@ -78,13 +78,16 @@ LAUNCH_WORDS = re.compile(
 
 HEADER = re.compile(r"\b([A-Z])(\d{4})/(\d{2})\s*NOTAM([NRC])(?:\s+([A-Z])(\d{4})/(\d{2}))?")
 QLINE = re.compile(
-    r"Q\)\s*([A-Z]{4})\s*/\s*Q([A-Z]{2})([A-Z]{2})\s*/\s*([A-Z ]{1,3}?)\s*/\s*([A-Z ]{1,4}?)\s*/\s*([A-Z ]{1,3}?)\s*/"
-    r"\s*(\d{3})\s*/\s*(\d{3})\s*/\s*(\d{2})(\d{2})([NS])(\d{3})(\d{2})([EW])(\d{3})?")
+    r"Q\)\s*([A-Z]{4})\s*/\s*Q([A-Z]{2})([A-Z]{2})\s*/\s*([A-Z ]{0,3}?)\s*/\s*([A-Z ]{0,4}?)\s*/\s*([A-Z ]{0,3}?)\s*/"
+    r"\s*(\d{3})\s*/\s*(\d{3})\s*/(?:\s*(\d{2})(\d{2})([NS])(\d{3})(\d{2})([EW])(\d{3})?)?")
 ITEM = re.compile(r"(?:(?<=\s)|(?<=^)|(?<=\)))([A-G])\)\s*")
 STAMP = re.compile(r"^(\d{10})\s*(EST)?|^(PERM)")
 
 _SEP = r"[\s,/]*"
 COORD_PATTERNS = [
+    # degree sign, minutes, seconds: 11\u00b015'51.3"N 42\u00b036'13.0"E, also without the closing quote (11\u00b015'51.3N)
+    ("dms_deg", re.compile(r"(?<![0-9])(\d{1,2})\s?[\u00b0\u00ba]\s?(\d{1,2})\s?'\s?(\d{1,2}(?:\.\d+)?)\s?(?:\"|'')?\s?([NS])" + _SEP +
+                           r"(\d{1,3})\s?[\u00b0\u00ba]\s?(\d{1,2})\s?'\s?(\d{1,2}(?:\.\d+)?)\s?(?:\"|'')?\s?([EW])(?![A-Z0-9])")),
     # dashed degrees-minutes-seconds: 35-52-59N/126-47-40E (before "dash", which would read part of it)
     ("dms_dash", re.compile(r"(?<![0-9])(\d{1,2})-(\d{2})-(\d{2}(?:\.\d+)?)\s?([NS])" + _SEP +
                             r"(\d{1,3})-(\d{2})-(\d{2}(?:\.\d+)?)\s?([EW])(?![A-Z0-9])")),
@@ -121,6 +124,7 @@ ARC = re.compile(r"(?:(COUNTER[- ]?CLOCKWISE|ANTI[- ]?CLOCKWISE|CLOCKWISE)\W+(?:
 ARC_STEP_DEG = 10
 # A label that starts a new area in a list: "AREA 1:", "AREA B.", "ZONE 2)", "A:" (a vertex label "A." is a joiner).
 AREA_LABEL = re.compile(r"\b(?:AREA|ZONE|SECTOR|PART|BLOCK)\s+[A-Z0-9]{1,2}\b\s*[:.)]|(?:^|[\s,;])\(?[A-Z0-9]{1,2}\)?\s*:")
+VERTEX_LABEL = re.compile(r"\bPOINT\s+[A-Z0-9]{1,2}\s*:")
 CIRCLE_AFTER = re.compile(r"^[\s,]*(?:RADIUS(?: OF)?|WI)\s*(\d+(?:\.\d+)?)\s*(NM|KM)\b")
 NM_KM = 1.852
 
@@ -204,7 +208,7 @@ def coords(text: str) -> tuple[list[dict], list[dict]]:
             elif form == "dash_prefix":
                 (la_h, ld, lm, lo_h, od, om) = g
                 lat, lon = _dms(ld, lm, None, la_h, True), _dms(od, om, None, lo_h, False)
-            elif form == "dms_dash":
+            elif form in ("dms_dash", "dms_deg"):
                 (ld, lm, ls, la_h, od, om, os_, lo_h) = g
                 lat, lon = _dms(ld, lm, ls, la_h, True), _dms(od, om, os_, lo_h, False)
             elif form == "decimal":
@@ -233,7 +237,9 @@ def coords(text: str) -> tuple[list[dict], list[dict]]:
 
 def _gap_breaks(gap: str) -> bool:
     """True when the text between two coordinates is more than a joiner, so they belong to different shapes. A label
-    that starts a new area ("AREA 2:", "B:") breaks the run however short the gap."""
+    that starts a new area ("AREA 2:", "B:") breaks the run however short the gap; "POINT B:" names the next corner
+    (A2385/26 VECF) and does not."""
+    gap = VERTEX_LABEL.sub(" ", gap)
     if AREA_LABEL.search(gap):
         return True
     g = re.sub(r"\b(TO|AND|THEN|BACK TO (THE )?START(ING POINT)?|TO BEGINNING|TO START|POINT|PSN|THENCE)\b", " ", gap)
@@ -576,15 +582,21 @@ def parse(raw: str) -> dict:
                     "refers_to": f"{h.group(5)}{h.group(6)}/{h.group(7)}" if h.group(5) else None})
     body = text[q.end():] if q else text[h.end():]
     if q:
-        lat = (int(q.group(9)) + int(q.group(10)) / 60) * (-1 if q.group(11) == "S" else 1)
-        lon = (int(q.group(12)) + int(q.group(13)) / 60) * (-1 if q.group(14) == "W" else 1)
+        # China's notices often end the Q-line after the limits ("Q)ZWUQ/QRTCA/IV/BO/W/000/999/"): no centre or
+        # radius, the area only in E). Read the rest of the line anyway (A6564/26 ZWUQ, 17 Dec 2026, a closure over
+        # Lop Nur from the ground up, was dropped as having no Q-code). The US oceanic FIRs can leave the traffic,
+        # purpose and scope fields empty ("Q) KZAK/QWMLW////000/999/"): read those too (A0370/22 KZAK, the debris
+        # area of Kosmos 2553's launch on 5 Feb 2022, was dropped as having no FIR).
+        if q.group(9):
+            lat = (int(q.group(9)) + int(q.group(10)) / 60) * (-1 if q.group(11) == "S" else 1)
+            lon = (int(q.group(12)) + int(q.group(13)) / 60) * (-1 if q.group(14) == "W" else 1)
         subj, cond = q.group(2), q.group(3)
         out["q"] = {
             "fir": q.group(1), "code": f"Q{subj}{cond}", "subject": subj, "condition": cond,
             "subject_text": SUBJECT.get(subj), "condition_text": CONDITION.get(cond),
             "traffic": q.group(4).replace(" ", ""), "purpose": q.group(5).replace(" ", ""),
             "scope": q.group(6).replace(" ", ""), "lower_fl": int(q.group(7)), "upper_fl": int(q.group(8)),
-            "centre": [round(lon, 4), round(lat, 4)],
+            "centre": [round(lon, 4), round(lat, 4)] if q.group(9) else None,
             "radius_nm": int(q.group(15)) if q.group(15) else None,
         }
     it = _items(body)

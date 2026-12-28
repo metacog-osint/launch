@@ -1,0 +1,3099 @@
+{
+ "source": "Russia Defence Forum",
+ "host": "https://www.russiadefence.net",
+ "run": "russiadefence-wayback",
+ "clock": "each page's own clock reading against its capture time; summer time by the post's own date",
+ "threads": [
+  {
+   "thread": "153",
+   "title": "Next Generation Rocket Angara: News",
+   "url": "https://www.russiadefence.net/t153-next-generation-rocket-angara-news",
+   "pages": 21,
+   "posts": 189
+  },
+  {
+   "thread": "193",
+   "title": "Topol-M (SS-27):",
+   "url": "https://www.russiadefence.net/t193-topol-m-ss-27",
+   "pages": 2,
+   "posts": 2
+  },
+  {
+   "thread": "804",
+   "title": "Russian Military Satellites: Development and Launches",
+   "url": "https://www.russiadefence.net/t804-russian-military-satellites-development-and-launches",
+   "pages": 11,
+   "posts": 127
+  },
+  {
+   "thread": "1150",
+   "title": "GLONASS - News",
+   "url": "https://www.russiadefence.net/t1150-glonass-news",
+   "pages": 8,
+   "posts": 11
+  },
+  {
+   "thread": "1247",
+   "title": "Strategic Rocket Forces (RVSN): Discussion & News",
+   "url": "https://www.russiadefence.net/t1247-strategic-rocket-forces-rvsn-discussion-news",
+   "pages": 18,
+   "posts": 149
+  },
+  {
+   "thread": "1568",
+   "title": "RS-24 'Yars' (SS-29)",
+   "url": "https://www.russiadefence.net/t1568-rs-24-yars-ss-29",
+   "pages": 7,
+   "posts": 45
+  },
+  {
+   "thread": "2758",
+   "title": "Russia and other developments in Hypersonic Research",
+   "url": "https://www.russiadefence.net/t2758-russia-and-other-developments-in-hypersonic-research",
+   "pages": 28,
+   "posts": 187
+  },
+  {
+   "thread": "2872",
+   "title": "New Russian heavy ICBM - Sarmatian",
+   "url": "https://www.russiadefence.net/t2872-new-russian-heavy-icbm-sarmatian",
+   "pages": 21,
+   "posts": 220
+  },
+  {
+   "thread": "3194",
+   "title": "New Russian Cosmodrome - Vostochniy",
+   "url": "https://www.russiadefence.net/t3194-new-russian-cosmodrome-vostochniy",
+   "pages": 11,
+   "posts": 40
+  },
+  {
+   "thread": "3206",
+   "title": "Liana reconnaissance system",
+   "url": "https://www.russiadefence.net/t3206-liana-reconnaissance-system",
+   "pages": 2,
+   "posts": 18
+  },
+  {
+   "thread": "3341",
+   "title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "url": "https://www.russiadefence.net/t3341-russian-launch-vehicles-and-their-spacecraft-thoughts-news",
+   "pages": 33,
+   "posts": 391
+  },
+  {
+   "thread": "4725",
+   "title": "A-235/PL-19 Nudol ABM-ASAT",
+   "url": "https://www.russiadefence.net/t4725-a-235-pl-19-nudol-abm-asat",
+   "pages": 8,
+   "posts": 71
+  },
+  {
+   "thread": "4786",
+   "title": "EKS Kupol Missile Early-Warning Satellites",
+   "url": "https://www.russiadefence.net/t4786-eks-kupol-missile-early-warning-satellites",
+   "pages": 2,
+   "posts": 14
+  },
+  {
+   "thread": "5225",
+   "title": "Avangard hypersonic glide vehicle:",
+   "url": "https://www.russiadefence.net/t5225-avangard-hypersonic-glide-vehicle",
+   "pages": 17,
+   "posts": 74
+  },
+  {
+   "thread": "5946",
+   "title": "A-135 Moscow ABM system",
+   "url": "https://www.russiadefence.net/t5946-a-135-moscow-abm-system",
+   "pages": 4,
+   "posts": 14
+  },
+  {
+   "thread": "5974",
+   "title": "MiG-31DZ ASAT",
+   "url": "https://www.russiadefence.net/t5974-mig-31dz-asat",
+   "pages": 2,
+   "posts": 3
+  },
+  {
+   "thread": "6969",
+   "title": "Commercial/Private Space Industry Projects: News and Updates",
+   "url": "https://www.russiadefence.net/t6969-commercial-private-space-industry-projects-news-and-updates",
+   "pages": 7,
+   "posts": 93
+  },
+  {
+   "thread": "7211",
+   "title": "\"Burevestnik\" Nuclear-powered cruise missile",
+   "url": "https://www.russiadefence.net/t7211-burevestnik-nuclear-powered-cruise-missile",
+   "pages": 18,
+   "posts": 91
+  },
+  {
+   "thread": "7507",
+   "title": "Russian Space Forces: News",
+   "url": "https://www.russiadefence.net/t7507-russian-space-forces-news",
+   "pages": 3,
+   "posts": 24
+  },
+  {
+   "thread": "7515",
+   "title": "Russian ABM Development",
+   "url": "https://www.russiadefence.net/t7515-russian-abm-development",
+   "pages": 11,
+   "posts": 47
+  },
+  {
+   "thread": "7572",
+   "title": "Roscosmos Planetary Exploration Missions",
+   "url": "https://www.russiadefence.net/t7572-roscosmos-planetary-exploration-missions",
+   "pages": 11,
+   "posts": 193
+  },
+  {
+   "thread": "7665",
+   "title": "Russian ASAT development",
+   "url": "https://www.russiadefence.net/t7665-russian-asat-development",
+   "pages": 4,
+   "posts": 49
+  },
+  {
+   "thread": "7792",
+   "title": "Russian Space Program: News & Discussion #3",
+   "url": "https://www.russiadefence.net/t7792-russian-space-program-news-discussion-3",
+   "pages": 30,
+   "posts": 600
+  },
+  {
+   "thread": "7902",
+   "title": "\"Kinzhal\" hypersonic aviation-missile complex",
+   "url": "https://www.russiadefence.net/t7902-kinzhal-hypersonic-aviation-missile-complex",
+   "pages": 14,
+   "posts": 72
+  },
+  {
+   "thread": "8549",
+   "title": "Kedr new gen ICBM",
+   "url": "https://www.russiadefence.net/t8549-kedr-new-gen-icbm",
+   "pages": 1,
+   "posts": 18
+  },
+  {
+   "thread": "8965",
+   "title": "Russian Space Program: News & Discussion #4",
+   "url": "https://www.russiadefence.net/t8965-russian-space-program-news-discussion-4",
+   "pages": 4,
+   "posts": 100
+  },
+  {
+   "thread": "8992",
+   "title": "Russian Space Program: News & Discussion #5",
+   "url": "https://www.russiadefence.net/t8992-russian-space-program-news-discussion-5",
+   "pages": 7,
+   "posts": 149
+  },
+  {
+   "thread": "9143",
+   "title": "Oreshnik missile system (IRBM)",
+   "url": "https://www.russiadefence.net/t9143-oreshnik-missile-system-irbm",
+   "pages": 3,
+   "posts": 75
+  }
+ ],
+ "posts": [
+  {
+   "id": "russiadefence:t7792.274059",
+   "url": "https://www.russiadefence.net/t7792p125-russian-space-program-news-discussion-3#274059",
+   "archive_url": "https://web.archive.org/web/20240418234950/https://www.russiadefence.net/t7792p125-russian-space-program-news-discussion-3#274059",
+   "captured_utc": "2024-04-18T23:49:50Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-02-03T12:33:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2020-02-01",
+    "2020-01-24",
+    "2020-02-14"
+   ],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t2758.277444",
+   "url": "https://www.russiadefence.net/t2758p525-russia-and-other-developments-in-hypersonic-research#277444",
+   "archive_url": "https://web.archive.org/web/20240911152950/https://www.russiadefence.net/t2758p525-russia-and-other-developments-in-hypersonic-research#277444",
+   "captured_utc": "2024-09-11T15:29:50Z",
+   "thread": "2758",
+   "thread_title": "Russia and other developments in Hypersonic Research",
+   "posted_utc": "2020-03-06T22:09:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.277465",
+   "url": "https://www.russiadefence.net/t7792p150-russian-space-program-news-discussion-3#277465",
+   "archive_url": "https://web.archive.org/web/20220810210548/https://www.russiadefence.net/t7792p150-russian-space-program-news-discussion-3#277465",
+   "captured_utc": "2022-08-10T21:05:48Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-03-07T04:52:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.277859",
+   "url": "https://www.russiadefence.net/t7572p50-roscosmos-planetary-exploration-missions#277859",
+   "archive_url": "https://web.archive.org/web/20240413134650/https://www.russiadefence.net/t7572p50-roscosmos-planetary-exploration-missions#277859",
+   "captured_utc": "2024-04-13T13:46:50Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2020-03-12T01:11:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "themoscowtimes.com",
+    "vedomosti.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.278189",
+   "url": "https://www.russiadefence.net/t7572p75-roscosmos-planetary-exploration-missions#278189",
+   "archive_url": "https://web.archive.org/web/20240417035418/https://www.russiadefence.net/t7572p75-roscosmos-planetary-exploration-missions#278189",
+   "captured_utc": "2024-04-17T03:54:18Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2020-03-16T13:06:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "euractiv.com",
+    "spacenews.com"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t1150.278272",
+   "url": "https://www.russiadefence.net/t1150p175-glonass-news#278272",
+   "archive_url": "https://web.archive.org/web/20250114005640/https://www.russiadefence.net/t1150p175-glonass-news#278272",
+   "captured_utc": "2025-01-14T00:56:40Z",
+   "thread": "1150",
+   "thread_title": "GLONASS - News",
+   "posted_utc": "2020-03-17T12:26:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": "2020-018",
+   "join": "named",
+   "launch_utc": "2020-03-16T18:28:10Z"
+  },
+  {
+   "id": "russiadefence:t804.278433",
+   "url": "https://www.russiadefence.net/t804p150-russian-military-satellites-development-and-launches#278433",
+   "archive_url": "https://web.archive.org/web/20240229055541/https://www.russiadefence.net/t804p150-russian-military-satellites-development-and-launches#278433",
+   "captured_utc": "2024-02-29T05:55:41Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2020-03-19T09:39:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.280196",
+   "url": "https://www.russiadefence.net/t7792p150-russian-space-program-news-discussion-3#280196",
+   "archive_url": "https://web.archive.org/web/20220810210548/https://www.russiadefence.net/t7792p150-russian-space-program-news-discussion-3#280196",
+   "captured_utc": "2022-08-10T21:05:48Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-04-09T09:27:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2020-023",
+   "join": "named",
+   "launch_utc": "2020-04-09T08:05:06Z"
+  },
+  {
+   "id": "russiadefence:t4725.280677",
+   "url": "https://www.russiadefence.net/t4725p125-a-235-pl-19-nudol-abm-asat#280677",
+   "archive_url": "https://web.archive.org/web/20250122221754/https://www.russiadefence.net/t4725p125-a-235-pl-19-nudol-abm-asat#280677",
+   "captured_utc": "2025-01-22T22:17:54Z",
+   "thread": "4725",
+   "thread_title": "A-235/PL-19 Nudol ABM-ASAT",
+   "posted_utc": "2020-04-16T10:25:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2020-S20",
+   "join": "named",
+   "launch_utc": "2020-04-15T15:00:00Z"
+  },
+  {
+   "id": "russiadefence:t7792.284925",
+   "url": "https://www.russiadefence.net/t7792p225-russian-space-program-news-discussion-3#284925",
+   "archive_url": "https://web.archive.org/web/20200811071802/https://www.russiadefence.net/t7792p225-russian-space-program-news-discussion-3#284925",
+   "captured_utc": "2020-08-11T07:18:02Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-06-01T05:02:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2020-06-02"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.284934",
+   "url": "https://www.russiadefence.net/t7792p225-russian-space-program-news-discussion-3#284934",
+   "archive_url": "https://web.archive.org/web/20200811071802/https://www.russiadefence.net/t7792p225-russian-space-program-news-discussion-3#284934",
+   "captured_utc": "2020-08-11T07:18:02Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-06-01T08:41:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.285013",
+   "url": "https://www.russiadefence.net/t7792p225-russian-space-program-news-discussion-3#285013",
+   "archive_url": "https://web.archive.org/web/20200811071802/https://www.russiadefence.net/t7792p225-russian-space-program-news-discussion-3#285013",
+   "captured_utc": "2020-08-11T07:18:02Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-06-02T05:37:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.290579",
+   "url": "https://www.russiadefence.net/t7792p275-russian-space-program-news-discussion-3#290579",
+   "archive_url": "https://web.archive.org/web/20220520205026/https://www.russiadefence.net/t7792p275-russian-space-program-news-discussion-3#290579",
+   "captured_utc": "2022-05-20T20:50:26Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-08-09T10:56:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t804.293771",
+   "url": "https://www.russiadefence.net/t804p150-russian-military-satellites-development-and-launches#293771",
+   "archive_url": "https://web.archive.org/web/20240229055541/https://www.russiadefence.net/t804p150-russian-military-satellites-development-and-launches#293771",
+   "captured_utc": "2024-02-29T05:55:41Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2020-09-13T14:53:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "weather",
+   "dates": [
+    "2001-03-15",
+    "2008-07-26",
+    "2013-06-07",
+    "2015-06-23"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.301397",
+   "url": "https://www.russiadefence.net/t7792p375-russian-space-program-news-discussion-3#301397",
+   "archive_url": "https://web.archive.org/web/20220625233059/https://www.russiadefence.net/t7792p375-russian-space-program-news-discussion-3#301397",
+   "captured_utc": "2022-06-25T23:30:59Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-11-17T15:00:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "zerohedge.com"
+   ],
+   "gcat": "2020-U01",
+   "join": "named",
+   "launch_utc": "2020-11-17T01:52:20Z"
+  },
+  {
+   "id": "russiadefence:t7515.302779",
+   "url": "https://www.russiadefence.net/t7515p225-russian-abm-development#302779",
+   "archive_url": "https://web.archive.org/web/20240418052242/https://www.russiadefence.net/t7515p225-russian-abm-development#302779",
+   "captured_utc": "2024-04-18T05:22:42Z",
+   "thread": "7515",
+   "thread_title": "Russian ABM Development",
+   "posted_utc": "2020-11-26T16:31:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.303633",
+   "url": "https://www.russiadefence.net/t7792p400-russian-space-program-news-discussion-3#303633",
+   "archive_url": "https://web.archive.org/web/20220704235730/https://www.russiadefence.net/t7792p400-russian-space-program-news-discussion-3#303633",
+   "captured_utc": "2022-07-04T23:57:30Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-02T13:12:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": "2020-090",
+   "join": "named",
+   "launch_utc": "2020-12-02T01:33:28Z"
+  },
+  {
+   "id": "russiadefence:t7792.303901",
+   "url": "https://www.russiadefence.net/t7792p400-russian-space-program-news-discussion-3#303901",
+   "archive_url": "https://web.archive.org/web/20220704235730/https://www.russiadefence.net/t7792p400-russian-space-program-news-discussion-3#303901",
+   "captured_utc": "2022-07-04T23:57:30Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-04T09:03:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2020-12-11"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.303905",
+   "url": "https://www.russiadefence.net/t7792p400-russian-space-program-news-discussion-3#303905",
+   "archive_url": "https://web.archive.org/web/20220704235730/https://www.russiadefence.net/t7792p400-russian-space-program-news-discussion-3#303905",
+   "captured_utc": "2022-07-04T23:57:30Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-04T09:18:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2020-091",
+   "join": "named",
+   "launch_utc": "2020-12-03T01:14:00Z"
+  },
+  {
+   "id": "russiadefence:t153.305377",
+   "url": "https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305377",
+   "archive_url": "https://web.archive.org/web/20240518013035/https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305377",
+   "captured_utc": "2024-05-18T01:30:35Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2020-12-14T06:50:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "tass.ru"
+   ],
+   "gcat": "2020-097",
+   "join": "named",
+   "launch_utc": "2020-12-14T05:50:00Z"
+  },
+  {
+   "id": "russiadefence:t153.305421",
+   "url": "https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305421",
+   "archive_url": "https://web.archive.org/web/20240518013035/https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305421",
+   "captured_utc": "2024-05-18T01:30:35Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2020-12-14T15:08:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": "2020-097",
+   "join": "named",
+   "launch_utc": "2020-12-14T05:50:00Z"
+  },
+  {
+   "id": "russiadefence:t153.305441",
+   "url": "https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305441",
+   "archive_url": "https://web.archive.org/web/20240518013035/https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305441",
+   "captured_utc": "2024-05-18T01:30:35Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2020-12-14T19:44:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.305496",
+   "url": "https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305496",
+   "archive_url": "https://web.archive.org/web/20240518013035/https://www.russiadefence.net/t153p350-next-generation-rocket-angara-news#305496",
+   "captured_utc": "2024-05-18T01:30:35Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2020-12-15T06:50:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.305776",
+   "url": "https://www.russiadefence.net/t7792p475-russian-space-program-news-discussion-3#305776",
+   "archive_url": "https://web.archive.org/web/20220521193530/https://www.russiadefence.net/t7792p475-russian-space-program-news-discussion-3#305776",
+   "captured_utc": "2022-05-21T19:35:30Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-17T06:10:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2020-09-03"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.305781",
+   "url": "https://www.russiadefence.net/t7792p475-russian-space-program-news-discussion-3#305781",
+   "archive_url": "https://web.archive.org/web/20220521193530/https://www.russiadefence.net/t7792p475-russian-space-program-news-discussion-3#305781",
+   "captured_utc": "2022-05-21T19:35:30Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-17T08:47:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2020-12-17"
+   ],
+   "link_hosts": [
+    "en.wikipedia.org"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.305966",
+   "url": "https://www.russiadefence.net/t7792p475-russian-space-program-news-discussion-3#305966",
+   "archive_url": "https://web.archive.org/web/20220521193530/https://www.russiadefence.net/t7792p475-russian-space-program-news-discussion-3#305966",
+   "captured_utc": "2022-05-21T19:35:30Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-18T12:55:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "russianspaceweb.com"
+   ],
+   "gcat": "2020-100",
+   "join": "named",
+   "launch_utc": "2020-12-18T12:26:27Z"
+  },
+  {
+   "id": "russiadefence:t4725.305995",
+   "url": "https://www.russiadefence.net/t4725p150-a-235-pl-19-nudol-abm-asat#305995",
+   "archive_url": "https://web.archive.org/web/20240418224610/https://www.russiadefence.net/t4725p150-a-235-pl-19-nudol-abm-asat#305995",
+   "captured_utc": "2024-04-18T22:46:10Z",
+   "thread": "4725",
+   "thread_title": "A-235/PL-19 Nudol ABM-ASAT",
+   "posted_utc": "2020-12-18T19:49:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2020-S47",
+   "join": "named",
+   "launch_utc": "2020-12-16"
+  },
+  {
+   "id": "russiadefence:t7792.306023",
+   "url": "https://www.russiadefence.net/t7792p500-russian-space-program-news-discussion-3#306023",
+   "archive_url": "https://web.archive.org/web/20220123210925/https://www.russiadefence.net/t7792p500-russian-space-program-news-discussion-3#306023",
+   "captured_utc": "2022-01-23T21:09:25Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-18T23:36:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2020-12-16",
+    "2014-12-23",
+    "2020-12-14"
+   ],
+   "link_hosts": [
+    "yandex.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.306140",
+   "url": "https://www.russiadefence.net/t7792p500-russian-space-program-news-discussion-3#306140",
+   "archive_url": "https://web.archive.org/web/20220123210925/https://www.russiadefence.net/t7792p500-russian-space-program-news-discussion-3#306140",
+   "captured_utc": "2022-01-23T21:09:25Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2020-12-20T06:54:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.307928",
+   "url": "https://www.russiadefence.net/t7792p550-russian-space-program-news-discussion-3#307928",
+   "archive_url": "https://web.archive.org/web/20220810194750/https://www.russiadefence.net/t7792p550-russian-space-program-news-discussion-3#307928",
+   "captured_utc": "2022-08-10T19:47:50Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-01-05T05:35:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.307940",
+   "url": "https://www.russiadefence.net/t7792p550-russian-space-program-news-discussion-3#307940",
+   "archive_url": "https://web.archive.org/web/20220810194750/https://www.russiadefence.net/t7792p550-russian-space-program-news-discussion-3#307940",
+   "captured_utc": "2022-08-10T19:47:50Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-01-05T07:47:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.308923",
+   "url": "https://www.russiadefence.net/t7792p575-russian-space-program-news-discussion-3#308923",
+   "archive_url": "https://web.archive.org/web/20221004204850/https://www.russiadefence.net/t7792p575-russian-space-program-news-discussion-3#308923",
+   "captured_utc": "2022-10-04T20:48:50Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-01-13T05:39:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.315051",
+   "url": "https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315051",
+   "archive_url": "https://web.archive.org/web/20210307123049/https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315051",
+   "captured_utc": "2021-03-07T12:30:49Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-02T15:40:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "en.wikipedia.org"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.315118",
+   "url": "https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315118",
+   "archive_url": "https://web.archive.org/web/20210307123049/https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315118",
+   "captured_utc": "2021-03-07T12:30:49Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-03T05:54:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.315145",
+   "url": "https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315145",
+   "archive_url": "https://web.archive.org/web/20210307123049/https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315145",
+   "captured_utc": "2021-03-07T12:30:49Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-03T11:04:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.315224",
+   "url": "https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315224",
+   "archive_url": "https://web.archive.org/web/20210307123049/https://www.russiadefence.net/t3341p475-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315224",
+   "captured_utc": "2021-03-07T12:30:49Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-04T03:59:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.315260",
+   "url": "https://www.russiadefence.net/t3341p500-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315260",
+   "archive_url": "https://web.archive.org/web/20210423170723/https://www.russiadefence.net/t3341p500-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315260",
+   "captured_utc": "2021-04-23T17:07:23Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-04T08:09:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2020-12-02"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.315375",
+   "url": "https://www.russiadefence.net/t3341p500-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315375",
+   "archive_url": "https://web.archive.org/web/20210423170723/https://www.russiadefence.net/t3341p500-russian-launch-vehicles-and-their-spacecraft-thoughts-news#315375",
+   "captured_utc": "2021-04-23T17:07:23Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-05T05:14:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.317179",
+   "url": "https://www.russiadefence.net/t3341p525-russian-launch-vehicles-and-their-spacecraft-thoughts-news#317179",
+   "archive_url": "https://web.archive.org/web/20230131223902/https://www.russiadefence.net/t3341p525-russian-launch-vehicles-and-their-spacecraft-thoughts-news#317179",
+   "captured_utc": "2023-01-31T22:39:02Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-17T08:09:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.317853",
+   "url": "https://www.russiadefence.net/t3341p525-russian-launch-vehicles-and-their-spacecraft-thoughts-news#317853",
+   "archive_url": "https://web.archive.org/web/20230131223902/https://www.russiadefence.net/t3341p525-russian-launch-vehicles-and-their-spacecraft-thoughts-news#317853",
+   "captured_utc": "2023-01-31T22:39:02Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-22T02:45:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "en.topwar.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.317883",
+   "url": "https://www.russiadefence.net/t7792p825-russian-space-program-news-discussion-3#317883",
+   "archive_url": "https://web.archive.org/web/20210422005247/https://www.russiadefence.net/t7792p825-russian-space-program-news-discussion-3#317883",
+   "captured_utc": "2021-04-22T00:52:47Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-03-22T09:08:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "ground",
+   "dates": [
+    "2021-03-20",
+    "2021-03-22"
+   ],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318214",
+   "url": "https://www.russiadefence.net/t3341p525-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318214",
+   "archive_url": "https://web.archive.org/web/20230131223902/https://www.russiadefence.net/t3341p525-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318214",
+   "captured_utc": "2023-01-31T22:39:02Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T07:39:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318216",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318216",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318216",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T09:07:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318224",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318224",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318224",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T09:49:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318236",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318236",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318236",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T11:53:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.318240",
+   "url": "https://www.russiadefence.net/t7792p825-russian-space-program-news-discussion-3#318240",
+   "archive_url": "https://web.archive.org/web/20210422005247/https://www.russiadefence.net/t7792p825-russian-space-program-news-discussion-3#318240",
+   "captured_utc": "2021-04-22T00:52:47Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-03-25T12:23:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": "2021-025",
+   "join": "named",
+   "launch_utc": "2021-03-25T02:47:33Z"
+  },
+  {
+   "id": "russiadefence:t3341.318249",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318249",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318249",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T13:50:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318250",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318250",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318250",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T13:52:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318252",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318252",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318252",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T14:07:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318287",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318287",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318287",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T17:24:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.318336",
+   "url": "https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318336",
+   "archive_url": "https://web.archive.org/web/20210422010625/https://www.russiadefence.net/t3341p550-russian-launch-vehicles-and-their-spacecraft-thoughts-news#318336",
+   "captured_utc": "2021-04-22T01:06:25Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-03-25T21:55:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.318374",
+   "url": "https://www.russiadefence.net/t7792p825-russian-space-program-news-discussion-3#318374",
+   "archive_url": "https://web.archive.org/web/20210422005247/https://www.russiadefence.net/t7792p825-russian-space-program-news-discussion-3#318374",
+   "captured_utc": "2021-04-22T00:52:47Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-03-26T04:06:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.319083",
+   "url": "https://www.russiadefence.net/t7792p850-russian-space-program-news-discussion-3#319083",
+   "archive_url": "https://web.archive.org/web/20220117190505/https://www.russiadefence.net/t7792p850-russian-space-program-news-discussion-3#319083",
+   "captured_utc": "2022-01-17T19:05:05Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-04-01T09:50:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.320221",
+   "url": "https://www.russiadefence.net/t7792p875-russian-space-program-news-discussion-3#320221",
+   "archive_url": "https://web.archive.org/web/20210423102910/https://www.russiadefence.net/t7792p875-russian-space-program-news-discussion-3#320221",
+   "captured_utc": "2021-04-23T10:29:10Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-04-09T19:58:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "en.topwar.ru"
+   ],
+   "gcat": "2021-029",
+   "join": "named",
+   "launch_utc": "2021-04-09T07:42:41Z"
+  },
+  {
+   "id": "russiadefence:t7792.320412",
+   "url": "https://www.russiadefence.net/t7792p875-russian-space-program-news-discussion-3#320412",
+   "archive_url": "https://web.archive.org/web/20210423102910/https://www.russiadefence.net/t7792p875-russian-space-program-news-discussion-3#320412",
+   "captured_utc": "2021-04-23T10:29:10Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-04-10T23:14:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "newsvl.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.320818",
+   "url": "https://www.russiadefence.net/t7792p875-russian-space-program-news-discussion-3#320818",
+   "archive_url": "https://web.archive.org/web/20210423102910/https://www.russiadefence.net/t7792p875-russian-space-program-news-discussion-3#320818",
+   "captured_utc": "2021-04-23T10:29:10Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-04-14T00:19:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.321755",
+   "url": "https://www.russiadefence.net/t7792p900-russian-space-program-news-discussion-3#321755",
+   "archive_url": "https://web.archive.org/web/20240418234035/https://www.russiadefence.net/t7792p900-russian-space-program-news-discussion-3#321755",
+   "captured_utc": "2024-04-18T23:40:35Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-04-19T05:36:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip",
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7792.322799",
+   "url": "https://www.russiadefence.net/t7792p925-russian-space-program-news-discussion-3#322799",
+   "archive_url": "https://web.archive.org/web/20250122204528/https://www.russiadefence.net/t7792p925-russian-space-program-news-discussion-3#322799",
+   "captured_utc": "2025-01-22T20:45:28Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-04-26T00:08:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": "2021-031",
+   "join": "named",
+   "launch_utc": "2021-04-25T22:14:08Z"
+  },
+  {
+   "id": "russiadefence:t7792.322917",
+   "url": "https://www.russiadefence.net/t7792p950-russian-space-program-news-discussion-3#322917",
+   "archive_url": "https://web.archive.org/web/20250115124428/https://www.russiadefence.net/t7792p950-russian-space-program-news-discussion-3#322917",
+   "captured_utc": "2025-01-15T12:44:28Z",
+   "thread": "7792",
+   "thread_title": "Russian Space Program: News & Discussion #3",
+   "posted_utc": "2021-04-26T21:55:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.324238",
+   "url": "https://www.russiadefence.net/t3341p600-russian-launch-vehicles-and-their-spacecraft-thoughts-news#324238",
+   "archive_url": "https://web.archive.org/web/20220927043758/https://www.russiadefence.net/t3341p600-russian-launch-vehicles-and-their-spacecraft-thoughts-news#324238",
+   "captured_utc": "2022-09-27T04:37:58Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2021-05-09T17:28:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2021-05-06"
+   ],
+   "link_hosts": [
+    "ria.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8965.324916",
+   "url": "https://www.russiadefence.net/t8965-russian-space-program-news-discussion-4#324916",
+   "archive_url": "https://web.archive.org/web/20241008235230/https://www.russiadefence.net/t8965-russian-space-program-news-discussion-4#324916",
+   "captured_utc": "2024-10-08T23:52:30Z",
+   "thread": "8965",
+   "thread_title": "Russian Space Program: News & Discussion #4",
+   "posted_utc": "2021-05-16T11:00:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8965.325001",
+   "url": "https://www.russiadefence.net/t8965-russian-space-program-news-discussion-4#325001",
+   "archive_url": "https://web.archive.org/web/20241008235230/https://www.russiadefence.net/t8965-russian-space-program-news-discussion-4#325001",
+   "captured_utc": "2024-10-08T23:52:30Z",
+   "thread": "8965",
+   "thread_title": "Russian Space Program: News & Discussion #4",
+   "posted_utc": "2021-05-17T09:40:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8965.325240",
+   "url": "https://www.russiadefence.net/t8965-russian-space-program-news-discussion-4#325240",
+   "archive_url": "https://web.archive.org/web/20241008235230/https://www.russiadefence.net/t8965-russian-space-program-news-discussion-4#325240",
+   "captured_utc": "2024-10-08T23:52:30Z",
+   "thread": "8965",
+   "thread_title": "Russian Space Program: News & Discussion #4",
+   "posted_utc": "2021-05-20T00:32:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.325481",
+   "url": "https://www.russiadefence.net/t7572p125-roscosmos-planetary-exploration-missions#325481",
+   "archive_url": "https://web.archive.org/web/20240521061446/https://www.russiadefence.net/t7572p125-roscosmos-planetary-exploration-missions#325481",
+   "captured_utc": "2024-05-21T06:14:46Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2021-05-22T17:20:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8965.325990",
+   "url": "https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#325990",
+   "archive_url": "https://web.archive.org/web/20250114005113/https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#325990",
+   "captured_utc": "2025-01-14T00:51:13Z",
+   "thread": "8965",
+   "thread_title": "Russian Space Program: News & Discussion #4",
+   "posted_utc": "2021-05-28T20:45:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2021-05-28",
+    "2021-05-27",
+    "2019-02-28",
+    "2020-02-07"
+   ],
+   "link_hosts": [],
+   "gcat": "2021-045",
+   "join": "named",
+   "launch_utc": "2021-05-28T17:38:39Z"
+  },
+  {
+   "id": "russiadefence:t8965.325997",
+   "url": "https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#325997",
+   "archive_url": "https://web.archive.org/web/20250114005113/https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#325997",
+   "captured_utc": "2025-01-14T00:51:13Z",
+   "thread": "8965",
+   "thread_title": "Russian Space Program: News & Discussion #4",
+   "posted_utc": "2021-05-29T02:09:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2018-10-11"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8965.326270",
+   "url": "https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#326270",
+   "archive_url": "https://web.archive.org/web/20250114005113/https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#326270",
+   "captured_utc": "2025-01-14T00:51:13Z",
+   "thread": "8965",
+   "thread_title": "Russian Space Program: News & Discussion #4",
+   "posted_utc": "2021-06-01T19:01:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8965.326296",
+   "url": "https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#326296",
+   "archive_url": "https://web.archive.org/web/20250114005113/https://www.russiadefence.net/t8965p25-russian-space-program-news-discussion-4#326296",
+   "captured_utc": "2025-01-14T00:51:13Z",
+   "thread": "8965",
+   "thread_title": "Russian Space Program: News & Discussion #4",
+   "posted_utc": "2021-06-01T22:15:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "ground",
+   "dates": [],
+   "link_hosts": [
+    "astronautix.com"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3206.328885",
+   "url": "https://www.russiadefence.net/t3206p25-liana-reconnaissance-system#328885",
+   "archive_url": "https://web.archive.org/web/20250113002132/https://www.russiadefence.net/t3206p25-liana-reconnaissance-system#328885",
+   "captured_utc": "2025-01-13T00:21:32Z",
+   "thread": "3206",
+   "thread_title": "Liana reconnaissance system",
+   "posted_utc": "2021-06-26T01:42:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2021-056",
+   "join": "named",
+   "launch_utc": "2021-06-25T19:50:00Z"
+  },
+  {
+   "id": "russiadefence:t1150.332276",
+   "url": "https://www.russiadefence.net/t1150p175-glonass-news#332276",
+   "archive_url": "https://web.archive.org/web/20250114005640/https://www.russiadefence.net/t1150p175-glonass-news#332276",
+   "captured_utc": "2025-01-14T00:56:40Z",
+   "thread": "1150",
+   "thread_title": "GLONASS - News",
+   "posted_utc": "2021-07-20T22:33:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2021-07-21"
+   ],
+   "link_hosts": [
+    "tass.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t804.339837",
+   "url": "https://www.russiadefence.net/t804p150-russian-military-satellites-development-and-launches#339837",
+   "archive_url": "https://web.archive.org/web/20240229055541/https://www.russiadefence.net/t804p150-russian-military-satellites-development-and-launches#339837",
+   "captured_utc": "2024-02-29T05:55:41Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2021-09-10T05:34:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2021-081",
+   "join": "named",
+   "launch_utc": "2021-09-09T19:59:47Z"
+  },
+  {
+   "id": "russiadefence:t2872.345486",
+   "url": "https://www.russiadefence.net/t2872p300-new-russian-heavy-icbm-sarmatian#345486",
+   "archive_url": "https://web.archive.org/web/20240229112148/https://www.russiadefence.net/t2872p300-new-russian-heavy-icbm-sarmatian#345486",
+   "captured_utc": "2024-02-29T11:21:48Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2021-11-09T08:33:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "tass.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t2872.345531",
+   "url": "https://www.russiadefence.net/t2872p300-new-russian-heavy-icbm-sarmatian#345531",
+   "archive_url": "https://web.archive.org/web/20240229112148/https://www.russiadefence.net/t2872p300-new-russian-heavy-icbm-sarmatian#345531",
+   "captured_utc": "2024-02-29T11:21:48Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2021-11-09T15:41:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7665.346319",
+   "url": "https://www.russiadefence.net/t7665p50-russian-asat-development#346319",
+   "archive_url": "https://web.archive.org/web/20250121054354/https://www.russiadefence.net/t7665p50-russian-asat-development#346319",
+   "captured_utc": "2025-01-21T05:43:54Z",
+   "thread": "7665",
+   "thread_title": "Russian ASAT development",
+   "posted_utc": "2021-11-17T01:34:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t6969.348466",
+   "url": "https://www.russiadefence.net/t6969p125-commercial-private-space-industry-projects-news-and-updates#348466",
+   "archive_url": "https://web.archive.org/web/20240420103601/https://www.russiadefence.net/t6969p125-commercial-private-space-industry-projects-news-and-updates#348466",
+   "captured_utc": "2024-04-20T10:36:01Z",
+   "thread": "6969",
+   "thread_title": "Commercial/Private Space Industry Projects: News and Updates",
+   "posted_utc": "2021-12-08T12:04:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": "2021-119",
+   "join": "named",
+   "launch_utc": "2021-12-08T07:38:15Z"
+  },
+  {
+   "id": "russiadefence:t2872.349985",
+   "url": "https://www.russiadefence.net/t2872p325-new-russian-heavy-icbm-sarmatian#349985",
+   "archive_url": "https://web.archive.org/web/20240915042321/https://www.russiadefence.net/t2872p325-new-russian-heavy-icbm-sarmatian#349985",
+   "captured_utc": "2024-09-15T04:23:21Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2021-12-20T07:04:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "tass.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t2872.350033",
+   "url": "https://www.russiadefence.net/t2872p325-new-russian-heavy-icbm-sarmatian#350033",
+   "archive_url": "https://web.archive.org/web/20240915042321/https://www.russiadefence.net/t2872p325-new-russian-heavy-icbm-sarmatian#350033",
+   "captured_utc": "2024-09-15T04:23:21Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2021-12-20T14:54:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.350273",
+   "url": "https://www.russiadefence.net/t153p375-next-generation-rocket-angara-news#350273",
+   "archive_url": "https://web.archive.org/web/20240418051720/https://www.russiadefence.net/t153p375-next-generation-rocket-angara-news#350273",
+   "captured_utc": "2024-04-18T05:17:20Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2021-12-22T09:07:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2021-12-24"
+   ],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.350590",
+   "url": "https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#350590",
+   "archive_url": "https://web.archive.org/web/20240420113044/https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#350590",
+   "captured_utc": "2024-04-20T11:30:44Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2021-12-24T19:42:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2021-12-24",
+    "2021-12-25",
+    "2021-12-09",
+    "2021-12-03"
+   ],
+   "link_hosts": [
+    "iz.ru"
+   ],
+   "gcat": "2021-133",
+   "join": "named",
+   "launch_utc": "2021-12-27T19:00:00Z"
+  },
+  {
+   "id": "russiadefence:t153.350993",
+   "url": "https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#350993",
+   "archive_url": "https://web.archive.org/web/20240420113044/https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#350993",
+   "captured_utc": "2024-04-20T11:30:44Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2021-12-28T00:08:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "servimg.com"
+   ],
+   "gcat": "2021-133",
+   "join": "named",
+   "launch_utc": "2021-12-27T19:00:00Z"
+  },
+  {
+   "id": "russiadefence:t153.351570",
+   "url": "https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#351570",
+   "archive_url": "https://web.archive.org/web/20240420113044/https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#351570",
+   "captured_utc": "2024-04-20T11:30:44Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2021-12-31T06:08:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.351575",
+   "url": "https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#351575",
+   "archive_url": "https://web.archive.org/web/20240420113044/https://www.russiadefence.net/t153p400-next-generation-rocket-angara-news#351575",
+   "captured_utc": "2024-04-20T11:30:44Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2021-12-31T07:30:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2021-12-31"
+   ],
+   "link_hosts": [
+    "ria.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3194.353291",
+   "url": "https://www.russiadefence.net/t3194p225-new-russian-cosmodrome-vostochniy#353291",
+   "archive_url": "https://web.archive.org/web/20240418230139/https://www.russiadefence.net/t3194p225-new-russian-cosmodrome-vostochniy#353291",
+   "captured_utc": "2024-04-18T23:01:39Z",
+   "thread": "3194",
+   "thread_title": "New Russian Cosmodrome - Vostochniy",
+   "posted_utc": "2022-01-11T11:44:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7902.359024",
+   "url": "https://www.russiadefence.net/t7902p300-kinzhal-hypersonic-aviation-missile-complex#359024",
+   "archive_url": "https://web.archive.org/web/20240424000657/https://www.russiadefence.net/t7902p300-kinzhal-hypersonic-aviation-missile-complex#359024",
+   "captured_utc": "2024-04-24T00:06:57Z",
+   "thread": "7902",
+   "thread_title": "\"Kinzhal\" hypersonic aviation-missile complex",
+   "posted_utc": "2022-02-19T03:32:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7902.359825",
+   "url": "https://www.russiadefence.net/t7902p325-kinzhal-hypersonic-aviation-missile-complex#359825",
+   "archive_url": "https://web.archive.org/web/20240413122850/https://www.russiadefence.net/t7902p325-kinzhal-hypersonic-aviation-missile-complex#359825",
+   "captured_utc": "2024-04-13T12:28:50Z",
+   "thread": "7902",
+   "thread_title": "\"Kinzhal\" hypersonic aviation-missile complex",
+   "posted_utc": "2022-02-23T04:18:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.374664",
+   "url": "https://www.russiadefence.net/t153p425-next-generation-rocket-angara-news#374664",
+   "archive_url": "https://web.archive.org/web/20240423224901/https://www.russiadefence.net/t153p425-next-generation-rocket-angara-news#374664",
+   "captured_utc": "2024-04-23T22:49:01Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2022-04-11T23:35:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2022-04-11"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.378753",
+   "url": "https://www.russiadefence.net/t153p425-next-generation-rocket-angara-news#378753",
+   "archive_url": "https://web.archive.org/web/20240423224901/https://www.russiadefence.net/t153p425-next-generation-rocket-angara-news#378753",
+   "captured_utc": "2024-04-23T22:49:01Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2022-04-29T21:25:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2022-044",
+   "join": "named",
+   "launch_utc": "2022-04-29T19:55:22Z"
+  },
+  {
+   "id": "russiadefence:t3341.378765",
+   "url": "https://www.russiadefence.net/t3341p700-russian-launch-vehicles-and-their-spacecraft-thoughts-news#378765",
+   "archive_url": "https://web.archive.org/web/20240815085630/https://www.russiadefence.net/t3341p700-russian-launch-vehicles-and-their-spacecraft-thoughts-news#378765",
+   "captured_utc": "2024-08-15T08:56:30Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2022-04-29T22:47:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip",
+    "scrub"
+   ],
+   "reason_kind": "weather",
+   "dates": [
+    "2022-04-29"
+   ],
+   "link_hosts": [
+    "kosmosnews.fr",
+    "space.skyrocket.de",
+    "sworld.com.au"
+   ],
+   "gcat": "2022-044",
+   "join": "named",
+   "launch_utc": "2022-04-29T19:55:22Z"
+  },
+  {
+   "id": "russiadefence:t3341.378808",
+   "url": "https://www.russiadefence.net/t3341p700-russian-launch-vehicles-and-their-spacecraft-thoughts-news#378808",
+   "archive_url": "https://web.archive.org/web/20240815085630/https://www.russiadefence.net/t3341p700-russian-launch-vehicles-and-their-spacecraft-thoughts-news#378808",
+   "captured_utc": "2024-08-15T08:56:30Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2022-04-30T07:24:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.380450",
+   "url": "https://www.russiadefence.net/t153p450-next-generation-rocket-angara-news#380450",
+   "archive_url": "https://web.archive.org/web/20240420101726/https://www.russiadefence.net/t153p450-next-generation-rocket-angara-news#380450",
+   "captured_utc": "2024-04-20T10:17:26Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2022-05-12T12:06:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.380553",
+   "url": "https://www.russiadefence.net/t153p450-next-generation-rocket-angara-news#380553",
+   "archive_url": "https://web.archive.org/web/20240420101726/https://www.russiadefence.net/t153p450-next-generation-rocket-angara-news#380553",
+   "captured_utc": "2024-04-20T10:17:26Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2022-05-12T23:26:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t804.381904",
+   "url": "https://www.russiadefence.net/t804p175-russian-military-satellites-development-and-launches#381904",
+   "archive_url": "https://web.archive.org/web/20240424002506/https://www.russiadefence.net/t804p175-russian-military-satellites-development-and-launches#381904",
+   "captured_utc": "2024-04-24T00:25:06Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2022-05-20T13:29:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2022-054",
+   "join": "named",
+   "launch_utc": "2022-05-19T08:03:32Z"
+  },
+  {
+   "id": "russiadefence:t2872.385481",
+   "url": "https://www.russiadefence.net/t2872p450-new-russian-heavy-icbm-sarmatian#385481",
+   "archive_url": "https://web.archive.org/web/20230609140948/https://www.russiadefence.net/t2872p450-new-russian-heavy-icbm-sarmatian#385481",
+   "captured_utc": "2023-06-09T14:09:48Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2022-06-18T01:44:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2022-05-13"
+   ],
+   "link_hosts": [
+    "worldstockmarket.net"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.395154",
+   "url": "https://www.russiadefence.net/t7572p125-roscosmos-planetary-exploration-missions#395154",
+   "archive_url": "https://web.archive.org/web/20240521061446/https://www.russiadefence.net/t7572p125-roscosmos-planetary-exploration-missions#395154",
+   "captured_utc": "2024-05-21T06:14:46Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2022-09-09T20:27:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "tass.com"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t1150.401549",
+   "url": "https://www.russiadefence.net/t1150p175-glonass-news#401549",
+   "archive_url": "https://web.archive.org/web/20250114005640/https://www.russiadefence.net/t1150p175-glonass-news#401549",
+   "captured_utc": "2025-01-14T00:56:40Z",
+   "thread": "1150",
+   "thread_title": "GLONASS - News",
+   "posted_utc": "2022-10-10T13:21:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2022-130",
+   "join": "named",
+   "launch_utc": "2022-10-10T02:52:32Z"
+  },
+  {
+   "id": "russiadefence:t804.402804",
+   "url": "https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#402804",
+   "archive_url": "https://web.archive.org/web/20250113043029/https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#402804",
+   "captured_utc": "2025-01-13T04:30:29Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2022-10-16T01:50:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2022-135",
+   "join": "named",
+   "launch_utc": "2022-10-15T19:55:15Z"
+  },
+  {
+   "id": "russiadefence:t804.409731",
+   "url": "https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#409731",
+   "archive_url": "https://web.archive.org/web/20250113043029/https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#409731",
+   "captured_utc": "2025-01-13T04:30:29Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2022-12-01T07:45:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2022-163",
+   "join": "named",
+   "launch_utc": "2022-11-30T21:10:25Z"
+  },
+  {
+   "id": "russiadefence:t3341.409890",
+   "url": "https://www.russiadefence.net/t3341p700-russian-launch-vehicles-and-their-spacecraft-thoughts-news#409890",
+   "archive_url": "https://web.archive.org/web/20240815085630/https://www.russiadefence.net/t3341p700-russian-launch-vehicles-and-their-spacecraft-thoughts-news#409890",
+   "captured_utc": "2024-08-15T08:56:30Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2022-12-03T00:47:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t2872.411730",
+   "url": "https://www.russiadefence.net/t2872p475-new-russian-heavy-icbm-sarmatian#411730",
+   "archive_url": "https://web.archive.org/web/20240417034023/https://www.russiadefence.net/t2872p475-new-russian-heavy-icbm-sarmatian#411730",
+   "captured_utc": "2024-04-17T03:40:23Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2022-12-23T00:25:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.414553",
+   "url": "https://www.russiadefence.net/t7572p150-roscosmos-planetary-exploration-missions#414553",
+   "archive_url": "https://web.archive.org/web/20240624062001/https://www.russiadefence.net/t7572p150-roscosmos-planetary-exploration-missions#414553",
+   "captured_utc": "2024-06-24T06:20:01Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2023-01-15T00:09:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2023-01-15"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t2872.418439",
+   "url": "https://www.russiadefence.net/t2872p475-new-russian-heavy-icbm-sarmatian#418439",
+   "archive_url": "https://web.archive.org/web/20240417034023/https://www.russiadefence.net/t2872p475-new-russian-heavy-icbm-sarmatian#418439",
+   "captured_utc": "2024-04-17T03:40:23Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2023-02-16T15:12:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "mk.ru"
+   ],
+   "gcat": "2023-S05",
+   "join": "named",
+   "launch_utc": "2023-02-18T09:45:00Z"
+  },
+  {
+   "id": "russiadefence:t3341.420730",
+   "url": "https://www.russiadefence.net/t3341p725-russian-launch-vehicles-and-their-spacecraft-thoughts-news#420730",
+   "archive_url": "https://web.archive.org/web/20250115015228/https://www.russiadefence.net/t3341p725-russian-launch-vehicles-and-their-spacecraft-thoughts-news#420730",
+   "captured_utc": "2025-01-15T01:52:28Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2023-03-09T15:55:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [
+    "kz24.news"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t804.422002",
+   "url": "https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#422002",
+   "archive_url": "https://web.archive.org/web/20250113043029/https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#422002",
+   "captured_utc": "2025-01-13T04:30:29Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2023-03-24T09:05:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2023-040",
+   "join": "named",
+   "launch_utc": "2023-03-23T06:40:11Z"
+  },
+  {
+   "id": "russiadefence:t804.422407",
+   "url": "https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#422407",
+   "archive_url": "https://web.archive.org/web/20250113043029/https://www.russiadefence.net/t804p200-russian-military-satellites-development-and-launches#422407",
+   "captured_utc": "2025-01-13T04:30:29Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2023-03-30T10:12:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2023-045",
+   "join": "named",
+   "launch_utc": "2023-03-29T19:57:02Z"
+  },
+  {
+   "id": "russiadefence:t1247.423723",
+   "url": "https://www.russiadefence.net/t1247p400-strategic-rocket-forces-rvsn-discussion-news#423723",
+   "archive_url": "https://web.archive.org/web/20240422185811/https://www.russiadefence.net/t1247p400-strategic-rocket-forces-rvsn-discussion-news#423723",
+   "captured_utc": "2024-04-22T18:58:11Z",
+   "thread": "1247",
+   "thread_title": "Strategic Rocket Forces (RVSN): Discussion & News",
+   "posted_utc": "2023-04-19T10:47:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7902.426214",
+   "url": "https://www.russiadefence.net/t7902p350-kinzhal-hypersonic-aviation-missile-complex#426214",
+   "archive_url": "https://web.archive.org/web/20240420103413/https://www.russiadefence.net/t7902p350-kinzhal-hypersonic-aviation-missile-complex#426214",
+   "captured_utc": "2024-04-20T10:34:13Z",
+   "thread": "7902",
+   "thread_title": "\"Kinzhal\" hypersonic aviation-missile complex",
+   "posted_utc": "2023-05-19T09:36:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.427350",
+   "url": "https://www.russiadefence.net/t7572p150-roscosmos-planetary-exploration-missions#427350",
+   "archive_url": "https://web.archive.org/web/20240624062001/https://www.russiadefence.net/t7572p150-roscosmos-planetary-exploration-missions#427350",
+   "captured_utc": "2024-06-24T06:20:01Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2023-06-01T01:43:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.427826",
+   "url": "https://www.russiadefence.net/t7572p150-roscosmos-planetary-exploration-missions#427826",
+   "archive_url": "https://web.archive.org/web/20240624062001/https://www.russiadefence.net/t7572p150-roscosmos-planetary-exploration-missions#427826",
+   "captured_utc": "2024-06-24T06:20:01Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2023-06-06T10:56:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2023-08-11",
+    "2023-06-05"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.435781",
+   "url": "https://www.russiadefence.net/t7572p350-roscosmos-planetary-exploration-missions#435781",
+   "archive_url": "https://web.archive.org/web/20240913045003/https://www.russiadefence.net/t7572p350-roscosmos-planetary-exploration-missions#435781",
+   "captured_utc": "2024-09-13T04:50:03Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2023-08-23T13:52:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t7572.435818",
+   "url": "https://www.russiadefence.net/t7572p375-roscosmos-planetary-exploration-missions#435818",
+   "archive_url": "https://web.archive.org/web/20240422181834/https://www.russiadefence.net/t7572p375-roscosmos-planetary-exploration-missions#435818",
+   "captured_utc": "2024-04-22T18:18:34Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2023-08-23T16:42:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2023-08-23"
+   ],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t2872.437261",
+   "url": "https://www.russiadefence.net/t2872p525-new-russian-heavy-icbm-sarmatian#437261",
+   "archive_url": "https://web.archive.org/web/20250123025907/https://www.russiadefence.net/t2872p525-new-russian-heavy-icbm-sarmatian#437261",
+   "captured_utc": "2025-01-23T02:59:07Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2023-09-06T04:38:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8992.438286",
+   "url": "https://www.russiadefence.net/t8992-russian-space-program-news-discussion-5#438286",
+   "archive_url": "https://web.archive.org/web/20250123044822/https://www.russiadefence.net/t8992-russian-space-program-news-discussion-5#438286",
+   "captured_utc": "2025-01-23T04:48:22Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2023-09-16T08:20:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2023-143",
+   "join": "named",
+   "launch_utc": "2023-09-15T15:44:35Z"
+  },
+  {
+   "id": "russiadefence:t7572.438441",
+   "url": "https://www.russiadefence.net/t7572p400-roscosmos-planetary-exploration-missions#438441",
+   "archive_url": "https://web.archive.org/web/20250121052818/https://www.russiadefence.net/t7572p400-roscosmos-planetary-exploration-missions#438441",
+   "captured_utc": "2025-01-21T05:28:18Z",
+   "thread": "7572",
+   "thread_title": "Roscosmos Planetary Exploration Missions",
+   "posted_utc": "2023-09-17T15:17:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "russianspaceweb.com"
+   ],
+   "gcat": "2023-143",
+   "join": "named",
+   "launch_utc": "2023-09-15T15:44:35Z"
+  },
+  {
+   "id": "russiadefence:t8992.444367",
+   "url": "https://www.russiadefence.net/t8992p25-russian-space-program-news-discussion-5#444367",
+   "archive_url": "https://web.archive.org/web/20240422192119/https://www.russiadefence.net/t8992p25-russian-space-program-news-discussion-5#444367",
+   "captured_utc": "2024-04-22T19:21:19Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2023-11-15T15:07:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t6969.445003",
+   "url": "https://www.russiadefence.net/t6969p150-commercial-private-space-industry-projects-news-and-updates#445003",
+   "archive_url": "https://web.archive.org/web/20240717110248/https://www.russiadefence.net/t6969p150-commercial-private-space-industry-projects-news-and-updates#445003",
+   "captured_utc": "2024-07-17T11:02:48Z",
+   "thread": "6969",
+   "thread_title": "Commercial/Private Space Industry Projects: News and Updates",
+   "posted_utc": "2023-11-19T15:30:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t804.445587",
+   "url": "https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#445587",
+   "archive_url": "https://web.archive.org/web/20240416035638/https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#445587",
+   "captured_utc": "2024-04-16T03:56:38Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2023-11-26T04:43:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2023-182",
+   "join": "named",
+   "launch_utc": "2023-11-25T20:58:06Z"
+  },
+  {
+   "id": "russiadefence:t8992.446110",
+   "url": "https://www.russiadefence.net/t8992p25-russian-space-program-news-discussion-5#446110",
+   "archive_url": "https://web.archive.org/web/20240422192119/https://www.russiadefence.net/t8992p25-russian-space-program-news-discussion-5#446110",
+   "captured_utc": "2024-04-22T19:21:19Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2023-12-03T01:20:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [
+    "2023-12-01",
+    "2023-12-03",
+    "2018-11-28"
+   ],
+   "link_hosts": [],
+   "gcat": "2023-184",
+   "join": "named",
+   "launch_utc": "2023-12-01T09:25:12Z"
+  },
+  {
+   "id": "russiadefence:t804.448260",
+   "url": "https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#448260",
+   "archive_url": "https://web.archive.org/web/20240416035638/https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#448260",
+   "captured_utc": "2024-04-16T03:56:38Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2023-12-27T11:37:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2023-209",
+   "join": "named",
+   "launch_utc": "2023-12-27T07:03:44Z"
+  },
+  {
+   "id": "russiadefence:t8992.450748",
+   "url": "https://www.russiadefence.net/t8992p50-russian-space-program-news-discussion-5#450748",
+   "archive_url": "https://web.archive.org/web/20250121061338/https://www.russiadefence.net/t8992p50-russian-space-program-news-discussion-5#450748",
+   "captured_utc": "2025-01-21T06:13:38Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2024-01-25T05:17:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t2872.451163",
+   "url": "https://www.russiadefence.net/t2872p525-new-russian-heavy-icbm-sarmatian#451163",
+   "archive_url": "https://web.archive.org/web/20250123025907/https://www.russiadefence.net/t2872p525-new-russian-heavy-icbm-sarmatian#451163",
+   "captured_utc": "2025-01-23T02:59:07Z",
+   "thread": "2872",
+   "thread_title": "New Russian heavy ICBM - Sarmatian",
+   "posted_utc": "2024-01-30T03:40:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t804.452068",
+   "url": "https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#452068",
+   "archive_url": "https://web.archive.org/web/20240416035638/https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#452068",
+   "captured_utc": "2024-04-16T03:56:38Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2024-02-09T20:53:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2024-026",
+   "join": "named",
+   "launch_utc": "2024-02-09T07:03:00Z"
+  },
+  {
+   "id": "russiadefence:t804.452753",
+   "url": "https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#452753",
+   "archive_url": "https://web.archive.org/web/20240416035638/https://www.russiadefence.net/t804p250-russian-military-satellites-development-and-launches#452753",
+   "captured_utc": "2024-04-16T03:56:38Z",
+   "thread": "804",
+   "thread_title": "Russian Military Satellites: Development and Launches",
+   "posted_utc": "2024-02-16T17:48:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "thespacereview.com"
+   ],
+   "gcat": "2024-029",
+   "join": "named",
+   "launch_utc": "2024-02-15T03:25:06Z"
+  },
+  {
+   "id": "russiadefence:t1568.454019",
+   "url": "https://www.russiadefence.net/t1568p150-rs-24-yars-ss-29#454019",
+   "archive_url": "https://web.archive.org/web/20240417024633/https://www.russiadefence.net/t1568p150-rs-24-yars-ss-29#454019",
+   "captured_utc": "2024-04-17T02:46:33Z",
+   "thread": "1568",
+   "thread_title": "RS-24 'Yars' (SS-29)",
+   "posted_utc": "2024-03-01T18:00:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2024-S05",
+   "join": "named",
+   "launch_utc": "2024-03-01"
+  },
+  {
+   "id": "russiadefence:t8992.455933",
+   "url": "https://www.russiadefence.net/t8992p75-russian-space-program-news-discussion-5#455933",
+   "archive_url": "https://web.archive.org/web/20240420112741/https://www.russiadefence.net/t8992p75-russian-space-program-news-discussion-5#455933",
+   "captured_utc": "2024-04-20T11:27:41Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2024-03-24T05:31:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2024-055",
+   "join": "named",
+   "launch_utc": "2024-03-23T12:36:10Z"
+  },
+  {
+   "id": "russiadefence:t153.457111",
+   "url": "https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457111",
+   "archive_url": "https://web.archive.org/web/20250122210939/https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457111",
+   "captured_utc": "2025-01-22T21:09:39Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2024-04-08T20:37:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2024-069",
+   "join": "named",
+   "launch_utc": "2024-04-11T09:00:00Z"
+  },
+  {
+   "id": "russiadefence:t153.457144",
+   "url": "https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457144",
+   "archive_url": "https://web.archive.org/web/20250122210939/https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457144",
+   "captured_utc": "2025-01-22T21:09:39Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2024-04-09T11:04:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "vehicle",
+   "dates": [
+    "2024-04-10",
+    "2024-04-09"
+   ],
+   "link_hosts": [],
+   "gcat": "2024-069",
+   "join": "named",
+   "launch_utc": "2024-04-11T09:00:00Z"
+  },
+  {
+   "id": "russiadefence:t153.457205",
+   "url": "https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457205",
+   "archive_url": "https://web.archive.org/web/20250122210939/https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457205",
+   "captured_utc": "2025-01-22T21:09:39Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2024-04-10T09:07:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "scrub"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.457259",
+   "url": "https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457259",
+   "archive_url": "https://web.archive.org/web/20250122210939/https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457259",
+   "captured_utc": "2025-01-22T21:09:39Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2024-04-11T01:02:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t153.457291",
+   "url": "https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457291",
+   "archive_url": "https://web.archive.org/web/20250122210939/https://www.russiadefence.net/t153p475-next-generation-rocket-angara-news#457291",
+   "captured_utc": "2025-01-22T21:09:39Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2024-04-11T09:22:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "servimg.com"
+   ],
+   "gcat": "2024-069",
+   "join": "named",
+   "launch_utc": "2024-04-11T09:00:00Z"
+  },
+  {
+   "id": "russiadefence:t3341.462684",
+   "url": "https://www.russiadefence.net/t3341p800-russian-launch-vehicles-and-their-spacecraft-thoughts-news#462684",
+   "archive_url": "https://web.archive.org/web/20250115024121/https://www.russiadefence.net/t3341p800-russian-launch-vehicles-and-their-spacecraft-thoughts-news#462684",
+   "captured_utc": "2025-01-15T02:41:21Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2024-06-15T09:36:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t3341.462741",
+   "url": "https://www.russiadefence.net/t3341p800-russian-launch-vehicles-and-their-spacecraft-thoughts-news#462741",
+   "archive_url": "https://web.archive.org/web/20250115024121/https://www.russiadefence.net/t3341p800-russian-launch-vehicles-and-their-spacecraft-thoughts-news#462741",
+   "captured_utc": "2025-01-15T02:41:21Z",
+   "thread": "3341",
+   "thread_title": "Russian Launch Vehicles and their Spacecraft: Thoughts & News",
+   "posted_utc": "2024-06-16T00:41:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t1247.464313",
+   "url": "https://www.russiadefence.net/t1247p450-strategic-rocket-forces-rvsn-discussion-news#464313",
+   "archive_url": "https://web.archive.org/web/20250122205159/https://www.russiadefence.net/t1247p450-strategic-rocket-forces-rvsn-discussion-news#464313",
+   "captured_utc": "2025-01-22T20:51:59Z",
+   "thread": "1247",
+   "thread_title": "Strategic Rocket Forces (RVSN): Discussion & News",
+   "posted_utc": "2024-06-30T21:47:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "not_stated",
+   "dates": [],
+   "link_hosts": [],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8992.470697",
+   "url": "https://www.russiadefence.net/t8992p125-russian-space-program-news-discussion-5#470697",
+   "archive_url": "https://web.archive.org/web/20250123064000/https://www.russiadefence.net/t8992p125-russian-space-program-news-discussion-5#470697",
+   "captured_utc": "2025-01-23T06:40:00Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2024-09-25T09:42:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [
+    "slip"
+   ],
+   "reason_kind": "weather",
+   "dates": [
+    "2024-09-23",
+    "2024-09-13",
+    "2024-09-16"
+   ],
+   "link_hosts": [
+    "ria.ru"
+   ],
+   "gcat": null,
+   "join": null,
+   "launch_utc": null
+  },
+  {
+   "id": "russiadefence:t8992.474077",
+   "url": "https://www.russiadefence.net/t8992p125-russian-space-program-news-discussion-5#474077",
+   "archive_url": "https://web.archive.org/web/20250123064000/https://www.russiadefence.net/t8992p125-russian-space-program-news-discussion-5#474077",
+   "captured_utc": "2025-01-23T06:40:00Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2024-10-31T09:03:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "servimg.com"
+   ],
+   "gcat": "2024-197",
+   "join": "named",
+   "launch_utc": "2024-10-31T07:51:31Z"
+  },
+  {
+   "id": "russiadefence:t153.495205",
+   "url": "https://www.russiadefence.net/t153p525-next-generation-rocket-angara-news#495205",
+   "archive_url": "https://web.archive.org/web/20260204142143/https://www.russiadefence.net/t153p525-next-generation-rocket-angara-news#495205",
+   "captured_utc": "2026-02-04T14:21:43Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2025-06-19T03:14:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2025-131",
+   "join": "named",
+   "launch_utc": "2025-06-19T03:01:20Z"
+  },
+  {
+   "id": "russiadefence:t153.495278",
+   "url": "https://www.russiadefence.net/t153p525-next-generation-rocket-angara-news#495278",
+   "archive_url": "https://web.archive.org/web/20260204142143/https://www.russiadefence.net/t153p525-next-generation-rocket-angara-news#495278",
+   "captured_utc": "2026-02-04T14:21:43Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2025-06-19T09:21:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "servimg.com"
+   ],
+   "gcat": "2025-131",
+   "join": "named",
+   "launch_utc": "2025-06-19T03:01:20Z"
+  },
+  {
+   "id": "russiadefence:t153.500445",
+   "url": "https://www.russiadefence.net/t153p525-next-generation-rocket-angara-news#500445",
+   "archive_url": "https://web.archive.org/web/20260204142143/https://www.russiadefence.net/t153p525-next-generation-rocket-angara-news#500445",
+   "captured_utc": "2026-02-04T14:21:43Z",
+   "thread": "153",
+   "thread_title": "Next Generation Rocket Angara: News",
+   "posted_utc": "2025-08-21T14:23:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2025-182",
+   "join": "named",
+   "launch_utc": "2025-08-21T09:32:00Z"
+  },
+  {
+   "id": "russiadefence:t8992.506698",
+   "url": "https://www.russiadefence.net/t8992p250-russian-space-program-news-discussion-5#506698",
+   "archive_url": "https://web.archive.org/web/20251204052713/https://www.russiadefence.net/t8992p250-russian-space-program-news-discussion-5#506698",
+   "captured_utc": "2025-12-04T05:27:13Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2025-11-27T09:53:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [
+    "servimg.com"
+   ],
+   "gcat": "2025-275",
+   "join": "named",
+   "launch_utc": "2025-11-27T09:27:57Z"
+  },
+  {
+   "id": "russiadefence:t8992.506745",
+   "url": "https://www.russiadefence.net/t8992p250-russian-space-program-news-discussion-5#506745",
+   "archive_url": "https://web.archive.org/web/20251204052713/https://www.russiadefence.net/t8992p250-russian-space-program-news-discussion-5#506745",
+   "captured_utc": "2025-12-04T05:27:13Z",
+   "thread": "8992",
+   "thread_title": "Russian Space Program: News & Discussion #5",
+   "posted_utc": "2025-11-28T04:46:00Z",
+   "warnings": [],
+   "notices": [],
+   "words": [],
+   "reason_kind": null,
+   "dates": [],
+   "link_hosts": [],
+   "gcat": "2025-275",
+   "join": "named",
+   "launch_utc": "2025-11-27T09:27:57Z"
+  }
+ ],
+ "numbers": {
+  "since": "2020-01-01",
+  "until": "2026-12-22",
+  "pages_read": 308,
+  "posts_read": 3066,
+  "posts_kept": 139,
+  "posts_with_notice_numbers": 0,
+  "posts_with_slip_or_scrub_words": 99,
+  "warnings_pasted": 0,
+  "warnings_also_in_launch_nga_archive": 0,
+  "post_hours_after_printed_issue_time_median": null,
+  "printed_issue_n": 0,
+  "posts_joined": 46,
+  "joined_by": {
+   "area": 0,
+   "window": 0,
+   "named": 46
+  },
+  "launches_joined": 38,
+  "launches_joined_by_state_and_kind": {
+   "FR orbital": 6,
+   "RU missile": 4,
+   "RU orbital": 28
+  },
+  "non_us_orbital_launches": 725,
+  "non_us_orbital_with_post": 34,
+  "russian_orbital_launches": 118,
+  "russian_orbital_with_post": 28,
+  "missile_tests": 735,
+  "missile_tests_with_post": 4,
+  "russian_missile_tests": 58,
+  "russian_missile_tests_with_post": 4,
+  "first_post_hours_after_launch_median": 8.7,
+  "timed_launches_joined": 36,
+  "launches_with_a_post_before_launch": 3,
+  "posts_held_by_privacy_check": 0
+ }
+}

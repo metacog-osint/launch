@@ -36,6 +36,126 @@ class Keep(unittest.TestCase):
     def test_china_area(self):
         self.assertEqual(self.kept(icao()), "cn-area")
 
+    def test_q_line_with_no_centre(self):
+        # China often ends the Q-line after the limits: A6564/26 ZWUQ, 17 Dec 2026, a ground-to-unlimited closure
+        # over Lop Nur, was dropped as having no Q-code.
+        text = ("A6564/26 NOTAMN\nQ) ZWUQ/QRTCA/IV/BO/W/000/999/\nA) ZWUQ B) 2612171240 C) 2612171510\n"
+                "E) ALL ACFT ARE FORBIDDEN TO FLY INTO THE AREA,BOUNDED BY:  N401736E0920524-N401526E0905608-"
+                "N393500E0880500-N382500E0883000-N402000E0925900  BACK TO START.\nF) GND G) UNL")
+        n = nms.notice(feat(text), [])
+        self.assertEqual(n["kept"], "cn-area")
+        self.assertEqual(n["q_code"], "QRTCA")
+        self.assertEqual(n["ring_basis"], "text")
+
+    def test_test_area_pieces(self):
+        # Pieces of China's Xinjiang closures that no other rule keeps (Dec 2026): a column closed below a height, one
+        # closed above a height, and a danger area in two periods across 15.6 h. Outside a test area: not kept.
+        below = ("A6597/26 NOTAMN\nQ) ZWUQ/QRTLP/IV/BO/W/000/341/\nA) ZWUQ B) 2612181200 C) 2612181335\n"
+                 "E) ALL ACFT ARE FORBIDDEN TO FLY INTO THE AREA(BOUNDED BY:  N384342E0830532-N394444E0863228-"
+                 "N380559E0872440-N370040E0835945  BACK TO START) AT 10,400M AND BELOW.\nF) GND G) 10400M AMSL")
+        above = ("A6594/26 NOTAMN\nQ) ZWUQ/QRTLP/IV/BO/W/371/999/\nA) ZWUQ B) 2612172230 C) 2612181200\n"
+                 "E) ALL ACFT ARE FORBIDDEN TO FLY INTO THE AREA(BOUNDED BY: N400620E0923324-N400620E0872514-"
+                 "N381124E0872514  BACK TO START) AT 11,300M AND ABOVE.\nF) FL371 G) FL999")
+        periods = ("A6549/26 NOTAMN\nQ) ZXXX/QRDCA/IV/BO/W/000/999/\nA) ZWUQ ZLHW B) 2612171300 C) 2612180438\n"
+                   "D) 1300-1518 ON 17, 0220-0438 ON 18\nE) A TEMPORARY DANGER AREA ESTABLISHED BOUNDED BY: "
+                   "N395905E0915825-N395812E0910046-N390951E0910705-N391412E0920442,  BACK TO START.VERTICAL "
+                   "LIMITS:SFC-UNL.\nF) SFC G) UNL")
+        for text in (below, above, periods):
+            n = nms.notice(feat(text), [])
+            self.assertEqual(n["kept"], "test-area", text[:9])
+            self.assertEqual(n["test_area"]["id"], "cn-taklamakan")
+            self.assertEqual(nms.areas({"notices": [n]})[0]["test_area"]["state"], "CN")
+        self.assertIsNone(nms.notice(feat(below.replace("N3", "N4").replace("E08", "E10")), []))
+
+    def test_test_area_korla_circle(self):
+        n = nms.notice(feat("A6593/26 NOTAMN\nQ) ZWUQ/QRTLP/IV/BO/W/000/999/4133N08622E030\nA) ZWUQ "
+                            "B) 2612180330 C) 2612180350\nE) THE AREA WITHIN A CIRCLE CENTERED AT N413245E0862222 "
+                            "WITH  RADIUS OF 55KM CLSD.\nF) GND G) UNL"), [])
+        self.assertEqual(n["kept"], "unl-area")
+        self.assertEqual(n["test_area"]["id"], "cn-korla")
+
+    def test_test_area_label_only(self):
+        # Kapustin Yar's range is open almost daily (Dec 2026): its pieces are labelled when another rule keeps them,
+        # never kept for being there.
+        daily = ("C8237/26 NOTAMN\nQ) UATT/QRTCA/IV/BO/W/050/830/4848N04730E060\nA) UATT B) 2612022001 "
+                 "C) 2612030500\nE) TEMPORARY RESTRICTED AREA ACTIVATED AREA BOUNDED BY: 490700N 0470202E - 490631N "
+                 "0473000E - 484217N 0472950E - 484300N 0470200E - 490700N 0470202E.\nF) 5000FT AMSL G) FL830")
+        self.assertIsNone(nms.notice(feat(daily), []))
+        short = daily.replace("C) 2612030500", "C) 2612022201").replace("F) 5000FT AMSL G) FL830", "F) GND G) UNL")
+        n = nms.notice(feat(short), [])
+        self.assertEqual(n["kept"], "unl-area")
+        self.assertEqual((n["test_area"]["id"], n["test_area"]["state"], n["test_area"].get("host")),
+                         ("ru-kapustin-yar", "RU", None))
+
+    def test_test_window(self):
+        # A firing window filed as a few hours a day, surface to unlimited, in a test area: India off Odisha (the corners
+        # labelled "POINT A:" too), the Yellow Sea, Sinop. Open longer each day, or elsewhere, it is not kept.
+        india = ("A2385/26 NOTAMN\nQ) VECF/QWELW/IV/BO/W/000/999/2101N08734E090\nA) VECF B) 2612070430 C) 2612111100\n"
+                 "D) 0430-0630 0900-1100\nE) AERIAL ACT INPR WI AREA BOUNDED BY COORD: POINT A: 204548N 0870013E "
+                 "POINT B: 203956N 0870343E POINT C: 201903N 0874606E POINT D: 205107N 0881937E POINT E: 213453N "
+                 "0875228E POINT F: 212730N 0870203E.\nF) SFC G) UNL")
+        korea = ("E5503/26 NOTAMN\nQ) RKRR/QRTCA/IV/BO/W/000/999/\nA) RKRR B) 2612010700 C) 2612020900\n"
+                 "D) 01 0700-0900, 02 0600-0900\nE) TEMPO RESTRICTED AREA ACT AS FLW AREA BOUNDED BY THE FOLLOWING "
+                 "365213N1254710E-365113N1255303E-354655N1255712E-350535N1255637E-350427N1254215E-365213N1254710E"
+                 "\nF) SFC G) UNL")
+        for text, area, state in ((india, "in-itr", "IN"), (korea, "kr-anheung", "KR")):
+            n = nms.notice(feat(text), [])
+            self.assertEqual((n["kept"], n["ring_basis"]), ("test-window", "text"), area)
+            self.assertEqual((n["test_area"]["id"], n["test_area"]["state"]), (area, state))
+        self.assertEqual(len(nms.notice(feat(india), [])["rings"]), 1)
+        self.assertIsNone(nms.notice(feat(india.replace("0430-0630 0900-1100", "0430-1030")), []))
+        self.assertIsNone(nms.notice(feat(india.replace("C) 2612111100", "C) 2612201100")), []))
+        self.assertIsNone(nms.notice(feat(india.replace(" 08", " 06")), []))
+
+    def test_settle_tests(self):
+        """At a test area that is also an orbital launch site, a launch that fits in time and place takes the label."""
+        areas = [{"id": "A1/26 KZLA", "test_area": {"id": "us-vandenberg", "orbital_site": True}},
+                 {"id": "A2/26 KZLA", "test_area": {"id": "us-vandenberg", "orbital_site": True}},
+                 {"id": "A6511/26 ZWUQ", "test_area": {"id": "cn-taklamakan"}}]
+        matches = [{"area": "A1/26 KZLA", "launch_name": "Falcon 9 | Starlink", "level": "time and place"},
+                   {"area": "A2/26 KZLA", "launch_name": "Falcon 9 | Starlink", "level": "time"},
+                   {"area": "A6511/26 ZWUQ", "launch_name": "Long March", "level": "time and place"}]
+        nms.settle_tests(areas, matches)
+        self.assertEqual(areas[0]["test_area"]["listed"], "Falcon 9 | Starlink")
+        self.assertNotIn("listed", areas[1]["test_area"])
+        self.assertNotIn("listed", areas[2]["test_area"])
+
+    def test_test_pair(self):
+        # Dombarovsky (launch site) and Kura (impact area) closed surface to unlimited over the same 72 h, 8-10 Dec
+        # 2026; neither is kept alone (a 72 h window). Moved a week apart, or alone, they are not a pair.
+        dom = ("N1723/26 NOTAMN\nQ) UWWW/QRTCA/IV/BO/W/000/999/5058N05932E005\nA) UWWW B) 2612080000 "
+               "C) 2612102359\nE) AIRSPACE CLSD WI AREA:\n510800N0593900E-505700N0591600E-504800N0592600E-\n"
+               "505900N0594900E-510800N0593900E\nF) GND G) UNL")
+        kura = ("Y0951/26 NOTAMN\nQ) UHMM/QRTCA/IV/BO/W/000/999/5740N16130E080\nA) UHMM B) 2612080000 "
+                "C) 2612102359\nE) AIRSPACE CLSD WI AREA:\n573412N1632436E-565100N1622848E-564648N1612248E-"
+                "580600N1595512E-\n582924N1603824E-583300N1613300E-573412N1632436E\nF) GND G) UNL")
+        now = datetime(2026, 12, 8, tzinfo=timezone.utc)
+        res = nms.apply({}, [feat(dom, "N1"), feat(kura, "N2")], [], now, replace_all=True)["notices"]
+        self.assertEqual(sorted(n["kept"] for n in res.values()), ["test-pair", "test-pair"])
+        d = next(n for n in res.values() if n["number"] == "N1723/26")
+        self.assertEqual(d["pair"], {"areas": ["ru-dombarovsky", "ru-kura"], "with": ["Y0951/26 UHMM"]})
+        self.assertEqual(d["test_area"]["id"], "ru-dombarovsky")
+        self.assertEqual(nms.areas({"notices": [d]})[0]["pair"]["with"], ["Y0951/26 UHMM"])
+        later = kura.replace("B) 2612080000 C) 2612102359", "B) 2612150000 C) 2612172359")
+        self.assertEqual(nms.apply({}, [feat(dom, "N1"), feat(later, "N2")], [], now, replace_all=True)["notices"], {})
+        self.assertEqual(nms.apply({}, [feat(dom, "N1")], [], now, replace_all=True)["notices"], {})
+
+    def test_test_areas_file(self):
+        """Every test area has an outline or a centre and radius, a state and at least one source."""
+        for a in nms.test_areas():
+            self.assertTrue(a.get("ring") or (a.get("centre") and a.get("radius_km")), a["id"])
+            self.assertEqual(len(a["state"]), 2)
+            self.assertTrue(a["sources"], a["id"])
+            self.assertIn(a.get("role"), ("launch", "impact", "range"), a["id"])
+            self.assertTrue(all(s.get("url") or s.get("notices") for s in a["sources"]), a["id"])
+            if a.get("ring"):
+                self.assertEqual(a["ring"][0], a["ring"][-1])
+        ids = {a["id"] for a in nms.test_areas()}
+        for a in nms.test_areas():   # pairings name known areas, both ways
+            for b in a.get("pairs_with") or []:
+                self.assertIn(b, ids)
+                self.assertIn(a["id"], next(x for x in nms.test_areas() if x["id"] == b)["pairs_with"])
+
     def test_words(self):
         self.assertEqual(self.kept(icao(fir="RPHI", a="RPHI", q="QWMLW", e="AEROSPACE FLT ACT. EST FALL AREA OF "
                                         "UNBURNED DEBRIS WI: 125000N1250000E-125000N1260000E-120000N1260000E-"

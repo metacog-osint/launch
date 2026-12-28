@@ -6,9 +6,32 @@
      coincidence  the time fits but the place does not, with `why`
    None of the roles says an area is for the launch. */
 
+import { coneText } from "./cones.js";
+
 /* A scheduled launch whose estimated path runs through at least one live closure area. */
 export const hasLivePath = (r) => !!(r && r.status === "upcoming" && r.pad && r.path && r.path.az !== null
   && r.path.az !== undefined && r.path.nm && ((r.live || {}).closures || []).some((c) => c.role === "path"));
+
+/* A scheduled launch with an estimated path that runs through no live closure area: from the orbit listed, or from
+   flown history (catalog.fill_paths(), `path.fallback`). Drawn apart from a path through closures, and more lightly. */
+export const hasEstimate = (r) => !!(r && r.status === "upcoming" && r.pad && r.path && r.path.az !== null
+  && r.path.az !== undefined && r.path.nm && !hasLivePath(r));
+export const estimateRecords = (records) => (records || []).filter(hasEstimate);
+
+/* A path taken from past flights alone: nothing of the launch's own gives its heading. */
+export const isWeak = (r) => !!(r && r.path && r.path.fallback);
+
+/* The card's "Path" for a scheduled launch: the line and its basis, or the reason there is none. */
+export function pathText(r) {
+  const p = r && r.path;
+  if (!hasLivePath(r) && !hasEstimate(r)) return `None: ${(r && r.path_why) || "nothing gives this launch a heading"}.`;
+  const via = (p.via || []).length;
+  const line = (via ? `through ${via} point${via === 1 ? "" : "s"}, then on ${p.az}°` : `azimuth ${p.az}°`)
+    + `, drawn ${Math.round(p.nm).toLocaleString("en-US")} NM`;
+  const lead = hasLivePath(r) ? "Estimated" : isWeak(r) ? "Weak estimate, from past flights" : "Estimated, with no closure area on it";
+  const cone = coneText(p);
+  return `${lead}: ${line}. Basis: ${p.basis}.${cone ? " " + cone : ""}`;
+}
 
 /* The inclination the onward track (track.js onward) eases to: the payloads' when known, else a live path's reading
    of its closure areas (catalog.live_paths `path.inc_est`). */
@@ -34,6 +57,17 @@ export function tiedAreas(records) {
 /* A launch whose objects Orbit lists: an orbital launch (Launch's kind "Orbital", launch/programs.py KINDS[0]) with a
    GCAT tag. A missile test or suborbital flight puts nothing in orbit, so it gets no payload cell and no Orbit link. */
 export const inOrbit = (r) => !!(r && r.gcat && r.kind === "Orbital");
+
+/* What Orbit holds for a flown launch, in words for its card: null for a launch that puts nothing in orbit (not an orbital one); the text
+   "Not yet catalogued" while GCAT lists no payload; else the count with the operational orbits GCAT gives, when it
+   gives any ("23 objects", "1 object, LEO/R"). */
+export function orbitObjects(r) {
+  if (!r || r.kind !== "Orbital") return null;   // a provisional launch has no GCAT tag yet: not catalogued
+  const p = r.payloads || {};
+  if (!p.count) return { catalogued: false, text: "Not yet catalogued" };
+  const orbits = [...new Set((p.op_orbits || []).filter(Boolean))];
+  return { catalogued: true, count: p.count, text: `${p.count} object${p.count === 1 ? "" : "s"}${orbits.length ? ", " + orbits.join(", ") : ""}` };
+}
 
 /* Launches flown in the `days` before `now`, newest first. */
 export function pastWeek(records, now, days = 7) {

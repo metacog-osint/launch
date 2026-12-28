@@ -17,8 +17,11 @@
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-related.css">
 <link rel="stylesheet" href="tic-fold.css">
+<link rel="stylesheet" href="tic-swx.css">
 <script src="tic-time.js"></script>
+<script src="tic-swx.js" defer></script>
 <script src="tic-fold.js" defer></script>
+<script src="folds.js" defer></script>
 <script src="tic-related.js"></script>
 <script src="tic-nav.js" defer data-current="launch" data-health="on"></script>
 <script type="module" src="app.js"></script>
@@ -43,6 +46,7 @@
 </header>
 
 <main id="main" class="wrap">
+  <h1 class="visually-hidden">Launch and reentry closure areas</h1>
   <noscript><p class="noscript">This page needs JavaScript to draw its maps and lists.</p></noscript>
   <details class="notice small caution" id="caution">
     <summary><b>Not for navigation or flight planning.</b> Shapes and paths can be wrong, and NOTAMs from the FAA's
@@ -66,7 +70,8 @@
         used.</p>
         <p class="small muted caveat">A closure announces intent, and shapes are read from notice text or charted by hand,
         so either can be wrong. <a href="https://github.com/metacog-osint/launch/blob/main/doctrine/method.md">How Launch reads notices</a>.</p>
-        <h2 class="sub-h">Terms on this page</h2>
+        <details class="fold" id="f-terms" data-fold data-fold-count="dl > dt">
+        <summary><h2 class="sub-h">Terms on this page</h2> <span class="fold-n" data-fold-n></span></summary>
         <dl>
           <dt>NOTAM</dt><dd>Notice to Air Missions: a short official notice that a state issues to pilots, here
             announcing that an area is closed for a launch or reentry.</dd>
@@ -80,58 +85,117 @@
           <dt>NET</dt><dd>No earlier than: a launch date that can only slip later.</dd>
           <dt>GCAT</dt><dd>Jonathan McDowell's General Catalog of Artificial Space Objects, the source of the launch history.</dd>
         </dl>
+        </details>
       </details>
     </div>
 
     <section class="card" id="map-card" aria-labelledby="map-h">
       <h2 id="map-h" class="visually-hidden">Map</h2>
       <div class="next-launch" id="next-launch" hidden></div>
-      <div class="qf" id="qf" role="group" aria-label="Quick filters for the map">
+      <div class="qf" id="qf" role="group" aria-label="Filters for the map">
         <div class="qf-row" role="group" aria-labelledby="qf-cl">
-          <span class="qf-k" id="qf-cl">Closures</span>
-          <label class="chip"><input type="checkbox" data-src="notam"> NOTAMs <span class="n" data-n="src-notam"></span></label>
-          <label class="chip"><input type="checkbox" data-src="nga"> Navigational warnings <span class="n" data-n="src-nga"></span></label>
-          <label class="chip"><input type="checkbox" data-src="tfr"> FAA TFRs <span class="n" data-n="src-tfr"></span></label>
-          <span class="qf-gap" aria-hidden="true"></span>
-          <label class="chip" title="On a scheduled launch's estimated path, or at its pad"><input type="checkbox" data-rel="tied"> On a launch's path <span class="n" data-n="rel-tied"></span></label>
-          <label class="chip" title="Near a launch site while the schedule lists nothing from it in the closure's windows"><input type="checkbox" data-rel="unlisted"> No listed launch <span class="n" data-n="rel-unlisted"></span></label>
-          <label class="chip" title="Every other closure"><input type="checkbox" data-rel="other"> On no path <span class="n" data-n="rel-other"></span></label>
+          <span class="qf-k" id="qf-cl">Closures</span><span class="qf-chips" data-chips="src"></span>
         </div>
-        <details class="qf-more" id="qf-more">
-        <summary>More filters: time, issuer, words, and scheduled launches by site, pad, vehicle and orbit</summary>
+        <div class="qf-row" role="group" aria-labelledby="qf-kd">
+          <span class="qf-k" id="qf-kd">Reentry and missiles</span><span class="qf-chips" data-chips="kind"></span>
+        </div>
+        <div class="qf-row" role="group" aria-labelledby="qf-st">
+          <span class="qf-k" id="qf-st">Standing</span><span class="qf-chips" data-chips="rel"></span>
+        </div>
+        <div class="qf-row" role="group" aria-labelledby="qf-pv">
+          <span class="qf-k" id="qf-pv">Provider</span><span class="qf-chips" data-chips="prov"></span>
+        </div>
+        <p class="small muted qf-note" id="qf-pv-note" aria-live="polite"></p>
+        <details class="qf-help small fold" id="qf-help" data-fold>
+          <summary>How these filters work</summary>
+          <p>Press a filter to hide or show it again; <b>only</b> shows it alone, and a second press shows everything.
+            The number on each is how many closures (and scheduled launches) it would show with your other choices as
+            they are.</p>
+          <dl class="terms">
+            <dt>Reentry and space debris</dt><dd>Two kinds of closure, counted apart (hold the pointer on the filter to
+              see each count). Reentry: the notice says reentry, for a rocket stage coming back, a spacecraft returning,
+              or debris falling from orbit. Space debris: the notice says space debris or that debris will fall. Those
+              cover a spent stage falling during a launch and something coming back from orbit alike, and mostly do not
+              say which. A "debris response area", held only in case a rocket breaks up, is not counted.</dd>
+            <dt>Missile tests</dt><dd>Closures in a known missile test range (one listed for its past missile flights;
+              the closure alone does not show a test will happen), and launches listed as missile tests.</dd>
+            <dt>Missile firings, purpose not said</dt><dd>NOTAMs that say missile firing outside the known test ranges.
+              They do not say whether it is a test, training or an exercise, so Launch does not guess. Hidden at first,
+              like other notices that are not for a launch.</dd>
+            <dt>Missiles fired in combat</dt><dd>Launches GCAT lists as fired in an attack or an interception, from the
+              past 7 days (turn on "Launches of the past 7 days" under Layers). No notice announces one ahead of time, so
+              no closure is counted here. Missile launches reported after the fact are listed under the map.</dd>
+            <dt>Standing</dt><dd>On a launch's path: on a scheduled launch's estimated path or at its pad. No listed
+              launch: near a launch site while the schedule lists nothing from it in the closure's windows. On no path:
+              every other closure. Flown, notice still open: tied to a launch that has since flown, while the notice's
+              window or its backup days are still open. Hidden at first; the closure is kept, and the launch's marker
+              under "Launches of the past 7 days" lists it.</dd>
+            <dt>Provider</dt><dd>The company or agency flying the launch, by the name Launch Library 2 lists. A
+              scheduled launch goes by its listed provider. A closure goes by the provider of the scheduled launch it is
+              tied to (on the launch's path or at its pad). A closure with no listed launch goes by Launch's own vehicle
+              call where one is made, and that vehicle's provider is the one the schedule lists for its launches (Falcon
+              9, Falcon Heavy and Starship are always SpaceX). A closure tied to no launch cannot be given a provider:
+              it stays when a provider is hidden, and is left out when one is shown alone. A tie is a fit in time and
+              place, so a closure filed under a provider is not shown to be that provider's.</dd>
+            <dt>Time</dt><dd>One hour of the next 14 days, in your time zone: the map, the counts and the board keep
+              the closures with a window open in that hour and the scheduled launches whose listed window (else their
+              listed time) falls in it, so overlapping areas and backup days stand out. A launch listed only to the
+              week or month is left out while an hour is chosen. Play steps through the hours; the arrow keys move an
+              hour, Page Up and Page Down further. The hour goes in the page address, so a link opens on it.</dd>
+            <dt>Stage role</dt><dd>For a closure on a launch's path: which part of the rocket most likely falls there,
+              from where the same rocket's earlier launches from that site had their closures. History, not a finding
+              that the closure is for that launch.</dd>
+          </dl>
+        </details>
+        <div class="qf-row qf-time" role="group" aria-labelledby="qf-tm">
+          <span class="qf-k" id="qf-tm">Time</span>
+          <button type="button" class="at-play" id="at-play" aria-pressed="false" aria-label="Play: step through the next 14 days an hour at a time">&#9654;</button>
+          <input type="range" id="at-range" min="-1" max="336" step="1" value="-1" aria-labelledby="qf-tm" aria-describedby="at-text">
+          <span class="at-text small" id="at-text" aria-live="off"></span>
+          <button type="button" class="linkish" id="at-clear" hidden>Any time</button>
+        </div>
+        <details class="qf-more fold" id="qf-more" data-fold>
+        <summary>More filters: when, issuer, stage role, words, and scheduled launches</summary>
         <div class="qf-row">
-          <label>Open <select id="layers-within">
-            <option value="0">any time</option><option value="1">in the next 24 hours</option>
-            <option value="3">in the next 3 days</option><option value="7">in the next 7 days</option>
-            <option value="14">in the next 14 days</option>
-          </select></label>
-          <label>Issued by <select id="layers-iss"><option value="">anyone</option></select></label>
+          <label>Open <select id="layers-open"></select></label>
+          <label>Issued by <select id="layers-iss"></select></label>
+          <label>Stage role <select id="layers-stage"></select></label>
           <label class="qf-find">Find a closure <input type="search" id="layers-q" placeholder="A4754/26, navarea, Pacific" autocomplete="off" spellcheck="false"></label>
         </div>
         <div class="qf-row" role="group" aria-labelledby="qf-la">
           <span class="qf-k" id="qf-la">Scheduled launches</span>
-          <label>Site <select id="layers-site"><option value="">every site</option></select></label>
-          <label>Pad <select id="layers-pad"><option value="">every pad</option></select></label>
-          <label>Vehicle <select id="layers-veh"><option value="">every vehicle</option></select></label>
-          <label>Orbit <select id="layers-orb"><option value="">every orbit</option></select></label>
-          <label>Launch <select id="layers-launch"><option value="">every launch</option></select></label>
+          <label>Site <select id="layers-site"></select></label>
+          <label>Pad <select id="layers-pad"></select></label>
+          <label>Vehicle <select id="layers-veh"></select></label>
+          <label>Orbit <select id="layers-orb"></select></label>
+          <label>Launch <select id="layers-launch"></select></label>
         </div>
         </details>
-        <p class="qf-sum small" aria-live="polite"><span id="layers-sum"></span>
-          <button type="button" class="linkish" id="layers-reset" hidden>Clear filters</button>
+        <p class="qf-sum small" aria-live="polite"><span id="layers-sum"></span> <span id="layers-active"></span>
+          <button type="button" class="linkish" id="layers-reset" hidden>Reset filters</button>
           <span class="muted" id="qf-saved"></span></p>
       </div>
       <div class="map-stage"><div id="map" data-sitecheck=".maplibregl-map" class="map"></div></div>
       <div class="small" id="map-info" aria-live="polite"></div>
       <div class="map-foot">
-        <ul class="map-key small" id="map-key" aria-label="What the map shows">
-          <li><span class="k k-tied"></span>Closure on a launch's path</li>
-          <li><span class="k k-area"></span>Closure on no path</li>
-          <li><span class="k k-path"></span>Estimated launch path</li>
-          <li><span class="k k-track"></span>Onward ground track, modelled</li>
-          <li><span class="k k-pad"></span>Pad, launch in 14 days</li>
-          <li><span class="k k-recent"></span>Launched, past 7 days</li>
-          <li class="key-zone"><span class="k k-zone"></span>Recurring drop zone</li>
+        <p class="muted small" id="map-note">Point at a shape to name it; click it for its card. A closure on a path fits
+          the launch in time and place, which does not show it is for that launch.</p>
+        <details class="small fold key-fold" id="f-key" data-fold data-fold-count="#map-key li:not([data-key=empty])">
+        <summary>Map key <span class="fold-n" data-fold-n></span></summary>
+        <ul class="map-key small" id="map-key" aria-label="What the map shows now">
+          <li data-key="tied"><span class="k k-tied"></span>Closure on a launch's path</li>
+          <li data-key="area"><span class="k k-area"></span>Closure on no path</li>
+          <li data-key="test"><span class="k k-test"></span>Closure in a missile test area</li>
+          <li data-key="path"><span class="k k-path"></span>Estimated launch path, through closures</li>
+          <li data-key="mine"><span class="k k-mine"></span>Your own assessment, from the site you named</li>
+          <li data-key="est"><span class="k k-est"></span>Estimate with no closure on it</li>
+          <li data-key="cone"><span class="k k-cone"></span>Cone: how far past estimates of that kind were off (four in five fell inside)</li>
+          <li data-key="track"><span class="k k-track"></span>Onward ground track, modelled</li>
+          <li data-key="pad"><span class="k k-pad"></span>Pad, launch in 14 days</li>
+          <li data-key="recent"><span class="k k-recent"></span>Launched, past 7 days</li>
+          <li class="key-zone" data-key="zone"><span class="k k-zone"></span>Recurring drop zone</li>
+          <li data-key="heat" title="Counted from History: each grey square is a quarter degree that two or more past launches from the site had a closure area over. Areas over about 25 square degrees (broad ocean hazard and reentry boxes) are left out. History, not a forecast: it does not say a part fell there or that a new closure is for a launch."><span class="k k-heat"></span><span id="key-heat-text">Past closures, darker where more launches closed the spot</span></li>
+          <li data-key="empty" class="muted" hidden>Nothing drawn: the filters keep nothing on the map</li>
         </ul>
         <p class="legend small muted" id="map-colours" aria-label="Country colours">
           <span><span class="sw g-us"></span>United States</span>
@@ -139,12 +203,14 @@
           <span><span class="sw g-ru"></span>Russia</span>
           <span><span class="sw g-other"></span>Everyone else, by flag and code</span>
         </p>
-        <p class="muted small" id="map-note">Point at a shape to name it; click it for its card. A closure on a path fits
-          the launch in time and place, which does not show it is for that launch.</p>
-        <details class="small map-how">
+        </details>
+        <details class="small map-how fold" id="f-how" data-fold>
           <summary>How to read the map</summary>
           <p class="muted">Dashed lines are estimated paths of scheduled launches through the live closure areas that
-            coincide with them; those areas take the launch's country colour. Grey areas are closures on no launch's
+            coincide with them; those areas take the launch's country colour. Dotted lines are weaker
+            estimates for scheduled launches with no closure area on their path: from the orbit listed, or, where the
+            listing gives none, from where earlier launches of the vehicle or from the site went. The launch's card says
+            which, and says why when a launch has no line. Grey areas are closures on no launch's
             path. A small open circle on a path is a far point taken from earlier launches from the same site with
             areas like these, not from any notice. The thinner line that fades on from a path is the modelled ground track of the launch's first orbit:
             a circular orbit at a usual height for its orbit class, with the Earth turning under it, so it bends away
@@ -152,10 +218,16 @@
             Rings are pads with a launch scheduled in the next 14 days; click a line or pad for the launch. Filled
             dots, when shown, are launches of the past seven days, and a dot inside a ring means both at one pad.
             Launches within 5 km share one marker, and its card lists each. Amber dashed areas are recurring drop
-            zones; purple is what you paste. Ctrl and scroll (or two fingers) to zoom; "Whole map" goes back to the
-            first view.</p>
+            zones; purple is what you paste. Grey squares, when Past closures is on, are quarter-degree cells that two
+            or more past launches from the chosen site (or any site, when none is chosen) had a closure area over,
+            darker where more did; areas over about 25 square degrees are left out. They are counted from History and
+            say where closures fell before, not what a new closure is for. Ctrl and scroll (or two fingers) to zoom; "Reset map" clears what you
+            picked and goes back to the first view (Escape, or a click on empty map, clears the pick alone). Right-click
+            the map (press and hold on a phone; the menu key or Shift+F10 on the focused map) for the closure areas
+            that held a point before, past launches with paths like the nearest one, or a launch site's past paths
+            and closures.</p>
         </details>
-        <details class="layers small" id="layers">
+        <details class="layers small fold" id="layers" data-fold>
           <summary>Layers and more filters</summary>
           <fieldset><legend>Show</legend>
             <label><input type="checkbox" data-layer="areas"> Closure areas</label>
@@ -163,17 +235,19 @@
             <label><input type="checkbox" data-layer="pads"> Scheduled pads</label>
             <label><input type="checkbox" data-layer="recent"> Launches of the past 7 days</label>
             <label><input type="checkbox" id="show-zones" data-layer="zones"> Recurring drop zones</label>
-            <label><input type="checkbox" id="show-off" data-layer="off"> Non-launch NOTAMs (exercises, airdrops,
-              missile firings) <span id="off-count"></span></label>
+            <label><input type="checkbox" id="show-heat" data-layer="heat"> Past closures (the site chosen under
+              Scheduled launches, or every site): where earlier launches' closure areas fell</label>
+            <label><input type="checkbox" id="show-off" data-layer="off"> Non-launch NOTAMs (exercises, airdrops and
+              the like; missile firings have their own filter) <span id="off-count"></span></label>
           </fieldset>
           <fieldset><legend>Countries</legend>
-            <label><input type="checkbox" data-cc="us"> United States</label>
-            <label><input type="checkbox" data-cc="cn"> China</label>
-            <label><input type="checkbox" data-cc="ru"> Russia</label>
-            <label><input type="checkbox" data-cc="other"> Everyone else</label>
+            <span class="qf-chips" data-chips="cc"></span>
           </fieldset>
           <fieldset><legend>Coincidences</legend>
             <label><input type="checkbox" id="layers-place"> Hide time-only coincidences</label>
+          </fieldset>
+          <fieldset><legend>Since your last visit</legend>
+            <label><input type="checkbox" id="layers-new"> <span id="layers-new-t">New since your last visit</span></label>
           </fieldset>
           <fieldset><legend>Saved settings</legend>
             <span>Your filters, the flat or globe map and your time settings are kept in this browser between visits.</span>
@@ -183,7 +257,7 @@
             issued it (FAA TFRs are the United States'). A navigational warning on no launch's path, or a NOTAM with no
             issuing state, is under Everyone else. A site, pad, vehicle, orbit or launch keeps its scheduled launches and
             the closures that coincide with them; a site alone also keeps closures whose launch-timing note names it.
-            "Open" keeps areas with a window open before then and launches due by then. These choose what the map, the
+            "Open" keeps areas with a window open before then and launches due by then ("open now": launches due within the hour). These choose what the map, the
             launch board and the list of areas show; the coincidence list stays complete, except that "Hide time-only
             coincidences" leaves those rows out of it. The address keeps your choice, so you can share this view, and
             this browser remembers it for your next visit; a shared link's view wins over the remembered one.</p>
@@ -192,9 +266,11 @@
     </section>
     <div class="figs" id="tiles" aria-label="This reading in figures"></div>
 
-    <section class="card" id="board-card" aria-labelledby="board-h">
+    <section class="card fold-card" id="board-card" aria-labelledby="board-h">
+      <p data-tic-swx hidden></p>
+      <details class="fold" id="f-board" data-fold data-fold-count="#board-table tbody tr">
+        <summary><h2 id="board-h">Scheduled launches, next 14 days</h2> <span class="fold-n" data-fold-n></span></summary>
       <div class="card-head">
-        <h2 id="board-h">Scheduled launches, next 14 days</h2>
         <p class="muted small">Soonest first, from Launch Library 2. <b>NET moved</b>: how often Launch has seen the
           date change since it first listed the launch, and the latest change. <b>Live closures</b>: closure areas
           that coincide with the launch in time, on its estimated path, at its pad or elsewhere; a coincidence does not
@@ -202,22 +278,57 @@
           row for the launch on the map.</p>
       </div>
       <div class="tbl-wrap" id="board-table"></div>
+      </details>
     </section>
 
-    <section class="card" aria-labelledby="past-h">
+    <section class="card fold-card" aria-labelledby="past-h">
+      <details class="fold" id="f-past" data-fold data-fold-count="#past-table tbody tr">
+        <summary><h2 id="past-h">Launched, past 7 days</h2> <span class="fold-n" data-fold-n></span></summary>
       <div class="card-head">
-        <h2 id="past-h">Past 7 days</h2>
         <p class="muted small">Launches flown in the seven days to this page's last data read, newest first. Each opens
           in History with its path and notices. The newest come from Launch Library 2 and are marked provisional
           until GCAT lists them.</p>
       </div>
       <div class="tbl-wrap" id="past-table"></div>
+      </details>
     </section>
 
-    <section class="card" aria-labelledby="live-h">
+    <section class="card fold-card" aria-labelledby="test-h">
+      <details class="fold" id="f-test" data-fold data-fold-count="#test-table tbody tr">
+        <summary><h2 id="test-h">Closures in missile test areas</h2> <span class="fold-n" data-fold-n></span></summary>
+      <div class="card-head">
+        <p class="muted small">NOTAM closures, in force or announced, whose centre lies in a known missile test area.
+          This says where a closure lies, not that a test will occur. Closures of one area, or of a launch site and
+          its impact area, open within three hours of each other are one row; one in force for more than a week comes
+          last. A closure a listed launch fits is left out. <b>Flown there</b>: GCAT's missile test flights since 2012
+          from the area or into it, without combat use. Each area's outline and sources are in
+          <a href="data/test_areas.json">test_areas.json</a>. North Korea issues no such notices, and the list of
+          areas is not complete. Public analysts' claims of the past week are listed below by name; Launch has not
+          verified them, and they change nothing in the table
+          (<a href="data/test_claims.json">test_claims.json</a>).</p>
+      </div>
+      <div class="tbl-wrap" id="test-table" tabindex="0" role="region" aria-label="Closures in missile test areas, table"></div>
+      <div id="test-claims"></div>
+      </details>
+      <details class="fold" id="f-reported" data-fold data-fold-count="#reported-table tbody tr">
+        <summary><h3 class="sub-h" id="reported-h">Launches reported after the fact</h3> <span class="fold-n" data-fold-n></span></summary>
+      <p class="muted small">North Korea announces no closure for its missile tests. These are the launches of the past
+        30 days that Japan's and South Korea's authorities reported afterwards, one row a day. "By" a time: the first
+        notice was issued then, and no launch time is held. Not a warning or a forecast.
+        <a href="data/reported_launches.json">reported_launches.json</a></p>
+      <div class="tbl-wrap" id="reported-table" tabindex="0" role="region" aria-labelledby="reported-h"></div>
+      </details>
+    </section>
+
+    <section class="card fold-card" aria-labelledby="live-h">
       <div class="card-head">
         <h2 id="live-h">Live: closure areas and scheduled launches</h2>
-        <p class="muted small">A coincidence is named by its level. <b>Time</b>: a launch's scheduled time falls in an
+        <p class="muted small">Each list opens with a click; the number is how many rows it holds now. None says an area
+          is for a launch.</p>
+      </div>
+      <details class="fold" id="f-match" data-fold data-fold-count="#match-table tbody tr">
+        <summary><h3 class="sub-h" id="match-h">Coincidences: scheduled launches and closure areas</h3> <span class="fold-n" data-fold-n></span></summary>
+      <p class="muted small">A coincidence is named by its level. <b>Time</b>: a launch's scheduled time falls in an
           area's window of six hours or less, or up to an hour before it opens. <b>Time and place</b>: also, the area
           lies in an azimuth band and at a distance where the pad's history has closures; a window of up to a day
           counts here too, and only here, and the row says how long it runs. <b>Grouped</b>: GCAT has
@@ -232,9 +343,10 @@
           navaid flight checks, ceilings under 10,000 ft, prohibited areas, amateur rocketry, aerodrome notices)
           match no launch and are hidden from this list and the map until you turn
           on "Non-launch NOTAMs" under the map's layers and filters.</p>
-      </div>
       <div class="tbl-wrap" id="match-table"></div>
-      <h3 class="sub-h" id="plane-h">The plane a window points at</h3>
+      </details>
+      <details class="fold" id="f-plane" data-fold data-fold-count="#plane-table tbody tr">
+        <summary><h3 class="sub-h" id="plane-h">The plane a window points at</h3> <span class="fold-n" data-fold-n></span></summary>
       <p class="muted small">For a scheduled launch whose closure areas match in time and place, from a site with
         enough history: the orbit plane the window points at. The inclination is read from the bearing of the farthest
         matched area. The liftoff time comes from the nearest area's opening and how the site's past launches sat in
@@ -244,29 +356,76 @@
         satellites already in that plane, counted by series. This describes the plane only. It names no payload, and
         many launches share a plane. The <a href="#method">Method</a> tab says how each figure is made and how it has scored.</p>
       <div class="tbl-wrap" id="plane-table" tabindex="0" role="region" aria-labelledby="plane-h"></div>
-      <h3 class="sub-h" id="est-h">Estimated element sets (estimates, not observations)</h3>
+      </details>
+      <details class="fold" id="f-est" data-fold data-fold-count="#est-sets .est-card" data-fold-unit="open">
+        <summary><h3 class="sub-h" id="est-h">Estimated element sets (estimates, not observations)</h3> <span class="fold-n" data-fold-n></span></summary>
       <p class="muted small">For a plane above whose site has a steady altitude in past launches: an element set in the
         two-line format, as observers publish before launches whose orbit is not public, so a search can start. Each
         is labelled, lists its inputs and assumptions, and is kept with how it scored. It never goes in the feed.</p>
       <div class="tbl-wrap" id="est-sets" tabindex="0" role="region" aria-labelledby="est-h"></div>
-      <h3 class="sub-h" id="unlisted-h">Closures with no listed launch</h3>
+      </details>
+      <details class="fold" id="f-unlisted" data-fold data-fold-count="#unlisted-table tbody tr">
+        <summary><h3 class="sub-h" id="unlisted-h">Closures with no listed launch</h3> <span class="fold-n" data-fold-n></span></summary>
       <p class="muted small">A closure of six hours or less, in the next 14 days, near a site with launch-timing history,
-        when the schedule shows no launch from that site in its windows. Notices one state issued together are one row.
-        Where its areas do not all lie along one heading from the site, the site reads Unclear, with each area's bearing
+        when the schedule shows no launch from that site in its windows. Windows up to a day are listed too where the
+        area fits the site's past launches in place, also at sites with 10 or more launches to orbit since 2016; those
+        rows give no expected liftoff. Notices one state issued together are one row.
+        Where its areas do not all lie along one heading from the site, or lie well off every heading launches to orbit
+        have flown from it, the site reads Unclear, with each area's bearing
         and distance, and there is no expected liftoff or vehicle call. This is a closure, not a confirmed launch:
         closures are also issued for tests and other activity, and some are cancelled. The vehicle call is for the launch,
         if one comes: it names what earlier launches on the same area flew on, or reads Unknown or Unclear, with the reason.
+        A closure in a missile test area is listed above with the test areas, and here only where a launch to orbit could
+        explain it too.
         <a href="data/closures.xml" type="application/atom+xml">Subscribe to these closures (Atom feed)</a>: each new
         one, and what became of it, for a feed reader.</p>
       <div class="tbl-wrap" id="unlisted-table" tabindex="0" role="region" aria-labelledby="unlisted-h"></div>
-      <h3 class="sub-h" id="routes-h">Route notices</h3>
+      </details>
+      <details class="fold" id="f-notes" data-fold data-fold-count="#notes-table tbody tr">
+        <summary><h3 class="sub-h" id="notes-h">Your assessments</h3> <span class="fold-n" data-fold-n></span></summary>
+      <p class="muted small">Open a closure or a scheduled launch and choose "Add your assessment" to record the launch
+        site, vehicle or payload you think it is for, and why. If you name a site, the map draws a line from it through
+        the closure. Your assessments stay in this browser only: nobody else sees them, and Launch's readings, feeds and
+        scores do not use them. Clearing site data or closing a private window loses them, so export them to keep a copy.</p>
+      <div class="tbl-wrap" id="notes-table" tabindex="0" role="region" aria-labelledby="notes-h"></div>
+      <p class="small"><button type="button" id="notes-export" class="linkish">Export to a file</button> ·
+        <label class="linkish" for="notes-import">Import a file</label><input type="file" id="notes-import" accept=".json,application/json" class="visually-hidden"> ·
+        <button type="button" id="notes-clear" class="linkish">Remove all</button></p>
+      <p class="small" id="notes-msg" aria-live="polite"></p>
+      </details>
+      <details class="fold" id="f-watch" data-fold>
+        <summary><h3 class="sub-h" id="watch-h">Watch a site or area</h3></summary>
+      <p class="muted small">Follow the closures that touch one launch site, in a feed reader, or watch a point of your
+        own here. A closure counts when one of its areas comes within the radius of the site or point, or holds it
+        (100 NM for a site's feed). Closures from the last 30 days: FAA NMS-API notices Launch keeps, ended and cancelled
+        ones included, and, in a site's feed, NGA navigational warnings. A closure near a site is not a launch from it:
+        closures are also issued for tests, missile firings and other activity, and some are cancelled.</p>
+      <div class="watch-row">
+        <label for="watch-site">Site</label> <select id="watch-site"><option value="">Choose a site</option></select>
+        <a id="watch-feed" type="application/atom+xml" hidden>Subscribe to this site (Atom feed)</a>
+      </div>
+      <div class="tbl-wrap" id="watch-site-list" tabindex="0" role="region" aria-label="Closures near the chosen site"></div>
+      <form id="watch-form" class="watch-row">
+        <label for="watch-lat">Latitude</label> <input id="watch-lat" type="number" step="any" min="-90" max="90" required size="8">
+        <label for="watch-lon">Longitude</label> <input id="watch-lon" type="number" step="any" min="-180" max="180" required size="8">
+        <label for="watch-nm">Radius (NM)</label> <input id="watch-nm" type="number" min="1" max="1000" value="100" required size="5">
+        <button type="submit">Watch this area</button> <button type="button" id="watch-clear" hidden>Stop watching</button>
+      </form>
+      <p class="muted small" id="watch-note">Your area is kept in this browser only (nothing is sent anywhere). Each time
+        you open this fold, closures Launch first read since your last look are marked new.</p>
+      <div class="tbl-wrap" id="watch-area-list" tabindex="0" role="region" aria-label="Closures near your area"></div>
+      </details>
+      <details class="fold" id="f-routes" data-fold data-fold-count="#route-table tbody tr">
+        <summary><h3 class="sub-h" id="routes-h">Route notices</h3> <span class="fold-n" data-fold-n></span></summary>
       <p class="muted small">NOTAMs that close or change air routes, procedures or an aerodrome and give a space launch as
         the cause ("aerospace flight activity", "rocket fragments"), with no area of their own. Each says a launch is
         expected and roughly where its debris falls; none is drawn on the map or matched as an area. A notice is set
         beside the scheduled launch whose time one of its windows holds (2 h either side), from within 5,000 NM of the
         notice's own place, the nearest, or the one whose mission the text names.</p>
       <div class="tbl-wrap" id="route-table" tabindex="0" role="region" aria-labelledby="routes-h"></div>
-      <h3 class="sub-h" id="filing-h">Downrange notices still to come</h3>
+      </details>
+      <details class="fold" id="f-filing" data-fold data-fold-count="#filing-table tbody tr">
+        <summary><h3 class="sub-h" id="filing-h">Downrange notices still to come</h3> <span class="fold-n" data-fold-n></span></summary>
       <p class="muted small">Once the launching state has filed for a launch, the other states that filed for earlier
         launches from the same site (at least twice), and how long after the launching state's first notice they did,
         from the notices Launch has kept with an issue time (FAA NMS since 18 Nov 2026; Joey0609's notices with a
@@ -274,11 +433,19 @@
       <div class="tbl-wrap" id="filing-table" tabindex="0" role="region" aria-labelledby="filing-h"></div>
       <details class="small" id="filing-more"><summary>How late each state filed, by site</summary>
         <div class="tbl-wrap" id="filing-history"></div></details>
-      <h3 class="sub-h">Areas in force or announced</h3>
+      </details>
+      <details class="fold" id="f-areas" data-fold data-fold-count="#area-table tbody tr">
+        <summary><h3 class="sub-h" id="areas-h">Closure areas in force or announced</h3> <span class="fold-n" data-fold-n></span></summary>
       <div class="tbl-wrap" id="area-table"></div>
+      </details>
     </section>
     <!-- Elsewhere today: the other layers' findings in the countries of the scheduled launches' pads (tic-related.js from the hub) -->
-    <section class="card" id="tic-related" hidden></section>
+    <details class="card fold fold-card" id="f-related" data-fold data-fold-count=".tic-rel-item" data-fold-wait="#tic-related">
+      <summary><h2 id="related-h">Elsewhere today: other programs, in the countries of these launches</h2> <span class="fold-n" data-fold-n></span></summary>
+      <section id="tic-related" hidden></section>
+      <p class="small muted rel-wait">Reading COP's picture of the other programs. If nothing comes, it could not be read
+        here: see <a href="https://cop.theintelligence.company/">COP</a>.</p>
+    </details>
   </section>
 
   <section class="panel" id="history" role="tabpanel" aria-labelledby="tab-history" hidden>
@@ -294,7 +461,7 @@
           launches carry the notices NotamForChina lists for them (number, FIR, window and charted area) from 2012.
           From December 2020, launches also carry the
           NOTAM texts Joey0609/notams keeps (mostly China's and its downrange FIRs'). Besides orbital launches the list holds
-          GCAT's suborbital launches and missile firings since 2012, each labelled by kind: sounding rockets and
+          GCAT's suborbital launches and missile firings since 2012, and its missile tests since 2009, each labelled by kind: sounding rockets and
           other suborbital rockets, crewed suborbital flights, atmospheric tests, missile tests (lofted ones apart)
           and missiles fired in combat. The buttons above the map show or hide each kind; the Launch kind filter
           does the same. Suborbital launches and missiles are added only when Launch's GCAT backfill is run
@@ -364,10 +531,19 @@
           <button type="button" id="h-dir" class="chip-btn"></button></p>
         <div class="tbl-wrap h-listwrap" id="h-list"></div>
         <p><button type="button" id="h-more" class="chip-btn" hidden></button></p>
-        <p class="small muted">How a flight path is estimated: from the bearing to the launch's closure areas; else
+        <details class="small fold" id="f-h-paths" data-fold>
+        <summary>How a flight path is estimated, and how mission types are read</summary>
+        <p class="small muted">From the bearing to the launch's closure areas; else
           from the payloads' inclination (GCAT), the orbit's usual inclination, or the last launch of the same
           programme from the same site, with cos i = cos(latitude) &times; sin(azimuth) and the direction (north- or
-          south-going) from the site's closure history; else the site's most-used corridor. It is a great circle
+          south-going) from the site's closure history; else the site's most-used corridor. A scheduled launch with
+          nothing of its own to give a heading takes a weak estimate from past flights: its vehicle's last launch from
+          the pad, else that corridor, else the bearing flown most from the pad, else the nearest site's in the same
+          country. In a back-test about one in four of these ended within 5° of the heading flown. A launch with no
+          path says why. On the Live map each estimated path sits in a faint cone: the error four in five back-tested
+          estimates of the same kind fell within, 9° either side for a path through closure areas or from a listed
+          orbit, 48 to 60° for one from past flights (<a href="https://github.com/metacog-osint/launch/blob/main/docs/validation/cones.md">back-test</a>).
+          A cone is not a forecast or a hazard area. It is a great circle
           from the pad, drawn to the farthest closure area or 1,500 NM; it ignores dog-legs. The thinner line that fades
           on from it is a modelled ground track of the first orbit: a circular orbit at a usual height for the orbit
           class (400 km for low orbits, 600 km for sun-synchronous and polar ones, a 250 km parking orbit drawn for a
@@ -379,6 +555,7 @@
           flight paths, so none is drawn; the charted notices are used for their areas and texts.
           Mission type is Launch's reading of payload names; series the operator describes otherwise but public
           analysis assesses as military (Yaogan, TJS) say so.</p>
+        </details>
       </div>
     </div>
   </section>
@@ -449,11 +626,15 @@
   <section class="panel" id="sources" role="tabpanel" aria-labelledby="tab-sources" hidden>
     <section class="card" aria-labelledby="src-h">
       <div class="card-head"><h2 id="src-h">Sources and credits</h2></div>
+      <details class="fold" id="f-sources" data-fold data-fold-count="#source-items > li">
+        <summary><h3 class="sub-h" id="src-list-h">Each source: how Launch uses it, its grade and licence</h3> <span class="fold-n" data-fold-n></span></summary>
+        <ul class="plain small" id="source-items" data-tic-fold aria-labelledby="src-list-h"></ul>
+      </details>
       <div id="source-list" class="small"></div>
       <p class="small muted" id="lane-list"></p>
       <p class="small">How each prediction is made, and how it has scored: the <a href="#method">Method</a> tab.</p>
       <details class="small" id="src-joins"><summary>How each source's records join a launch</summary>
-      <p class="small">History: GCAT's launch list since 2012 (J. McDowell,
+      <p class="small">History: GCAT's launch list since 2012, and its missile tests since 2009 (J. McDowell,
         planet4589.org/space/gcat, CC BY 4.0): orbital launches kept current through Orbit, and suborbital launches
         and missile firings (GCAT launch codes S, Y, A, M and L) from GCAT's own tables; Launch Library 2's schedule, read directly;
         Launch's charted notices (closure areas and NOTAM texts, a notice source: each charted event joins a GCAT launch
@@ -466,9 +647,15 @@
         its window (2 h either side) with its pad within 5,000 NM of the area; the rest are counted, not listed. FAA
         space-operations TFRs and NGA launch, debris and reentry warnings read from the Internet Archive's copies of
         tfr.faa.gov and msi.nga.mil join a GCAT launch the same way (a TFR within 100 NM of the pad and a window of at
-        most 7 days); each links to its archived copy. The NASASpaceflight forum's
+        most 7 days); each links to its archived copy. NOTAM texts that members of the NASASpaceflight and Novosti
+        Kosmonavtiki forums quoted in their posts (2010 on; the only source here of Russian and Kazakh launch and missile notices before 16 Nov 2026)
+        are read from the Internet Archive's copies of their pages, never the live forums: the notice text only, with a link
+        to the post and the archived copy, and no member's name. Each joins a launch by the same NOTAM where the charted
+        notices, Joey0609/notams or NotamForChina hold it (under the first two it is a check), else as Joey0609's do but
+        to orbital launches, suborbital launches and missile tests alike; a quoted text is a copy, and its post time is
+        when it was quoted, not when it was issued. Its areas are drawn and do not set flight paths. The forum's
         "Chinese NOTAMs thread" and Russian launch discussion are linked from history entries, and Chinese launches
-        link their forum threads from NotamForChina's list of them; the forum itself is not read or collected. Notes on
+        link their forum threads from NotamForChina's list of them. Notes on
         the source map that are not public notices are not shown.</p></details>
       <p class="small" id="changelog-about">Change log (<a href="data/changelog.json">data/changelog.json</a>): each
         launch's dated events as Launch read them, oldest first: when each source listed or stopped listing it, every
@@ -501,7 +688,7 @@
     <a href="feeds/kind/tfr.xml">FAA space-operations restrictions</a>, <a href="feeds/kind/upcoming.xml">scheduled
     launches</a>, <a href="feeds/kind/match.xml">launches that coincide with closure areas</a>,
     <a href="feeds/kind/flown.xml">launches flown</a>. Every file is listed in
-    <a href="feeds/index.json">feeds/index.json</a>.</p>
+    <a href="feeds/index.json">feeds/index.json</a>. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
 </body>
 </html>

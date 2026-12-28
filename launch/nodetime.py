@@ -378,13 +378,15 @@ def series(name: str) -> str:
 def neighbours(sats: list[list], fields: list[str], inc: float, node_lo: float, node_hi: float, t: datetime,
                inc_tol: float = NEIGHBOUR_INC, node_tol_min: float = NEIGHBOUR_MIN) -> dict:
     """Active satellites (Orbit's /data/sats.json rows) whose inclination is within `inc_tol` of `inc` and whose node,
-    carried to `t`, lies within `node_tol_min` minutes of the band [node_lo, node_hi] (degrees). Counted by series."""
+    carried to `t`, lies within `node_tol_min` minutes of the band [node_lo, node_hi] (degrees). Counted by series,
+    with the median and quartiles of their mean altitudes (km) from their mean motion."""
     ix = {f: i for i, f in enumerate(fields)}
     tol = node_tol_min / MIN_PER_DEG
     mid = (node_lo + _wrap(node_hi - node_lo) / 2) % 360
     half = abs(_wrap(node_hi - node_lo)) / 2 + tol
     count = 0
     by: dict[str, int] = {}
+    alts: list[float] = []
     for r in sats:
         try:
             i = float(r[ix["i"]])
@@ -399,9 +401,16 @@ def neighbours(sats: list[list], fields: list[str], inc: float, node_lo: float, 
         count += 1
         name = series(str(r[ix["name"]]))
         by[name] = by.get(name, 0) + 1
+        if el["n"] > 0:
+            alts.append((MU / (el["n"] * 2 * math.pi / 86400) ** 2) ** (1 / 3) - RE)
     ranked = sorted(by.items(), key=lambda kv: (-kv[1], kv[0]))
-    return {"count": count, "series": len(ranked), "by_series": dict(ranked[:TOP_SERIES]),
-            "other": sum(v for _, v in ranked[TOP_SERIES:])}
+    out = {"count": count, "series": len(ranked), "by_series": dict(ranked[:TOP_SERIES]),
+           "other": sum(v for _, v in ranked[TOP_SERIES:])}
+    if alts:
+        alts.sort()
+        out["altitude"] = {"km": round(median(alts)), "lo": round(alts[len(alts) // 4]),
+                           "hi": round(alts[3 * len(alts) // 4]), "n": len(alts)}
+    return out
 
 
 def plane(u: dict, m: dict, timing: dict | None, table: dict, sats: dict | None, now: datetime | None = None

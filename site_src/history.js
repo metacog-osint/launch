@@ -14,8 +14,9 @@ import * as LP from "./livepaths.js";
 import * as CH from "./chart.js";
 import * as CMP from "./sidebyside.js";
 import * as PF from "./prefs.js";
-import { safeUrl } from "./livecard.js";
+import { safeUrl, swxText } from "./livecard.js";
 import * as CL from "./changelog.js";
+import * as FL from "./flown.js";
 
 const T = window.TicTime;
 const BIG = { US: "us", CN: "cn", RU: "ru" };
@@ -45,7 +46,7 @@ function mark(cc) {
 }
 
 const STATUS = { launched: "Launched", upcoming: "Scheduled (next 14 days)", notice: "Notices with no identified launch" };
-const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser" };
+const SOURCES = { chart: "Launch's charted notices", gcat: "GCAT launch record", ll2: "Launch Library 2", nfc: "NotamForChina", joey: "Joey0609/notams", wayback: "FAA and NGA notices (Internet Archive)", sea: "Sea and coastal warnings", forum: "NOTAMs quoted on forums (Internet Archive)", published: "Published notices (reviewed copies)", saved: "Saved in this browser", asat: "ASAT test list (reviewed)" };
 const OUTCOME = { success: "Success", failure: "Failure", "": "Not known" };
 const NK = "Not known";
 /* Launch kinds (catalog.py, from GCAT's launch code): the page's own list until data/launches.json gives its own. */
@@ -84,6 +85,14 @@ const FACETS = [
   { k: "pd", label: "Launch pad", get: (r) => padKey(r) || NK, search: true },
   { k: "prog", label: "Programme", get: (r) => (r.programmes && r.programmes.length ? r.programmes : ["None found"]), search: true },
   { k: "mt", label: "Mission type", get: (r) => r.mtype },
+  // facets.js, from the reviewed ASAT test list (launch/asat.py): a record the list does not name has no value here, so
+  // these filters keep only its tests. The country filter above reads the launching state (the USSR's under Russia).
+  { k: "asat", label: "ASAT test", get: (r) => FX.asatGrade(r), fixed: Object.values(FX.ASAT_GRADES), note: (v) => FX.ASAT_GRADE_NOTES[v] },
+  { k: "asys", label: "ASAT system", get: (r) => FX.asatSystem(r), search: true },
+  { k: "ast", label: "ASAT testing state", get: (r) => FX.asatState(r) },
+  { k: "adeb", label: "ASAT test debris", get: (r) => FX.asatDebris(r), fixed: Object.values(FX.ASAT_DEBRIS) },
+  { k: "atgt", label: "ASAT target", get: (r) => FX.asatTargets(r), search: true },
+  { k: "asrc", label: "ASAT source", get: (r) => FX.asatSources(r, (IX.asat || {}).sources), search: true },
   { k: "own", label: "Payload owner", get: (r) => cached(r, "own", () => FX.owners(r)), name: (v) => (IX.owners || {})[v] || v, search: true },
   { k: "orb", label: "Orbit", get: (r) => r.orbit || NK },
   { k: "out", label: "Outcome", get: (r) => (r.status === "upcoming" ? "Scheduled" : r.outcome === "success" ? "Success" : r.outcome ? "Failure or partial" : NK) },
@@ -110,6 +119,11 @@ const num = (v) => (v === "" || v === null || v === undefined || !Number.isFinit
 const rangeText = (g, [lo, hi]) => (lo !== null && hi !== null ? `${lo} to ${hi}` : lo !== null ? `${lo} or more` : `up to ${hi}`) + (g.unit === "°" ? "°" : " " + g.unit);
 const DEFAULT = { st: ["launched"] };
 const PAGE = 100;
+// On a phone each launch is a card about 130 px tall, so the list opens on its first 10 (the suite's rule for long
+// lists); "Show more" then lists the first page of 100 and pages on as on a wider screen. A new filter starts over.
+const PHONE_FIRST = 10;
+let phoneMore = false;
+const listed = () => (!phoneMore && state.shown === PAGE && window.matchMedia("(max-width: 599px)").matches ? PHONE_FIRST : state.shown);
 
 let IX, HIST, map, byId = new Map(), chartById = new Map(), FIRST_YEAR = 2012;
 let state = { f: {}, r: {}, q: "", from: "", to: "", sel: "", sort: "time", dir: -1, shown: PAGE, areas: true, cmp: [], chart: null, near: [] };
@@ -142,7 +156,9 @@ const NAMES_VIEW = ["from", "to", "sel", "cmp", "near"];
 const strHash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 0);
 const LEGACY = { src: { 115026: "chart" }, path: { "-1763747857": "Estimated from an azimuth" } };
 const OLD_PATH = { "As charted": "Estimated from an azimuth" };
-const legacy = (k, v) => (LEGACY[k] || {})[strHash(v)] || (k === "path" && OLD_PATH[v]) || v;
+// Programme names since renamed: "ASAT test (possible)" became "ASAT test (named, unconfirmed)" (22 Dec 2026).
+const OLD_PROG = { "ASAT test (possible)": "ASAT test (named, unconfirmed)" };
+const legacy = (k, v) => (LEGACY[k] || {})[strHash(v)] || (k === "path" && OLD_PATH[v]) || (k === "prog" && OLD_PROG[v]) || v;
 /* `kept`: the filters this browser saved on an earlier visit (prefs.js), used when the address carries none. */
 function readHash(kept) {
   const h = location.hash.replace(/^#/, "");
@@ -204,6 +220,8 @@ function hay(r) {
     ...(r.nfc_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.label || "")),
     ...(r.joey_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.locations || []).join(" ")),
     ...(r.archive_notices || []).map((n) => (n.number || n.id || "") + " " + (n.location || "")),
+    ...(r.forum_notices || []).map((n) => (n.number || "") + " " + (n.fir || "") + " " + (n.locations || []).join(" ")),
+    ...(r.sea_notices || []).map((n) => `${n.id} ${n.hazard} ${n.region || ""}`),
     ...(r.saved_notices || []).map((n) => (n.number || "") + " " + n.firs.join(" "))]
     .filter(Boolean).join(" ").toUpperCase();
   return r._hay;
@@ -240,9 +258,30 @@ const centresOf = (r) => r._cent || (r._cent = SM.centres(r, (r.chart || []).fla
 const filtered = (skip) => IX.records.filter((r) => passes(r, skip));
 
 /* ---------- the filter panel ---------- */
+/* Views: a set of filters at any date, one click (the reviewed ASAT test list, launch/asat.py). */
+const VIEWS = [
+  ["ASAT tests, all nations", { st: ["launched"], asat: Object.values(FX.ASAT_GRADES) }],
+  ["Nudol", { st: ["launched"], asys: ["Nudol (14A042)"] }],
+];
+const sameF = (a, b) => JSON.stringify(Object.entries(a).filter(([, v]) => v && v.length).sort()) === JSON.stringify(Object.entries(b).filter(([, v]) => v && v.length).sort());
+function views(box) {
+  if (!IX.asat) return;
+  const p = el("p", "presets h-views"); p.appendChild(el("span", "small muted", "Views: "));
+  VIEWS.forEach(([t, f]) => {
+    const b = el("button", "chip-btn" + (sameF(state.f, f) && !state.from && !state.to ? " on" : ""), t); b.type = "button";
+    b.title = "These filters at any date";
+    b.addEventListener("click", () => {
+      state.f = JSON.parse(JSON.stringify(f)); state.from = state.to = ""; $("h-from").value = $("h-to").value = "";
+      state.shown = PAGE; update(true);
+    });
+    p.appendChild(b);
+  });
+  box.appendChild(p);
+}
 const facetOpen = {};
 function renderFacets() {
   const box = $("h-facets"); box.textContent = "";
+  views(box);
   FACETS.forEach((f) => {
     if (f.k === "kind") return; // launch kinds are the chips over the map (kindToggles)
     const counts = new Map();
@@ -559,7 +598,7 @@ function list(rows) {
   const ch = el("th", "h-cmp-col"); ch.appendChild(el("span", "th-plain", "Compare")); tr.appendChild(ch);
   th.appendChild(tr); t.appendChild(th);
   const tb = el("tbody");
-  rows.slice(0, state.shown).forEach((r) => {
+  rows.slice(0, listed()).forEach((r) => {
     const row = el("tr", "pickable" + (r.id === state.sel ? " sel" : "") + (r.status === "upcoming" ? " up" : ""));
     row.tabIndex = 0; row.dataset.id = r.id;
     const w = el("td"); w.appendChild(document.createTextNode(when(r)));
@@ -580,8 +619,8 @@ function list(rows) {
     tb.appendChild(row);
   });
   t.appendChild(tb); box.appendChild(t);
-  const more = $("h-more"); more.hidden = rows.length <= state.shown;
-  more.textContent = `Show ${Math.min(PAGE, rows.length - state.shown)} more of ${rows.length - state.shown}`;
+  const n = listed(), more = $("h-more"); more.hidden = rows.length <= n;
+  more.textContent = `Show ${Math.min(PAGE - (n % PAGE), rows.length - n)} more of ${rows.length - n}`;
 }
 
 /* ---------- the detail card ---------- */
@@ -595,10 +634,55 @@ function quick(label, k, v) {
 function joinText(j) {
   if (!j) return "joined";
   const off = j.hours > 1 ? `; the charted time is ${j.hours >= 8000 ? "about a year" : j.hours + " h"} out` : "";
+  if (j.pass === "review") return "reviewed by hand (the review is below)";
   if (j.pass === 0) return (j.via === "nfc" ? "by a NOTAM NotamForChina lists for this launch" : "by a NOTAM Joey0609/notams' copy places in this launch's window") + " (same number and FIR)" + off;
   if (j.pass === 4) return `no pad was charted: the same ${j.by === "programme" ? "programme" : "vehicle"}, nearest in time (${j.hours} h from the charted window)`;
   return `${j.hours} h apart` + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM apart` : "") + (j.same ? ", same vehicle or programme" : "")
     + (j.pass === 2 ? " (matched by vehicle and place; the charted time differs)" : "");
+}
+/* A reviewed note on a charted name (history/chart_reviews.json, catalog.py attach_chart): the name stays as charted, the
+   note says what the review found and where it comes from. "Unsupported" is the review's word, not a test grade. */
+function chartReviewFacts(dl, r) {
+  (r.chart_reviews || []).forEach((v) => {
+    const d = el("div");
+    d.appendChild(el("p", "", `${v.status === "unsupported" ? "Unsupported" : "Reviewed"}: ${v.note || ""}`));
+    if ((v.sources || []).length) d.appendChild(el("p", "small muted", "Sources: " + v.sources.map((s) => s.publisher).join("; ") + (v.reviewed ? ` (reviewed ${v.reviewed})` : "")));
+    fact(dl, `Charted as "${v.label}"`, d);
+  });
+}
+/* A flown launch's predicted path and flown track (flown.js, from data/scores.json): the errors on its card and both
+   lines on the map, once the scores load and while the launch is still the one selected. */
+let scoresLoad = null;
+const scoresJSON = () => (scoresLoad = scoresLoad || fetch("data/scores.json", { cache: "no-cache" })
+  .then((x) => { if (!x.ok) throw new Error("data/scores.json " + x.status); return x.json(); }).catch(() => { scoresLoad = null; return null; }));
+function flownFact(dl, r) {
+  if (r.status !== "launched") return;
+  const dt = el("dt", "", "Predicted and flown"), dd = el("dd");
+  dt.hidden = dd.hidden = true; dl.append(dt, dd);
+  scoresJSON().then((scores) => {
+    const c = FL.compare(FL.scoreFor(scores, r.id), { orbit: r.orbit, pad: r.pad });
+    if (!c || state.sel !== r.id || !dd.isConnected) return;
+    c.lines.forEach((t, i) => dd.append(...(i ? [el("br")] : []), document.createTextNode(t)));
+    dt.hidden = dd.hidden = false;
+    if (map) map.flown(FL.features(c));
+  });
+}
+/* The reviewed ASAT test list's facts on a record (launch/asat.py): grade, system, target, debris, why the grade,
+   the row's note and its sources as links. */
+function asatFact(dl, a) {
+  const dd = el("span");
+  dd.appendChild(document.createTextNode(FX.asatLine(a) + "."));
+  if (a.basis) dd.append(el("br"), document.createTextNode(`Confirmed because ${a.basis}.`));
+  if (a.note) dd.append(el("br"), document.createTextNode(a.note));
+  const srcs = (IX.asat || {}).sources || {};
+  dd.append(el("br"), document.createTextNode("Sources: "));
+  (a.sources || []).forEach((k, i) => {
+    const s = srcs[k] || {}, u = safeUrl(s.url);
+    if (i) dd.appendChild(document.createTextNode(" · "));
+    const name = `${s.publisher || k}${s.title ? `, ${s.title}` : ""}${s.date ? ` (${s.date})` : ""}`;
+    if (u) { const x = el("a", "", name); x.href = u; x.rel = "noopener"; dd.appendChild(x); } else dd.appendChild(document.createTextNode(name));
+  });
+  fact(dl, "ASAT test", dd);
 }
 function detail(r) {
   const box = $("h-detail"); box.textContent = "";
@@ -613,18 +697,20 @@ function detail(r) {
   meta.appendChild(document.createTextNode(`${countryName(r.actor)} · ${STATUS[r.status] || r.status}` + (r.provisional ? " · provisional: Launch Library 2 reports it flown; GCAT has not listed it yet" : "")));
   box.appendChild(meta);
   const dl = el("dl", "facts");
-  if (r.notice_set) fact(dl, "Launch", r.notice_set === "later" ? "none identified yet: no launch is joined to these charted notices"
+  const charted = r.notice_set && r.notice_set !== "sea";
+  if (r.notice_set) fact(dl, "Launch", r.notice_set === "sea" ? "none identified: no launch in this list falls in these windows near enough to the area. A warning says where and when the sea is closed, not that anything was fired"
+    : r.notice_set === "later" ? "none identified yet: no launch is joined to these charted notices"
     : "none followed, or not identified: no GCAT launch joins these charted notices (a scrub, a slip of more than 72 h, a cancellation, or a launch never identified)");
   fact(dl, r.status === "upcoming" ? "NET" : "When", when(r) + (r.status === "upcoming" && r.net_precision ? ` (precision: ${r.net_precision})` : ""));
   if (r.chart_time) fact(dl, "Charted time", `${fmt(r.chart_time, { year: true })}: the time in the charted name; GCAT's launch time is shown above`);
-  fact(dl, r.notice_set ? "Charted vehicle" : "Vehicle", [r.vehicle, r.gcat_vehicle && r.gcat_vehicle !== r.vehicle ? `(GCAT: ${r.gcat_vehicle})` : "", r.ll2_vehicle && r.ll2_vehicle !== r.vehicle ? `(LL2: ${r.ll2_vehicle})` : ""].filter(Boolean).join(" "));
+  fact(dl, charted ? "Charted vehicle" : "Vehicle", [r.vehicle, r.gcat_vehicle && r.gcat_vehicle !== r.vehicle ? `(GCAT: ${r.gcat_vehicle})` : "", r.ll2_vehicle && r.ll2_vehicle !== r.vehicle ? `(LL2: ${r.ll2_vehicle})` : ""].filter(Boolean).join(" "));
   fact(dl, "Kind", (r.kind || NK) + ((IX.kind_notes || {})[r.kind || NK] ? `: ${IX.kind_notes[r.kind || NK]}` : "") + (r.gcat_category ? ` · GCAT category: ${r.gcat_category}` : ""));
-  fact(dl, "Site", [r.site, r.pad_name].filter(Boolean).join(" · ") + (r.pad ? ` (${r.pad[1].toFixed(2)}, ${r.pad[0].toFixed(2)}${r.pad_basis === "site" ? ", site position" : r.pad_basis === "region" ? ": a region GCAT gives, not a pad" : ""})` : "")
+  fact(dl, "Site", [r.site, r.pad_name].filter(Boolean).join(" · ") + (r.pad ? ` (${r.pad[1].toFixed(2)}, ${r.pad[0].toFixed(2)}${r.pad_basis === "site" ? ", site position" : r.pad_basis === "region" ? ": a region GCAT gives, not a pad" : r.pad_basis === "area" ? ": the middle of the closed area" : ""})` : "")
     + (r.site_uncertain ? " · GCAT gives this site with a question mark" : "")
     + (r.site_fix ? ` · corrected: GCAT gives ${[r.site_fix.gcat_site, r.site_fix.gcat_pad].filter(Boolean).join(" ")}; ${r.site_fix.publisher}${r.site_fix.date ? ` (${r.site_fix.date})` : ""} reports this site` : ""));
   if (r.pad_code) fact(dl, "Pad", padText(r));
   if (r.apogee_km != null || r.range_km != null) fact(dl, "Apogee and range", [r.apogee_km != null ? `apogee about ${r.apogee_km.toLocaleString("en-US")} km` : "", r.range_km != null ? `range about ${r.range_km.toLocaleString("en-US")} km` : ""].filter(Boolean).join(", ") + " (GCAT)");
-  fact(dl, r.notice_set ? "Charted payload" : "Payload", r.payload);
+  fact(dl, charted ? "Charted payload" : "Payload", r.payload);
   if (r.payloads && r.payloads.count) fact(dl, "Payloads (GCAT)", `${r.payloads.count}: ${r.payloads.names.join(", ")}${r.payloads.more ? ` and ${r.payloads.more} more` : ""}`);
   // What an orbital launch put in orbit is Orbit's: its object search finds the pieces of the launch by GCAT's tag
   // (the COSPAR launch id), each with its own page.
@@ -637,13 +723,16 @@ function detail(r) {
   fact(dl, "Type", r.mtype + (notes.length ? ` · ${notes.join(", ")}` : ""));
   fact(dl, "Orbit", r.orbit + (r.inc ? ` · payload inclination ${r.inc}° (GCAT)` : ""));
   if (r.outcome) fact(dl, "Outcome", r.outcome);
+  if (r.swx && r.swx.text) fact(dl, r.swx.kind === "forecast" ? "Space weather (NOAA forecast)" : "Space weather at lift-off (NOAA)", swxText(r.swx, fmt));
   if (r.far_nm !== undefined) fact(dl, "Farthest closure area", `${r.far_nm.toLocaleString("en-US")} NM from the pad`);
-  if (r.path) fact(dl, "Flight path", (r.path.via && r.path.via.length
+  if (r.path) fact(dl, "Flight path", (LP.isWeak(r) ? "weak estimate, from past flights; " : "") + (r.path.via && r.path.via.length
     ? `estimated: through ${r.path.via.length} point${r.path.via.length === 1 ? "" : "s"}, then on ${r.path.az}°, drawn ${r.path.nm} NM in all`
     : `estimated: azimuth ${r.path.az}°, drawn ${r.path.nm} NM`) + ` · ${r.path.basis}`);
+  else if (r.path_why) fact(dl, "Flight path", `none: ${r.path_why}`);
   else if (r.notice_set) fact(dl, "Flight path", "none: a set of notices, not a launch");
   else if (r.kind && r.kind !== "Orbital" && r.kind !== NK) fact(dl, "Flight path", "none: a suborbital flight's path is drawn only towards its closure areas, and this one has none");
   else fact(dl, "Flight path", r.pad ? "none: no closure area, inclination or corridor history to infer an azimuth from" : "none: no pad position");
+  flownFact(dl, r);
   if (r.over) {
     const one = (p) => (p.length ? p.map((o) => `${countryName(o.cc)} ${o.from.toLocaleString("en-US")}–${o.to.toLocaleString("en-US")} NM`).join(", ") : "no land");
     fact(dl, "Path crosses", one(r.over[0])
@@ -651,6 +740,8 @@ function detail(r) {
   }
   if (r.chart_joins) fact(dl, "Charted notices joined", r.chart.map((id, i) => `${(chartById.get(id) || [{}])[0].label || id}: ${joinText(r.chart_joins[i])}`).join("; "));
   else if (r.join && r.gcat) fact(dl, "Charted notices joined", joinText(r.join));
+  chartReviewFacts(dl, r);
+  if (r.asat) asatFact(dl, r.asat);
   if (r.gcat) fact(dl, "GCAT", r.gcat);
   if (safeUrl(r.ll2_url)) { const a = el("a", "", "Launch Library 2 record (JSON)"); a.href = safeUrl(r.ll2_url); a.rel = "noopener"; fact(dl, "Schedule", a); }
   fact(dl, "Sources", r.sources.map((s) => SOURCES[s] || s).join(" · "));
@@ -709,6 +800,8 @@ function detail(r) {
     box.appendChild(p);
   }
   if (joeyN.some((x) => !x.chart)) joeySection(box, r, joeyN, nfcN);
+  if ((r.forum_notices || []).length) forumSection(box, r.forum_notices);
+  if ((r.sea_notices || []).length) seaSection(box, r.sea_notices);
   if ((r.archive_notices || []).length) archiveSection(box, r.archive_notices);
   if ((r.published_notices || []).length) publishedSection(box, r.published_notices);
   if (r.nfc) nfcSection(box, r, nfcN);
@@ -764,6 +857,7 @@ let savedOwn = [], savedOn = [];
 const recNumbers = (r) => [
   ...(r.chart || []).flatMap((id) => chartById.get(id) || []).flatMap((e) => e.notams.map((n) => ({ number: n.number, firs: [(n.q || {}).fir].filter(Boolean) }))),
   ...(r.joey_notices || []).map((n) => ({ number: n.number, firs: [n.fir, ...(n.locations || [])].filter(Boolean) })),
+  ...(r.forum_notices || []).map((n) => ({ number: n.number, firs: [n.fir, ...(n.locations || [])].filter(Boolean) })),
   ...(r.nfc_notices || []).map((n) => ({ number: n.number, firs: (n.fir || "").split("/").filter(Boolean) })),
 ];
 function applySaved() {
@@ -792,9 +886,74 @@ function joeyCheck(x) {
 function joeyJoin(j) {
   if (!j) return "";
   if (j.by === "notam") return "joined by its NOTAM (same number and FIR) on this launch's charted or NotamForChina notices";
+  const where = (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM from the pad` : "") + (j.candidates > 1 ? ` (nearest of ${j.candidates} launches in the window)` : "")
+    + (j.place ? `; the area lies in ${j.place}, a downrange area of the launch site that warnings for its launches name` : "");
+  if (j.by === "track") return `joined by window and ground track: its window holds the launch, its text names the launching state, and the area lies ${j.nm.toLocaleString("en-US")} NM from the pad, under the ground track of a ${j.track.inc}-degree orbit about ${j.track.t_min} min after liftoff (${j.track.nm} NM off the area); the only launch that fits`;
+  if (j.day_only) return "joined by window and place: GCAT gives the launch's day, not its time, and a window falls on that day (UTC)" + where;
   const t = j.after_start_h;
   return `joined by window and place: the launch came ${Math.abs(t)} h ${t < 0 ? "before the window opened" : "after it opened"}`
     + (j.nm !== null && j.nm !== undefined ? `, ${j.nm} NM from the pad` : "") + (j.candidates > 1 ? ` (nearest of ${j.candidates} launches in the window)` : "");
+}
+/* NOTAM texts members of two forums (NASASpaceflight, Novosti Kosmonavtiki) quoted in their posts, read from the
+   Internet Archive's copies of their pages: the text, FIRs, window and area, with links to the post and to the archived copy. One the charted
+   notices or Joey0609 hold is listed by number only. */
+const FORUM_HELD = { chart: "the charted notices above hold it", joey: "Joey0609/notams holds it (above)" };
+function forumSection(box, all) {
+  const held = all.filter((x) => x.held).length;
+  box.appendChild(el("h4", "", `Quoted on ${[...new Set(all.map((x) => (x.quoted || {}).forum).filter(Boolean))].map((x) => "the " + x).join(" and ") || "a forum"}: ${all.length} notice${all.length === 1 ? "" : "s"}` + (held ? ` (${held} also shown above)` : "")));
+  all.forEach((n) => {
+    const d = el("details", "notam");
+    const firs = [...new Set([n.fir, ...(n.locations || [])].filter((f) => f && f !== "ZXXX"))].join(" ");
+    d.appendChild(el("summary", "", (n.number || "Notice") + (firs ? ` · ${firs}` : "") + (n.q_code ? ` · ${n.q_code}` : "") + (n.start ? ` · ${fmt(n.start)} to ${fmt(n.end)}` : "") + (n.held ? " · also quoted on the forum" : "")));
+    if (n.held) d.appendChild(el("p", "small muted", `Check: ${FORUM_HELD[n.held] || "another source holds it"}; quoted on the forum too.`));
+    else if (n.join) d.appendChild(el("p", "small muted", "Its launch: " + joeyJoin(n.join).replace("charted or NotamForChina notices", "charted, Joey0609 or NotamForChina notices") + "."));
+    if (n.named_states && n.named_states.length && n.issuing_state && !n.named_states.includes(n.issuing_state)) d.appendChild(el("p", "small badge-warn", `Relayed: issued by ${countryName(n.issuing_state)} for ${n.named_states.map(countryName).join(", ")}.`));
+    if (n.state_basis) d.appendChild(el("p", "small muted", `Issuing state: ${countryName(n.issuing_state)}, from the ${n.state_basis}.`));
+    if (n.schedule) d.appendChild(el("p", "small", "Schedule: " + n.schedule));
+    if (!n.held && !(n.rings || []).length) d.appendChild(el("p", "small muted", "No area read from its text."));
+    else if (n.ring_basis && n.ring_basis !== "text") d.appendChild(el("p", "small muted", "Area: " + n.ring_basis + "."));
+    if (n.text) d.appendChild(el("pre", "", n.text));
+    const q = n.quoted || {};
+    const p = el("p", "small");
+    p.appendChild(document.createTextNode("Quoted" + (q.posted_utc ? ` ${fmt(q.posted_utc)}` : "") + (q.thread_title ? ` in “${q.thread_title}”` : "") + ": "));
+    [[q.url, "the post"], [q.archived, "archived copy"]].filter(([u]) => safeUrl(u)).forEach(([u, t], i) => {
+      const a = el("a", "", t); a.href = safeUrl(u); a.rel = "noopener"; if (i) p.appendChild(document.createTextNode(" · ")); p.appendChild(a);
+    });
+    d.appendChild(p);
+    box.appendChild(d);
+  });
+  box.appendChild(el("p", "small muted", "A member's copy of the notice, read from web.archive.org's copies of the forum's pages (a live forum is never read): it can be cut short or re-wrapped, and the post's time is when it was quoted, not when it was issued. These areas are drawn. Those of notices Russia issued also set the flight path, and others' do not."));
+}
+/* Sea and coastal warnings (launch/seawarn.py): from the Russian weekly Notices to Mariners, or quoted on a forum. */
+function seaSection(box, all) {
+  box.appendChild(el("h4", "", `Sea and coastal warnings: ${all.length}`));
+  const link = (p, u, t) => { if (!safeUrl(u)) return; const a = el("a", "", t); a.href = safeUrl(u); a.rel = "noopener"; p.appendChild(a); };
+  all.forEach((n) => {
+    const d = el("details", "notam");
+    d.appendChild(el("summary", "", `${n.id} · ${n.hazard}` + (n.region ? ` · ${n.region}` : "") + ` · ${fmt(n.start, { year: true })} to ${fmt(n.end)}`));
+    if (n.windows) d.appendChild(el("p", "small", `${n.windows.length} windows: ${n.windows.map(([a, b]) => span(a, b)).join("; ")}.`));
+    else if (n.n_windows > 1) d.appendChild(el("p", "small", `${n.n_windows} windows in that time; the text gives them.`));
+    if (n.join) d.appendChild(el("p", "small muted", "Its launch: " + joeyJoin(n.join) + "."));
+    if (n.state_basis) d.appendChild(el("p", "small muted", `Issuing state: ${countryName(n.issuing_state)}, from the ${n.state_basis}.`));
+    if (n.dtg || n.authority) d.appendChild(el("p", "small muted", "Issued" + (n.dtg ? ` ${fmt(n.dtg, { year: true })}` : "") + (n.authority ? `, authority ${n.authority}` : "") + ", as the message gives it."));
+    if (!(n.rings || []).length) d.appendChild(el("p", "small muted", "The text gives a position, not an area."));
+    if (n.coast) d.appendChild(el("p", "small muted", "A side of this area follows the coast; it is drawn straight here."));
+    const pre = el("pre", "", n.text || ""); if (/[А-Я]{3}/.test(n.text || "")) pre.lang = "ru"; d.appendChild(pre);
+    if (n.issue) { const p = el("p", "small", "Printed in the Russian Notices to Mariners, issue of " + new Date(n.issue.date + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }) + ": "); link(p, n.issue.archived, "archived copy"); p.appendChild(document.createTextNode(" · CC BY 4.0")); d.appendChild(p); }
+    const q = n.quoted;
+    if (q) {
+      const tr = q.transcribed;
+      const p = el("p", "small", (tr ? `Shown as an image in a message on the ${q.forum}` : `Quoted on the ${q.forum}`) + (q.posted_utc ? ` ${fmt(q.posted_utc, { year: true })}` : "") + (q.thread_title ? ` in “${q.thread_title}”` : "") + ": ");
+      link(p, q.url, "the post");
+      if (q.archived) { p.appendChild(document.createTextNode(" · ")); link(p, q.archived, "archived copy"); }
+      if (tr) { p.appendChild(document.createTextNode(" · ")); link(p, tr.image_archived || tr.image, "the image"); }
+      d.appendChild(p);
+      if (tr) d.appendChild(el("p", "small muted", `The text above was transcribed by hand from the image and checked against it (${tr.reviewed}).`));
+      else if (q.read_live_utc) d.appendChild(el("p", "small muted", "The Internet Archive holds no copy of this message; it was read from the list's own public archive."));
+    }
+    box.appendChild(d);
+  });
+  box.appendChild(el("p", "small muted", "Read by a script from archived copies (and, for a list message the Internet Archive lacks, the list's own archive): samples, not a complete record. A match to a launch rests on time and distance only. These areas are drawn. Those of warnings Russia issued also set the flight path, and others' do not."));
 }
 /* FAA space-operations TFRs and NGA warnings read from Internet Archive copies, each linked to its capture. */
 function archiveSection(box, all) {
@@ -857,6 +1016,9 @@ const NFC_JOIN = {
   chart: (r, j) => `joined to a charted event: ${j.hours} h apart`,
 };
 function nfcCheck(x) {
+  if (x.forum) return x.gap_nm !== undefined
+    ? `NotamForChina lists this notice too; its charted area lies ${x.gap_nm <= (IX.nfc ? IX.nfc.agree_nm : 5) ? "within" : "up to"} ${x.gap_nm} NM of the area read from the forum's copy.`
+    : "NotamForChina lists this notice too" + (x.start ? ` (${span(x.start, x.end)})` : "") + ".";
   if (x.joey) return x.gap_nm !== undefined
     ? `NotamForChina lists this notice too; its charted area lies ${x.gap_nm <= (IX.nfc ? IX.nfc.agree_nm : 5) ? "within" : "up to"} ${x.gap_nm} NM of the area read from the text.`
     : "NotamForChina lists this notice too" + (x.start ? ` (${span(x.start, x.end)})` : "") + ".";
@@ -869,7 +1031,7 @@ function nfcCheck(x) {
   return "NotamForChina lists this notice" + (x.start ? ` (${span(x.start, x.end)})` : "") + ".";
 }
 function nfcSection(box, r, all) {
-  const own = all.filter((x) => !x.chart && !x.joey);
+  const own = all.filter((x) => !x.chart && !x.joey && !x.forum);
   const charted = own.filter((x) => x.ring).length;
   box.appendChild(el("h4", "", `From NotamForChina: ${own.length} notice${own.length === 1 ? "" : "s"}, ${charted} charted` + (all.length > own.length ? ` (and ${all.length - own.length} shown above)` : "")));
   const j = r.nfc_join;
@@ -893,12 +1055,12 @@ function nfcSection(box, r, all) {
 function select(id, fly) {
   state.sel = id || "";
   const r = byId.get(state.sel) || null;
-  if (map) map.select(r, (r && (r.chart || []).flatMap((x) => chartById.get(x) || [])) || [], fly);
+  if (map) { map.select(r, (r && (r.chart || []).flatMap((x) => chartById.get(x) || [])) || [], fly); map.flown(null); }
   document.querySelectorAll("#h-list tr.sel").forEach((t) => t.classList.remove("sel"));
   if (r) { const row = document.querySelector(`#h-list tr[data-id="${CSS.escape(r.id)}"]`); if (row) row.classList.add("sel"); }
   detail(r);
   writeHash();
-  if (r && window.matchMedia("(max-width: 1099px)").matches) $("h-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (r && window.matchMedia("(max-width: 1099px)").matches) $("h-detail").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
 }
 
 /* ---------- compare (sidebyside.js): up to four launches side by side ---------- */
@@ -912,6 +1074,7 @@ const CMP_FIELDS = [
   { label: "Payloads (GCAT)", get: (r) => (r.payloads && r.payloads.count ? r.payloads.count : "") },
   { label: "Mission type", get: (r) => r.mtype },
   { label: "Programme", get: (r) => (r.programmes || []).join(", ") },
+  { label: "ASAT test", get: (r) => FX.asatLine(r.asat) },
   { label: "Site", get: (r) => [r.site, r.pad_code || r.pad_name].filter(Boolean).join(" · ") },
   { label: "Orbit", get: (r) => r.orbit },
   { label: "Inclination (GCAT)", get: (r) => (r.inc !== null && r.inc !== undefined ? `${r.inc}°` : "") },
@@ -919,7 +1082,7 @@ const CMP_FIELDS = [
   { label: "Outcome", get: (r) => (r.status === "upcoming" ? "Scheduled" : r.outcome ? r.outcome.replace(/^./, (c) => c.toUpperCase()) : NK) },
   { label: "Charted closure areas", get: (r) => r.areas || 0 },
   { label: "Farthest closure area", get: (r) => (r.far_nm !== undefined ? `${kmNum(r.far_nm)} NM` : "") },
-  { label: "Flight path", get: (r) => (r.path ? `estimated, azimuth ${r.path.az}°` + (r.path.borrowed ? " (from an earlier launch)" : "") : "None") },
+  { label: "Flight path", get: (r) => (r.path ? `estimated, azimuth ${r.path.az}°` + (LP.isWeak(r) ? " (weak, from past flights)" : r.path.borrowed ? " (from an earlier launch)" : "") : "None") },
   { label: "Path crosses", get: (r) => (!r.over ? "" : [...new Set(r.over.flat().map((o) => o.cc))].map(countryName).join(", ") || "No land") },
   { label: "Sources", get: (r) => (r.sources || []).map((x) => SOURCES[x] || x).join(", ") },
 ];
@@ -1049,7 +1212,7 @@ function chartView() {
   const series = agg.series.map((s, i) => ({ s, cls: sCls(s, i) }));
   const max = Math.max(1, ...agg.cats.map((c) => c.total)), tk = CH.ticks(max), top = tk[tk.length - 1];
   const W = Math.max(320, box.clientWidth || 760);
-  const svg = svgEl("svg", { width: "100%", role: "img", class: "ch-svg",
+  const svg = svgEl("svg", { width: "100%", role: "group", class: "ch-svg",
     "aria-label": `Launches in your filters by ${by.label.toLowerCase()}` + (sp.get ? `, split by ${sp.label.toLowerCase()}` : "") + ". The table below gives every number." });
   const tip = (c) => `${label(c.key)}: ${c.total}` + (sp.get ? " (" + series.filter((x) => c.parts[x.s]).map((x) => `${sName(x.s)} ${c.parts[x.s]}`).join(", ") + ")" : "");
   const keyPick = (g, c) => {
@@ -1163,12 +1326,19 @@ function download(kind) {
 
 /* ---------- one update for every change ---------- */
 let fitNext = true;
+/* The years before GCAT's full list starts hold missile tests alone: said when the dates reach back there. */
+function earlyNote() {
+  const full = IX.ledger_since, ms = IX.missiles_since;
+  if (!full || !ms || ms >= full || !((state.from && state.from < full) || (state.to && state.to < full))) return "";
+  return `. Before ${full.slice(0, 4)} GCAT's launches here are missile tests only, from ${ms.slice(0, 4)}`;
+}
 function update(refit) {
   const rows = filtered();
   lastFiltered = rows;
+  if (refit && state.shown === PAGE) phoneMore = false;
   const total = IX.records.length;
   const up = rows.filter((r) => r.status === "upcoming").length;
-  $("h-count").textContent = `${rows.length} of ${total} shown` + (up ? ` (${up} scheduled)` : "") + (rows.length > state.shown ? `; the list shows ${state.shown}` : "");
+  $("h-count").textContent = `${rows.length} of ${total} shown` + (up ? ` (${up} scheduled)` : "") + (rows.length > listed() ? `; the list shows ${listed()}` : "") + earlyNote();
   renderFacets(); rangesShow(); presets(); kindToggles(); chips(); timeline(); chartView(); cmpTray(); list(rows);
   if (map) map.show(rows, state.areas, refit || fitNext);
   fitNext = false;
@@ -1192,6 +1362,8 @@ function watchWidth(id, draw) {
 
 export async function initHistory(ix, hist) {
   IX = ix; HIST = hist;
+  // Tests in the reviewed ASAT list that GCAT's list here does not reach (launch/asat.py) are records of their own.
+  if (IX.asat && (IX.asat.records || []).length && !IX.records.some((r) => r.id.startsWith("asat:"))) IX.records = IX.records.concat(IX.asat.records);
   watchWidth("h-timeline", () => timeline());
   watchWidth("h-chart-out", () => chartView());
   if (Array.isArray(IX.kinds) && IX.kinds.length) KINDS.splice(0, KINDS.length, ...IX.kinds);
@@ -1210,7 +1382,7 @@ export async function initHistory(ix, hist) {
   $("h-from").addEventListener("change", () => setDates($("h-from").value, $("h-to").value));
   $("h-to").addEventListener("change", () => setDates($("h-from").value, $("h-to").value));
   $("h-areas").addEventListener("change", () => { state.areas = $("h-areas").checked; update(false); });
-  $("h-more").addEventListener("click", () => { state.shown += PAGE; list(lastFiltered); });
+  $("h-more").addEventListener("click", () => { if (listed() < state.shown) phoneMore = true; else state.shown += PAGE; list(lastFiltered); });
   chartSetup();
   $("h-fit").addEventListener("click", () => map && map.show(lastFiltered, state.areas, true));
   $("h-copy").addEventListener("click", async () => {
@@ -1224,15 +1396,19 @@ export async function initHistory(ix, hist) {
     $("h-toggle").setAttribute("aria-expanded", side.classList.contains("open") ? "true" : "false");
   });
   const c = IX.counts;
-  FIRST_YEAR = Math.min(Number((IX.ledger_since || "2012").slice(0, 4)), ...IX.records.filter((r) => r.time).map((r) => Number(r.time.slice(0, 4))));
+  // The year chips start where History's own list does; the older ASAT tests (asat: records) are reached by "Any date".
+  FIRST_YEAR = Math.min(Number((IX.ledger_since || "2012").slice(0, 4)), ...IX.records.filter((r) => r.time && !r.id.startsWith("asat:")).map((r) => Number(r.time.slice(0, 4))));
   const gk = c.gcat_kinds || {}, gn = (k) => (gk[k] || 0).toLocaleString("en-US");
   const sub = ["Suborbital rocket", "Crewed suborbital", "Atmospheric test"].reduce((n, k) => n + (gk[k] || 0), 0);
   $("h-about").textContent = (c.gcat_kinds
-    ? `${c.gcat.toLocaleString("en-US")} launches GCAT lists since ${IX.ledger_since.slice(0, 4)}: ${gn("Orbital")} orbital, ${sub.toLocaleString("en-US")} suborbital (sounding rockets, crewed flights, atmospheric tests), ${gn("Missile test")} missile tests, ${gn("Lofted missile test")} lofted missile tests and ${gn("Combat launch")} missiles fired in combat`
+    ? `${c.gcat.toLocaleString("en-US")} launches GCAT lists since ${IX.ledger_since.slice(0, 4)}${IX.missiles_since && IX.missiles_since < IX.ledger_since ? ` (missile tests since ${IX.missiles_since.slice(0, 4)})` : ""}: ${gn("Orbital")} orbital, ${sub.toLocaleString("en-US")} suborbital (sounding rockets, crewed flights, atmospheric tests), ${gn("Missile test")} missile tests, ${gn("Lofted missile test")} lofted missile tests and ${gn("Combat launch")} missiles fired in combat`
     : `${c.gcat} orbital launches GCAT lists since ${IX.ledger_since.slice(0, 4)}`)
     + `; ${c.chart} events in Launch's charted notices (on ${c.gcat_joined} GCAT launches; ${c.chart_notice_sets ?? 0} with no identified launch), and Launch Library 2's schedule.`
     + (c.nfc ? ` NotamForChina adds the notices of ${c.nfc.records - c.nfc.own_records} of those launches` + (c.nfc.own_launched ? `, and ${c.nfc.own_launched} Chinese launches from ${FIRST_YEAR} to ${Number((IX.ledger_since || "2012").slice(0, 4)) - 1}.` : ".") : "")
     + (c.joey ? ` Joey0609/notams adds NOTAM texts to ${c.joey.records} launches (${c.joey.notices - c.joey.unjoined} of its ${c.joey.notices} launch-related notices; the rest match no launch here).` : "")
+    + (c.forum ? ` NOTAM texts quoted on the NASASpaceflight and Novosti Kosmonavtiki forums (Internet Archive copies) add notices to ${c.forum.records} launches (${c.forum.on_records} of ${c.forum.notices} quoted notices).` : "")
+    + (c.sea ? ` Sea and coastal warnings that name rockets or missiles (the Russian Notices to Mariners, mostly 2015-2017, and copies quoted on the forums) are on ${c.sea.records} launches, and ${c.sea.in_sets} more stand as ${c.sea.sets} notices with no identified launch. ${c.sea.later} with a launch nearby only on a backup day are left out.` : "")
+    + (IX.asat ? ` A reviewed list of anti-satellite (ASAT) test launches, every nation's since 1959, marks ${IX.asat.on_records + IX.asat.records.length} launches (${IX.asat.records.length} of them older than this list, added from GCAT): see the ASAT filters and views.` : "")
     + ` Updated ${fmt(IX.generated_at)}.`;
   update(true); // filters and list first; the map follows when its base has loaded
   createHistoryMap($("hmap"), IX, { onPick: (id) => select(id, false), onSite: (name) => { state.f.site = [name]; update(true); } })

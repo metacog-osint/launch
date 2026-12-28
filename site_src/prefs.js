@@ -5,7 +5,7 @@
 
    An address that carries a view of its own (a shared link, a bookmark) wins over the saved one, and the saved one
    changes only when the viewer changes a filter. What belongs to one visit is not kept: a single scheduled launch
-   (its id lasts days), a search, a selected launch, a compare tray, a "same closures" place and fixed dates. "Any
+   (its id lasts days), an hour on the time slider, a search, a selected launch, a compare tray, a "same closures" place and fixed dates. "Any
    date" (an empty from=) is a setting and is kept.
 
    The map's flat or globe choice (map.js, "launch.projection") and the time settings (tic-time.js) are saved by
@@ -13,7 +13,7 @@
 
 export const KEY = "launch.prefs";
 const VERSION = 1;
-const LIVE_DROP = ["launch", "q"];
+const LIVE_DROP = ["launch", "q", "at"];
 const HIST_DROP = ["sel", "cmp", "near", "q", "to"];
 
 const store = (s) => { try { return s || globalThis.localStorage || null; } catch { return null; } };

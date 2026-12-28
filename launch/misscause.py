@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from . import notam, timing
+from . import notam, timing, untied
 
 LISTED_NM = timing.LISTED_NM   # a pad this far from the one the reading had is another site's
 LISTED_FINE = ("Second", "Minute")   # a listed time this precise is a time, not a placeholder
@@ -37,8 +37,9 @@ CAUSES = {
     "listed-time": ("Listed time passed over", f"The listing gave the time to the {' or '.join(x.lower() for x in LISTED_FINE)}"
                     f", the launch flew within {LISTED_TOL_MIN:g} minute of it, and the band from the window did not "
                     "hold it.", True),
-    "spread": ("Outside the band, within its spread", "Liftoff outside the band by no more than the band is wide: one "
-               "of the launches outside the middle half that the hit rule allows for.", False),
+    "spread": ("Outside the band, within its spread", "Liftoff outside the band by no more than the band is wide, or a "
+               "flown inclination outside its range by no more than the range is wide: one of the launches outside "
+               "the share that the hit rule allows for.", False),
     "liftoff-off": ("Liftoff missed", "The same launch's expected liftoff was a miss, and the plane follows the liftoff "
                     "time.", True),
     "inclination-off": ("Inclination off its range", "The same launch's inclination was a miss: the flown inclination "
@@ -49,6 +50,9 @@ CAUSES = {
                      True),
     "chance": ("Call wrong at its odds", f"A call given under {SURE_P:.0%} named a vehicle or series that did not fly: "
                "the misses its probability allows for, which the Brier score weighs.", False),
+    "past-flights": ("Heading taken from past flights", "No closure area lay on the path and nothing listed gave a "
+                     "heading, so the path was taken from earlier launches: a weak estimate, whose back-test says most "
+                     "such paths miss.", False),
     "unexplained": ("No cause found", "None of the rules above holds: the inputs were in hand and the figure was off.",
                     True),
 }
@@ -56,10 +60,11 @@ CAUSES = {
 RULES = {
     "liftoff": ("site-moved", "notice-read-in-part", "window-moved", "listed-time", "spread", "unexplained"),
     "notice_tie": ("site-moved", "notice-read-in-part", "window-moved", "unexplained"),
-    "inclination": ("site-moved", "unexplained"),
+    "inclination": ("site-moved", "spread", "unexplained"),
     "node_time": ("site-moved", "notice-read-in-part", "window-moved", "liftoff-off", "inclination-off",
                   "unexplained"),
-    "path": ("site-moved", "inclination-off", "orbit-assumed", "unexplained"),
+    "azimuth": ("site-moved", "inclination-off", "unexplained"),   # a closure's estimate (predictions.ESTIMATES)
+    "path": ("site-moved", "past-flights", "inclination-off", "orbit-assumed", "unexplained"),
     "vehicle": ("against-odds", "chance"),
     "payload_series": ("against-odds", "chance"),
 }
@@ -162,7 +167,18 @@ def _off(w, f):
     return {"off_min": max(_mins(lo, f.liftoff), _mins(f.liftoff, hi), 0.0), "band_min": _mins(hi, lo)}
 
 
+def _inc_spread(w):
+    g, a = w.get("range"), w.get("actual")
+    if not g or len(g) != 2 or not isinstance(a, (int, float)):
+        return None
+    lo, hi = g
+    off = max(lo - a, a - hi, 0.0)
+    return {"off_deg": round(off, 2), "range_deg": round(hi - lo, 2), "range": g, "flown": a} if off <= hi - lo else None
+
+
 def _spread(key, w, f):
+    if key == "inclination":
+        return _inc_spread(w)
     x = _off(w, f)
     return x and x["off_min"] <= x["band_min"] and x
 
@@ -180,6 +196,11 @@ def _orbit_assumed(key, w, f):
     if not s or s.get("verdict") != "not made" or "inclination" not in (f.path.get("basis") or ""):
         return None
     return {"inclination_read": False, "basis_names_inclination": True, "flown_inclination": s.get("actual")}
+
+
+def _past_flights(key, w, f):
+    k = f.path.get("fallback")
+    return bool(k) and {"fallback": k, "error": w.get("error")}
 
 
 def _odds(sure):
@@ -206,7 +227,7 @@ def _unexplained(key, w, f):
 
 TESTS = {"site-moved": _site_moved, "notice-read-in-part": _read_in_part, "window-moved": _window_moved, "listed-time": _listed_time, "spread": _spread,
          "liftoff-off": _sibling_miss("liftoff"), "inclination-off": _sibling_miss("inclination"),
-         "orbit-assumed": _orbit_assumed, "against-odds": _odds(True), "chance": _odds(False),
+         "orbit-assumed": _orbit_assumed, "past-flights": _past_flights, "against-odds": _odds(True), "chance": _odds(False),
          "unexplained": _unexplained}
 
 
@@ -233,13 +254,18 @@ def attach(rows: list[dict], entry: dict | None, record: dict | None, last_chang
     return rows
 
 
+def _cause(c: str) -> tuple:
+    """(label, rule, fault) of a miss cause or of an untied review's cause (untied.CAUSES)."""
+    return CAUSES.get(c) or untied.CAUSES[c]
+
+
 def counts(rows: list[dict]) -> dict[str, int]:
-    """Misses by cause, in CAUSES order."""
+    """Rows by cause, in CAUSES order, then untied.CAUSES order."""
     n = {}
     for w in rows:
         if w.get("cause"):
             n[w["cause"]["id"]] = n.get(w["cause"]["id"], 0) + 1
-    return {c: n[c] for c in CAUSES if c in n}
+    return {c: n[c] for c in [*CAUSES, *untied.CAUSES] if c in n}
 
 
 def next_affected(store: dict, key: str, now: str) -> dict | None:
@@ -263,7 +289,7 @@ def repeats(scored: list[dict], store: dict | None = None, now: str = "") -> lis
     for x in scored:
         for w in x.get("rows") or []:
             c = w.get("cause")
-            if c and c.get("current") and CAUSES[c["id"]][2]:
+            if c and c.get("current") and _cause(c["id"])[2]:
                 groups.setdefault((w["key"], c["id"]), []).append(
                     {"id": x["id"], "record": x.get("record"), "label": x.get("label"), "time": x.get("time"),
                      "error": w.get("error")})
@@ -272,7 +298,7 @@ def repeats(scored: list[dict], store: dict | None = None, now: str = "") -> lis
         if len(fx) < 2:
             continue
         fx.sort(key=lambda z: (z["time"] or "", z["id"]))
-        out.append({"id": f"miss:{k}:{c}", "key": k, "cause": c, "label": CAUSES[c][0], "rule": CAUSES[c][1],
+        out.append({"id": f"miss:{k}:{c}", "key": k, "cause": c, "label": _cause(c)[0], "rule": _cause(c)[1],
                     "n": len(fx), "since": fx[1]["time"], "next": next_affected(store or {}, k, now),
                     "fixtures": fx})
     return sorted(out, key=lambda r: r["id"])
@@ -281,4 +307,4 @@ def repeats(scored: list[dict], store: dict | None = None, now: str = "") -> lis
 def table() -> list[dict]:
     """The fixed list, for data/scores.json `causes`."""
     return [{"id": c, "label": lab, "rule": rule, "fault": fault, "keys": [k for k, cs in RULES.items() if c in cs]}
-            for c, (lab, rule, fault) in CAUSES.items()]
+            for c, (lab, rule, fault) in CAUSES.items()] + untied.table()

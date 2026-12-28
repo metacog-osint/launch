@@ -41,6 +41,20 @@ class InOrbit(unittest.TestCase):
         self.assertEqual(got, [k == P.ORBITAL for k in P.KINDS] + [False, False])
         self.assertEqual(P.KINDS[0], "Orbital")   # the literal in livepaths.js
 
+    def test_card_words_for_what_orbit_holds(self):
+        recs = [{"gcat": "2026-1", "kind": "Orbital", "payloads": {"count": 23, "op_orbits": []}},
+                {"gcat": "2026-2", "kind": "Orbital", "payloads": {"count": 1, "op_orbits": ["LEO/R", "LEO/R"]}},
+                {"gcat": "2026-3", "kind": "Orbital", "payloads": {"count": 0}},
+                {"gcat": "2026-4", "kind": "Orbital"},
+                {"kind": "Orbital", "provisional": True},
+                {"gcat": "2026-5", "kind": "Missile test", "payloads": {"count": 1}}]
+        script = "const LP = await import(%s); console.log(JSON.stringify(%s.map(LP.orbitObjects)));" % (
+            json.dumps(LP), json.dumps(recs))
+        r = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([x and x["text"] for x in json.loads(r.stdout)],
+                         ["23 objects", "1 object, LEO/R", "Not yet catalogued", "Not yet catalogued", "Not yet catalogued", None])
+
 
 if __name__ == "__main__":
     unittest.main()

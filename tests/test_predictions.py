@@ -102,9 +102,31 @@ class Scores(unittest.TestCase):
         self.assertEqual((x["value"], x["p"], x["inputs"], x["predicted_at"]),
                          ("Gaofen", 0.87, ["repeat areas"], "2026-12-11T02:49:34Z"))
         self.assertEqual((w["predicted"], w["actual"], w["verdict"], w["p"], w["brier"]), ("Gaofen", "Gaofen", "hit", 0.87, 0.017))
-        self.assertEqual((p["n"], p["hits"], p["brier"], p["expected_rate"], p["last_changed"]), (1, 1, 0.017, 0.87, "launch-1.18"))
+        self.assertEqual((p["n"], p["hits"], p["brier"], p["expected_rate"], p["last_changed"]), (1, 1, 0.017, 0.87, "launch-1.87"))
         _, w, p = self.series({**self.CALL, "value": "Yaogan"})
         self.assertEqual((w["verdict"], w["brier"], p["misses"], p["brier"]), ("miss", 0.757, 1, 0.757))
+
+    def test_scores_split_by_site_country_and_vehicle(self):
+        """Each key's scored calls are grouped by site, launching country (the record's state code) and vehicle; a
+        group of calls with a probability carries its mean Brier score."""
+        _, sc = scored(pr.capture([upcoming(call={"payload_series": self.CALL})], snap()), [dict(FLOWN, actor="CN")])
+        self.assertEqual({k: sc["launches"][0][k] for k in ("site", "country", "vehicle")},
+                         {"site": "Taiyuan", "country": "CN", "vehicle": "LM-4B"})
+        p = {q["key"]: q for q in sc["predictions"]}["payload_series"]
+        self.assertEqual(p["by_site"], [{"site": "Taiyuan", "n": 1, "hits": 1, "median_abs_err": None, "brier": 0.017}])
+        self.assertEqual(p["by_country"], [{"country": "CN", "n": 1, "hits": 1, "median_abs_err": None, "brier": 0.017}])
+        self.assertEqual(p["by_vehicle"][0]["vehicle"], "LM-4B")
+        _, sc = scored(pr.capture([upcoming(call={"payload_series": self.CALL})], snap()), [FLOWN])
+        self.assertNotIn("country", sc["launches"][0])
+        p = {q["key"]: q for q in sc["predictions"]}["payload_series"]
+        self.assertEqual(p["by_country"][0]["country"], pr.NOT_KNOWN)
+
+    def test_split_order_and_no_brier_without_probability(self):
+        rows = [({"site": "B"}, {"verdict": "hit", "error": 1.0}), ({"site": "A"}, {"verdict": "miss", "error": 3.0}),
+                ({"site": "A"}, {"verdict": "hit", "error": -1.0}), ({}, {"verdict": "hit", "error": None})]
+        self.assertEqual(pr._split(rows, "site"), [
+            {"site": "A", "n": 2, "hits": 1, "median_abs_err": 2.0}, {"site": "B", "n": 1, "hits": 1, "median_abs_err": 1.0},
+            {"site": pr.NOT_KNOWN, "n": 1, "hits": 1, "median_abs_err": None}])
 
     def test_payload_call_open_until_the_payload_is_known(self):
         """Before GCAT lists the launch, a payload the schedule names no series for settles nothing."""
@@ -212,7 +234,7 @@ class Closures(unittest.TestCase):
         sc, p = self.score(self.store(), [flew()])
         [c] = sc["closures"]
         self.assertEqual((c["record"], c["rows"][0]["verdict"], c["rows"][0]["brier"]), ("gcat:2026-290", "hit", 0.001))
-        self.assertEqual((p["n"], p["hits"], p["not_made"], p["expected_rate"], p["last_changed"]), (1, 1, 0, 0.97, "launch-1.22"))
+        self.assertEqual((p["n"], p["hits"], p["not_made"], p["expected_rate"], p["last_changed"]), (1, 1, 0, 0.97, "launch-1.61"))
         self.assertEqual((p["newest"]["label"], p["by_site"][0]["site"]), ("Lijian-1 test", "Jiuquan"))
         _, p = self.score(self.store(), [flew(vehicle="Ceres-1")])
         self.assertEqual((p["misses"], p["brier"]), (1, 0.941))
@@ -247,6 +269,42 @@ class Closures(unittest.TestCase):
         self.assertEqual((p["n"], p["not_made"]), (0, 1))
         _, p = self.score(self.store(NO_CALL), [])                                 # nothing known to have flown yet
         self.assertEqual((p["n"], p["not_made"]), (0, 0))
+
+    def test_the_estimate_is_scored_apart(self):
+        """Inclination, azimuth and payload series frozen with the call: their own rows and counts."""
+        def store(lo=97.4, hi=97.5, az=191.0):
+            doc = self.store()
+            stamp = {k: doc["closures"][0]["readings"]["vehicle"][k] for k in ("predicted_at", "since", "method")}
+            doc["closures"][0]["readings"].update(
+                inclination={"made": True, "value": 97.45, "lo": lo, "hi": hi, **stamp}, azimuth={"made": True, "value": az, **stamp},
+                payload_series={"made": True, "value": "Yaogan", "p": 0.72, **stamp})
+            return doc
+
+        def verdicts(sc):
+            return [w["verdict"] for w in sc["closures"][0]["estimate"]]
+        yg = flew(inc=98.4, programmes=["Yaogan"])
+        sc, _ = self.score(store(), [yg])
+        inc, az, pay = sc["closures"][0]["estimate"]
+        self.assertEqual((inc["verdict"], inc["error"], inc["range"]), ("hit", 0.95, [97.4, 97.5]))
+        self.assertEqual((az["verdict"], abs(az["error"]) <= 5), ("hit", True))
+        self.assertEqual((pay["verdict"], pay["brier"]), ("hit", 0.078))
+        p = {x["key"]: x for x in sc["closure_estimates"]}
+        self.assertEqual([(p[k]["n"], p[k]["hits"]) for k in ("inclination", "azimuth", "payload_series")], [(1, 1)] * 3)
+        listed = {x["key"]: x for x in sc["predictions"]}
+        self.assertEqual((listed["inclination"]["n"], listed["payload_series"]["n"]), (0, 0))
+        sc, _ = self.score(store(), [flew(inc=98.6, programmes=["Gaofen"])])                    # 1.1 deg outside
+        self.assertEqual(verdicts(sc)[::2], ["miss", "miss"])
+        self.assertEqual(sc["closures"][0]["estimate"][0]["cause"]["id"], "unexplained")
+        sc, _ = self.score(store(az=170.0), [yg])
+        self.assertEqual(verdicts(sc)[1], "miss")
+        sc, _ = self.score(store(), [flew(kind="Suborbital")])
+        self.assertEqual(verdicts(sc)[:2], ["no orbit"] * 2)
+        self.assertEqual([x["n"] for x in sc["closure_estimates"]][:2], [0, 0])
+        sc, _ = self.score(store(), [], now="2026-12-18T12:00:00Z")
+        self.assertEqual(verdicts(sc), ["open"] * 3)
+        sc, _ = self.score(store(), [], now="2026-12-26T00:00:00Z")
+        self.assertEqual((verdicts(sc), [x["n"] for x in sc["closure_estimates"]], [x["no_launch"] for x in sc["closure_estimates"]]),
+                         (["no launch"] * 3, [0] * 3, [1] * 3))
 
     def test_one_launch_scores_one_closure(self):
         doc = self.run_at(None, "2026-12-17T06:11:00Z", snap_=closed("2026-12-17T06:11:00Z", keys=("A1/26 ZLHW",)))

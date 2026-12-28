@@ -152,7 +152,7 @@ jobs:
           gh release view ledger >/dev/null 2>&1 || gh release create ledger --title "Launch ledger" --latest=false \
             --notes "Launch's stores, kept for good: ll2-ledger.json (every launch since 1 Jan 2024 from Launch Library 2, The Space Devs, verified and extended each run; begun from Orbit's ledger, 19 Nov 2026), upcoming-store.json (every scheduled launch Launch has seen, one multi-source record each) and ascent-compare.json (the side-by-side check with Orbit's lanes). Launch data: Launch Library 2, The Space Devs (thespacedevs.com)."
           files=""
-          for f in upcoming-store.json ll2-ledger.json ascent-compare.json; do
+          for f in upcoming-store.json ll2-ledger.json ascent-compare.json missile-flights.json; do
             if [ -f "data/$f" ]; then files="$files data/$f"; fi
           done
           if [ -n "$files" ]; then gh release upload ledger $files --clobber; fi
@@ -186,6 +186,8 @@ jobs:
         run: python tools/launch.py build
       - name: Feed check
         run: python tools/launch.py check
+      - name: Lint the feed (kit linter; fails on NaN or Infinity, which a browser's JSON.parse refuses)
+        run: python doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
       - name: Keep this run's state for the next run
         uses: actions/cache/save@v6
         with:

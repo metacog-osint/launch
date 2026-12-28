@@ -5,7 +5,7 @@ import * as ml from "./vendor/maplibre-gl/maplibre-gl.mjs";
 import { buildStyle, addProjectionToggle, collapseAttribution, fitCoords, worldZoom, hasWebGL2, NO_WEBGL2 } from "./map.js";
 import { estimatedLine, geodesic } from "./notam.js";
 import * as TK from "./track.js";
-import { trackInc } from "./livepaths.js";
+import { isWeak, trackInc } from "./livepaths.js";
 
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const EMPTY = { type: "FeatureCollection", features: [] };
@@ -16,6 +16,10 @@ const group = (cc) => BIG[cc] || "other";
 const nfcRings = (r) => (r.nfc_notices || []).filter((n) => n.ring && n.ring.length >= 3).map((n) => n.ring)
   // Joey0609/notams' areas (catalog.py leaves out those already charted)
   .concat((r.joey_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
+  // NOTAM texts quoted on the NASASpaceflight forum (catalog.py leaves out those another source shows)
+  .concat((r.forum_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
+  // sea and coastal warnings (seawarn.py)
+  .concat((r.sea_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
   // FAA TFRs and NGA warnings from Internet Archive copies
   .concat((r.archive_notices || []).flatMap((n) => (n.rings || []).filter((x) => x.length >= 3)))
   // reviewed copies of published notices (history/published_notices.json)
@@ -36,7 +40,7 @@ function pathLines(r) {
    A set of launches draws them only when it is small (TRACKS_MAX), so a year of launches stays readable. */
 const TRACKS_MAX = 60;
 function trackParts(r, turns) {
-  const lines = pathLines(r);
+  const lines = isWeak(r) ? [] : pathLines(r); // a path from past flights alone is too weak to run on round the world
   const t = lines.length ? TK.onward(lines[0], { orbit: r.orbit, ...trackInc(r), turns }) : null;
   return t ? TK.fade(t.coords) : [];
 }
@@ -47,7 +51,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   const map = new ml.Map({
     container, style: first.style, center: [100, 30], zoom: worldZoom(container),
     dragRotate: false, pitchWithRotate: false, cooperativeGestures: true,
-    attributionControl: { compact: true, customAttribution: "Land: Natural Earth · Launches: GCAT (J. McDowell, CC BY 4.0), Launch Library 2, Launch's charted notices · Chinese notices: NotamForChina (mikezang, Apache-2.0), Joey0609/notams (MIT)" },
+    attributionControl: { compact: true, customAttribution: "Land: Natural Earth · Launches: GCAT (J. McDowell, CC BY 4.0), Launch Library 2, Launch's charted notices · Chinese notices: NotamForChina (mikezang, Apache-2.0), Joey0609/notams (MIT) · Russian Notices to Mariners (CC BY 4.0)" },
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
@@ -56,7 +60,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   map.getCanvas().setAttribute("aria-label", "Map of launch sites and flight paths for the launches in your filters. Every launch on it is also in the list below.");
   const chartById = new Map();
   const featCache = new Map(); // per launch: its path and area features, built once
-  let data = { sites: EMPTY, loose: EMPTY, paths: EMPTY, tracks: EMPTY, areas: EMPTY, seltrack: EMPTY, selpath: EMPTY, selarea: EMPTY, selpad: EMPTY };
+  let data = { sites: EMPTY, loose: EMPTY, paths: EMPTY, tracks: EMPTY, areas: EMPTY, seltrack: EMPTY, selpath: EMPTY, selarea: EMPTY, selpad: EMPTY, selflown: EMPTY };
   let opacity = 0.6;
   const byId = new Map(IX.records.map((r) => [r.id, r]));
 
@@ -82,7 +86,13 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
     map.addLayer({ id: "h-sel-track", type: "line", source: "h_seltrack", layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": actor, "line-width": 2, "line-opacity": ["get", "o"] } });
     map.addLayer({ id: "h-sel-casing", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, paint: { "line-color": panel, "line-width": 6 } });
-    map.addLayer({ id: "h-sel-path", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, paint: { "line-color": actor, "line-width": 3 } });
+    map.addLayer({ id: "h-sel-path", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, filter: ["!=", ["get", "weak"], 1], paint: { "line-color": actor, "line-width": 3 } });
+    map.addLayer({ id: "h-sel-weak", type: "line", source: "h_selpath", layout: { "line-cap": "round" }, filter: ["==", ["get", "weak"], 1],
+      paint: { "line-color": actor, "line-width": 3, "line-dasharray": [0.2, 2.2] } });
+    // A flown launch's predicted path dashed and the flown orbit's ground track solid, both in ink (flown.js).
+    map.addLayer({ id: "h-fl-casing", type: "line", source: "h_selflown", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": panel, "line-width": 5.5, "line-opacity": 0.85 } });
+    map.addLayer({ id: "h-fl-pred", type: "line", source: "h_selflown", filter: ["==", ["get", "k"], "pred"], paint: { "line-color": ink, "line-width": 2.6, "line-dasharray": [2, 1.6] } });
+    map.addLayer({ id: "h-fl-track", type: "line", source: "h_selflown", filter: ["==", ["get", "k"], "flown"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ink, "line-width": 2.2 } });
     map.addLayer({ id: "h-loose", type: "circle", source: "h_loose", paint: { "circle-radius": 3, "circle-color": actor, "circle-stroke-color": panel, "circle-stroke-width": 1 } });
     map.addLayer({ id: "h-sites", type: "circle", source: "h_sites", paint: {
       "circle-radius": ["case", ["==", ["get", "n"], 0], 3, ["min", 16, ["+", 4, ["*", 1.6, ["sqrt", ["get", "n"]]]]]],
@@ -96,7 +106,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
   dark.addEventListener("change", async () => { const n = await buildStyle(); map.setStyle(n.style, { diff: false }); });
   await new Promise((res) => (map.loaded() ? res() : map.once("load", res)));
 
-  const PATHS = ["h-paths-est", "h-paths-up", "h-sel-path"];
+  const PATHS = ["h-paths-est", "h-paths-up", "h-sel-path", "h-sel-weak"];
   const near = (pt, layers, px = 5) => map.queryRenderedFeatures([[pt.x - px, pt.y - px], [pt.x + px, pt.y + px]], { layers: layers.filter((l) => map.getLayer(l)) });
   map.on("mousemove", (e) => {
     const s = near(e.point, ["h-sites"], 4);
@@ -207,7 +217,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
     if (!r) { set("selpath", null); set("seltrack", null); set("selarea", null); set("selpad", null); return; }
     const gp = group(r.actor);
     const lines = pathLines(r, evs);
-    set("selpath", { type: "FeatureCollection", features: lines.map((l) => ({ type: "Feature", properties: { group: gp }, geometry: { type: "LineString", coordinates: l } })) });
+    set("selpath", { type: "FeatureCollection", features: lines.map((l) => ({ type: "Feature", properties: { group: gp, weak: isWeak(r) ? 1 : 0 }, geometry: { type: "LineString", coordinates: l } })) });
     set("seltrack", { type: "FeatureCollection", features: trackParts(r, 2).map((p) => ({ type: "Feature", properties: { group: gp, o: p.o }, geometry: { type: "LineString", coordinates: p.coords } })) });
     const rings = evs.flatMap((e) => e.areas.map((a) => a.ring)).concat((r.closures || []).map((c) => c.ring), nfcRings(r)).map(curved);
     set("selarea", { type: "FeatureCollection", features: rings.map((ring) => ({ type: "Feature", properties: { group: gp }, geometry: { type: "Polygon", coordinates: [ring] } })) });
@@ -217,6 +227,7 @@ export async function createHistoryMap(container, IX, { onPick, onSite }) {
 
   return {
     show, select, resize: () => map.resize(),
+    flown: (fc) => set("selflown", fc),   // the selected launch's predicted path and flown track (flown.js features)
     forget: (ids) => ids.forEach((id) => featCache.delete(id)), // records whose areas changed (saved notices)
     setCharted: (events) => { events.forEach((e) => { if (!chartById.has(e.id)) chartById.set(e.id, []); chartById.get(e.id).push(e); }); },
   };

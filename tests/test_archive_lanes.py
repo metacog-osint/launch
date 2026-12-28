@@ -315,7 +315,7 @@ class TestWorkflowLanes(unittest.TestCase):
         # Release `ledger` is replaced each run (--clobber): data/ holds every copy it gets. No dated copy is
         # uploaded any more (the state lane holds every run's ledgers; existing `ledger-YYYY-qN` assets stay).
         stores = step("Keep the schedule, the LL2 ledger and the comparison")
-        self.assertIn("for f in upcoming-store.json ll2-ledger.json ascent-compare.json; do", stores)
+        self.assertIn("for f in upcoming-store.json ll2-ledger.json ascent-compare.json missile-flights.json; do", stores)
         self.assertIn('files="$files data/$f"', stores)
         copies = step("Keep the launch ledger and the NMS closure ledger")
         for line in ('cp data/ledger.json "$out/launch-ledger.json"',

@@ -19,6 +19,13 @@ probability it carries.
 - **Base rate, on the same launches:** the series that vehicle had flown most from that site, recent launches counting
   more (exp(-age / 3 years)); for the vehicle, the one that site had flown most.
 
+**Programme names, 27 Dec 2026 (launch-1.86).** Naming Uragan-M under GLONASS, Yinhe and Tian Lian with a space, and
+Jilin-1 ahead of Gaofen moved the payload-series calls by two launches. Calls from an area earlier launches agree on
+were right 117 of 149 times (79%) before and after; the rate over all that could be read moved from 159 of 300 (53%)
+to 157 of 300 (52%). Brier against the base rate: +0.069 before, +0.070 after. The rates the site uses
+(`history/repeat_cal.json`) stay at 73% after one earlier launch and 87% after two or more; the next
+`python tools/launch.py repeats` run on a built list rewrites the counts.
+
 Re-run: `python tools/backtest_repeats.py --launches <dir>/launches.json`. The rates the site uses are written by
 `python tools/launch.py repeats` to `history/repeat_cal.json`.
 
@@ -30,6 +37,9 @@ Re-run: `python tools/backtest_repeats.py --launches <dir>/launches.json`. The r
   after one earlier launch, 87% (53 of 61) after two or more. These two rates are the probabilities a call carries.
 - **The gain is almost all in the calls that rest on one earlier launch** (72% against 48%). After two or more, the
   base rate is right about as often (85%), since a vehicle that keeps one area mostly keeps one payload.
+- **Rates carried since 23 Dec 2026** (`history/repeat_cal.json`, the History list read that day, 148 series calls):
+  73% (64 of 88) after one earlier launch and 87% (52 of 60) after two or more, against 49% and 85% for the base
+  rate. Brier gain +0.068, 95% range +0.002 to +0.131. The figures below are the first run's.
 - **The gain in Brier score is not settled.** It is 0.067 over 148 calls, and its 95% range, drawn by site and year,
   just includes zero (-0.007 to +0.130). More scored calls will settle it or not.
 - **The vehicle is the stronger reading:** where the earlier launches agree, right in 92% (233 of 253) against 33% for
