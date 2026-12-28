@@ -166,6 +166,19 @@ class TestFaaLane(unittest.TestCase):
         again = social.faa_advance(second, [], self.ROWS, "2026-12-03T01:00:00Z")
         self.assertEqual(again["records"], second["records"])
 
+    def test_past_plans_keep_the_windows_given_before_a_slip(self):
+        plans = [self.plan("033", "2026-12-01T12:00:00Z", "12/02/26 2000Z-2359Z"),
+                 self.plan("041", "2026-12-02T14:00:00Z", "12/03/26 2000Z-2359Z")]
+        records, counts = social.faa_past(plans, self.ROWS)
+        self.assertEqual([(r["claim"], r["launch_hint"]) for r in records],
+                         [("announcement", {"ll2": ["v1"], "tie": "inferred"}),
+                          ("slip", {"ll2": ["v1"], "tie": "inferred"})])
+        self.assertEqual(counts, {"listings": 1, "tied": 1})
+        later = self.plan("050", "2027-02-01T12:00:00Z", "02/02/27 2000Z-2359Z")   # the name comes round again
+        records, counts = social.faa_past(plans + [later], self.ROWS)
+        self.assertEqual((len(records), counts), (2, {"listings": 2, "tied": 1}))
+        self.assertEqual(reports.check_records([reports.normalize(r, "faa-plan-backfill") for r in records]), [])
+
 
 class TestOperatorPages(unittest.TestCase):
     def test_spacex_list_keeps_the_local_time_as_listed(self):

@@ -249,7 +249,7 @@ def faa_records(plans: list[dict], ties: dict[str, str], last: dict | None = Non
 # (site words on the plan line, site words in the Launch Library 2 location)
 FAA_SITES = ((("VANDENBERG",), ("vandenberg",)),
              (("CAPE CANAVERAL", "KENNEDY", "CCSFS", "KSC"), ("cape canaveral", "kennedy")),
-             (("WALLOPS",), ("wallops",)),
+             (("WALLOPS", "MID-ATLANTIC REGIONAL"), ("wallops",)),
              (("STARBASE", "BOCA CHICA"), ("starbase", "boca chica")),
              (("MOJAVE",), ("mojave",)))
 FAA_SLACK = timedelta(minutes=5)   # a scheduled time this far outside a plan window still counts as inside it
@@ -318,6 +318,40 @@ def faa_advance(state: dict | None, plans: list[dict], schedule: list[dict], rea
     records = [r for r in records if (now - _utc_s(r["posted_utc"])).days < FAA_KEEP_DAYS]
     return {"seen": seen[-FAA_SEEN:], "ties": ties, "last": {k: list(v) for k, v in last.items()},
             "records": records}
+
+
+def faa_past(plans: list[dict], launches: list[dict]) -> tuple[list[dict], dict]:
+    """(records, counts) for operations plans of the past, tied to launches already flown. A plan name's listings
+    less than FAA_TIE_DAYS apart are one listing. The whole listing is tied when its lines fit exactly one launch
+    (`faa_tie()`), so the windows the plan gave before a slip are kept too; a listing that fits none or two is left
+    out. `counts` is {"listings", "tied"}."""
+    plans = sorted(plans, key=lambda p: (p["sent_utc"], p["advn"]))
+    listings, current = [], {}
+    for p in plans:
+        sent = _utc_s(p["sent_utc"])
+        fits = faa_tie(p["launches"], launches)
+        for l in p["launches"]:
+            name = l["name"]
+            g = current.get(name)
+            if not g or (sent - g["at"]).days >= FAA_TIE_DAYS:
+                g = current[name] = {"name": name, "ids": set(), "plans": [], "at": sent}
+                listings.append(g)
+            g["at"] = sent
+            g["plans"].append({**p, "launches": [l]})
+            if name in fits:
+                g["ids"].add(fits[name])
+    records, tied = [], 0
+    for g in listings:
+        if "REENTRY" in g["name"].partition(",")[0].upper() or len(g["ids"]) != 1:
+            continue
+        tied += 1
+        records += faa_records(g["plans"], {g["name"]: next(iter(g["ids"]))}, None, "inferred")
+    seen: dict[str, int] = {}
+    for r in records:   # two lines of one plan can share a first part ("SPACEX STARLINK" at two sites)
+        n = seen[r["id"]] = seen.get(r["id"], 0) + 1
+        if n > 1:
+            r["id"] = f"{r['id']}-{n}"
+    return records, {"listings": len(listings), "tied": tied}
 
 
 def spacex_upcoming(body: bytes | str) -> list[dict]:
