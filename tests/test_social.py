@@ -92,6 +92,10 @@ class TestFaaPlans(unittest.TestCase):
         self.assertEqual(a["backups"], [{"open_utc": "2026-12-05T19:48:00Z", "close_utc": "2026-12-06T00:31:00Z"}])
         self.assertEqual(b["name"], "OTHERCO RIDESHARE 3, CAPE CANAVERAL SFS, FL")
         self.assertEqual(social.faa_launches("<pre>OPERATIONS PLAN\nNO LAUNCHES HERE</pre>"), [])
+        # plans of 2024 head the block "PLANNED LAUNCH" or "LAUNCH/REENTRY"
+        early = PLAN.format(primary="12/04/26\t2002Z-2345Z", backup="12/05/26\t1948Z-0031Z").replace("/REENTRY", "")
+        self.assertEqual(len(social.faa_launches(PLAN.format(primary="12/04/26\t2002Z-2345Z", backup="x").replace("PLANNED ", ""))), 2)
+        self.assertEqual(len(social.faa_launches(early)), 2)
 
     def test_a_window_that_does_not_parse_is_left_out_not_guessed(self):
         (a, _) = social.faa_launches(PLAN.format(primary="12/05/26\t1948Z-2310Z", backup="12/06/26\t19434-2256Z"))
