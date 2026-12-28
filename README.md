@@ -11,7 +11,9 @@ not authoritative for non-US NOTAMs); NGA navigational warnings, read through Co
 from J. McDowell, planet4589.org/space/gcat, CC BY 4.0), with its recent launches read through Orbit; Launch Library 2
 and Spaceflight News API headlines (The Space Devs); data by RocketLaunch.Live; NotamForChina (Apache 2.0) and
 Joey0609/notams (MIT), published with their own licence files; Russian Notices to Mariners (CC BY 4.0); Internet
-Archive copies of FAA and NGA pages, forums and the SeeSat-L list. Every source, with its terms, is in
+Archive copies of FAA and NGA pages, forums and the SeeSat-L list; the FAA Command Center operations plan
+advisories (US Government works; launches in US-managed airspace only, and a plan is traffic planning, not a launch
+commitment). Every source, with its terms, is in
 `doctrine/sources.json` and on the page's Sources tab.
 Map: MapLibre GL JS (BSD-3), Natural Earth, OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
 

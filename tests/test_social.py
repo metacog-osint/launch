@@ -120,6 +120,49 @@ class TestFaaPlans(unittest.TestCase):
         self.assertEqual(social.faa_records(plans, {"NOT LISTED": LL2}), [])
 
 
+def line(name, primary, backup=None):
+    w = social._window
+    return {"name": name, "line": name, "primary": w(primary), "backups": [w(backup)] if backup else []}
+
+
+def sched(i, net, where, precision="Minute"):
+    return {"id": i, "net": net, "net_precision": precision, "location": where}
+
+
+class TestFaaLane(unittest.TestCase):
+    ROWS = [sched("v1", "2026-12-03T20:16:00Z", "Vandenberg SFB, CA, USA"),
+            sched("c1", "2026-12-03T21:00:00Z", "Cape Canaveral SFS, FL, USA")]
+    NAME = "ACME TESTSAT-9, VANDENBERG SFB, CA"
+
+    def plan(self, advn, sent, primary, backup=None, name=NAME):
+        return {"advn": advn, "sent_utc": sent, "url": "https://www.fly.faa.gov/adv/adv_otherdis?advn=" + advn,
+                "launches": [line(name, primary, backup)]}
+
+    def test_tie_needs_one_launch_at_the_site_inside_a_window(self):
+        a = line(self.NAME, "12/03/26 2000Z-2359Z")
+        self.assertEqual(social.faa_tie([a], self.ROWS), {self.NAME: "v1"})
+        self.assertEqual(social.faa_tie([line(self.NAME, "12/04/26 2000Z-2359Z")], self.ROWS), {})
+        self.assertEqual(social.faa_tie([a], self.ROWS + [sched("v2", "2026-12-03T22:00:00Z", "Vandenberg SFB")]), {})
+        self.assertEqual(social.faa_tie([a, line("OTHER 2, VANDENBERG SFB, CA", "12/03/26 2000Z-2100Z")], self.ROWS), {})
+        self.assertEqual(social.faa_tie([line("ACME REENTRY, VANDENBERG SFB, CA", "12/03/26 2000Z-2359Z")],
+                                        self.ROWS), {})
+        self.assertEqual(social.faa_tie([a], [sched("v1", "2026-12-03T00:00:00Z", "Vandenberg SFB", "Day")]), {})
+
+    def test_the_tie_holds_through_a_slip_the_schedule_does_not_show(self):
+        first = social.faa_advance(None, [self.plan("033", "2026-12-02T12:23:00Z", "12/03/26 2000Z-2359Z")],
+                                   self.ROWS, "2026-12-02T13:00:00Z")
+        self.assertEqual([r["claim"] for r in first["records"]], ["announcement"])
+        slip = self.plan("041", "2026-12-02T14:36:00Z", "12/04/26 2002Z-2345Z", "12/05/26 1948Z-2331Z")
+        second = social.faa_advance(first, [slip], self.ROWS, "2026-12-02T19:00:00Z")
+        r = second["records"][-1]
+        self.assertEqual((r["claim"], r["launch_hint"], r["extract"]["backup_utc"], r["first_seen_utc"]),
+                         ("slip", {"ll2": ["v1"], "tie": "inferred"}, "2026-12-05T19:48:00Z", "2026-12-02T19:00:00Z"))
+        self.assertEqual(second["seen"], ["2026-12-02/033", "2026-12-02/041"])
+        self.assertEqual(reports.check_records([reports.normalize(x) for x in second["records"]]), [])
+        again = social.faa_advance(second, [], self.ROWS, "2026-12-03T01:00:00Z")
+        self.assertEqual(again["records"], second["records"])
+
+
 class TestOperatorPages(unittest.TestCase):
     def test_spacex_list_keeps_the_local_time_as_listed(self):
         body = json.dumps([{"title": "TESTSAT-9  Mission", "link": "testsat9", "launchSite": "SLC-4E, California",
