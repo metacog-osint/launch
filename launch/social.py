@@ -183,7 +183,7 @@ def faa_launches(body: bytes | str) -> list[dict]:
     """The PLANNED LAUNCH/REENTRY block of one operations plan: [{"name", "line", "primary", "backups"}]. The block
     is line-based (a name line, PRIMARY and BACKUP lines, a blank line between launches) and ends at the next
     heading. A window that does not parse is kept in `line` and left out of `primary` or `backups`."""
-    m = re.search(r"PLANNED LAUNCH\s*/\s*REENTRY\s*:?[ \t]*\r?\n(.*?)(?:\n[ \t\r]*\n[A-Z][A-Z0-9 /()]+:|\Z)",
+    m = re.search(r"(?:PLANNED LAUNCH(?:\s*/\s*REENTRY)?|LAUNCH\s*/\s*REENTRY)\s*:?[ \t]*\r?\n(.*?)(?:\n[ \t\r]*\n[A-Z][A-Z0-9 /()]+:|\Z)",
                   _text(body), re.S)
     out = []
     for block in re.split(r"\n[ \t\r]*\n", m.group(1)) if m else []:
