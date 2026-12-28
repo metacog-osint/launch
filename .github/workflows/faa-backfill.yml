@@ -1,0 +1,63 @@
+name: faa-backfill
+# By hand only, no schedule: reads the FAA Command Center operations plans of past years (tools/faa_backfill.py),
+# about 9 plans a day at one request a second, one job a year, one year at a time. The raw pages go to the private
+# archive (lane faa-backfill) and the record file of history/reports/ comes out as an artifact to be committed.
+on:
+  workflow_dispatch:
+    inputs:
+      spans:
+        description: 'JSON list of "FIRST LAST" day spans (UTC)'
+        default: '["2024-01-01 2024-12-31","2025-01-01 2025-12-31","2026-01-01 2026-12-28"]'
+permissions:
+  contents: read
+concurrency:
+  group: faa-backfill
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        span: ${{ fromJSON(inputs.spans) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - name: Read the plans
+        env:
+          SPAN: ${{ matrix.span }}
+        run: |
+          read -r first last <<< "$SPAN"
+          python tools/faa_backfill.py fetch "$first" "$last" --out "plans-$first.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plans-${{ strategy.job-index }}
+          path: plans-*.json
+      - name: Raw pages to the private archive
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: |
+          if [ -d data/raw ]; then python tools/tic_archive.py put --program launch --lane faa-backfill --src data/raw; fi
+  tie:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: plans-*
+          path: plans
+          merge-multiple: true
+      - name: Tie the plan lines to past launches
+        run: python tools/faa_backfill.py tie plans/plans-*.json --out faa-plan-backfill.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faa-plan-backfill
+          path: faa-plan-backfill.json
