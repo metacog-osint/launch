@@ -37,6 +37,25 @@ console.log(JSON.stringify({
 """
 
 
+BACKUP_SCRIPT = r"""
+const C = await import(%s);
+const plan = (at, backup) => ({ kind: "report", at, url: "https://www.fly.faa.gov/adv/x", extracted: backup ? { backup } : {} });
+const two = { events: [plan("2026-12-01T00:00:00Z", "2026-12-05T01:00:00Z"), plan("2026-12-02T00:00:00Z", "2026-12-06T01:00:00Z")] };
+const now = "2026-12-03T00:00:00Z", net = "2026-12-04T00:00:00Z";
+const get = (e, t = net, n = now) => (C.backupOnFile(e, t, n) || {}).open || null;
+console.log(JSON.stringify([get(two), get({ events: [...two.events, plan("2026-12-02T12:00:00Z")] }),
+  get(two, "2026-12-06T01:00:00Z"), get(two, net, "2026-12-07T00:00:00Z"), get({ ...two, flown: true }), get(null)]));
+"""
+
+
+@unittest.skipUnless(NODE, "Node is not installed")
+class BackupOnFile(unittest.TestCase):
+    def test_newest_plan_decides_and_past_openings_are_left_out(self):
+        out = subprocess.run([NODE, "--input-type=module", "-e", BACKUP_SCRIPT % json.dumps(CL)],
+                             capture_output=True, text=True, encoding="utf-8", check=True)
+        self.assertEqual(json.loads(out.stdout), ["2026-12-06T01:00:00Z"] + [None] * 5)
+
+
 @unittest.skipUnless(NODE, "Node is not installed")
 class ChangeLogCard(unittest.TestCase):
     @classmethod
