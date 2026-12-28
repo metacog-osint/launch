@@ -156,6 +156,8 @@ class ChangeLog(unittest.TestCase):
         # without the tags nothing changes: the record waits in the report log
         doc = changelog.build(store(), LL2, LEDGER, NMS, rep, None, NOW)
         self.assertFalse([x for e in doc["launches"] for x in e["events"] if x.get("claim")])
+        b = changelog.report_events([{**f, "extract": {"backup_utc": "2026-12-06T01:00:00Z"}}])[0]
+        self.assertEqual(b["extracted"], {"backup": "2026-12-06T01:00:00Z"})
         # a claim of "other", a reason not stated and an empty extract add nothing to the event
         e = changelog.report_events([{**f, "claim": "other", "extract": {"reason_kind": "not_stated"}, "via": None}])[0]
         self.assertFalse({"claim", "extracted", "retro"} & set(e))

@@ -953,6 +953,8 @@ function launchCard(r, fit = true) {
   }
   fact("NET", netText(r.time, r.net_precision) + (r.ll2_status ? ` · ${r.ll2_status}` : ""));
   if (u.window_start && u.window_end) fact("Window", span(u.window_start, u.window_end));
+  const backupSlot = document.createComment("backup window");   // filled from the change log, below
+  dl.appendChild(backupSlot);
   if (r.swx && r.swx.kind === "forecast") fact("Space weather (NOAA forecast)", LC.swxText(r.swx, fmt));
   const lift = LC.liftoffNote(r, snap, fmt, span);
   if (lift) fact("Expected liftoff", lift.text, "liftoff");
@@ -987,7 +989,17 @@ function launchCard(r, fit = true) {
   card.append(el("p", "small muted", "A closure on the path coincides with the launch in time and place. That does not show it is for this launch. "));
   card.lastChild.appendChild(more);
   // Its change log (changelog.js), read on the first card that shows one; the review list comes first.
-  CL.load(getJSON).then((doc) => { if (openCard === r && card.isConnected) CL.render(card, CL.entryFor(doc, r), fmt); }).catch(() => {});
+  CL.load(getJSON).then((doc) => {
+    if (openCard !== r || !card.isConnected) return;
+    const entry = CL.entryFor(doc, r), b = CL.backupOnFile(entry, r.time, new Date().toISOString());
+    if (b) {
+      const d = el("dd", "", `${fmt(b.open)} (opening), from the FAA operations plan sent ${fmt(b.sent)} `), a = el("a", "", "source");
+      a.href = b.href; a.rel = "noopener";
+      d.appendChild(a);
+      backupSlot.before(el("dt", "", "Backup window on file"), d);
+    }
+    CL.render(card, entry, fmt);
+  }).catch(() => {});
   box.textContent = ""; box.appendChild(card);
   if (fit && map && (LP.hasLivePath(r) || LP.hasEstimate(r))) {
     const onPath = cl.filter((c) => c.role === "path" && (snap.areas || [])[c.i]).map((c) => poly(snap.areas[c.i].ring, {}));

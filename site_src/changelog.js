@@ -52,6 +52,18 @@ function netWords(x, fmt) {
   return fmt(x.new_net);
 }
 
+/* The backup window on file for a launch: the opening in the newest FAA operations plan report of its log, as
+   {open, sent, href}. null when that plan gives none, the launch has flown, or the opening is not after both `now`
+   and `net` (the scheduled time). A plan is traffic planning, not a launch commitment. */
+export function backupOnFile(entry, net, now) {
+  if (!entry || entry.flown) return null;
+  const plans = (entry.events || []).filter((e) => e.kind === "report" && /^https:\/\/www\.fly\.faa\.gov\//.test(e.url || ""));
+  const last = plans.reduce((a, e) => (!a || Date.parse(e.at) >= Date.parse(a.at) ? e : a), null);
+  const open = last && (last.extracted || {}).backup;
+  if (!open || !(Date.parse(open) > Math.max(Date.parse(now), Date.parse(net) || 0))) return null;
+  return { open, sent: last.at, href: last.url };
+}
+
 /* {text, more: [lines], link: {href, label} | null, mark: {word, href} | null} for one event. */
 export function eventWords(e, fmt) {
   const more = [];

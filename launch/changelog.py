@@ -276,6 +276,8 @@ def _extracted(r: dict) -> dict:
         out["new_net"] = _norm(ex["net_utc"]) or ex["net_utc"]
         if ex.get("net_precision"):
             out["new_net_precision"] = ex["net_precision"]
+    if ex.get("backup_utc"):
+        out["backup"] = _norm(ex["backup_utc"]) or ex["backup_utc"]
     reason = ex.get("reason") or REASON_WORDS.get(ex.get("reason_kind"))
     if reason:
         out["reason"] = reason
