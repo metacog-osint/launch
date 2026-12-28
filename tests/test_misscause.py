@@ -33,6 +33,16 @@ def causes(e, act, rec=REC, changed=pr.CHANGED):
     return {w["key"]: w.get("cause") for w in rows}
 
 
+class InclinationSpread(unittest.TestCase):
+    def test_near_miss_is_spread_far_miss_is_unexplained(self):
+        near = {"key": "inclination", "verdict": "miss", "actual": 40.0, "range": [40.2, 42.2], "error": -1.2}
+        far = {"key": "inclination", "verdict": "miss", "actual": 45.0, "range": [48.7, 50.1], "error": -4.4}
+        f = mc._Facts(None, None, [])
+        c = mc.classify("inclination", near, f)
+        self.assertEqual((c["id"], c["inputs"]["off_deg"]), ("spread", 0.2))
+        self.assertEqual(mc.classify("inclination", far, f)["id"], "unexplained")
+
+
 class Liftoff(unittest.TestCase):
     def test_listed_time_passed_over(self):
         c = causes(entry(), {"time": (T, "s")})["liftoff"]
