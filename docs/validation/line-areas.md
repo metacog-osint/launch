@@ -25,7 +25,7 @@ more. 298 launch-runs, 76 with a flown inclination to measure by. The replay use
 | Launch | Runs | Before | After | End error before / after |
 |---|---|---|---|---|
 | Kinetica 1, Yellow Sea (flown 16 Dec, 54.98 deg) | 4 | 109.1 | 136.5 | 21.6 / 1.8 |
-| Vega-C IRIDE 1, Kourou (not flown) | 7 | 16.6 | 49.9, then 44.3 | - |
+| Vega-C IRIDE 1, Kourou (not flown when this was run) | 7 | 16.6 | 49.9, then 44.3 | - |
 
 The four gained are one launch. Kinetica 1's areas were A6472/26 ZSHA, 61 NM out, and P6290/26 RJJJ, 692 and 711 NM out, on 136 to 137
 degrees.
@@ -55,7 +55,20 @@ areas set their path, read from their time and pad alone. 257 had an area open a
 These areas are the launches' own, nearly all Chinese, and no window held another launch's: the table says what a line is worth when it is
 the launch's, not how often it is. The stored runs are the only test of that, and they hold two launches with a line.
 
-## Open
+## IRIDE 1 after its flight
 
-IRIDE 1's flown inclination will say whether 44 to 50 degrees was right. A first drop area can lie well off the orbit's bearing
-([named.md](named.md)), which is why the far area is asked for.
+IRIDE 1 flew on 28 Dec 2026 at 09:44:25 UTC. The first element sets of its seven catalogued objects (CelesTrak, 28 Dec 2026) give an
+inclination of 48.99 degrees, which means a heading over the ground of 38.3 degrees at the pad. The path frozen before launch, drawn
+through the areas, scored as a hit under the 5-degree rule.
+
+| Reading | Heading | Heading of the flown orbit there | Error |
+|---|---|---|---|
+| Frozen path, at its last turn, 17.0 N | 44.4 | 40.6 | 3.8 |
+| First drop area, from the pad | 49.9 | 38.3 | 11.6 |
+| Far area, from the pad | 43.9 | 38.3 | 5.6 |
+| Last Vega C's path, from the pad | 16.6 | 38.3 | 21.7 |
+
+The last Vega C's path would have ended 23 to 27 degrees off, for any length from 500 to 1,500 NM. The line was the better
+estimate. The areas still lay clockwise of the orbit's bearing, and the near one was twice as far off as the far one. A first drop
+area can lie well off the orbit's bearing ([named.md](named.md)), which is why the rule asks for a far area. This is one launch, so
+the rule is unchanged.
