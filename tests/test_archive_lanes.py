@@ -23,7 +23,7 @@ import tempfile
 import textwrap
 import unittest
 import urllib.error
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.append(str(ROOT / "tools"))   # after ROOT: tools/launch.py must not shadow the package
 import tic_archive as ta  # noqa: E402
-from launch import changelog, fetch, gnss, ll2ledger, news, schedule  # noqa: E402
+from launch import changelog, fetch, ll2ledger, news, schedule  # noqa: E402
 from test_ascent_move import page, rec  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("launch_cli_archive", ROOT / "tools" / "launch.py")
@@ -219,10 +219,8 @@ def release_copies(root: Path) -> None:
 
 
 class RunTree:
-    """A real offline run, made once: the cache's GNSS state from earlier runs, collect, the release copies, build."""
+    """A real offline run, made once: collect, the release copies, build."""
     tmp: Path | None = None
-    old_run: str = ""
-    day_file: str = ""
 
     @classmethod
     def make(cls) -> Path:
@@ -232,16 +230,6 @@ class RunTree:
         for d in RUN_INPUTS:
             shutil.copytree(ROOT / d, tmp / d)
         trimmed_history(ROOT / "history", tmp / "history")
-        # What the Actions cache gives back from earlier runs: the GNSS store with its run log, and a closed day file.
-        now = datetime.now(timezone.utc).replace(microsecond=0)
-        cls.old_run = (now - timedelta(days=gnss.RUNS_KEEP_DAYS - 1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        cls.day_file = (now - timedelta(days=3)).strftime("%Y-%m-%d")
-        g = tmp / "data" / "gnss"
-        (g / "days").mkdir(parents=True)
-        (g / "store.json").write_text(json.dumps({**gnss.empty(), "runs": [{"at": cls.old_run, "status": "ok"}]}),
-                                      encoding="utf-8", newline="\n")
-        (g / "days" / f"{cls.day_file}.json").write_text(json.dumps({"day": cls.day_file, "n": 0, "notices": []}),
-                                                         encoding="utf-8", newline="\n")
         cli.collect(tmp, getter=network)
         release_copies(tmp)
         cli.build_site(tmp)
@@ -306,7 +294,7 @@ class TestWorkflowLanes(unittest.TestCase):
         # The Actions cache (evicted after 7 days unused) holds these paths; the cache key's path list is unchanged.
         save = STEPS["Keep this run's state for the next run"]
         cached = re.findall(r"(?m)^\s{12}(\S+)\s*$", save.split("path: |", 1)[1].split("key:", 1)[0])
-        self.assertEqual(cached, ["data/snapshot.json", "data/ledger.json", "data/gnss"])
+        self.assertEqual(cached, ["data/snapshot.json", "data/ledger.json"])
         restore = STEPS["Last run's state from the Actions cache (none on the first run)"]
         self.assertEqual(re.findall(r"(?m)^\s{12}(\S+)\s*$", restore.split("path: |", 1)[1].split("key:", 1)[0]),
                          cached)
@@ -398,28 +386,20 @@ class TestEveryRunFileIsArchived(unittest.TestCase):
         self.assertEqual({p: s for p, s in got.items() if want[p] != s}, {}, "restored bytes differ")
         # What other programs read from the site, every store collect keeps, and the source copies' licences.
         for p in ("site/data/snapshot.json", "site/data/feed.geojson", "site/data/launches.json",
-                  "site/data/gnss-notams/index.json", f"site/data/gnss-notams/{RunTree.day_file}.json",
                   "data/snapshot.json", "data/ledger.json", "data/nms-closures.json", "data/upcoming-store.json",
-                  "data/ll2-ledger.json", "data/gnss/store.json", f"data/gnss/days/{RunTree.day_file}.json",
+                  "data/ll2-ledger.json",
                   "data/raw/index.jsonl", "history/ledger.json", "history/history.json", "history/nfc.json",
                   "history/joey.json", "history/wayback.json", "history/NOTAMFORCHINA-LICENSE.txt",
                   "history/JOEY-NOTAMS-LICENSE.txt"):
             self.assertIn(p, got)
 
-    def test_removed_trimmed_or_replaced_files_stay_restorable(self):
+    def test_removed_or_replaced_files_stay_restorable(self):
         root = self.run_root
-        paths = ("history/wayback.json", "data/gnss/store.json", "data/snapshot.json", "data/ledger.json",
-                 "site/data/launches.json")
+        paths = ("history/wayback.json", "data/snapshot.json", "data/ledger.json", "site/data/launches.json")
         old = {p: (root / p).read_bytes() for p in paths}
-        self.assertIn(RunTree.old_run.encode(), old["data/gnss/store.json"])
         try:
-            # The next run: a history file no longer committed (a cap), the GNSS run log trimmed as gnss.prune
-            # does once the old run is past RUNS_KEEP_DAYS, a new snapshot and ledger, a new deploy.
+            # The next run: a history file no longer committed (a cap), a new snapshot and ledger, a new deploy.
             (root / "history/wayback.json").unlink()
-            s = json.loads(old["data/gnss/store.json"])
-            s = gnss.prune(s, datetime.now(timezone.utc) + timedelta(days=2))
-            self.assertNotIn(RunTree.old_run, json.dumps(s))
-            (root / "data/gnss/store.json").write_text(json.dumps(s), encoding="utf-8", newline="\n")
             for p in ("data/snapshot.json", "data/ledger.json"):
                 (root / p).write_bytes(old[p].replace(b"{", b'{"run":2,', 1))
             (root / "site/data/launches.json").write_bytes(old["site/data/launches.json"] + b"\n")
@@ -467,14 +447,11 @@ class TestStateFromTheArchive(unittest.TestCase):
         self.assertEqual(arg(call, "--dest"), ["$RUNNER_TEMP/archive-state"])        # not data/ itself
         self.assertNotIn("exit 1", text)
         self.assertNotIn("::error::", text)
-        # What it may fill: the Actions cache's own paths except gnss/, and the stores collect reads back from release
-        # `ledger` (data/ledger.json, filed there as launch-ledger.json, is a cache path). gnss/ never: with a local
-        # copy, gnss.restore no longer stops a run whose site is unreadable, and publishes the older copy instead.
+        # What it may fill: the Actions cache's own paths, and the stores collect reads back from release
+        # `ledger` (data/ledger.json, filed there as launch-ledger.json, is a cache path).
         cached, released = re.findall(r"for f in ([^;]+); do", text)
         cache_paths = re.findall(r"(?m)^\s{12}data/(\S+)\s*$", STEPS["Keep this run's state for the next run"])
-        self.assertIn("gnss", cache_paths)
-        self.assertNotIn("gnss", " ".join(cached.split() + released.split()))
-        self.assertEqual(cached.split(), [p for p in cache_paths if p != "gnss"])
+        self.assertEqual(cached.split(), cache_paths)
         self.assertEqual(set(released.split()), {cli.STORE["upcoming"], cli.STORE["ll2"], cli.STORE["compare"],
                                                  cli.RELEASE_COPY["closures"]})
         self.assertNotIn("2>/dev/null || true", text)          # a failed listing is not read as "the release is empty"
@@ -501,20 +478,18 @@ class TestStateFromTheArchive(unittest.TestCase):
             runner_temp = td / "runner-temp"
             argv = [t.replace("$RUNNER_TEMP", str(runner_temp)) for t in call]
             self.assertEqual(run_archive(argv, fresh, td / "store"), 0)
-            # Every name the step can give (gnss/ is never one; TestFillStepShell checks the step's choice).
-            names = sorted({rel.split("/")[0] for rel in tree(run_root / "data")} - {"raw", "release-copy", "gnss"})
+            # Every name the step can give (TestFillStepShell checks the step's choice).
+            names = sorted({rel.split("/")[0] for rel in tree(run_root / "data")} - {"raw", "release-copy"})
             r = subprocess.run([sys.executable, "-", str(runner_temp / "archive-state"), "data", *names],
                                input=fill_script(), cwd=fresh, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             got = tree(fresh / "data")
             want = {rel: sha for rel, sha in tree(run_root / "data").items()
-                    if not rel.startswith(("raw/", "release-copy/", "gnss/"))}
+                    if not rel.startswith(("raw/", "release-copy/"))}
             self.assertEqual(got.pop("snapshot.json"), hashlib.sha256(b'{"from": "the Actions cache"}\n').hexdigest())
             self.assertEqual(got, {k: v for k, v in want.items() if k != "snapshot.json"})
             for p in ("ledger.json", "nms-closures.json", "upcoming-store.json", "ll2-ledger.json"):
                 self.assertIn(p, got)
-            self.assertIn("gnss/store.json", tree(runner_temp / "archive-state"))   # restored, and still not copied
-            self.assertFalse(any(p.startswith("gnss/") for p in got))
             self.assertIn(f"{len(got)} files from the private archive", r.stdout)
 
 
@@ -532,9 +507,10 @@ shutil.copytree(os.environ["FAKE_ARCHIVE_SNAPSHOT"], argv[argv.index("--dest") +
 '''
 RELEASE_ALL = ("ascent-compare.json", "launch-ledger.json", "ll2-ledger.json", "nms-closures.json",
                "upcoming-store.json")
-CACHE_FILES = ["gnss/days/2026-11-20.json", "gnss/index.json", "gnss/store.json", "ledger.json", "snapshot.json"]
-# What a cache miss fills: the cache's paths except gnss/, which gnss.restore rebuilds from the published site.
+# What a cache miss fills: the cache's paths.
 MISS_FILLS = ["ledger.json", "snapshot.json"]
+# In the archive's older snapshots, from a lane Launch no longer has: never copied back.
+RETIRED_FILES = ["gnss/days/2026-11-20.json", "gnss/index.json", "gnss/store.json"]
 
 
 def fill_run(run_dir: Path, work: Path, archived: Path, release: list[str] | None, token: str = "archive-token",
@@ -566,7 +542,7 @@ class TestFillStepShell(unittest.TestCase):
     """Which archived files the step may copy into data/, case by case. The archive's newest `state` can be older
     than release `ledger`, so a store the release holds is filled only when the release was listed and lacks it."""
 
-    ARCHIVED = (*CACHE_FILES, "upcoming-store.json", "ll2-ledger.json", "nms-closures.json", "ascent-compare.json",
+    ARCHIVED = (*MISS_FILLS, *RETIRED_FILES, "upcoming-store.json", "ll2-ledger.json", "nms-closures.json", "ascent-compare.json",
                 "launches.json")
 
     def setUp(self):
@@ -579,7 +555,7 @@ class TestFillStepShell(unittest.TestCase):
         self.run_dir = self.td / "run"
 
     def cache_hit(self):
-        for rel in ("snapshot.json", "ledger.json", "gnss/store.json"):
+        for rel in MISS_FILLS:
             p = self.run_dir / "data" / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('{"from": "the Actions cache"}\n', encoding="utf-8")
@@ -600,14 +576,11 @@ class TestFillStepShell(unittest.TestCase):
 
     def test_cache_miss_fills_only_the_cache_paths_while_the_release_holds_its_stores(self):
         filled, read, _, _ = self.fill(list(RELEASE_ALL))
-        self.assertEqual(filled, MISS_FILLS)       # not gnss/, the Ascent stores, the NMS ledger or anything else
+        self.assertEqual(filled, MISS_FILLS)       # not the Ascent stores, the NMS ledger or anything else
         self.assertIn("restore --program launch --lane state", read)
         self.assertIn("token=archive-token", read)
 
-    def test_cache_miss_never_fills_the_gnss_store(self):
-        # With a local index.json and store.json, gnss.restore reads an unreadable site as "keep the local copy" and
-        # publish writes the index and day files from it: an older archived copy would replace the site's newer set.
-        # Without one, the same run stops (Unreachable). Whatever the release holds, the fill leaves gnss/ alone.
+    def test_a_retired_lanes_files_in_the_archive_are_never_copied_back(self):
         for release in (list(RELEASE_ALL), None, []):
             with self.subTest(release=release):
                 shutil.rmtree(self.run_dir, ignore_errors=True)
@@ -758,21 +731,6 @@ class TestArchiveOlderThanRelease(unittest.TestCase):
                ["records"]}
         archived = json.loads((self.archived / "upcoming-store.json").read_text(encoding="utf-8"))
         self.assertLessEqual({r["id"] for r in archived["records"]}, got)
-
-    def test_cache_miss_and_site_unreadable_stops_before_the_gnss_files_are_written(self):
-        # The archive holds an older gnss/ (store, index, day files). Were it filled, gnss.restore would read the
-        # site's 502 as "keep the local copy" and publish would write the index and day files from the archive alone.
-        self.assertTrue((self.archived / "gnss" / "index.json").exists())
-        root, net = self.run_case("gnss-site-502", list(RELEASE_ALL), True)
-        self.assertFalse((root / "data" / "gnss").exists(), "gnss/ filled from the older archive")
-
-        def site_down(url: str, timeout: int = 0) -> bytes:
-            if url.startswith(gnss.PUBLISHED):
-                raise urllib.error.HTTPError(url, 502, "Bad Gateway", {}, None)
-            return net(url, timeout)
-        with self.assertRaises(gnss.Unreachable):
-            cli.collect(root, getter=site_down)
-        self.assertFalse((root / "data" / "gnss" / "index.json").exists())
 
 
 # ---------- the deploy step's output gates the site lane ----------

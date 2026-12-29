@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from launch import gnss, nms, timing  # noqa: E402
+from launch import fetch, nms, timing  # noqa: E402
 
 NOW = datetime(2026, 11, 17, 12, 0, tzinfo=timezone.utc)
 
@@ -302,24 +302,27 @@ class FromCordon(unittest.TestCase):
         t0 = datetime.now(timezone.utc)
         soon = ((t0 - timedelta(hours=1)).strftime("%y%m%d%H%M"), (t0 + timedelta(days=2)).strftime("%y%m%d%H%M"))
         site = {nms.CORDON_NOTAMS + "index.json": INDEX,
-                nms.CORDON_NOTAMS + "launch-areas.json": {"type": "FeatureCollection", "features": [feat(icao(b=soon[0], c=soon[1]))]},
-                nms.CORDON_NOTAMS + "gnss.json": {"type": "FeatureCollection", "features": []}}
+                nms.CORDON_NOTAMS + "launch-areas.json": {"type": "FeatureCollection", "features": [feat(icao(b=soon[0], c=soon[1]))]}}
         asked = []
 
         def getter(url, timeout=0):
             asked.append(url)
-            if url not in site:   # Launch's own published GNSS files: none yet
-                raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
             return json.dumps(site[url]).encode()
         with tempfile.TemporaryDirectory() as t:
             raw = Path(t) / "data" / "raw"
             result, recs = mod["_lane_nms"](raw, {}, getter)
-            self.assertTrue((Path(t) / "data" / "gnss" / "store.json").exists())
-        self.assertEqual([u for u in asked if u in site], list(site))
-        self.assertTrue(all(u in site or u.startswith(gnss.PUBLISHED) for u in asked))
+            self.assertFalse((Path(t) / "data" / "gnss").exists())
+        self.assertEqual(asked, list(site))      # Cordon's index and one subset; its gnss subset is not read
         self.assertTrue(all("faa.gov" not in u for u in asked))
         self.assertEqual(len(result["nms"]["notices"]), 1)
-        self.assertEqual(len(recs), 3)
+        self.assertEqual(len(recs), 2)
+
+    def test_html_page_reads_as_a_404(self):
+        self.assertEqual(fetch.published_json(b'{"n": 1}'), {"n": 1})
+        for page in (b"<!DOCTYPE html><html><head>", b"\n<html>"):
+            with self.assertRaises(fetch.NotPublished) as cm:
+                fetch.published_json(page)
+            self.assertEqual(cm.exception.code, 404)     # the ledgers read it as "not there", like a 404
 
     def test_areas_leave_fdc_to_tfr_lane(self):
         st = {"notices": [{"number": "6/7113", "classification": "FDC", "fir": None, "start": "2026-11-18T00:00:00Z",

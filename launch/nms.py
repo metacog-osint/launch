@@ -4,7 +4,7 @@ Cordon is the suite's one NMS reader (decided 18 Nov 2026): it holds the only ke
 FAA allows and the deltas, and publishes subset files of the active set at
 https://cordon.theintelligence.company/data/notams/ (index.json; Cordon's cordon/nms.py). Launch reads its
 `launch-areas` subset (restricted, danger and prohibited areas, warnings and "other" notices reaching FL100, not
-permanent, open at most 62 days) and applies its own rules here (keep()); launch/gnss.py reads the `gnss` subset.
+permanent, open at most 62 days) and applies its own rules here (keep()). The `gnss` subset is published by Cordon itself (data/gnss-notams/).
 Launch makes no FAA request and holds no NMS keys. From 16 to 19 Nov 2026 Launch read NMS itself; that client
 moved to Cordon.
 
@@ -23,10 +23,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import joey, notam, timing
-from .gnss import EMAIL, EMAIL_NOTE
 
 CORDON_NOTAMS = "https://cordon.theintelligence.company/data/notams/"   # Cordon's index.json and subsets
 SUBSET = "launch-areas"
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+EMAIL_NOTE = "[email address removed]"
 SOURCE_NOTE = ("NOTAMs read through the FAA NOTAM Management Service API (NMS-API). Not FAA data as published "
                "by Launch, and not the authoritative source for NOTAMs issued outside the United States.")
 

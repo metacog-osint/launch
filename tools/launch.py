@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (asat, atom, baserates, catalog, changelog, claimcall, closurecalls, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
+from launch import (asat, atom, baserates, catalog, changelog, claimcall, closurecalls, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, rerate, reports, seawarn,
@@ -522,7 +522,7 @@ def release_copy(name: str, data_dir: Path, getter=None) -> tuple[dict | None, E
     release_get: an unconfirmed 404 comes back as ReleaseUnreadable)."""
     try:
         body = release_get(_ledger_tag(), name, data_dir, getter)
-        doc = gnss.published_json(body)
+        doc = fetch.published_json(body)
         return doc, None
     except Exception as exc:  # noqa: BLE001
         return None, exc
@@ -544,7 +544,7 @@ def dated_copy(stem: str, now_iso: str, data_dir: Path, getter=None, archive=Non
         try:
             body = release_get(f"ledger-{d.year}-q{(d.month - 1) // 3 + 1}", f"{stem}-{d.isoformat()}.json",
                                data_dir, getter, "launch-release-dated")
-            return gnss.published_json(body), d.isoformat(), None
+            return fetch.published_json(body), d.isoformat(), None
         except Exception as exc:  # noqa: BLE001
             if err is None and getattr(exc, "code", None) != 404:
                 err = exc
@@ -787,7 +787,7 @@ def update_nms_ledger(snap: dict, data_dir: Path, getter=None, archive=None, roo
     published, status, pub_exc = None, {"status": "ok"}, None
     try:
         body, _ = fetch.fetch("launch-nms-closures", nms.LEDGER_URL, data_dir / "raw", "json", getter=getter)
-        published = gnss.published_json(body)   # Pages' 200 HTML fallback for an undeployed path = not published
+        published = fetch.published_json(body)   # Pages' 200 HTML fallback for an undeployed path = not published
     except Exception as exc:  # noqa: BLE001
         pub_exc = exc
     released, rel_exc = release_copy(RELEASE_COPY["closures"], data_dir, getter)   # the durable copy (ideas#222)
@@ -867,7 +867,7 @@ def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -
     published, pub_exc = None, None
     try:
         body, _ = fetch.fetch("launch-reports", reports.LOG_URL, data_dir / "raw", "json", getter=getter)
-        published = gnss.published_json(body)
+        published = fetch.published_json(body)
         # Since the split (reports.split) the published data/reports.json holds the recent years and lists every
         # year's file: the published copy is all of them. One part that cannot be read makes the copy unreadable,
         # 404 included, since the index says it is there.
@@ -877,7 +877,7 @@ def update_reports(snap: dict, data_dir: Path, root: Path = ROOT, getter=None) -
             for p in paths:
                 pbody, _ = fetch.fetch("launch-reports-" + Path(p).stem, SITE_ROOT + p, data_dir / "raw", "json",
                                        getter=getter)
-                parts.append(gnss.published_json(pbody))
+                parts.append(fetch.published_json(pbody))
             published = reports.joined(published, parts)
     except Exception as exc:  # noqa: BLE001
         if published is not None:   # the index was read and a part was not
@@ -1037,7 +1037,7 @@ def update_planes(snap: dict, data_dir: Path, root: Path, tim: dict, getter=None
         try:
             body, _ = fetch.fetch("launch-node-sets", SITE_DATA + "node-sets.json", data_dir / "raw", "json",
                                   getter=getter)
-            published = gnss.published_json(body)
+            published = fetch.published_json(body)
         except Exception as exc:  # noqa: BLE001
             pub_exc = exc
         fresh = (snap.get("orbit") or {}).get("first_sets") or []
@@ -1093,7 +1093,7 @@ def update_estsets(rows: list[dict], upcoming: list[dict], altitudes: dict, data
     published, pub_exc = None, None
     try:
         body, _ = fetch.fetch("launch-estsets", SITE_DATA + "estsets.json", data_dir / "raw", "json", getter=getter)
-        published = gnss.published_json(body)
+        published = fetch.published_json(body)
     except Exception as exc:  # noqa: BLE001
         pub_exc = exc
     if prev is None and published is None and pub_exc is not None and getattr(pub_exc, "code", None) != 404:
@@ -1117,7 +1117,7 @@ def update_predictions(snap: dict, data_dir: Path, getter=None) -> dict:
     try:
         body, _ = fetch.fetch("launch-predictions", SITE_DATA + "predictions.json", data_dir / "raw", "json",
                               getter=getter)
-        published = gnss.published_json(body)
+        published = fetch.published_json(body)
     except Exception as e:  # noqa: BLE001
         exc = e
     if prev is None and published is None and exc is not None and getattr(exc, "code", None) != 404:
@@ -1231,7 +1231,7 @@ def _lane_cordon(raw_dir: Path, prev: dict, getter):
 
 def _lane_nms(raw_dir: Path, prev: dict, getter):
     """FAA NMS-API NOTAMs through Cordon, the suite's one NMS reader (launch/nms.py): its index, then the
-    launch-areas and gnss subsets, the active set at Cordon's last pull. No FAA request. Until Cordon has published
+    launch-areas subset, the active set at Cordon's last pull. No FAA request. Until Cordon has published
     its subsets the lane fails, so the last good NMS areas stay (collect keeps a failed lane's previous copy)."""
     now = datetime.now(timezone.utc)
     body, rec = fetch.fetch("cordon-notams", nms.CORDON_NOTAMS + "index.json", raw_dir, "json", getter=getter)
@@ -1239,30 +1239,17 @@ def _lane_nms(raw_dir: Path, prev: dict, getter):
     files = {s["name"]: s for s in index.get("subsets") or []}
     if nms.SUBSET not in files:
         raise RuntimeError(f"Cordon's NOTAM index lists no {nms.SUBSET} subset (lane {index.get('lane_status')})")
-    recs, feats = [rec], {}
-    for name in (nms.SUBSET, "gnss"):
-        if name not in files:
-            continue
-        b, r = fetch.fetch("cordon-notams", nms.CORDON_NOTAMS + files[name]["file"], raw_dir, "json",
-                           getter=getter, gz=True)
-        feats[name] = nms.features(json.loads(b))
-        recs.append(r)
-    state = nms.from_set(feats[nms.SUBSET], index, nms.past_areas(ROOT), now)
+    b, r = fetch.fetch("cordon-notams", nms.CORDON_NOTAMS + files[nms.SUBSET]["file"], raw_dir, "json",
+                       getter=getter, gz=True)
+    feats = nms.features(json.loads(b))
+    state = nms.from_set(feats, index, nms.past_areas(ROOT), now)
     # The launch-worded notices the lane leaves out, for review (ideas#1011): data/ only, never the site or snapshot.
     try:
-        (raw_dir.parent / nms.DROPPED_FILE).write_text(dump(nms.dropped(feats[nms.SUBSET], now), compact=True),
+        (raw_dir.parent / nms.DROPPED_FILE).write_text(dump(nms.dropped(feats, now), compact=True),
                                                        encoding="utf-8", newline="\n")
     except Exception as exc:  # noqa: BLE001  the list never fails the lane
         state["counts"]["dropped_list"] = f"not written: {type(exc).__name__}"
-    if "gnss" in feats:  # GPS/GNSS NOTAMs for Noisefloor (launch/gnss.py): Cordon's set is the whole active set
-        gpath = raw_dir.parent / "gnss" / "store.json"
-        gnss.restore(gpath.parent, getter or fetch.get)   # the published store and days first: nothing lost
-        g = gnss.update(gnss.load(gpath), feats["gnss"], "bulk", now, index.get("env"))
-        g["bulk_at"], g["pulled_to"] = index.get("bulk_at"), index.get("pulled_to") or g.get("pulled_to")
-        gpath.parent.mkdir(parents=True, exist_ok=True)
-        gpath.write_text(json.dumps(g, ensure_ascii=False, separators=(",", ":")) + "\n",
-                         encoding="utf-8", newline="\n")
-    return {"nms": state}, recs
+    return {"nms": state}, [rec, r]
 
 
 def _lane_schedule(raw_dir: Path, prev: dict, getter, snap=None):
@@ -1463,16 +1450,6 @@ def collect(root: Path = ROOT, getter=None, only=None) -> dict:
         except Exception as exc:  # noqa: BLE001  the precedent never fails the run
             snap["lanes"]["gcat_flights"] = {"status": "failed", "error": _err(exc)}
     snap["lanes"]["predictions"] = update_predictions(snap, data_dir, getter)
-    # GPS/GNSS NOTAMs from the nms lane's pulls, for Noisefloor: data/gnss/ -> site/data/gnss-notams/.
-    if not only or "nms" in only:
-        try:
-            snap["lanes"]["nms"]["gnss"] = gnss.publish(data_dir / "gnss", datetime.now(timezone.utc),
-                                                        snap["lanes"]["nms"], nms.SOURCE_NOTE,
-                                                        getter or fetch.get)
-        except gnss.Unreachable:  # no local copy and the site unreadable: stop, never publish a smaller set
-            raise
-        except Exception as exc:  # otherwise the subset never fails the run
-            snap["lanes"]["nms"]["gnss"] = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"[:200]}
     snap_path.write_text(dump(snap), encoding="utf-8", newline="\n")
     return snap
 
@@ -1819,7 +1796,6 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
             sc = json.loads(files[predictions.SCORES_PATH])
             sc["lead_over_ll2"] = ll2lead.build(sc, cl_doc, json.loads(files[predictions.PATH]) if predictions.PATH in files else None)
             files[predictions.SCORES_PATH] = dump(sc, compact=True)
-    files.update(gnss.site_files(root / "data" / "gnss"))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on
     # the release `ledger`.
@@ -1881,7 +1857,7 @@ FEED_KINDS = ("tfr", "match", "upcoming", "flown", "test-area", "call")
 
 
 # Cloudflare Pages, Free plan (developers.cloudflare.com/pages/platform/limits, read 19 Nov 2026): 25 MiB per file,
-# 20,000 files per site. The files kept for good (data/nms-closures.json, data/gnss-notams/all.json) grow without
+# 20,000 files per site. The file kept for good (data/nms-closures.json) grows without
 # end, so check warns well ahead and fails before a deploy would be refused; the fix is splitting a file by year.
 PAGES_FILE_LIMIT = 25 * 1024 * 1024
 SIZE_WARN, SIZE_FAIL = 20 * 1024 * 1024, 24 * 1024 * 1024

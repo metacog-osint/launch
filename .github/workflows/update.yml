@@ -22,9 +22,8 @@ name: update
 #
 # Secrets: CLOUDFLARE_PAGES_TOKEN and repo variable CLOUDFLARE_ACCOUNT_ID. No FAA NMS-API keys: Cordon is the
 # suite's one NMS reader (18 Nov 2026), and the nms lane reads Cordon's published NOTAM subsets (launch/nms.py).
-# The GPS/GNSS NOTAM files (launch/gnss.py, for Noisefloor) keep their state and day files in data/gnss/, cached
-# with the rest. The ledger of every NMS closure notice ever kept (data/nms-closures.json) is not cached: each run
-# unions it with the published copy and the release copy (ideas#222). Both are kept for good. Never change the path list below: actions/cache keys
+# The ledger of every NMS closure notice ever kept (data/nms-closures.json) is not cached: each run
+# unions it with the published copy and the release copy (ideas#222). It is kept for good. Never change the path list below: actions/cache keys
 # an entry's version on it, so a changed list finds no earlier state (19 Nov 2026, run 44461432466).
 #
 # Ascent move (19 Nov 2026): the schedule lane makes one Launch Library 2 upcoming request a run, the LL2 ledger one
@@ -71,7 +70,6 @@ jobs:
           path: |
             data/snapshot.json
             data/ledger.json
-            data/gnss
           key: launch-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: launch-state-
       - name: Say so when there was no state
@@ -81,9 +79,7 @@ jobs:
       # archive's newest copy can be older than release `ledger` (a run whose archive step failed after it uploaded
       # the release), so it fills only what neither the cache nor the release can give:
       #   - the cache's snapshot.json and ledger.json where data/ has none, which is a cache miss. collect unions the
-      #     ledger with the release and published copies, the newer record winning. The cache's gnss/ is never
-      #     filled: gnss.restore rebuilds it from the published site, and stops the run when there is no local copy
-      #     and the site is unreadable, which an older archived copy would switch off;
+      #     ledger with the release and published copies, the newer record winning;
       #   - a store release `ledger` holds (upcoming store, LL2 ledger, NMS closure ledger, comparison) only when the
       #     release was listed and lacks it. When the release cannot be listed, none is filled, so collect's guard
       #     (no local copy and an unreadable release stops the run) still holds and an older copy never goes over a
@@ -194,7 +190,6 @@ jobs:
           path: |
             data/snapshot.json
             data/ledger.json
-            data/gnss
           key: launch-state-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Deploy site/ to Cloudflare Pages
         id: deploy
@@ -243,9 +238,8 @@ jobs:
       #   raw      data/raw: this run's source replies and their fetch index, which the runner discards. Whenever
       #            collect fetched any, even in a run that failed later.
       #   state    data/ without data/raw and the release copies (byte copies of data/ files): the snapshot, the
-      #            launch ledger, the NMS closure ledger, the GNSS NOTAM store and day files, and the Ascent stores.
-      #            The Actions cache keeps them 7 days, release `ledger` replaces them each run, and the GNSS
-      #            store trims its run log. collect reads this lane's launch and closure ledgers when release
+      #            launch ledger, the NMS closure ledger and the Ascent stores.
+      #            The Actions cache keeps them 7 days, release `ledger` replaces them each run. collect reads this lane's launch and closure ledgers when release
       #            `ledger` lacks them and no dated copy is readable. Once collect succeeded; the
       #            step before collect reads this lane back.
       #   history  history/ as checked out: the committed baseline and the charted, NotamForChina, Joey0609 and
