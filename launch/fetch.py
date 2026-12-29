@@ -29,6 +29,21 @@ def get(url: str, timeout: int = 120) -> bytes:
         return resp.read()
 
 
+class NotPublished(Exception):
+    """The site answered, but not with the file: a 404, or Cloudflare Pages' 200 HTML fallback page."""
+    code = 404
+
+
+def published_json(body: bytes):
+    """A published JSON file's content. Cloudflare Pages answers a path that is not deployed with the site's index
+    page (HTTP 200, text/html; measured 19 Nov 2026), so an HTML body means not published (NotPublished), not an
+    unreadable site."""
+    head = body.lstrip()[:15].lower()
+    if head.startswith((b"<!doctype", b"<html")):
+        raise NotPublished("the site answered with its HTML page: not published")
+    return json.loads(body)
+
+
 def last_modified(url: str, timeout: int = 30) -> str | None:
     """The Last-Modified header from a HEAD request, or None if the server gives none."""
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA, "Accept": "*/*"})
