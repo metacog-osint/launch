@@ -182,6 +182,10 @@ class EventRules(unittest.TestCase):
     """Two rules added on 15 Nov 2026, tested on single events."""
     NAME = "3 Mar 30_0303 UTC_Testrocket-3_Payload"
 
+    @classmethod
+    def setUpClass(cls):
+        history.use_terms(TERMS)
+
     def event(self, *placemarks):
         return history._event({"layer": "2026 - Previous Chinese Launches", "name": self.NAME,
                                "placemarks": [{"desc": d, "geoms": g} for d, g in placemarks]})
