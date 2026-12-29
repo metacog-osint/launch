@@ -1,4 +1,5 @@
-"""Launch's contract-v2 feed (tic-feed/2, GeoJSON). Observations, tier routine except one rule: a space operations
+"""Launch's contract-v2 feed (tic-feed/2, GeoJSON). Observations, and Launch's own calls as items of kind forecast
+(_call_item, launch-1.89), which are always tier routine. Observations are tier routine except one rule: a space operations
 TFR the FAA issued within NEW_HOURS is an anomaly against the TFRs in force NEW_HOURS earlier (the rule Cordon used
 for these TFRs before it left them to Launch, 14 Nov 2026). Items:
   - each FAA SPACE OPERATIONS TFR in the active list (its polygon);
@@ -12,6 +13,9 @@ for these TFRs before it left them to Launch, 14 Nov 2026). Items:
     or press's; a closure record's time is the closure window's opening, not a launch time. A closure's item says which
     earlier launches used its areas and the vehicle they point to, or a plain word and the reason
     (repeats.py, nocall.py).
+  - each of Launch's calls on a closure with no listing (closurecalls.py): that no launch flies, and the vehicle if one
+    does, ids `launch:call:no-launch:<notice key>` and `launch:call:vehicle:<notice key>`, kind `forecast`, with the
+    probability, its likelihood term, a separate confidence and the rule that settles it, as recorded and scored;
   - each launch flown in the last FLOWN_DAYS days (launch-1.4), from Launch's own History record (data/launches.json:
     GCAT's launch list joined with Launch Library 2 and the closure areas kept with the launch), at the pad. Id
     `launch:flown:ll2:<LL2 id>` when Launch Library 2 holds the launch, else `launch:flown:gcat:<GCAT tag>`, so the
@@ -34,12 +38,12 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
-from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
+from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo, likelihood  # noqa: E402
 
-from . import repeats, reported, testareas  # noqa: E402
+from . import closurecalls, predictions, repeats, reported, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.88"
+METHOD = "launch-1.89"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -286,7 +290,9 @@ def _upcoming_item(r: dict, generated: str, read_at: str, notice_src: dict, read
                    + (f" An area of it also lies in a listed missile test area: {row['test_area']['name']}."
                       if row and row.get("test_area") else "")
                    + " Closures are also issued for tests and other activity, and some are cancelled: this says a "
-                   "closure exists and no launch is listed for it, not that a launch is coming.")
+                   "closure exists and no launch is listed for it, not that a launch is coming."
+                   + (" Launch's own calls on it are separate items of kind forecast." if row and row.get("launch_call")
+                      else ""))
         sources = [{**x, "accessed_at": read_at} for x in srcs]
     else:
         mission_bits = [b for b in (r.get("mission_type"), r.get("orbit_name")) if b and b != "Unknown"]
@@ -366,6 +372,75 @@ def _space_weather(props: dict, rec: dict | None, kind: str, key: str | None = N
         props["measures"][key] = figures
     else:
         props["measures"].update(figures)
+
+
+def _call_item(what: str, u: dict, e: dict, areas: list[dict], generated: str, reads: dict) -> dict | None:
+    """One of Launch's calls on a closure with no listed launch as a forecast: `what` is "no_launch" or "vehicle", `u` the
+    closure's row, `e` its entry in the prediction record. None where Launch gave no figure."""
+    x = e["readings"].get(what) or {}
+    if not x.get("made"):
+        return None
+    key, site = e["id"].split(":", 1)[1], e.get("site") or u.get("site")
+    opens, ends, by = e["windows"][0][0], e["windows"][-1][1], closurecalls.resolve_by(e)
+    near = f"from within {predictions.LISTED_NM:g} NM of {site} inside one of the closure's windows"
+    if what == "no_launch":
+        words = closurecalls.no_launch(x)
+        title = f"Launch's call: no launch from the closure near {site} ({key})"
+        basis = "The rate says nothing of this closure's own areas."
+        rule = f"True if no launch flew {near} by {predictions.NO_LAUNCH_DAYS} days after the last one closed. Scored by Brier score."
+        other = {"hypothesis": f"A launch flies {near}.",
+                 "tell_apart": "Launch Library 2 or GCAT lists a launch from there at a time inside a window."}
+    else:
+        words = closurecalls.vehicle(x) + repeats._odds(x)[1]
+        title = f"Launch's call: the vehicle, if a launch flies from the closure near {site} ({key}), is {x['value']}"
+        basis = (x.get("why_confidence") or repeats.WHY_CONFIDENCE[x["confidence"]]).rstrip(".")
+        basis = basis[0].upper() + basis[1:] + "."
+        rule = f"True if the launch that flew {near} used {x['value']}. Not scored if none flew. Scored by Brier score."
+        other = {"hypothesis": f"A launch flies {near} on another vehicle.",
+                 "tell_apart": "Launch Library 2 or GCAT names another vehicle for that launch."}
+    words = words[0].upper() + words[1:]
+    before, item_id = x.get("prev") or {}, _subject(f"launch:call:{what.replace('_', '-')}:{key}")
+    prior = before.get("p") if before.get("made") else None
+    moved = likelihood.change(prior, x["p"])
+    if moved == "unchanged" and (prior != x["p"] or before.get("value") != x["value"]):
+        moved = "changed"
+    keys = set(e.get("notices") or [])
+    own = [a for a in areas if (a.get("key") or a.get("id")) in keys and len(a.get("ring") or []) >= 4]
+    srcs = [SRC_CORDON if any(a.get("source") == "cordon-navwarn" for a in own) else None,
+            SRC_NMS if any(a.get("source") == "faa-nms" for a in own) else None,
+            SRC_TFR if any(a.get("source") == "faa-tfr" for a in own) else None, SRC_GCAT]
+    pad = e.get("pad")
+    since = min(_iso(_dt(x.get("since") or generated)), generated)
+    props = {
+        **_base(generated),
+        "kind": "forecast", "status_class": "assessed", "product_category": "estimative",
+        "id": item_id, "subject_id": item_id,
+        "event_start": opens, "event_end": ends,
+        "last_change": moved, "last_change_at": since,
+        "title": title,
+        "summary": f"{words} The closure's windows run from {opens[:16].replace('T', ' ')} to "
+                   f"{ends[:16].replace('T', ' ')} UTC, and no schedule Launch reads lists a launch in them. A call is a "
+                   "forecast and is never an alert.",
+        **likelihood.fields(x["p"]),
+        "confidence": x["confidence"], "confidence_basis": basis,
+        "alternatives": [other],
+        "change_from_prior": moved,
+        **({"change_reason": "The reading was worked out again from the notices and past launches at a later run."}
+           if moved not in ("new", "unchanged") else {}),
+        "resolution": {"rule": rule, "source": "Launch Library 2 and GCAT", "resolve_by": by},
+        "data_as_of": min(_iso(_dt(x["predicted_at"])), generated),
+        "valid_until": by,
+        "countries": _countries(geo.country_at(pad[1], pad[0]) if pad else None),
+        "requirement_ids": ["LA-PIR-3"],
+        "coverage_fraction": 1.0,
+        "precision_class": "area" if own else "none",
+        "visual": {"type": "map", "url": f"{SITE}/#live"},
+        "sources": [{**s, "accessed_at": reads[s["id"]]} for s in srcs if s],
+        "measures": {"record_id": e["id"], "notices": sorted(keys), "call": x["value"], "range": [x["lo"], x["hi"]],
+                     "right": x["right"], "cases": x["cases"], "method": x.get("method"), "since": since,
+                     "fixed": bool(e.get("frozen"))},
+    }
+    return {"type": "Feature", "geometry": _geom([a["ring"] for a in own]) if own else None, "properties": props}
 
 
 def _flown_item(r: dict, generated: str, gcat_at: str, ll2_at: str) -> dict | None:
@@ -584,9 +659,10 @@ def feed_health(lanes: dict, generated: str) -> dict:
     return out
 
 
-def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
+def build_feed(snap: dict, launches: list[dict] | None = None, record: dict | None = None) -> dict:
     """The feed from the run's snapshot and, for the flown-launch items, the History list's records
-    (catalog.build_index; tools/launch.py build_site passes them)."""
+    (catalog.build_index; tools/launch.py build_site passes them). `record`: the prediction record
+    (data/predictions.json), for Launch's calls on closures with no listed launch."""
     generated = snap["generated_at"]
     lanes = snap.get("lanes") or {}
     tfr_at = (lanes.get("tfr") or {}).get("fetched_at") or generated
@@ -631,6 +707,9 @@ def build_feed(snap: dict, launches: list[dict] | None = None) -> dict:
                                                reported.FEED_DAYS) if (x := _reported_item(e, generated, nms_at)))
     features.extend(_test_item(c, generated, nms_at, tests.get("gcat_at"), listed) for c in tests.get("closures") or [])
     gcat_at = (lanes.get("orbit") or {}).get("fetched_at") or generated
+    reads = {"cordon-feed": cor_at, "faa-nms": nms_at, "faa-tfr": tfr_at, "gcat-mcdowell": gcat_at}
+    features.extend(x for u, e in closurecalls.pairs(snap, record) for what in ("no_launch", "vehicle")
+                    if (x := _call_item(what, u, e, listed, generated, reads)))
     # A provisional record comes from the schedule lane's read (catalog.flown_from_ll2), so it is dated to that read.
     flown = [x for x in (_flown_item(r, generated, gcat_at, read_at) for r in launches or []) if x]
     flown.sort(key=lambda f: f["properties"]["event_start"], reverse=True)

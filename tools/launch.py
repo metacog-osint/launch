@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (asat, atom, baserates, catalog, changelog, claimcall, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
+from launch import (asat, atom, baserates, catalog, changelog, claimcall, closurecalls, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, gnss, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, rerate, reports, seawarn,
@@ -1753,7 +1753,12 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
                     snap["generated_at"])
     # NOAA's forecast beside scheduled launches and the measured levels beside flown ones (launch/swx.py).
     swx.attach(index["records"], snap.get("swx"), snap["generated_at"])
-    feed_doc = feed.build_feed(snap, index["records"])
+    # What Launch said of each launch before it flew, frozen, and its scores (launch/predictions.py). Before the feed and
+    # the snapshot, which carry its calls on closures with no listed launch (launch/closurecalls.py).
+    pred_files = build_predictions(root, snap, index["records"], ledger)
+    record = json.loads(pred_files[predictions.PATH])
+    closurecalls.attach(snap, record)
+    feed_doc = feed.build_feed(snap, index["records"], record)
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
              # The charted map's lines are an analyst's guesses, not flight paths: not published.
@@ -1789,8 +1794,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         es_doc = estset.ledger([es_doc], [], estset.first_sets_by_launch(store, index["records"]),
                                es_doc.get("generated_at") or snap.get("generated_at"))
         files["data/estsets.json"] = dump(es_doc, compact=True)
-    # What Launch said of each launch before it flew, frozen, and its scores (launch/predictions.py).
-    files.update(build_predictions(root, snap, index["records"], ledger))
+    files.update(pred_files)
     # Live notices read only in part and causes seen on two scored misses, for the suite watchdog
     # (launch/faults.py, launch/misscause.py); never stops the build.
     files[faults.PATH] = dump(faults.collect(snap.get("areas") or [], snap.get("generated_at") or "",
@@ -1873,7 +1877,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
 
 # The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
 # this run, so a subscription never breaks.
-FEED_KINDS = ("tfr", "match", "upcoming", "flown", "test-area")
+FEED_KINDS = ("tfr", "match", "upcoming", "flown", "test-area", "call")
 
 
 # Cloudflare Pages, Free plan (developers.cloudflare.com/pages/platform/limits, read 19 Nov 2026): 25 MiB per file,

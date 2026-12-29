@@ -1,7 +1,8 @@
-# Launch method (`launch-1.85`, 26 Dec 2026)
+# Launch method (`launch-1.89`, 29 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
-history, and says which scheduled launches coincide with them. Observations only.
+history, and says which scheduled launches coincide with them. Observations, and Launch's own scored calls on them. A call is a
+forecast and is never an alert.
 
 What Launch says of a launch before it flies, the rule that scores it, and how a method change is accepted:
 [predictions.md](predictions.md).
@@ -601,6 +602,13 @@ description, not a rating.
 its expected liftoff and day, and the chance that nothing flies, and each is scored as
 [predictions.md](predictions.md#closure-calls) sets out. Readings that give a probability carry its likelihood term,
 and inclination ranges carry the count of launches behind them.
+
+**The calls shown (launch-1.89, 29 Dec 2026).** The Live card of such a closure gives the chance that no launch flies
+and, where one is named, the vehicle if a launch does, each with its probability; confidence has a sentence of its own.
+The feed carries each as an item of kind `forecast`, with the probability, its likelihood term, a separate confidence,
+the alternative and the rule that settles it. It is always tier `routine`, never `anomaly`. Both are read from the
+prediction record, so what is shown is what is scored, and it no longer changes once the first window has opened. The Method tab
+shows the scores beside the estimate's. How the numbers are made did not change.
 
 **X accounts (launch-1.82, 25 Dec 2026).** Four rows now list the account's X handle, each checked on X. X is read by
 hand in a signed-in browser and never by script; a record from X is dated from its post number and links the post in
