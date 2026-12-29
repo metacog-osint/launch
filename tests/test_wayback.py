@@ -167,6 +167,8 @@ class WarningYear(unittest.TestCase):
         want = [{"start": "2026-12-31T23:00:00Z", "end": "2027-01-01T03:00:00Z"}]
         for issued in (datetime(2026, 12, 30, tzinfo=timezone.utc), datetime(2027, 1, 1, 0, 30, tzinfo=timezone.utc)):
             self.assertEqual(ngawarn.parse_windows("312300Z TO 010300Z JAN", issued)[0], want, issued)
+        ahead = ngawarn.parse_windows("0100Z TO 0300Z DAILY 10 AND 11 AUG", datetime(2027, 1, 4, tzinfo=timezone.utc))[0]
+        self.assertEqual([w["start"] for w in ahead], ["2027-08-10T01:00:00Z", "2027-08-11T01:00:00Z"])
 
 
 if __name__ == "__main__":
