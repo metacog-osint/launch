@@ -125,6 +125,8 @@ EST_INC_DEG = 1.0   # two launches this near in inclination count as one orbit (
 # NMS ledger, 19 Oct to 24 Dec 2026, every site with 10 or more orbital launches since 2016). Short: every window 6 h or
 # less; long: windows to 24 h whose areas fit the site in place. (no launch, notices, measured)
 NO_LAUNCH_RATES = {"short": (135, 185, "2026-12-25"), "long": (13, 16, "2026-12-25")}
+NO_LAUNCH_SINCE = "2026-10-19"   # the ledger's first day, for the words (closurecalls.py)
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 WHY_NO_LAUNCH = ("it is a base rate over closure notices near launch sites, counted one notice at a time, and says "
                  "nothing of this closure's own areas")
 # Calls on a closure with no listed launch besides the estimate (launch-1.83), as ESTIMATES. The site is recorded and

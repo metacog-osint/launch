@@ -753,6 +753,7 @@ function areaCard(key, x, full) {
     if (!row.site) fact("Site", LC.siteNote(row).text);
     if (row.long) fact("Window over 6 h", `Shown because the area fits ${row.site}'s history in place: ${row.long}.`);
     const again = LC.repeatNote(row), call = LC.vehicleCall(row);
+    if (LC.launchCall(row)) fact("Launch's call", LC.launchCall(row), "closure_calls");
     if (again) fact("Area used before", usedBefore(again));
     if (call) fact("Vehicle call", call.text, "vehicle");
     if (LC.estimates([row]).length) {
@@ -806,6 +807,7 @@ function unlistedCard(u) {
   card.append(head, el("p", "small", "Estimated from the earlier launches that used these closure areas. It does not say a launch is coming: closures are also issued for tests and other activity, and some are cancelled."));
   fact("Window", fmt(u.start) + " to " + fmt(u.end, { date: false }) + (u.more_windows ? ` and ${u.more_windows} more` : ""));
   fact("Launch listed", listedNote(u));
+  fact("Launch's call", LC.launchCall(u), "closure_calls");
   LC.estimateFacts(u).forEach(([k, v]) => fact(k, v));
   const call = LC.vehicleCall(u), pay = LC.payloadCall({ call: u.call });
   if (call) fact("Vehicle call", call.text, "vehicle");

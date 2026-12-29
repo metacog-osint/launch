@@ -259,6 +259,9 @@ totals in `closure_calls`). The rules were written before any of them was compar
   the chance given, against whether a launch flew from within 100 NM of the site in a window. It is a hit when the
   likelier side came true.
 
+From launch-1.89 (29 Dec 2026) the Live card and the feed show the chance of no launch and the vehicle call as they stand
+in this record (`launch/closurecalls.py`), and the Method tab shows the totals.
+
 Every reading that gives a probability also carries its likelihood term (`likelihood`, the ICD 203 scale in
 `doctrine/kit`), kept apart from its confidence. The inclination range of a listed launch and of a closure's estimate
 carries the count of past launches it rests on (`launches`). Neither changes a reading or a hit rule.

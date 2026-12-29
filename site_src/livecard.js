@@ -9,6 +9,7 @@
    payloadCall() the payload series those launches point to, with the chance it is right, or a plain word and the reason
                  (nocall.js).
    vehicleCall() the same for the vehicle behind a closure with no listed launch (the snapshot's `unlisted` rows).
+   launchCall()  Launch's own calls on that closure, as recorded and scored (launch/closurecalls.py words them).
    siteNote()    that closure's site: the site and its distance, or, where its areas fit no one site, "Unclear" and
                  each area's bearing and distance (launch/unlisted.py `geometry`).
    estimates()   the closures with no listed launch whose areas earlier launches used and that have an estimated
@@ -220,6 +221,10 @@ export function vehicleCall(u) {
     text: `If a launch flies, ${odds(c)}. ${earlier(c)} on this closure area used ` +
       `${c.value}. ${basis(c)}` };
 }
+
+/* Launch's own calls on a closure with no listed launch: that nothing flies, and the vehicle if a launch does. "" where the
+   record holds none. */
+export const launchCall = (u) => String((u && u.launch_call) || "").replace(/^Launch's call: ./, (x) => x.slice(-1).toUpperCase());
 
 /* The vehicle call of a scheduled launch beside the listing's (launch/repeats.py listed_vehicle, launch-1.61):
    { made, agrees, short, text }, null where no call is made (the listing's vehicle then stands alone). */

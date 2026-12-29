@@ -187,6 +187,7 @@ export const ENTRIES = [
   },
 ];
 export const KEYS = ENTRIES.map((e) => e.key);
+export const CALLS_KEY = "closure_calls";   // the section on closures with no listed launch, linked from the Live card
 
 /* A doc path from scores.json ("doctrine/predictions.md#liftoff") or a full address, as a link. */
 export function docUrl(doc) {
@@ -197,7 +198,7 @@ export function docUrl(doc) {
 /* "#method?inclination" -> "inclination"; anything else -> null. */
 export function target(hash) {
   const m = /^#?method\?([a-z_]+)/.exec(hash || "");
-  return m && KEYS.includes(m[1]) ? m[1] : null;
+  return m && (KEYS.includes(m[1]) || m[1] === CALLS_KEY) ? m[1] : null;
 }
 
 const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
@@ -606,6 +607,7 @@ export function render(box, scores, opts = {}) {
   learn.appendChild(ol);
   box.appendChild(learn);
   if (opts.lead !== undefined) box.appendChild(leadSection(opts.lead, fmt));
+  if (scores && (scores.closure_calls || []).length) box.appendChild(callSection(scores, fmt));
   if (scores && (scores.closure_estimates || []).length) box.appendChild(estimateSection(scores));
   if (scores && scores.lead_over_ll2) box.appendChild(ll2Section(scores.lead_over_ll2));
 }
@@ -629,6 +631,40 @@ export function estimateSection(scores) {
       "those launches point to. Each is kept as it stood when the first window opened and scored by the launch that " +
       "flew in it. These are in no count of the listed launches above."));
   const a = mk("a", "small", "The hit rules"); a.href = docUrl(scores.closure_estimates[0].doc);
+  sec.appendChild(a);
+  return sec;
+}
+
+/* Launch's calls on a closure with no listed launch (data/scores.json closure_calls, launch/predictions.py CLOSURE_CALLS):
+   the expected liftoff and the chance that nothing flies. Every count with its n. */
+export function callLine(p) {
+  const n = num(p.n) || 0;
+  if (!n) return `${p.label}: n = 0, no closure to score it yet`;
+  return estimateLine(p) + (num(p.brier) !== null ? `, Brier score ${p.brier} (0 is perfect, 1 the worst)` : "");
+}
+/* The closures whose chance of no launch is recorded, newest first: [opened, site, notices, call, what happened, verdict]. */
+export function callRows(scores, fmt = (t) => t) {
+  return ((scores && scores.closures) || []).filter(Boolean).flatMap((c) => {
+    const r = (c.calls || []).find((x) => x && x.key === "no_launch" && num(x.p) !== null);
+    if (!r) return [];
+    return [[((c.windows || [])[0] || [])[0] ? fmt(c.windows[0][0]) : "—", c.site || "Unclear", (c.notices || []).join(", "),
+      `No launch, ${pct(r.p)}`, r.actual === "no launch" ? "No launch" : r.actual === "launch" ? c.label || "A launch flew" : "Not known yet",
+      VERDICTS[r.verdict] || String(r.verdict || "")]];
+  });
+}
+export function callSection(scores, fmt) {
+  const sec = mk("section", "card m-calls"), ul = mk("ul", "small"), rows = callRows(scores, fmt);
+  sec.id = "m-" + CALLS_KEY;
+  for (const p of scores.closure_calls) ul.appendChild(mk("li", "", callLine(p) + "."));
+  sec.append(mk("h2", "", "Closures with no listed launch: Launch's calls"),
+    mk("p", "small", "For each closure near a launch site with no listed launch, Launch gives the chance that no launch flies, the " +
+      "liftoff time to expect if one does, and the vehicle where earlier launches point to one. A call is a forecast and is never an alert."),
+    ul);
+  if (rows.length) sec.appendChild(longTable(["First window", "Site", "Notices", "Call", "What happened", "Verdict"], rows));
+  sec.appendChild(mk("p", "small muted", "Each call is kept as it stood when the first window opened. The chance of no launch is scored " +
+    "when a launch flies from the site in a window, or 7 days after the last window with none. It is a hit when the likelier side came " +
+    "true. The vehicle calls are counted in the Vehicle entry above."));
+  const a = mk("a", "small", "The hit rules"); a.href = docUrl(scores.closure_calls[0].doc);
   sec.appendChild(a);
   return sec;
 }
