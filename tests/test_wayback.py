@@ -6,13 +6,14 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from launch import catalog, wayback  # noqa: E402
+from launch import catalog, ngawarn, wayback  # noqa: E402
 from test_catalog import NOW, SITES, gcat_rec  # noqa: E402
 
 LIST = """<table>
@@ -159,6 +160,13 @@ class Joins(unittest.TestCase):
         c = ix["counts"]["wayback"]
         self.assertEqual((c["tfr_joined"], c["nga_joined"]), (1, 1))
         self.assertEqual(c["unjoined_why"], {"tfr: window over 7 days": 1})
+
+
+class WarningYear(unittest.TestCase):
+    def test_a_january_warning_that_still_lists_december(self):
+        want = [{"start": "2026-12-31T23:00:00Z", "end": "2027-01-01T03:00:00Z"}]
+        for issued in (datetime(2026, 12, 30, tzinfo=timezone.utc), datetime(2027, 1, 1, 0, 30, tzinfo=timezone.utc)):
+            self.assertEqual(ngawarn.parse_windows("312300Z TO 010300Z JAN", issued)[0], want, issued)
 
 
 if __name__ == "__main__":
