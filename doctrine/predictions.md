@@ -286,13 +286,35 @@ It changes no reading, hit rule or count above.
 - **Agree or differ:** a call agrees when it names what was listed (case, spaces and dashes aside). It differs when it
   names something else or nothing was listed (`listed_none`). Where they differ and what flew is known, the row reads
   Launch right, listing right or neither; else open.
-- **Hours ahead:** for a call that flew, the first time Launch Library 2 carried what flew (its first listing where
-  that already named it, else the change-log event that changed the vehicle, or for the payload series the first change
-  of the mission name after the listing) less the first run in which Launch made the call (`since`). Positive when
-  Launch said it first; within 0.25 h either way, the same run. A right call the listing never matched in the change
-  log is "listing never", with no figure.
+- **Same as a note** (launch-1.91): Launch Library 2 also posts dated update notes. Where the listing names no payload
+  series and a note posted before the reading was frozen does, the note stands for the listing (`noted`, with its time
+  and whether it was hedged). A call that names the same series is counted apart as the same as a note, and does not
+  differ.
+- **Hours ahead:** for a call that flew, the first time Launch Library 2 carried what flew less the first run in which
+  Launch made the call (`since`). Launch Library 2 carried it at its first listing where that already named it, else at
+  the change-log event that changed the vehicle or the mission name to it, else, for the payload series, at an update
+  note that named it, whichever came first (`ll2_basis`). `ll2_listed_at` gives the listing alone. Positive when
+  Launch said it first; within 0.25 h either way, the same run. A right call Launch Library 2 never matched in the
+  change log is "listing never", with no figure.
 - **Shown with n:** every count is given with its n, 0 included, and never as a rate when n is 0.
 - **Not compared:** the flight path. Launch Library 2 gives an orbit name, not a path.
+
+**Correction, 30 Dec 2026 (launch-1.91).** From launch-1.64 to launch-1.90 the rule read only the listing's own fields:
+its first listing, or the first change of its mission name after that. By that rule the page gave two payload series
+calls, both "Launch right", with a median lead of +95.95 h (n = 1) and one "listing never". That lead was wrong.
+Launch Library 2's update notes had named the Yaogan series as probable before Launch's first call in both cases:
+
+| Launch | Launch Library 2's note | Launch's first call | Lead | The listing's own name |
+|---|---|---|---|---|
+| Long March 6A, 18 Dec 2026 | 14 Dec 07:36 UTC | 14 Dec 18:49 UTC | -11.23 h | 18 Dec 18:46 UTC |
+| Long March 4B, 26 Dec 2026 | 17 Dec 19:06 UTC | 21 Dec 18:32 UTC | -95.44 h | 26 Dec, by 18:49 UTC |
+
+By the rule above both calls are the same as a note, neither differs, and the median lead is -53.34 h (n = 2). The change
+log also lacked the name the listing took after the second flight, because the schedule drops a launch once it has
+flown; it now has it, with the names of five other launches that changed the same way (`changelog.after_flight()`). The
+first rule was written before any figure was read. This one was written after its figures were seen, so it is a
+correction and not a test. The old figures stay in `data/scores.json` (`lead_over_ll2.corrections`) and on the Method tab.
+No frozen reading, hit rule or score changed.
 
 <a id="payload-series"></a>
 ## Payload series

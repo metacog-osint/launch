@@ -1,0 +1,357 @@
+{
+ "about": "The Yaogan launches of 18 and 26 Dec 2026 as Launch's stores held them on 30 Dec 2026: the schedule store, the Launch Library 2 ledger (The Space Devs), the scored payload calls and when each was first made.",
+ "store": {
+  "records": [
+   {
+    "id": "upcoming:ll2:71b49ac5-941f-4804-9943-e9346877914a",
+    "refs": {
+     "rll": "6360",
+     "ll2": "71b49ac5-941f-4804-9943-e9346877914a"
+    },
+    "name": "Long March 6A | Unknown Payload",
+    "net": "2026-12-18T17:10:00Z",
+    "net_precision": "Hour",
+    "first_seen": "2026-12-14T07:46:28Z",
+    "status": "Go",
+    "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+    "by_source": {
+     "ll2": {
+      "first_seen": "2026-12-14T07:46:28Z",
+      "last_seen": "2026-12-18T17:11:14Z",
+      "listed": false,
+      "fields": {
+       "name": "Long March 6A | Unknown Payload",
+       "net": "2026-12-18T17:10:00Z",
+       "net_precision": "Hour",
+       "window_start": "2026-12-18T17:04:00Z",
+       "window_end": "2026-12-18T17:25:00Z",
+       "status": "Go",
+       "status_name": "Go for Launch",
+       "provider": "China Aerospace Science and Technology Corporation",
+       "provider_type": "Government",
+       "provider_countries": [
+        "CN"
+       ],
+       "vehicle": "Long March 6A",
+       "mission": "Unknown Payload",
+       "mission_type": "Unknown",
+       "orbit": "N/A",
+       "orbit_name": "Unknown",
+       "pad": "Launch Complex 9A",
+       "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+       "pad_country": "CN",
+       "lat": 38.8583,
+       "lon": 111.5802
+      },
+      "last_updated": "2026-12-14T07:36:06Z",
+      "link": "https://ll.thespacedevs.com/2.3.0/launches/71b49ac5-941f-4804-9943-e9346877914a/",
+      "updates": [
+       {
+        "id": 17049,
+        "at": "2026-12-14T07:36:00Z",
+        "comment": "Added launch per NOTAMs; Payload and launch vehicle identities uncertain, probably with Yaogan-50 series reconnaissance satellites.",
+        "link": "https://forum.nasaspaceflight.com/index.php?topic=57867.msg2848726#msg2848726",
+        "seen": "2026-12-14T07:46:28Z"
+       }
+      ],
+      "unlisted_at": "2026-12-18T17:28:14Z"
+     }
+    },
+    "changes": []
+   },
+   {
+    "id": "upcoming:ll2:517a5db1-26e7-499c-9b1b-67a81d88e7bd",
+    "refs": {
+     "rll": "6369",
+     "ll2": "517a5db1-26e7-499c-9b1b-67a81d88e7bd"
+    },
+    "name": "Long March 4B | Unknown Payload",
+    "net": "2026-12-26T11:40:00Z",
+    "net_precision": "Hour",
+    "first_seen": "2026-12-17T19:46:30Z",
+    "status": "Go",
+    "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+    "by_source": {
+     "ll2": {
+      "first_seen": "2026-12-17T19:46:30Z",
+      "last_seen": "2026-12-26T11:46:47Z",
+      "listed": false,
+      "fields": {
+       "name": "Long March 4B | Unknown Payload",
+       "net": "2026-12-26T11:40:00Z",
+       "net_precision": "Hour",
+       "window_start": "2026-12-26T11:32:00Z",
+       "window_end": "2026-12-26T11:54:00Z",
+       "status": "Go",
+       "status_name": "Go for Launch",
+       "provider": "China Aerospace Science and Technology Corporation",
+       "provider_type": "Government",
+       "provider_countries": [
+        "CN"
+       ],
+       "vehicle": "Long March 4B",
+       "mission": "Unknown Payload",
+       "mission_type": "Unknown",
+       "orbit": "N/A",
+       "orbit_name": "Unknown",
+       "pad": "Launch Area 94 (SLS-2 / 603)",
+       "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+       "pad_country": "CN",
+       "lat": 40.960482,
+       "lon": 100.298059
+      },
+      "last_updated": "2026-12-19T10:26:05Z",
+      "link": "https://ll.thespacedevs.com/2.3.0/launches/517a5db1-26e7-499c-9b1b-67a81d88e7bd/",
+      "updates": [
+       {
+        "id": 17082,
+        "at": "2026-12-17T19:06:00Z",
+        "comment": "Added launch per NOTAMs; Payload and launch vehicle identities highly uncertain, probably with Yaogan series of reconnaissance satellites.",
+        "link": "https://forum.nasaspaceflight.com/index.php?topic=57867.msg2849198#msg2849198",
+        "seen": "2026-12-17T19:46:30Z"
+       },
+       {
+        "id": 17107,
+        "at": "2026-12-19T10:26:00Z",
+        "comment": "Refined launch window per new NOTAMs.",
+        "link": "https://forum.nasaspaceflight.com/index.php?topic=57867.msg2849972#msg2849972",
+        "seen": "2026-12-19T10:46:34Z"
+       }
+      ],
+      "unlisted_at": "2026-12-26T12:46:31Z"
+     }
+    },
+    "changes": [
+     {
+      "at": "2026-12-19T10:46:34Z",
+      "source": "ll2",
+      "fields": {
+       "net": [
+        "2026-12-26T10:00:00Z",
+        "2026-12-26T11:40:00Z"
+       ],
+       "window_start": [
+        "2026-12-26T10:00:00Z",
+        "2026-12-26T11:32:00Z"
+       ],
+       "window_end": [
+        "2026-12-26T13:00:00Z",
+        "2026-12-26T11:54:00Z"
+       ],
+       "status": [
+        "TBC",
+        "Go"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "ledger": {
+  "launches": [
+   {
+    "id": "71b49ac5-941f-4804-9943-e9346877914a",
+    "name": "Long March 6A | Yaogan 50-05",
+    "net": "2026-12-18T17:12:00Z",
+    "net_precision": "Minute",
+    "window_start": "2026-12-18T17:04:00Z",
+    "window_end": "2026-12-18T17:25:00Z",
+    "status": "Success",
+    "status_name": "Launch Successful",
+    "last_updated": "2026-12-18T18:11:20Z",
+    "provider": "China Aerospace Science and Technology Corporation",
+    "provider_type": "Government",
+    "provider_countries": [
+     "CN"
+    ],
+    "vehicle": "Long March 6A",
+    "mission": "Yaogan 50-05",
+    "mission_type": "Government/Top Secret",
+    "orbit": "LEO",
+    "orbit_name": "Low Earth Orbit",
+    "pad": "Launch Complex 9A",
+    "location": "Taiyuan Satellite Launch Center, People's Republic of China",
+    "pad_country": "CN",
+    "lat": 38.8583,
+    "lon": 111.5802,
+    "ll2_url": "https://ll.thespacedevs.com/2.3.0/launches/71b49ac5-941f-4804-9943-e9346877914a/",
+    "updates": [
+     {
+      "id": 17049,
+      "at": "2026-12-14T07:36:00Z",
+      "comment": "Added launch per NOTAMs; Payload and launch vehicle identities uncertain, probably with Yaogan-50 series reconnaissance satellites.",
+      "link": "https://forum.nasaspaceflight.com/index.php?topic=57867.msg2848726#msg2848726"
+     },
+     {
+      "id": 17097,
+      "at": "2026-12-18T18:11:00Z",
+      "comment": "Launch success.",
+      "via": "m.weibo.cn"
+     }
+    ],
+    "read_at": "2026-12-19T11:46:28Z"
+   },
+   {
+    "id": "517a5db1-26e7-499c-9b1b-67a81d88e7bd",
+    "name": "Long March 4B | Yaogan 56-04 to 09",
+    "net": "2026-12-26T11:40:00Z",
+    "net_precision": "Minute",
+    "window_start": "2026-12-26T11:32:00Z",
+    "window_end": "2026-12-26T11:54:00Z",
+    "status": "Success",
+    "status_name": "Launch Successful",
+    "last_updated": "2026-12-26T18:49:09Z",
+    "provider": "China Aerospace Science and Technology Corporation",
+    "provider_type": "Government",
+    "provider_countries": [
+     "CN"
+    ],
+    "vehicle": "Long March 4B",
+    "mission": "Yaogan 56-04 to 09",
+    "mission_type": "Government/Top Secret",
+    "orbit": "LEO",
+    "orbit_name": "Low Earth Orbit",
+    "pad": "Launch Area 94 (SLS-2 / 603)",
+    "location": "Jiuquan Satellite Launch Center, People's Republic of China",
+    "pad_country": "CN",
+    "lat": 40.960482,
+    "lon": 100.298059,
+    "ll2_url": "https://ll.thespacedevs.com/2.3.0/launches/517a5db1-26e7-499c-9b1b-67a81d88e7bd/",
+    "updates": [
+     {
+      "id": 17082,
+      "at": "2026-12-17T19:06:00Z",
+      "comment": "Added launch per NOTAMs; Payload and launch vehicle identities highly uncertain, probably with Yaogan series of reconnaissance satellites.",
+      "link": "https://forum.nasaspaceflight.com/index.php?topic=57867.msg2849198#msg2849198"
+     },
+     {
+      "id": 17107,
+      "at": "2026-12-19T10:26:00Z",
+      "comment": "Refined launch window per new NOTAMs.",
+      "link": "https://forum.nasaspaceflight.com/index.php?topic=57867.msg2849972#msg2849972"
+     },
+     {
+      "id": 17188,
+      "at": "2026-12-26T12:31:00Z",
+      "comment": "Launch success.",
+      "via": "m.weibo.cn"
+     }
+    ],
+    "read_at": "2026-12-26T22:46:48Z"
+   }
+  ],
+  "changes": [
+   {
+    "at": "2026-12-18T18:46:34Z",
+    "id": "71b49ac5-941f-4804-9943-e9346877914a",
+    "fields": {
+     "name": [
+      "Long March 6A | Unknown Payload",
+      "Long March 6A | Yaogan 50-05"
+     ],
+     "net": [
+      "2026-12-18T17:10:00Z",
+      "2026-12-18T17:12:00Z"
+     ],
+     "net_precision": [
+      "Hour",
+      "Minute"
+     ],
+     "status": [
+      "Go",
+      "Success"
+     ],
+     "status_name": [
+      "Go for Launch",
+      "Launch Successful"
+     ],
+     "mission": [
+      "Unknown Payload",
+      "Yaogan 50-05"
+     ],
+     "mission_type": [
+      "Unknown",
+      "Government/Top Secret"
+     ],
+     "orbit": [
+      "N/A",
+      "LEO"
+     ]
+    }
+   }
+  ]
+ },
+ "scores": {
+  "launches": [
+   {
+    "id": "ll2:517a5db1-26e7-499c-9b1b-67a81d88e7bd",
+    "label": "Chang Zheng 4B · YG56",
+    "time": "2026-12-26T11:40:00Z",
+    "rows": [
+     {
+      "key": "payload_series",
+      "predicted": "Yaogan",
+      "predicted_at": "2026-12-26T10:46:33Z",
+      "method": "launch-1.47",
+      "actual": "Yaogan",
+      "actual_source": "GCAT",
+      "error": null,
+      "verdict": "hit",
+      "listed": null,
+      "p": 0.87,
+      "likelihood": "Very likely",
+      "shared_by": 3,
+      "brier": 0.017
+     }
+    ]
+   },
+   {
+    "id": "ll2:71b49ac5-941f-4804-9943-e9346877914a",
+    "label": "Chang Zheng 6A · Yaogan 50-05",
+    "time": "2026-12-18T17:12:00Z",
+    "rows": [
+     {
+      "key": "payload_series",
+      "predicted": "Yaogan",
+      "predicted_at": "2026-12-18T16:46:15Z",
+      "method": "launch-1.18",
+      "actual": "Yaogan",
+      "actual_source": "GCAT",
+      "error": null,
+      "verdict": "hit",
+      "listed": null,
+      "p": 0.87,
+      "likelihood": "Very likely",
+      "shared_by": 3,
+      "brier": 0.017
+     }
+    ]
+   }
+  ]
+ },
+ "predictions": {
+  "launches": [
+   {
+    "id": "ll2:71b49ac5-941f-4804-9943-e9346877914a",
+    "readings": {
+     "payload_series": {
+      "made": true,
+      "since": "2026-12-14T18:49:48Z",
+      "value": "Yaogan"
+     }
+    }
+   },
+   {
+    "id": "ll2:517a5db1-26e7-499c-9b1b-67a81d88e7bd",
+    "readings": {
+     "payload_series": {
+      "made": true,
+      "since": "2026-12-21T18:32:39Z",
+      "value": "Yaogan"
+     }
+    }
+   }
+  ]
+ }
+}

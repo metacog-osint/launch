@@ -24,7 +24,8 @@
    misses of one prediction, each published as a fault.
    n counts hits, misses and open rows (a number was given and what flew is not known yet). Any field
    may be null. A missing file, a missing key or n = 0 reads "not scored yet". Every scored number shown comes from
-   the file, none from this one.
+   the file, none from this one. The rates a call carries come from data/method-rates.json (fill()); a figure that
+   stands in an entry's words is a dated test's, and that test's note in docs/validation has it.
 
    The pure parts (ENTRIES, scoreFor, scoreWords, cardRows, docUrl, target) run in Node for the tests; render()
    needs a document. */
@@ -67,8 +68,7 @@ export const ENTRIES = [
     from: "Launch Library 2's schedule; FAA NOTAMs through the FAA NMS-API and NGA navigational warnings, both read " +
       "through Cordon; FAA space-operations flight restrictions (TFRs); GCAT's launch list.",
     calibrated: "Rules are replayed on stored notices and the launches that flew. The closures recorded on a " +
-      "scheduled launch are checked against what flew: on 10 Dec 2026, of 79, 57 flew in their window, 2 outside it, " +
-      "20 still pending. The vehicle's name alone tied 18 stored notices to 9 past launches, none to the wrong one.",
+      "scheduled launch are checked against what flew: {ties}. The vehicle's name alone tied 18 stored notices to 9 past launches, none to the wrong one.",
     changed: "launch-1.66", doc: PRED + "notice-tie",
     reading: "A hit says the launch flew inside the window, not that the notice was issued for it. A notice tied by the vehicle's name alone says nothing of the orbit, so its area feeds no other figure here but the liftoff time. A launch with no notice tied is counted apart, not as a miss. For launches of 20 to 27 Nov 2026 only tied ones were kept, so the rate looks better than it was.",
   },
@@ -137,11 +137,11 @@ export const ENTRIES = [
       "from within 30 NM of it. Two areas are the same when every corner of each lies within 1 NM of a corner of the " +
       "other. A closure whose windows all run over 6 h, up to a day, is read only where its area fits the site's past " +
       "launches in place; such closures also count at sites with no timing figures, such as Plesetsk.",
-    calibrated: "Each past launch read only from the launches before it (253 calls, to 14 Dec 2026): right 86% of the " +
-      "time after one earlier launch (100 of 116) and 97% after two or more (133 of 137). Those are the chances a " +
-      "call carries. On the same launches, naming the vehicle the site had flown most was right 33% of the time.",
+    calibrated: "Each past launch read only from the launches before it: right {vehicle 1} of the time after one earlier launch " +
+      "and {vehicle 2+} after two or more. Those are the chances a call carries. In the first test (253 calls, to 14 Dec " +
+      "2026), naming the vehicle the site had flown most was right 33% of the time on the same launches.",
     changed: "launch-1.61", doc: PRED + "vehicle",
-    reading: "The call is frozen when the closure's first window opens, and scored by the launch that flies in a window. A closure where nothing flew is counted apart, not as a miss. The chances are pooled over all sites, and 216 of the 253 past calls were Chinese launches. They come from launches that flew, so a call says nothing of whether one will.",
+    reading: "The call is frozen when the closure's first window opens, and scored by the launch that flies in a window. A closure where nothing flew is counted apart, not as a miss. The chances are pooled over all sites, and 216 of the 253 calls in the first test were Chinese launches. They come from launches that flew, so a call says nothing of whether one will.",
   },
   {
     key: "payload_series", title: "Payload series",
@@ -154,13 +154,13 @@ export const ENTRIES = [
       "launch from within 30 NM of that pad. Two areas are the same when every corner of each lies within 1 NM of a " +
       "corner of the other. Only earlier launches of the same vehicle with a known payload count, and a heading such " +
       "as \"Rideshare\" is not a series.",
-    calibrated: "Each past launch read only from the launches before it (148 calls, to 23 Dec 2026): right 73% of the " +
-      "time after one earlier launch (64 of 88) and 87% after two or more (52 of 60). Those are the chances a call " +
-      "carries. On the same launches, naming the series the vehicle had flown most from the site was right 49% and " +
+    calibrated: "Each past launch read only from the launches before it: right {payload_series 1} of the time after one " +
+      "earlier launch and {payload_series 2+} after two or more. Those are the chances a call carries. On the 148 " +
+      "launches tested to 23 Dec 2026, naming the series the vehicle had flown most from the site was right 49% and " +
       "85% of the time. The gain in Brier score (the error of a probability forecast, 0 is perfect) is 0.068; its " +
       "95% range, +0.002 to +0.131, only just leaves out no gain. A call from public claims carries the rate of " +
-      "claims resting on the same thing in forum thread titles before lift-off: 90% for one reported by others (45 of " +
-      "50) and 72% for one worked out or guessed (18 of 25). Claims from other kinds of source have no record of their own yet. " +
+      "claims resting on the same thing in forum thread titles before lift-off: {claims reported} for one reported by " +
+      "others and {claims worked_out} for one worked out or guessed. Claims from other kinds of source have no record of their own yet. " +
       "A call from base rates (launch-1.45), where nothing else gives one, carries the vehicle and site's rate, pulled " +
       "toward the vehicle's rate from any site and leaving a share for a series new to it; its settings were fixed on " +
       "launches before 2023 and tested on the 1,069 since: where it said 94% the series flew 91% of the time, against " +
@@ -170,9 +170,9 @@ export const ENTRIES = [
       "(intersection over union) stands in, by the same rule (launch-1.47). The 70% was set on launches before 2023. " +
       "Launch makes no such call at China's coastal sites, where they added more wrong calls than right; elsewhere, on " +
       "launches since 2023, they were right 22 of 31 times and, against base rates on the same launches, added 18 right " +
-      "calls and 7 wrong. They carry their own rate, 70% (31 of 44 on all past launches).",
+      "calls and 7 wrong. They carry their own rate on all past launches, {near}.",
     changed: "launch-1.47", doc: PRED + "payload-series",
-    reading: "Of calls given 87%, about one in eight should miss. The chances are pooled over all sites, and 125 of the 148 past calls were Chinese launches. The same area can serve another payload on the same corridor, and that is how a call misses.",
+    reading: "Of calls given {payload_series 2+ rate}, that share should hit. The chances are pooled over all sites, and 125 of the 148 past calls were Chinese launches. The same area can serve another payload on the same corridor, and that is how a call misses.",
   },
   {
     key: "stage_roles", title: "Stage roles of areas",
@@ -187,6 +187,26 @@ export const ENTRIES = [
   },
 ];
 export const KEYS = ENTRIES.map((e) => e.key);
+
+/* The back-test rates in an entry's words, from data/method-rates.json (launch/methodrates.py): "{vehicle 1}" reads
+   "NN% (k of n)", "{payload_series 2+ rate}" the share alone, "{ties}" the closures tied to a launch against what
+   flew. A rate the file does not give says that it could not be read; no figure stands here in its place. */
+export function fill(text, rates, fmt = (t) => t) {
+  const r = rates || {};
+  const pick = (k) => { const [a, b] = k.split(" ");
+    return a === "claims" ? (r.claims || {})[b] : a === "near" ? (r.repeat || {}).near : ((r.repeat || {})[a] || {})[b]; };
+  return text.replace(/\{([a-z0-9_+ ]+)\}/g, (_, key) => {
+    if (key === "ties") {
+      const t = r.ties;
+      if (!t || !t.n) return "the counts could not be read";
+      return `of ${t.n} closures read on ${fmt(t.read)}, ${t.in_window} flew inside their window, ${t.outside} flew outside it, ` +
+        `${t.not_flown} passed with no flight and ${t.pending} were pending`;
+    }
+    const x = pick(key.replace(/ rate$/, ""));
+    if (!x || !x.n) return "a share that could not be read";
+    return Math.round(x.rate * 100) + "%" + (key.endsWith(" rate") ? "" : ` (${x.k} of ${x.n})`);
+  });
+}
 export const CALLS_KEY = "closure_calls";   // the section on closures with no listed launch, linked from the Live card
 
 /* A doc path from scores.json ("doctrine/predictions.md#liftoff") or a full address, as a link. */
@@ -508,11 +528,11 @@ export function render(box, scores, opts = {}) {
     const fact = (k, v) => { const dd = mk("dd"); if (v instanceof Node) dd.appendChild(v); else dd.textContent = v; dl.append(mk("dt", "", k), dd); };
     fact("What it says", e.says);
     fact("Made from", e.from);
-    fact("Calibrated", e.calibrated);
+    fact("Calibrated", fill(e.calibrated, opts.rates, fmt));
     fact("Score", scoreWords(s, fmt) + (s.hit_rule && s.state !== "none" ? ` What counts as a hit: ${s.hit_rule}` : ""));
     const cw = causeWords(scores, s);
     if (cw) fact("Misses by cause", cw);
-    if (e.reading) fact("Reading the score", e.reading);
+    if (e.reading) fact("Reading the score", fill(e.reading, opts.rates, fmt));
     const ch = mk("span"); if (s.changed) ch.append(mk("code", "", s.changed)); else ch.append("none: Launch makes no call of its own");
     fact("Last changed in", ch);
     const dd = mk("span"); dd.append(link(s.doc, "The detail, on GitHub"));
@@ -680,26 +700,45 @@ export function ll2Line(l) {
   return LL2_FACTS.map(([k, name]) => {
     const s = l.facts[k] || {}, n = s.n || 0;
     if (!n) return `${name}: n = 0, no call made yet`;
-    const differ = s.differ || 0;
-    return `${name}: ${n} call${n === 1 ? "" : "s"}, ${s.agree || 0} agreed with the listing, ${differ} differed` +
+    const differ = s.differ || 0, noted = s["same as a note"] || 0, hedged = (s.leads_by || {})["hedged note"] || 0;
+    return `${name}: ${n} call${n === 1 ? "" : "s"}, ${s.agree || 0} agreed with the listing, ` +
+      (noted ? `${noted} said what an update note had already said, ` : "") + `${differ} differed` +
       (differ ? ` (Launch right ${s["Launch right"] || 0}, listing right ${s["listing right"] || 0}, neither ${s.neither || 0}, open ${s.open || 0})` : "") +
-      (s.measured ? `; median ${hrs(s.median_h)} before Launch Library 2 carried what flew (n = ${s.measured})` : "; no lead measured");
+      (s.measured ? `; ${leadWords(s.median_h)} Launch Library 2 carried what flew (n = ${s.measured}` +
+        (hedged ? `, ${hedged} counted from a hedged note` : "") + ")" : "; no lead measured");
   }).join(". ") + ".";
+}
+const leadWords = (h) => `Launch's call came a median ${Math.abs(h).toFixed(1)} h ${h < 0 ? "after" : "before"}`;
+
+/* A figure this card once gave, kept as it stood: when the rule changed, what it said and why (ll2lead.py CORRECTIONS). */
+const day = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export function correctionText(c) {
+  const w = c.was || {};
+  return `Until ${day(c.date)} this card counted ${w.n} payload series calls, ${w["Launch right"]} of them as Launch right against the listing, ` +
+    `with a median lead of ${hrs(w.median_h)} (n = ${w.measured}) and ${w["listing never"]} the listing never matched. ` +
+    `The rule then: ${w.rule} ${c.why}`;
 }
 export function ll2Section(l) {
   const sec = mk("section", "card m-ll2");
   sec.append(mk("h2", "", "Calls against Launch Library 2"), mk("p", "small", ll2Line(l)));
   if (!l || !l.facts) return sec;
   const c = (s, k) => String((s || {})[k] || 0);
-  sec.appendChild(longTable(["Fact", { label: "Calls", num: true }, { label: "Agreed", num: true }, { label: "Differed", num: true },
+  sec.appendChild(longTable(["Fact", { label: "Calls", num: true }, { label: "Agreed", num: true }, { label: "Same as a note", num: true }, { label: "Differed", num: true },
     { label: "Launch right", num: true }, { label: "Listing right", num: true }, { label: "Neither", num: true }, { label: "Open", num: true },
     { label: "Ahead", num: true }, { label: "Behind", num: true }, { label: "Median lead", num: true }],
     LL2_FACTS.map(([k, name]) => { const s = l.facts[k] || {};
-      return [name, c(s, "n"), c(s, "agree"), c(s, "differ"), c(s, "Launch right"), c(s, "listing right"), c(s, "neither"), c(s, "open"),
+      return [name, c(s, "n"), c(s, "agree"), c(s, "same as a note"), c(s, "differ"), c(s, "Launch right"), c(s, "listing right"), c(s, "neither"), c(s, "open"),
         c(s, "ahead"), c(s, "behind"), hrs(s.median_h)]; })));
   sec.appendChild(mk("p", "small muted", "A call differs when it names something other than the listing, or the listing named none. " +
-    "Lead is the first time Launch Library 2 carried what flew less the first run in which Launch made the call. " +
+    "Launch Library 2 also posts dated update notes. Where the listing names no payload series and an earlier note does, " +
+    "the call is counted as the same as the note, even when the note says only that the series is probable. " +
+    "Lead is the first time Launch Library 2 carried what flew, in its listing or a note, less the first run in which Launch made the call. " +
     "The flight path is not compared: Launch Library 2 gives an orbit name, not a path."));
+  (l.corrections || []).forEach((x) => {
+    const p = mk("p", "small");
+    p.append(mk("strong", "", `Corrected ${day(x.date)} (${x.method}). `), correctionText(x));
+    sec.appendChild(p);
+  });
   return sec;
 }
 

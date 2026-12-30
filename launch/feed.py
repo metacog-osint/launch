@@ -43,7 +43,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo, likelihood  
 from . import closurecalls, predictions, repeats, reported, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.90"
+METHOD = "launch-1.91"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time

@@ -5,8 +5,8 @@
     {
       "id": "LA-ASM-1",
       "assumption": "A first-stage drop zone's bearing from the pad approximates the launch azimuth, so cos i = cos(latitude) x sin(azimuth) gives the inclination to within a few degrees for launches without a dog-leg.",
-      "status": "untested",
-      "test": "Compare inclination_est with GCAT's orbit for history launches that GCAT lists."
+      "status": "holds",
+      "test": "Compare inclination_est with GCAT's orbit for history launches that GCAT lists. Done 10 Dec 2026, each launch left out of its own site correction (docs/validation/inclination.md): one reading from all of a launch's areas had a mean error of 0.97 degrees over 441 launches, and a single area had 2.44 degrees over 875 areas. 36 of the 441 were more than 3 degrees off."
     },
     {
       "id": "LA-ASM-2",
