@@ -567,7 +567,7 @@ const COLS = [
 ];
 function when(r) {
   if (!r.time) return "undated";
-  if (r.time_basis === "time" || r.time_basis === "net" || r.time_basis === "from notam") return fmt(r.time, { year: true });
+  if (r.time_basis === "time" || r.time_basis === "net" || r.time_basis === "from notam") return fmt(r.time, { year: true }) + (r.time_uncertain ? " (uncertain)" : "");
   return fmt(r.time, { year: true, time: false }) + (r.time_basis === "month" ? " (month)" : "");
 }
 /* The sort choice for a phone, where the list's column headings are hidden: a menu of the same columns and a button

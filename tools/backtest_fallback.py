@@ -43,10 +43,11 @@ def lends_inclination(r: dict, before: list[dict]) -> bool:
 
 
 def errors(r: dict, p: dict) -> tuple[float, float]:
-    """(end, pad) errors of the path `p` for the flown launch `r`, in degrees."""
+    """(end, pad) errors of the path `p` for the flown launch `r`, in degrees. A path that ends beyond the latitudes the
+    orbit reaches has no flown heading there: its end counts as a miss (180)."""
     end = PR.end_heading(r["pad"], p)
     flew = PR._flown_heading(r["inc"], end["at"][1], end["value"], None)
-    return C._adiff(end["value"], flew), C._adiff(C._expected_az({"pad": r["pad"], "path": p}), C._expected_az(r))
+    return 180.0 if flew is None else C._adiff(end["value"], flew), C._adiff(C._expected_az({"pad": r["pad"], "path": p}), C._expected_az(r))
 
 
 def rows(records: list[dict], bands: dict, since: str) -> list[dict]:

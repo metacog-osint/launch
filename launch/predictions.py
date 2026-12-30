@@ -25,7 +25,8 @@ listed or the notice was withdrawn, keeps its last reading and freezes at the sa
 Score (`score`): data/scores.json, rebuilt each build from the frozen record with no request. What flew comes, in the
 order it arrives, from Launch Library 2 (time, vehicle, payload), GCAT through Orbit (inclination) and the first
 catalogued element set (data/node-sets.json: node, and the inclination until GCAT gives one). Verdicts: hit, miss,
-open (a call was made and what flew is not known yet) and not made (its row says why in `state` and `why`). A frozen
+open (a call was made and what flew is not known yet) not made (its row says why in `state` and `why`) and,
+for a heading, no heading (the orbit flown never reaches the latitude: counted apart). A frozen
 closure is scored by the launch that flew inside one of its windows from within LISTED_NM of its site, whatever
 its kind; that launch's own row then shows the closure's call. Two more verdicts are for closures alone and are in no count of calls: "no launch", where nothing
 Launch reads flew by NO_LAUNCH_DAYS days after the last window closed (one listed later is scored then), and
@@ -107,7 +108,7 @@ KEYS = {
     "node_time": ("Orbit plane (node)", "min", f"Flown orbit's node at liftoff inside the band given, or within "
                   f"{NODE_TOL_MIN:g} minutes of it.", None, "launch-1.20"),
     "path": ("Flight path", "deg", f"Path's heading at its end within {PATH_DEG:g} degrees of the heading the flown "
-             "inclination gives there.", None, "launch-1.75"),
+             "inclination gives there.", None, "launch-1.90"),
     "vehicle": ("Vehicle", None, "The vehicle named flew. The call is made for a closure with no listed launch, from "
                 "closure areas earlier launches used, and for a listed launch from those areas or, where none was used "
                 "before, from areas at the same distances from the pad as earlier launches'; it can differ from the "
@@ -625,13 +626,22 @@ def flown_orbit(act: dict) -> dict:
     return out
 
 
-def _flown_heading(inc: float, lat: float, predicted: float, branch: str | None) -> float:
+def _flown_heading(inc: float, lat: float, predicted: float, branch: str | None) -> float | None:
     """The heading over the ground an orbit of `inc` has at `lat`: on the branch the element set shows, else the one
-    nearer the predicted heading."""
-    opts, _ = catalog.branches(lat, inc)
+    nearer the predicted heading. None where the orbit stays more than EST_INC_DEG short of `lat`: it has no heading
+    there. Within that, `lat` is where the orbit turns, and its heading is due east or west."""
+    opts, reached = catalog.branches(lat, inc)
+    if not reached and abs(lat) - min(inc, 180 - inc) > EST_INC_DEG:
+        return None
     if branch and len(opts) == 2:
         return min(opts, key=lambda a: abs(nt._wrap(a - (0 if branch == "north" else 180))))
     return min(opts, key=lambda a: abs(nt._wrap(a - predicted)))
+
+
+def _no_heading(row: dict, inc: float, lat: float, where: str) -> None:
+    """A heading with nothing to score it against: neither a hit nor a miss, counted apart (`no_heading`)."""
+    row.update({"verdict": "no heading", "why": f"the orbit flown ({inc:.1f}°) never reaches the latitude of {where} "
+                                                f"({abs(lat):.1f}° {'N' if lat >= 0 else 'S'}), so it has no heading there"})
 
 
 def _local(x: dict, act: dict, *nodes: float) -> str:
@@ -707,6 +717,9 @@ def score_row(key: str, x: dict, act: dict, entry: dict | None = None) -> dict:
             row["actual_text"] = _local(x, act, got[0])
     elif key == "path":
         head = _flown_heading(got[0], x["at"][1], x["value"], act.get("branch"))
+        if head is None:
+            _no_heading(row, got[0], x["at"][1], "the path's end")
+            return row
         err = nt._wrap(x["value"] - head)
         row.update({"actual": round(head, 1), "actual_source": got[1], "error": round(-err, 1),
                     "verdict": _verdict(abs(err) <= PATH_DEG)})
@@ -767,16 +780,19 @@ def score_estimate(e: dict, rec: dict, time: str | None, first: dict | None) -> 
                             "verdict": _verdict(x["lo"] - EST_INC_DEG <= got[0] <= x["hi"] + EST_INC_DEG)})
             elif got and rec.get("pad"):
                 head = _flown_heading(got[0], rec["pad"][1], x["value"], act.get("branch"))
-                err = nt._wrap(head - x["value"])
-                row.update({"actual": round(head, 1), "actual_source": got[1], "error": round(err, 1),
-                            "verdict": _verdict(abs(err) <= PATH_DEG)})
+                if head is None:
+                    _no_heading(row, got[0], rec["pad"][1], "the pad")
+                else:
+                    err = nt._wrap(head - x["value"])
+                    row.update({"actual": round(head, 1), "actual_source": got[1], "error": round(err, 1),
+                                "verdict": _verdict(abs(err) <= PATH_DEG)})
         rows.append(row)
     return misscause.attach(rows, e, rec, {k: v[3] for k, v in ESTIMATES.items()})
 
 
 def estimate_totals(closures: list[dict]) -> list[dict]:
     """data/scores.json `closure_estimates`: each figure's counts over the scored closures. `n` holds hits, misses and
-    open; `no_launch`, `duplicate`, `no_orbit` and `not_made` are apart."""
+    open; `no_launch`, `duplicate`, `no_orbit`, `no_heading` and `not_made` are apart."""
     out = []
     for k, (label, unit, rule, changed) in ESTIMATES.items():
         rows = [w for c in closures for w in c.get("estimate") or [] if w["key"] == k]
@@ -786,7 +802,7 @@ def estimate_totals(closures: list[dict]) -> list[dict]:
         out.append({"key": k, "label": label, "unit": unit, "hit_rule": rule, "n": count("hit") + count("miss") + count("open"),
                     "hits": count("hit"), "misses": count("miss"), "open": count("open"), "no_launch": count("no launch"),
                     "duplicate": count("duplicate"), "no_orbit": count("no orbit"), "not_made": count("not made"),
-                    "median_abs_err": med, "p90_abs_err": p90,
+                    **({"no_heading": count("no heading")} if k == "azimuth" else {}), "median_abs_err": med, "p90_abs_err": p90,
                     **({"brier": round(sum(w["brier"] for w in chance) / len(chance), 3),
                         "expected_rate": round(sum(w["p"] for w in chance) / len(chance), 2)} if chance else {}),
                     "last_changed": changed, "doc": "doctrine/predictions.md#closure-estimates"})
@@ -957,7 +973,7 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
     for k, (label, unit, rule, rate, changed) in KEYS.items():
         rows = [(x, w) for x in sorted([*launches, *apart], key=lambda x: x["time"] or "", reverse=True)
                 for w in x["rows"] if w["key"] == k]
-        made = [(x, w) for x, w in rows if w["verdict"] != "not made"]
+        made = [(x, w) for x, w in rows if w["verdict"] not in ("not made", "no heading")]
         count = lambda v, xs: sum(1 for _, w in xs if w["verdict"] == v)
         errs = lambda xs: [w["error"] for _, w in xs if w["error"] is not None]
         med, p90 = _stats(errs(made))
@@ -966,7 +982,8 @@ def score(store: dict, records: list[dict], ledger_rows: list[dict] | None, firs
             rate = round(sum(w["p"] for w in chance) / len(chance), 2)
         preds.append({
             "key": k, "label": label, "unit": unit, "hit_rule": rule, "n": len(made), "hits": count("hit", made),
-            "misses": count("miss", made), "open": count("open", made), "not_made": len(rows) - len(made),
+            "misses": count("miss", made), "open": count("open", made), "not_made": count("not made", rows),
+            **({"no_heading": count("no heading", rows)} if k == "path" else {}),
             "states": {s: n for s in nocall.WORDS if (n := sum(1 for _, w in rows if w["verdict"] == "not made"
                                                                and w["state"] == s))},
             **({"no_launch": idle} if k == "vehicle" and idle else {}),

@@ -6,6 +6,7 @@ Everything here is counted from the history file; nothing is predicted.
               from the pad, its distance downrange and the inclination that azimuth implies. Areas are grouped
               into corridors of 5-degree azimuth bands.
   recurring   drop zones used by three or more events: areas whose centres lie within RECUR_NM of each other.
+              `actors` counts events by country, as `events` does.
   first_seen  for each recurring zone, the first event that used it, so a new zone stands out.
   windows     how long closures stay open (B) to C)), by layer.
   firs        notices per FIR per year.
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import datetime
+from statistics import median
 
 from . import notam
 
@@ -48,9 +50,8 @@ def corridors(events: list[dict], sites: list[dict]) -> list[dict]:
         bands = []
         for band, rows in sorted(p["bands"].items()):
             evs = sorted({r["event"] for r in rows})
-            incl = sorted(r["inclination_est"] for r in rows)
             bands.append({"from": band, "to": band + BAND, "areas": len(rows), "events": len(evs),
-                          "inclination_median": incl[len(incl) // 2],
+                          "inclination_median": round(median(r["inclination_est"] for r in rows), 1),
                           "downrange_nm": [min(r["downrange_nm"] for r in rows), max(r["downrange_nm"] for r in rows)],
                           "latest": max((r["time"] or "") for r in rows) or None})
         out.append({"pad": p["pad"], "site": site, "events": len(p["events"]), "bands": bands})
@@ -87,7 +88,7 @@ def recurring(events: list[dict]) -> list[dict]:
             uses = sorted(z["uses"], key=lambda u: u["time"] or "9999")
             out.append({"centre": [round(z["centre"][0], 3), round(z["centre"][1], 3)], "ring": z["ring"],
                         "events": len(evs), "first": uses[0], "latest": uses[-1],
-                        "actors": dict(Counter(u["actor"] or "unknown" for u in uses))})
+                        "actors": dict(Counter({u["event"]: u["actor"] or "unknown" for u in uses}.values()))})
     return sorted(out, key=lambda z: -z["events"])
 
 
@@ -102,7 +103,7 @@ def windows(events: list[dict]) -> dict:
     out = {}
     for layer, hs in by.items():
         hs.sort()
-        out[layer] = {"notams": len(hs), "median_h": round(hs[len(hs) // 2], 2),
+        out[layer] = {"notams": len(hs), "median_h": round(median(hs), 2),
                       "p90_h": round(hs[int(len(hs) * 0.9)], 2), "max_h": round(hs[-1], 1)}
     return out
 

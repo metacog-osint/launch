@@ -121,12 +121,13 @@ def place_words(*names) -> set[str]:
 
 
 def _vehicle_words(v: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", (v or "").lower())
+    # A number starts a word of its own, so "H-3" and "H3-30" agree; what follows it stays ("6A" is not "6").
+    return re.findall(r"[a-z]+|[0-9]+[a-z]*", (v or "").lower())
 
 
 def same_vehicle(a: str, b: str) -> bool:
     """True unless both are named and differ: one name's words must begin the other's ("Falcon 9" and "Falcon 9
-    Block 5" agree; "Long March 6A" and "Long March 6C" differ)."""
+    Block 5" agree, and so do "H-3" and "H3-30"; "Long March 6A" and "Long March 6C" differ)."""
     wa, wb = _vehicle_words(a), _vehicle_words(b)
     if not wa or not wb:
         return True

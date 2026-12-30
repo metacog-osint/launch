@@ -1,6 +1,7 @@
 {
  "about": [
-  "Reviewed notes on charted events (history.review(), applied by `launch.py history`). label is the charted name's first line, kept as charted: it records what the chart said. status unsupported means the claim in the name has no support; note and sources give the evidence; join is the GCAT launch the notices go with (catalog.build_index joins it before every pass). Nothing is deleted or renamed."
+  "Reviewed notes on charted events (history.review(), applied by `launch.py history`). label is the charted name's first line, kept as charted: it records what the chart said. status unsupported means the claim in the name has no support; note and sources give the evidence; join is the GCAT launch the notices go with (catalog.build_index joins it before every pass). Nothing is deleted or renamed.",
+  "pads: the launch pad of a charted event whose drawn line touches no launch site, or the wrong one, by the charted name's first line (catalog.charted_pads()). The line stays as drawn; the areas' bearings and distances run from this pad."
  ],
  "reviews": [
   {
@@ -86,6 +87,53 @@
     }
    ],
    "reviewed": "2026-12-22"
+  }
+ ],
+ "pads": [
+  {
+   "label": "19 Nov 24_2200 UTC_SpaceX_Starship",
+   "pad": [
+    -97.1536,
+    25.9964
+   ],
+   "note": "The line starts in the Gulf of Mexico, 223 NM from the pad. GCAT gives Starbase, OLP1.",
+   "sources": [
+    {
+     "publisher": "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "reviewed": "2026-12-29"
+  },
+  {
+   "label": "13 Dec 25_~0108 UTC_LM-6_Unknown Payload",
+   "pad": [
+    100.2908,
+    40.9581
+   ],
+   "note": "Charted as an LM-6 from Taiyuan. GCAT gives a Kuaizhou-11 from Jiuquan at the same minute, to 41.35 degrees; the closure area lies on that heading from Jiuquan.",
+   "sources": [
+    {
+     "publisher": "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "reviewed": "2026-12-29"
+  },
+  {
+   "label": "29 May 24_0812 UTC_Ceres 1s_Tianqi 25-28",
+   "pad": [
+    119.599444,
+    35.391944
+   ],
+   "note": "A sea launch, drawn from the far end back to its start in the Yellow Sea, where other charted sea launches start. GCAT gives 44.98 degrees (2024-102), which the areas' bearing from there fits.",
+   "sources": [
+    {
+     "publisher": "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0",
+     "url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv"
+    }
+   ],
+   "reviewed": "2026-12-30"
   }
  ]
 }

@@ -33,6 +33,8 @@ runs and `tools/backtest_line.py`.
 from the stored runs.
 
 `day-join.md`: notices for a flight GCAT gives a date and no time (launch-1.70), from `tools/backtest_day_join.py`.
+`borrowed-inclination.md`: no inclination borrowed from a geostationary launch (launch-1.90).
+
 `sea-forum-paths.md`: Russia's sea warnings and forum-quoted notices as areas of flown launches' paths (launch-1.85),
 leave-one-out on the History list, from `tools/backtest_sea_paths.py`.
 `far-debris-history.md`: forum notices for far debris areas joined by the launch's ground track (launch-1.80), from `tools/backtest_far_join.py`.

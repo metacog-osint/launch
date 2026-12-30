@@ -1,4 +1,4 @@
-# Launch method (`launch-1.89`, 29 Dec 2026)
+# Launch method (`launch-1.90`, 30 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations, and Launch's own scored calls on them. A call is a
@@ -11,6 +11,12 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    closure polygons, flight-path lines and points. Each closure polygon is kept as charted and, when its text is
    a NOTAM, checked against what Launch's parser reads from that text (largest vertex distance; "agrees" within
    5 NM). The map's exercise layer is not imported: it holds scenario text, not public notices.
+   **Charted pads** (`catalog.charted_pads()`, launch-1.90): an area's azimuth, distance and implied inclination run from
+   the launch site the event's line touches, at either end; for a line that touches none, from the site of the launch
+   charted for the same state at the same time, or from a pad given by hand with its source (`pads` in
+   `history/chart_reviews.json`). Until 30 Dec 2026 they ran from the line's first point, which for 44 events was
+   not the pad: the LM-8A of 4 Aug 2026 read azimuth 325.3 for 142.9. The lines stay as drawn. An air
+   or sea launch that none of these places keeps its line's first point.
    **Window joins** (Joey0609's notices, `catalog.joey_window_join`): a notice joins the orbital launch whose time
    its window holds (2 h either side), from a pad within 5,000 NM, the nearest pad first.
    **launch-1.3** (9 Dec 2026): when several launches qualify, those whose vehicle has the closure signature come
@@ -87,7 +93,8 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    across it. The browser copy (`site_src/notam.js`) reads the same forms.
 3. **Patterns** (`launch/patterns.py`): per pad, closure azimuths in 5-degree bands with the inclination each
    implies (cos i = cos(lat) sin(az), LA-ASM-1); drop zones used by three or more events within 25 NM; window
-   lengths; notices per FIR per year; launch hour by actor. Counted, not predicted.
+   lengths; notices per FIR per year; launch hour by actor. Counted, not predicted. A drop zone's countries are counted by
+   event, as its events are, and a median of an even count is the mean of the two middle values (both launch-1.90).
 4. **Matching** (`launch/live.py`; since 25 Nov 2026 the scheduled launches are Launch's own records that Launch
    Library 2 lists, item 5, not Orbit's copy), three named levels: time (Orbit's rule, widened from 4 h on 22 Nov 2026: NET in
    a window of 6 h or less, or up to 1 h before it opens; Ariane 6 VA271's own areas ran 4.9 to 5.7 h); time and place (also within 30 NM of the pad, or inside an azimuth band the pad's
@@ -447,7 +454,8 @@ What Launch says of a launch before it flies, the rule that scores it, and how a
    **RocketLaunch.Live** (`launch/rll.py`, 26 Nov 2026): the free tier's next five launches, one request a run, a
    second listing source (`rll`, id `upcoming:rll:<its id>`). A RocketLaunch.Live record and a Launch Library 2 record
    are one launch, and are joined (the one seen first keeps its id), when they share a place word, their NETs are
-   within 3 h (36 h when either is dated only to a day or coarser) and their vehicles do not differ; with two equally
+   within 3 h (36 h when either is dated only to a day or coarser) and their vehicles do not differ ("H-3" and "H3-30"
+   agree since launch-1.90; one launch was listed twice until then); with two equally
    near candidates neither joins. Launch Library 2's fields are shown when both hold a record. The free tier gives no
    coordinates or status: a record takes the coordinates of a Launch Library 2 launch at the same place, else none,
    and only Launch Library 2's records go to matching. Every copy says "Data by RocketLaunch.Live".
@@ -793,5 +801,5 @@ tables) joined with Launch Library 2 and with the closure areas kept with the la
 keeps its id when GCAT lists a launch Launch Library 2 reported flown first; until then `measures.provisional` is
 true and the title says so. The point is the pad (`precision_class` point) where Launch Library 2 or the charted
 notices give it, else the site (approximate). `event_start` is the launch time, floored to the day when GCAT gives
-only a date or marks the time uncertain. `last_change` is `new` at the launch time. Missile tests and combat launches
+only a date or marks the time uncertain; the summary then gives GCAT's time and says it is uncertain. `last_change` is `new` at the launch time. Missile tests and combat launches
 stay on the History tab and out of the feed. Tier routine.

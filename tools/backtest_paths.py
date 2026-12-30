@@ -88,7 +88,8 @@ def _errors(rec: dict | None, pad, p: dict | None) -> tuple[float | None, float 
     end = first = None
     if rec.get("inc"):
         e = PR.end_heading(pad, p)
-        end = C._adiff(e["value"], PR._flown_heading(rec["inc"], e["at"][1], e["value"], None))
+        flew = PR._flown_heading(rec["inc"], e["at"][1], e["value"], None)
+        end = None if flew is None else C._adiff(e["value"], flew)
     if (rec.get("path") or {}).get("pts"):
         first = C._adiff(C._expected_az({"pad": pad, "path": p}), C._expected_az(rec))
     return end, first

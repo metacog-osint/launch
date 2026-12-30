@@ -225,7 +225,7 @@ export function scoreFor(scores, key) {
     by_country: ((p && p.by_country) || []).filter(Boolean), by_vehicle: ((p && p.by_vehicle) || []).filter(Boolean),
     causes: (p && p.causes && typeof p.causes === "object") ? p.causes : {} };
   const n = p ? num(p.n) : null;
-  if (p) { base.no_launch = num(p.no_launch) || 0; base.states = p.states || {}; }
+  if (p) { base.no_launch = num(p.no_launch) || 0; base.states = p.states || {}; base.no_heading = num(p.no_heading) || 0; }
   if (!p || n === null) return { ...base, state: "none" };
   if (n === 0) return { ...base, state: "zero", n: 0, not_made: num(p.not_made) || 0 };
   const hits = num(p.hits) || 0, misses = num(p.misses) || 0, decided = hits + misses;
@@ -298,6 +298,8 @@ function hitWords(s) {
   return `${s.hits} of ${of} hit` + (note ? ` (${note})` : "");
 }
 
+/* "; 2 ended beyond the latitudes the flown orbit reaches, ..." for headings with nothing flown to compare with. */
+const noHeading = (n) => (n ? `; ${n} beyond the latitudes the orbit flown reaches, no heading to compare` : "");
 const idleWords = (s) => `nothing flew in the windows of ${s.no_launch} closure${s.no_launch === 1 ? "" : "s"}, counted apart`;
 
 /* The launches with no figure, by word: "16 launches: 5 unknown, 11 from the schedule". */
@@ -317,6 +319,7 @@ export function scoreWords(s, fmt = (t) => t) {
   if (s.open && s.hits + s.misses) parts.push(`${s.open} more where what flew is not known yet`);
   if (s.not_made) parts.push(`no figure for ${withoutWords(s, "other ")}`);
   if (s.no_launch) parts.push(idleWords(s));
+  if (s.no_heading) parts.push(noHeading(s.no_heading).slice(2));
   let t = parts.join("; ") + ".";
   if (s.newest) t += ` Newest launch: ${s.newest.label || s.newest.id}` + (s.newest.time ? `, ${fmt(s.newest.time)}` : "") + ".";
   return t;
@@ -343,7 +346,7 @@ export function valueText(v, unit, fmt = (t) => t) {
   return String(v);
 }
 /* Where Launch gave no figure there is nothing to score: never a hit or a miss. */
-const VERDICTS = { "hit": "hit", "miss": "miss", "open": "not known yet", "not made": "not scored" };
+const VERDICTS = { "hit": "hit", "miss": "miss", "open": "not known yet", "not made": "not scored", "no heading": "no heading to compare" };
 /* What a row's predicted and actual values are in: not the error's unit (a node is in degrees, its error in minutes). */
 const VALUE_UNIT = { inclination: "deg", node_time: "deg", path: "deg" };
 
@@ -621,7 +624,7 @@ export function estimateLine(p) {
       (num(p.median_abs_err) !== null ? `, median error ${withUnit(p.median_abs_err, p.unit)}` : "") +
       (p.open && done ? `, ${p.open} open` : "") : "n = 0, no launch to score it yet") +
     (idle ? `; nothing flew in ${idle} closure${idle === 1 ? "" : "s"}, counted apart` : "") +
-    (p.no_orbit ? `; ${p.no_orbit} flew suborbital, no orbit to compare` : "");
+    (p.no_orbit ? `; ${p.no_orbit} flew suborbital, no orbit to compare` : "") + noHeading(p.no_heading);
 }
 export function estimateSection(scores) {
   const sec = mk("section", "card m-est"), ul = mk("ul", "small");

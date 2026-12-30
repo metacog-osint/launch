@@ -43,7 +43,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo, likelihood  
 from . import closurecalls, predictions, repeats, reported, testareas  # noqa: E402
 
 SITE = "https://launch.theintelligence.company"
-METHOD = "launch-1.89"
+METHOD = "launch-1.90"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 NEW_HOURS = 72  # a space operations TFR issued within this long is new, and new is tier anomaly
 FLOWN_DAYS = 7  # a flown launch stays in the feed this long after its launch time
@@ -462,7 +462,9 @@ def _flown_item(r: dict, generated: str, gcat_at: str, ll2_at: str) -> dict | No
     precision = (("day" if r.get("time_basis") == "date" or r.get("time_uncertain") else None) if not prov
                  else _precision(r.get("net_precision")))
     start = _floor(t, precision)
-    when = {"day": t[:10] + " (time not known)", "month": t[:7] + " (day not known)"}.get(
+    unsure = precision == "day" and r.get("time_uncertain") and r.get("time_basis") != "date" and not prov
+    when = t[:16].replace("T", " ") + " UTC (GCAT marks the time uncertain)" if unsure else {
+        "day": t[:10] + " (time not known)", "month": t[:7] + " (day not known)"}.get(
         precision or "", t[:16].replace("T", " ") + " UTC")
     vehicle = r.get("gcat_vehicle") or r.get("vehicle") or "A launch vehicle"
     what = r.get("flight") or r.get("payload") or (r.get("label") or "").split(" | ")[-1] or "a launch"

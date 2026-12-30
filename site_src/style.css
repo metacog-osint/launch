@@ -597,7 +597,7 @@ th a.how { margin-left: 2px; }
 .m-v-miss { color: var(--alarm, #c62828); }
 .m-card td:nth-child(n+4) { white-space: nowrap; }
 .m-range { color: var(--muted); }
-.m-v-open, .m-v-not-made, .m-v-other { color: var(--muted); font-weight: 400; }
+.m-v-open, .m-v-not-made, .m-v-no-heading, .m-v-other { color: var(--muted); font-weight: 400; }
 .m-learn ol { padding-left: 1.3em; max-width: 80ch; }
 .m-reviews h3 { font-size: 0.95rem; margin: 12px 0 4px; }
 .m-reviews > p { max-width: 80ch; }

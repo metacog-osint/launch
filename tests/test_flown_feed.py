@@ -100,10 +100,12 @@ class FlownLaunches(unittest.TestCase):
         self.assertEqual(list(items(recs)), ["launch:flown:gcat:B", "launch:flown:gcat:A"])
 
     def test_date_only_or_uncertain_time_is_a_day(self):
-        for r in (gcat(time="2026-12-03T00:00:00Z", time_basis="date"), gcat(time="2026-12-03T03:30:00Z", time_uncertain=True)):
+        for r, words in ((gcat(time="2026-12-03T00:00:00Z", time_basis="date"), "on 2026-12-03 (time not known)"),
+                         (gcat(time="2026-12-03T03:30:00Z", time_uncertain=True),
+                          "on 2026-12-03 03:30 UTC (GCAT marks the time uncertain)")):
             p = items([r])["launch:flown:ll2:b0dc988c"]["properties"]
             self.assertEqual((p["event_start"], p["event_time_precision"]), ("2026-12-03T00:00:00Z", "day"))
-            self.assertIn("on 2026-12-03 (time not known)", p["summary"])
+            self.assertIn(words, p["summary"])
 
     def test_site_position_is_approximate_and_failure_is_named(self):
         p = items([gcat(pad_basis="site", outcome="failure")])["launch:flown:ll2:b0dc988c"]["properties"]
