@@ -1,4 +1,4 @@
-# Launch method (`launch-1.90`, 30 Dec 2026)
+# Launch method (`launch-1.91`, 30 Dec 2026)
 
 Launch maps the airspace and sea areas states close for launches, stage drops and reentries, keeps their
 history, and says which scheduled launches coincide with them. Observations, and Launch's own scored calls on them. A call is a
@@ -755,6 +755,11 @@ counts, with n) and an `estimate` on each closure; the Method tab shows the coun
 `lead_over_ll2`, Launch's vehicle and payload series calls beside Launch Library 2's listing, with who was right where
 they differed and the hours by which Launch's call came first ([predictions](predictions.md#lead-over-ll2)). The Method
 tab shows the counts with their n. No reading or score changes.
+**Corrected in launch-1.91** (30 Dec 2026): the first rule read only the listing's own fields, and gave two payload calls
+as right against the listing with a median lead of +95.95 h (n = 1). Launch Library 2's dated update notes had named the
+same series as probable 11 and 95 hours before Launch did. A note now counts from its own time, a call that repeats one
+is in a class of its own, and the median reads -53.34 h (n = 2). The old rule and figures stay on the card and in
+[predictions](predictions.md#lead-over-ll2).
 
 **Uncertainty cones** (**launch-1.62**, 23 Dec 2026, `launch/cones.py`, `site_src/cones.js`): the Live map draws each
 estimated path, a listed launch's or a closure's with no listed launch, inside a faint wedge from the pad in the

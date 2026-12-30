@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from launch import (asat, atom, baserates, catalog, changelog, claimcall, closurecalls, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, history, incbias, joey, leadtime, live, ll2lead,  # noqa: E402
+from launch import (asat, atom, baserates, catalog, changelog, claimcall, closurecalls, compare, digest, dropheat, faults, feed, fetch, filinglag, forum_nk, forum_seesat, forums, gcat, history, incbias, joey, leadtime, live, ll2lead, methodrates,  # noqa: E402
                     ll2ledger,
                     ll2updates, news, nfc, nms, nodetime, noticename, estset, nsf, nsfnotams, overfly, pads, patterns, payloads, predictions, privacy, public,
                     repeats, rerate, reports, seawarn,
@@ -1800,6 +1800,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
             sc = json.loads(files[predictions.SCORES_PATH])
             sc["lead_over_ll2"] = ll2lead.build(sc, cl_doc, json.loads(files[predictions.PATH]) if predictions.PATH in files else None)
             files[predictions.SCORES_PATH] = dump(sc, compact=True)
+    # The back-test rates the Method tab quotes, from the files that hold them (launch/methodrates.py).
+    files[methodrates.PATH] = dump(methodrates.build(root))
     # Scheduled launches, Launch's own multi-source record (launch/schedule.py), each with its headlines (links only),
     # and the side-by-side check with Orbit's lanes while both run (launch/compare.py). The stores themselves are on
     # the release `ledger`.

@@ -79,7 +79,9 @@ export function eventWords(e, fmt) {
       if ((e.sources || []).length) more.push("Shown by " + e.sources.map(srcName).join(", "));
       break;
     case "status": text = `Status ${e.from} to ${e.to}`; break;
-    case "detail": text = "Changed: " + [...new Set(Object.keys(e.fields || {}).map(fieldName))].join(", "); break;
+    case "detail": text = "Changed: " + [...new Set(Object.keys(e.fields || {}).map(fieldName))].join(", ");
+      if (e.at_basis === "LL2 last updated") more.push("Changed no later than this time, after the flight");
+      break;
     case "notice":
       text = `Notice ${e.number} ` + (e.at_basis === "issued" ? "issued" : "tied to the launch (issue time not known)")
         + (e.issuing_state ? ` by ${e.issuing_state}` : "") + (e.replaces ? `, replaces ${e.replaces}` : "");

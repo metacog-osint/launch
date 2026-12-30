@@ -64,7 +64,7 @@ console.log(JSON.stringify({
       geometry: [{ from: "Jiuquan", key: "A6508/26 ZLHW", bearing: 137, nm: 85 }, { from: "Jiuquan", key: "A6511/26 ZWUQ", bearing: 262, nm: 542 }] })],
   calls: [called(made, "Payload not known"), called({ ...made, shared_by: 1, p: 0.72, lo: 0.62, hi: 0.81, confidence: "low" }, "Navigation"),
     called(why, "Payload not known"), called(why, "Navigation"), L.payloadCall({}),
-    called({ made: true, value: "Yaogan", p: 0.72, lo: 0.51, hi: 0.88, right: 18, cases: 25, confidence: "low",
+    called({ made: true, value: "Yaogan", p: 0.79, lo: 0.64, hi: 0.91, right: 31, cases: 39, confidence: "low",
       why_confidence: "the rate comes from forum thread titles", inputs: ["public claims"], rested_on: "worked out",
       claims: [{ rested_on: "worked out", firmness: "guessed", posted_utc: "2026-12-15T00:00:00Z", source_kind: "member", link: null }] }, "Payload not known")],
   said: [L.claimsNote({ public_claims: [
@@ -187,9 +187,9 @@ class LiveCard(unittest.TestCase):
         self.assertEqual(why, {"made": False, "text": "Unknown: no earlier launch used this area."})
         self.assertIsNone(known)                             # the payload is listed, so no reason is owed
         self.assertIsNone(none)
-        self.assertEqual(claimed["text"], "Yaogan is likely (72% chance), from 1 unconfirmed public claim posted before lift-off; "
-                         "no closure area gives a call. The 72% is how often a claim worked out or guessed was right when tested "
-                         "on past launches: 18 of 25 (allowing for that number of cases, the true rate could be 51 to 88%). "
+        self.assertEqual(claimed["text"], "Yaogan is likely (79% chance), from 1 unconfirmed public claim posted before lift-off; "
+                         "no closure area gives a call. The 79% is how often a claim worked out or guessed was right when tested "
+                         "on past launches: 31 of 39 (allowing for that number of cases, the true rate could be 64 to 91%). "
                          "Confidence: low, because the rate comes from forum thread titles.")
 
     def test_public_claims_all_listed_unconfirmed(self):

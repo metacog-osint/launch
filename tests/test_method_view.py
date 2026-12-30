@@ -4,9 +4,13 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from launch import claimcall, ll2lead, methodrates, predictions  # noqa: E402
+
 SRC = ROOT / "site_src"
 NODE = shutil.which("node")
 SCORES = json.loads((ROOT / "tests" / "fixtures" / "method_scores.json").read_text(encoding="utf-8"))
@@ -53,6 +57,10 @@ out.causeWords = [M.causeWords(cs, M.scoreFor(cs, "liftoff")), M.causeWords(null
 const ll2 = { facts: { vehicle: { n: 0 }, payload_series: { n: 1, agree: 0, differ: 1, "Launch right": 1, "listing right": 0, neither: 0,
   open: 0, ahead: 1, behind: 0, measured: 1, median_h: 95.95 } } };
 out.ll2 = [M.ll2Line(ll2), M.ll2Line(null)];
+const noted = { facts: { vehicle: { n: 0 }, payload_series: { n: 2, agree: 0, "same as a note": 2, differ: 0, measured: 2, median_h: -53.34, leads_by: { "hedged note": 2 } } } };
+out.noted = M.ll2Line(noted); out.correction = M.correctionText(d.correction);
+const filled = (r) => M.ENTRIES.map((e) => M.fill(e.calibrated + " " + (e.reading || ""), r, f)).join(" ");
+out.filled = filled(d.rates); out.unread = [null, {}].map(filled);
 out.est = [{ label: "Inclination", unit: "deg", n: 0, hits: 0, misses: 0, open: 0, no_launch: 1 },
   { label: "Azimuth from the pad", unit: "deg", n: 3, hits: 1, misses: 1, open: 1, median_abs_err: 4.5, no_orbit: 1 }].map(M.estimateLine);
 console.log(JSON.stringify(out));
@@ -64,7 +72,7 @@ class MethodView(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         r = subprocess.run([NODE, "--input-type=module", "-e", SCRIPT % json.dumps((SRC / "method.js").as_uri())],
-                           input=json.dumps({"scores": SCORES}), capture_output=True, text=True, encoding="utf-8")
+                           input=json.dumps({"scores": SCORES, "rates": methodrates.build(ROOT), "correction": ll2lead.CORRECTIONS[0]}), capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
             raise AssertionError(r.stderr)
         cls.o = json.loads(r.stdout)
@@ -119,8 +127,49 @@ class MethodView(unittest.TestCase):
 
     def test_no_rate_from_the_private_ledger(self):
         e = {x["key"]: x for x in self.o["entries"]}["vehicle"]
-        self.assertIn("133 of 137", e["calibrated"])
+        self.assertIn("{vehicle 2+}", e["calibrated"])
         self.assertNotIn("853", json.dumps(e))
+
+    def test_the_rates_are_the_calibration_files(self):
+        """Every rate a call carries is read from the file that holds it, and the page's own source has none of them."""
+        cal = json.loads((ROOT / "history" / "repeat_cal.json").read_text(encoding="utf-8"))
+        want = [cal[k]["groups"][g] for k in ("vehicle", "payload_series") for g in ("1", "2+")]
+        want += [cal["near_series"]["all"], *claimcall.RATES.values()]
+        src = (SRC / "method.js").read_text(encoding="utf-8")
+        for r in want:
+            self.assertIn(f"{round(r['rate'] * 100)}% ({r['k']} of {r['n']})", self.o["filled"])
+            self.assertNotRegex(src, rf"\b{r['k']}\s+(\" \+\s+\")?of\s+(\" \+\s+\")?{r['n']}\b")
+        a1 = json.loads((ROOT / "docs" / "validation" / "backtest.json").read_text(encoding="utf-8"))["summary"]["a1"]
+        o = a1["outcomes"]
+        self.assertIn(f"of {a1['n']} closures read on <2026-12-23T23:46:24Z>, {o['flew in window']} flew inside their window, "
+                      f"{o['flew outside window']} flew outside it, {o['window passed, not flown']} passed with no flight and "
+                      f"{o['pending']} were pending", self.o["filled"])
+        self.assertNotIn("{", self.o["filled"])
+        for old in ("57 flew", "45 of", "18 of 25", "100 of 116"):
+            self.assertNotIn(old, src)
+
+    def test_the_back_test_note_and_its_file_agree(self):
+        md = (ROOT / "docs" / "validation" / "backtest.md").read_text(encoding="utf-8")
+        t = methodrates.build(ROOT)["ties"]
+        for k, words in methodrates.OUTCOMES.items():
+            self.assertIn(f"| {words} | {t[k]} |", md)
+        self.assertEqual(t["n"], sum(t[k] for k in methodrates.OUTCOMES))
+        no = (ROOT / "docs" / "validation" / "long-windows.md").read_text(encoding="utf-8")
+        for k, n, _ in predictions.NO_LAUNCH_RATES.values():
+            self.assertIn(f"{k} of {n} (", no)
+
+    def test_rates_that_cannot_be_read_give_no_figure(self):
+        for t in self.o["unread"]:
+            self.assertIn("a share that could not be read", t)
+            self.assertIn("the counts could not be read", t)
+            self.assertNotIn("{", t)
+            self.assertNotIn("undefined", t)
+
+    def test_a_call_a_note_had_made_first(self):
+        self.assertIn("2 calls, 0 agreed with the listing, 2 said what an update note had already said, 0 differed; Launch's call "
+                      "came a median 53.3 h after Launch Library 2 carried what flew (n = 2, 2 counted from a hedged note)", self.o["noted"])
+        self.assertIn("a median lead of +96.0 h (n = 1)", self.o["correction"])
+        self.assertIn("Until 30 Dec 2026", self.o["correction"])
 
     def test_changed_comes_from_the_file_when_it_has_the_row(self):
         s = self.o["scored"]
@@ -165,7 +214,7 @@ class MethodView(unittest.TestCase):
         line, none = self.o["ll2"]
         self.assertIn("Vehicle: n = 0, no call made yet", line)
         self.assertIn("Payload series: 1 call, 0 agreed with the listing, 1 differed (Launch right 1", line)
-        self.assertIn("median +96.0 h before Launch Library 2 carried what flew (n = 1)", line)
+        self.assertIn("a median 96.0 h before Launch Library 2 carried what flew (n = 1)", line)
         self.assertEqual(none, "No calls are compared with Launch Library 2 yet.")
 
     def test_page_wiring(self):

@@ -18,7 +18,10 @@ Events (`kind`), each with `at` (the event's own time, UTC) and, where it differ
   joined     two sources' records were found to be one launch
   net        the scheduled time moved: `from`, `to`, `shift_h` (later is positive), `sources`
   status     the listing's status changed: `from`, `to`
-  detail     other listed fields changed (`fields`: name, vehicle, mission, pad, orbit, window): old and new
+  detail     other listed fields changed (`fields`: name, vehicle, mission, pad, orbit, window): old and new. A name
+             the listing took between the store's last reading and the LL2 ledger's first (after the flight, when the
+             schedule no longer carries the launch) is one too, with `at_basis` "LL2 last updated": `at` is then the
+             latest it can have changed (`after_flight()`)
   notice     a closure notice tied to the launch: `number`, `source`, issuing state and FIR, the notice it `replaces`,
              its span, and its `areas` with distance and bearing from the pad. `at` is the issue time where a store
              has it (`at_basis` "issued"); else the time Launch first tied the notice to the launch ("first tied").
@@ -169,6 +172,30 @@ def change_events(changes: list[dict] | None, source: str | None = None) -> list
         if rest:
             out.append({"at": at, "kind": "detail", "fields": rest, "sources": [src] if src else []})
     return out
+
+
+AFTER_FLIGHT = ("name", "vehicle", "mission", "mission_type", "orbit", "pad")
+
+
+def after_flight(rec: dict | None, row: dict | None, changes: list[dict] | None) -> list[dict]:
+    """What Launch Library 2 changed on a launch between the upcoming store's last reading of it and the LL2 ledger's
+    first: the schedule drops a launch once it has flown, and the ledger's first row already carries the new name, so
+    neither store logs the change. `at` is LL2's own last update of that row, the latest the change can have been made
+    (the ledger's first logged change bounds it too); with no such time after the store's reading, the ledger's."""
+    b = ((rec or {}).get("by_source") or {}).get("ll2") or {}
+    held = b.get("fields") or {}
+    if not held or not row:
+        return []
+    first, logged = dict(row), sorted(changes or [], key=lambda c: c.get("at") or "")
+    for c in reversed(logged):
+        first.update({k: v[0] for k, v in (c.get("fields") or {}).items() if isinstance(v, list) and len(v) == 2})
+    fields = {k: [held[k], first[k]] for k in AFTER_FLIGHT if held.get(k) and first.get(k) and held[k] != first[k]}
+    last, seen = _norm(b.get("last_seen")), _norm(row.get("read_at"))
+    ends = [t for t in (_norm(row.get("last_updated")), _norm(logged[0].get("at")) if logged else None) if t]
+    at, basis = (min(ends), "LL2 last updated") if ends and (not last or min(ends) > last) else (seen, "LL2 ledger read")
+    if not fields or not at:
+        return []
+    return [{"at": at, "kind": "detail", "fields": fields, "sources": ["ll2"], "at_basis": basis}]
 
 
 def _merge_same(events: list[dict]) -> list[dict]:
@@ -529,6 +556,7 @@ def build(store: dict | None, ll2_ledger: dict | None, ledger: dict | None, nms_
         events = listing_events(rec) if rec else []
         events += change_events((rec or {}).get("changes"))
         events += change_events(after.get(ll2_id), "ll2")
+        events += after_flight(rec, ll2_by.get(ll2_id), after.get(ll2_id))
         events += notice_events(closures.get(ll2_id) or [], nms_by, live_issued)
         events += report_events(reports.get(ll2_id) or [])
         events += new_notices(events, handed.pop(("launch", key), []) + (handed.pop(("ll2", ll2_id), []) if ll2_id else []))

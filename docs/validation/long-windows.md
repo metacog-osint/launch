@@ -1,5 +1,20 @@
 # Closures with no listing on windows of 6 to 24 hours
 
+## The rates in use: run of 25 Dec 2026
+
+`tools/backtest_long.py --wide` on the site's `data/nms-closures.json` with notices from 19 Oct to 24 Dec 2026, by the
+same rules and the same eighteen sites as the first run below. `predictions.NO_LAUNCH_RATES` holds these counts.
+
+| NMS ledger, notices near a site | A launch flew in a window | None flew |
+|---|---|---|
+| Short (6 h or less) | 50 of 185 (27%) | 135 of 185 (73%) |
+| Long, the area fits the site's history in place | 3 of 16 (19%) | 13 of 16 (81%) |
+
+Of the sixteen long notices, fifteen are for Plesetsk, and a launch flew in two of those. Only these two rows were kept
+from this run, so the other tables below are the first run's.
+
+## The first run, 16 Dec 2026
+
 `tools/backtest_long.py`, run 16 Dec 2026 on the site's `data/nms-closures.json` (550 notice versions, issued
 19 Oct to 16 Dec 2026) and `data/launches.json`, both generated 14:59Z 16 Dec 2026, and on `history/joey.json`
 (Joey0609/notams, pinned, 1,544 notices from Dec 2020). Cases are notices whose windows had all ended by 14:59Z
