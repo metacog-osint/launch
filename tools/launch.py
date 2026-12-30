@@ -306,8 +306,12 @@ def build_history(kml: Path, root: Path = ROOT) -> dict:
     hdir.mkdir(exist_ok=True)
     # Reviewed notes on charted events (history.review()); the charted names stay.
     rl_path = hdir / "chart_reviews.json"
-    if rl_path.exists():
-        history.review(events, json.loads(rl_path.read_text(encoding="utf-8"))["reviews"])
+    reviews = json.loads(rl_path.read_text(encoding="utf-8")) if rl_path.exists() else {}
+    history.review(events, reviews.get("reviews") or [])
+    # The pad each charted line touches, before anything is measured from it.
+    led_path = hdir / "ledger.json"
+    if led_path.exists():
+        catalog.charted_pads(events, json.loads(led_path.read_text(encoding="utf-8"))["sites"], reviews.get("pads"))
     allow = public.allowlist(hdir / "public_sites.json")
     sites, gate = public.sites(doc["sites"], allow)
     out = {"source": kml.name, "imported_from": "Launch's charted notices (Google My Maps export)",

@@ -67,6 +67,7 @@ CLASS_BAND = (80.0, 105.0)
 MIN_AREA_NM = 50      # closure areas nearer the pad than this (a TFR round the pad) set no azimuth
 COARSE_MIN_NM = 150   # ... or than this from a coarse site point (a sea launch's platform is up to ~100 NM from it)
 SPREAD_DEG = 15       # areas within this of each other's bearing are one group (one ascent track)
+HIGH_ORBITS = ("GTO / GEO", "Deep space / lunar")   # classes whose payloads' inclination is not the launch's
 SITE_NM = 60          # a pad belongs to the nearest GCAT site within this distance
 MATCH_HOURS = 3       # A charted event and a GCAT launch are one launch within this many hours ...
 MATCH_NM = 200        # ... and this far apart (pad to GCAT site), or of the same country
@@ -518,6 +519,40 @@ def orient_paths(e: dict, sites: dict) -> dict:
     if out == paths and pad == e.get("pad"):
         return e
     return dict(e, paths=out, pad=pad)
+
+
+def charted_pads(events: list[dict], sites: dict, reviewed: list[dict] | None = None) -> int:
+    """Each charted event's pad set to the launch site its line touches, in place, and its areas' azimuth, distance and
+    implied inclination taken from there: the import reads them from the line's first point, which for 44 events was
+    the far end or a later leg's start (LM-8A, 4 Aug 2026: 871 NM off, azimuth 325.3 for 143). In order: the pad a
+    review gives (`reviewed`, history/chart_reviews.json `pads`, by charted name), the end of its line at a site
+    (orient_paths()), else the one site pad of the events charted for the same state at the same time. A line that none
+    of them places keeps its first point (an air or sea launch). The lines stay as drawn. Returns how many pads moved."""
+    given = {r["label"]: r["pad"] for r in reviewed or []}
+    at_site = lambda p: nearest_site(p[1], p[0], sites) is not None  # noqa: E731
+    timed = lambda e: e.get("kind") in ("launch", "unknown") and e.get("time") and e.get("time_basis") == "time"  # noqa: E731
+    pads = {id(e): given.get(e.get("label")) or orient_paths(e, sites).get("pad") for e in events}
+    same: dict[tuple, dict] = {}
+    for e in events:
+        p = pads[id(e)]
+        if timed(e) and p and at_site(p):
+            same.setdefault((e["time"], e.get("actor")), {}).setdefault(nearest_site(p[1], p[0], sites), p)
+    moved = 0
+    for e in events:
+        p = pads[id(e)]
+        if p and timed(e) and not at_site(p):
+            near = same.get((e["time"], e.get("actor"))) or {}
+            p = next(iter(near.values())) if len(near) == 1 else p
+        if not p or p == e.get("pad"):
+            continue
+        e["pad"], moved = p, moved + 1
+        for a in e.get("areas") or []:
+            if a.get("centroid"):
+                lo, la = a["centroid"]
+                a["azimuth"] = round(history.bearing(p[1], p[0], la, lo), 1)
+                a["downrange_nm"] = round(notam.haversine_nm(p[1], p[0], la, lo), 1)
+                a["inclination_est"] = history.inclination(p[1], a["azimuth"])
+    return moved
 
 
 def coarse_site(r: dict) -> bool:
@@ -2585,26 +2620,33 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
 
     # The inclination of the last launch of the same programme (else the same vehicle, when its recent launches
     # agree) from the same site: for a launch whose own payloads have none yet, and for scheduled launches.
+    # A geostationary or deep-space launch's inclination is its payload's final orbit's, so a launch listed to another
+    # orbit borrows none of those (`high`): on 29 Dec 2026 the H3 of 10 Jan 2027, listed to LEO with a reconnaissance
+    # payload, was drawn due east on Kirameki 3's 0.04 deg, where IGS R-8 before it flew to 97.3 deg.
     inc_hist: dict[tuple, list] = {}
     for g in gcat:
         gi = g_info[g["id"]]
         if g.get("inc") and gi["site"] and gi["kind"] == P.ORBITAL:
+            x = (gi["time"], g["inc"], P.orbit_class(g.get("category")) in HIGH_ORBITS)
             for p in gi["progs"]:
-                inc_hist.setdefault(("p", gi["site"], p), []).append((gi["time"], g["inc"]))
-            inc_hist.setdefault(("v", gi["site"], gi["vehicle"]), []).append((gi["time"], g["inc"]))
+                inc_hist.setdefault(("p", gi["site"], p), []).append(x)
+            inc_hist.setdefault(("v", gi["site"], gi["vehicle"]), []).append(x)
     cls_hist = class_hist((g_info[g["id"]]["progs"], g_info[g["id"]]["time"], g.get("inc")) for g in gcat
                           if g_info[g["id"]]["kind"] == P.ORBITAL)
 
-    def borrowed_inc(site, progs, veh, before):
+    def borrowed_inc(site, progs, veh, before, high=True):
+        low = "" if high else " to neither a geostationary nor a deep-space orbit"
+        def earlier(*key):
+            return [x[:2] for x in inc_hist.get(key, []) if x[0] < before and (high or not x[2])]
         for p in progs or []:
-            prior = sorted(x for s in (site, P.SITE_SIBLINGS.get(site)) for x in inc_hist.get(("p", s, p), []) if x[0] < before)
+            prior = sorted(x for s in (site, P.SITE_SIBLINGS.get(site)) for x in earlier("p", s, p))
             if prior:
                 t, inc = prior[-1]
-                return inc, f"inclination {inc:g}° of the last {p} launch from {site} ({t[:10]}, GCAT)"
-        prior = sorted(x for x in inc_hist.get(("v", site, veh), []) if x[0] < before)[-5:]
+                return inc, f"inclination {inc:g}° of the last {p} launch from {site}{low} ({t[:10]}, GCAT)"
+        prior = sorted(earlier("v", site, veh))[-5:]
         if len(prior) >= 3 and max(i for _, i in prior) - min(i for _, i in prior) <= 3:
             inc = prior[-1][1]
-            return inc, f"inclination {inc:g}° of the last {len(prior)} {veh} launches from {site}, which agree (GCAT)"
+            return inc, f"inclination {inc:g}° of the last {len(prior)} {veh} launches from {site}{low}, which agree (GCAT)"
         return None, None
 
     def ll2_link(time: str | None, pad) -> dict | None:
@@ -2774,14 +2816,15 @@ def build_index(hist: dict, ledger: dict, upcoming: list[dict], corridors: list[
                 r["path"] = path
             recs.append(r)
             return
-        if r.get("orbit") in ("GTO / GEO", "Deep space / lunar"):
+        if r.get("orbit") in HIGH_ORBITS:
             inc = None  # a payload's inclination there is its final orbit's, not the launch's
         known_class = (r.get("orbit") in P.CLASS_INC or r.get("orbit") in ("GTO / GEO", "Deep space / lunar")
                        or orbit_code in P.STATION_INC)
         if not OWN_INC and r["status"] == "launched" and r.get("gcat"):
             inc = None  # the back-test's leave-one-out: the launch's own inclination is what it is scored against
         if not inc and r["status"] != "notice" and not known_class:
-            inc, note = borrowed_inc(site, r.get("programmes"), r.get("vehicle"), r.get("time") or "9999")
+            inc, note = borrowed_inc(site, r.get("programmes"), r.get("vehicle"), r.get("time") or "9999",
+                                     high=(r.get("orbit") or P.NOT_KNOWN) == P.NOT_KNOWN)
         cls = (class_inc(cls_hist, r.get("programmes"), r.get("time") or "9999")
                if not inc and r.get("orbit") in P.CLASS_INC else None)
         others: list[dict] = []

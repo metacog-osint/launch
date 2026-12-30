@@ -153,8 +153,18 @@ launch. With none of those it reads Unknown and no more.
 - **From launch-1.68** (24 Dec 2026) a launch with nothing to give it a bearing takes that of several areas open at its time
   that lie on one line from the pad ([validation](../docs/validation/line-areas.md)): on 27 stored runs, ends within
   5 degrees went from 47 to 51 of 76, all four of one launch, and none was lost.
+- **From launch-1.90** (30 Dec 2026) a launch listed to an orbit other than a geostationary or deep-space one borrows no
+  inclination from a launch that went to one, because that figure is the payload's final orbit's. The H3 listed for
+  10 Jan 2027 had been drawn due east on Kirameki 3's 0.04 degrees; it now borrows IGS R-8's 97.3 and,
+  with no areas of its own, the path of the H3 of 12 Jun 2026 to 97.69
+  ([validation](../docs/validation/borrowed-inclination.md)).
 - **Hit:** the path's heading at its end within 5 degrees of the heading over the ground that the flown inclination
   gives at that place, going the way the element set shows (north or south; before there is one, the nearer).
+- **No heading to compare** (`no heading`, launch-1.90): where the path ends more than 1 degree beyond the highest latitude
+  the flown orbit reaches, that orbit has no heading there, so the row is neither a hit nor a miss and is counted apart
+  (`no_heading`). Until 30 Dec 2026 such a row was scored against 90 degrees, which no launch flew. Two rows change:
+  Kosmos-2626 (63.78 degrees flown, path ended at 82.4 N) had counted as a miss and the Electron "LOX'd and Loaded"
+  (40.0 degrees, 41.4 S) as a hit, so 18 of 26 became 17 of 24. The frozen readings stand as made.
 - **What it does not show:** how far to one side the track lay, or where a stage fell.
 - **On the map** (21 Dec 2026): a flown launch picked on the Live map or selected in History shows its
   path as read before liftoff, dashed, and the ground track of the orbit that flew, solid, with the heading and
@@ -234,7 +244,8 @@ was compared with what flew.
 - **Payload series, hit:** the launch's own series is the one named, settled as for a
   [listed launch](#payload-series), with the call's probability and Brier score.
 - **Counted apart, never a miss:** a closure nothing flew in (no launch), one whose launch another closure scores
-  (duplicate), and, for the inclination and azimuth, one whose launch was suborbital (no orbit to compare).
+  (duplicate), and, for the inclination and azimuth, one whose launch was suborbital (no orbit to compare). An azimuth is
+  also counted apart (`no_heading`) when the flown orbit stays more than 1 degree short of the pad's latitude.
 - **Kept apart:** `closure_estimates` in `data/scores.json` has each figure's counts with its n, and each closure its
   rows (`estimate`). They are in no count of the listed launches' inclination, path or payload series, which are made
   another way. The estimate rests on the areas earlier launches used and says nothing of whether a launch will come.

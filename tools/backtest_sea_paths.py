@@ -99,7 +99,8 @@ def _end(x: dict, p: dict | None) -> float | None:
     if not p:
         return None
     e = PR.end_heading(x["pad"], p)
-    return C._adiff(e["value"], PR._flown_heading(x["inc"], e["at"][1], e["value"], None))
+    flew = PR._flown_heading(x["inc"], e["at"][1], e["value"], None)
+    return None if flew is None else C._adiff(e["value"], flew)
 
 
 def report(rows: list[dict]) -> str:

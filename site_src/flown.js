@@ -118,7 +118,8 @@ export function words(L, p, inc, fl, drawn = true) {
   const out = [];
   if (made(p)) {
     const rule = "a hit is within 5°";
-    out.push(p.actual == null ? `Heading at the path's end: predicted ${dg(p.predicted)}; what flew is not known yet.`
+    out.push(p.verdict === "no heading" ? `Heading at the path's end: predicted ${dg(p.predicted)}; not scored, because ${p.why}.`
+      : p.actual == null ? `Heading at the path's end: predicted ${dg(p.predicted)}; what flew is not known yet.`
       : `Heading at the path's end: predicted ${dg(p.predicted)}, flown ${dg(p.actual)} (${p.actual_source}), off by ${signed(p.error)}: ${VERDICT[p.verdict] || p.verdict} (${rule}).`);
   }
   if (made(inc)) {
