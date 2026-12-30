@@ -3,6 +3,7 @@
    saved or removed. A half-written form is kept while the page is open, so a card drawn again (a notice's text arriving,
    another card opened and closed) loses nothing. */
 import * as NT from "./mynotes.js";
+import * as NS from "./notesend.js";
 
 const FIELDS = [
   ["site", "Launch site", "Site name, or lat, long", "note-sites"],
@@ -20,7 +21,7 @@ export function setup({ el, fmt, sites, changed }) {
       const l = el("label", "", label); l.htmlFor = control.id = `note-${name}-${n}`; control.name = name;
       const d = el("div", "note-row"); d.append(l, control); f.appendChild(d); return control;
     };
-    f.appendChild(el("p", "small muted", "Fill in what you have a view on. This stays in this browser: nobody else sees it, and Launch's own readings do not change. Use publicly available information only."));
+    f.appendChild(el("p", "small muted", `Fill in what you have a view on. ${NS.on() ? "This stays in this browser until you send it to Launch," : "This stays in this browser: nobody else sees it,"} and Launch's own readings do not change. Use publicly available information only.`));
     FIELDS.forEach(([name, label, hint, list]) => {
       const i = el("input"); i.type = "text"; i.maxLength = NT.MAX[name]; i.autocomplete = "off"; i.placeholder = hint;
       if (list) i.setAttribute("list", list);
@@ -39,7 +40,7 @@ export function setup({ el, fmt, sites, changed }) {
     f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const v = (k) => f.elements[k].value;
-      const given = { about: ctx.about, made: note && note.made, sure: v("sure") };
+      const given = { about: ctx.about, made: note && note.made, sent: note && note.sent, sure: v("sure") };
       NT.SAY.forEach((k) => { given[k] = v(k); });
       if (given.source.trim() && !NT.webLink(given.source.trim())) { warn("The source link needs a full web address, starting with https://"); f.elements.source.focus(); return; }
       const made = NT.clean(given);
@@ -52,7 +53,7 @@ export function setup({ el, fmt, sites, changed }) {
     return f;
   }
 
-  function shown(ctx, note, edit, drop) {
+  function shown(ctx, note, edit, drop, again) {
     const box = el("div"), at = NT.place(note.site, sites()), t = el("table", "note-table"), says = ctx.launch;   // null: Launch no longer shows it
     const head = el("tr"), body = el("tbody"), th = el("thead");
     ["", "You", ...(says ? ["Launch shows"] : [])].forEach((x) => { const c = el("th", "", x); c.scope = "col"; head.appendChild(c); });
@@ -72,8 +73,25 @@ export function setup({ el, fmt, sites, changed }) {
     else if (note.site && !at) say("Map", "this site is not in Launch's list, so no line is drawn. Give latitude, longitude to draw one.");
     const p = el("p", "small muted note-acts"), e = el("button", "linkish", "Edit"), d = el("button", "linkish", "Remove");
     e.type = d.type = "button"; e.addEventListener("click", edit); d.addEventListener("click", drop);
-    p.append(`Saved ${fmt(note.changed)} in this browser only. `, e, " · ", d); box.appendChild(p);
+    p.append(note.sent ? `Saved ${fmt(note.changed)}. ${NS.isSent(note) ? "Sent" : "An earlier version was sent"} to Launch ${fmt(note.sent.at)}. ` : `Saved ${fmt(note.changed)} in this browser only. `, e, " · ", d);
+    if (NS.on() && !NS.isSent(note)) {
+      const s = el("button", "linkish", "Send to Launch"); s.type = "button"; s.addEventListener("click", () => send(note, says, s, again));
+      p.append(" · ", s);
+    }
+    box.appendChild(p);
     return box;
+  }
+
+  /* Hand the note to the sending page; once it is stored there, mark it here if it has not changed since. */
+  function send(note, says, button, again) {
+    const say = (t) => { const m = el("p", "small badge-warn", t); m.setAttribute("role", "alert"); button.closest("p").after(m); };
+    const opened = NS.hand(note, says, (sent) => {
+      const list = NT.load(), now = list.find((n) => n.id === note.id);
+      if (!now) return;
+      NT.store(NT.put(list, { ...now, sent })); changed(null, null);
+      again();
+    });
+    if (!opened) say("The browser blocked the sending page. Allow this site to open windows, then try again.");
   }
 
   /* The card's section for `ctx`: { about, areas, launch: { site, vehicle, payload } or null }. */
@@ -102,7 +120,7 @@ export function setup({ el, fmt, sites, changed }) {
         box.appendChild(shown(ctx, note, start, () => {
           if (!window.confirm(`Remove your assessment of ${note.about.label}?`)) return;
           NT.store(NT.remove(NT.load(), note.id)); draw(true); changed(null, ctx);
-        }));
+        }, draw));
       } else {
         const b = el("button", "note-add", "Add your assessment"); b.type = "button";
         b.addEventListener("click", start); box.appendChild(b);
