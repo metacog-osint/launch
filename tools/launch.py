@@ -1740,6 +1740,7 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
     record = json.loads(pred_files[predictions.PATH])
     closurecalls.attach(snap, record)
     feed_doc = feed.build_feed(snap, index["records"], record)
+    snap["health"] = feed_doc["health"]   # the page words an empty list by it (site_src/emptystate.js)
     files = {"data/snapshot.json": dump(snap), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
              # The charted map's lines are an analyst's guesses, not flight paths: not published.
@@ -1835,6 +1836,8 @@ def build_site(root: Path = ROOT) -> dict[str, str]:
         if p.is_file():
             rel = p.relative_to(root / "site_src").as_posix()
             files[rel] = p.read_bytes() if p.suffix in (".png", ".ico", ".woff2") else p.read_text(encoding="utf-8")
+    # The kit's functions, which emptystate.js imports.
+    files["tic-doctrine.js"] = (ROOT / "doctrine" / "kit" / "js" / "tic-doctrine.js").read_text(encoding="utf-8")
     out = root / "site"
     for rel, body in files.items():
         dest = out / rel

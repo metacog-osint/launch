@@ -28,6 +28,7 @@ import * as WT from "./watch.js";
 import * as NT from "./mynotes.js";
 import * as NC from "./notecard.js";
 import { word as callWord } from "./nocall.js";
+import * as ES from "./emptystate.js";
 
 const T = window.TicTime;
 const $ = (id) => document.getElementById(id);
@@ -81,6 +82,16 @@ function table(head, rows, onRow) {
 }
 const put = (box, node) => { box.textContent = ""; box.appendChild(node); };
 const muted = (t) => el("p", "muted small", t);
+// An empty list says whether its sources were read, in the kit's sentence (emptystate.js); tic-time.js shows its
+// times in the viewer's zone.
+function emptyNote(lanes, what, extra) {
+  const r = ES.result(snap.health, lanes, what);
+  const p = document.adoptNode(new DOMParser().parseFromString(r.html, "text/html").body.firstElementChild);
+  p.className = "muted small";
+  if (extra) p.append(" " + extra);
+  if (T) T.renderAll(p);
+  return p;
+}
 // Orbit (orbit.theintelligence.company) holds what launches put in orbit: its launch rows cover GCAT's last 7 days;
 // its object search finds every piece of a launch by its COSPAR launch id (GCAT's tag), any year.
 const ORBIT = {
@@ -120,25 +131,36 @@ function tiles() {
   const lv = {};   // one per launch and notice, as the list and the feed count them
   LP.groupMatches(snap.matches || [], snap.areas || []).forEach((m) => { lv[m.level] = (lv[m.level] || 0) + 1; });
   // One row of small figures under the map, each label first so a screen reader hears what the number is.
+  const fig = (n, lanes, what) => ES.figure(snap.health, n, lanes, what);
   const items = [
-    ["live closure areas", (snap.areas || []).filter((a) => !a.off_live).length],
-    ["FAA space-operations TFRs", (snap.tfr || []).length + (snap.tfr_unshaped || []).length],
-    ["launches scheduled, 14 days", upcomingRows().length],
-    ["coincidences in time and place", lv["time and place"] || 0],
-    ["in time only", lv.time || 0],
-    ["grouped", lv.grouped || 0],
+    ["live closure areas", fig((snap.areas || []).filter((a) => !a.off_live).length, ES.LANES.areas, "live closure areas")],
+    ["FAA space-operations TFRs", fig((snap.tfr || []).length + (snap.tfr_unshaped || []).length, ES.LANES.tfr, "FAA space-operations TFRs")],
+    ["launches scheduled, 14 days", fig(upcomingRows().length, ES.LANES.schedule, "launches scheduled in the next 14 days")],
+    ["coincidences in time and place", fig(lv["time and place"] || 0, ES.LANES.matches, "coincidences in time and place")],
+    ["in time only", fig(lv.time || 0, ES.LANES.matches, "coincidences in time only")],
+    ["grouped", fig(lv.grouped || 0, ES.LANES.matches, "grouped coincidences")],
     [`launches since ${(ix.ledger_since || "2012").slice(0, 4)}`, whole(ix.records.filter((r) => r.status === "launched" && (r.time || "") >= (ix.ledger_since || "2012")).length)],
     ["recurring drop zones", pat.recurring.length],
   ];
-  items.forEach(([k, v]) => { const t = el("div", "fig"); t.append(el("span", "visually-hidden", k + ": "), el("b", "v", String(v)), el("span", "k", " " + k)); t.lastChild.setAttribute("aria-hidden", "true"); box.appendChild(t); });
+  items.forEach(([k, f]) => {
+    const t = el("div", "fig"), r = typeof f === "object" ? f.r : null;
+    t.append(el("span", "visually-hidden", k + ": "), el("b", "v", typeof f === "object" ? f.v : String(f)), el("span", "k", " " + k));
+    t.lastChild.setAttribute("aria-hidden", "true");
+    if (r) { t.title = r.sentence; t.append(el("span", "visually-hidden", ` (${r.label})`)); }
+    box.appendChild(t);
+  });
   // Today's reading (tic-shell): this run's counts. A closure announces intent, so a coincidence is only that.
-  const num = (v) => el("b", "", String(v));
+  let unread = false;
+  const num = (v, lanes, what) => { const f = ES.figure(snap.health, v, lanes, what); unread = unread || !!f.r; return el("b", "", f.v); };
   const areas = (snap.areas || []).filter((a) => !a.off_live).length, tfr = (snap.tfr || []).length + (snap.tfr_unshaped || []).length, up = upcomingRows().length, both = lv["time and place"] || 0;
-  $("reading").replaceChildren(el("span", "tic-reading-k", "Today\u2019s reading"),
-    num(areas), ` live closure area${areas === 1 ? "" : "s"}, `, num(tfr), ` FAA space-operations TFR${tfr === 1 ? "" : "s"} and `,
-    num(up), ` launch${up === 1 ? "" : "es"} scheduled in the next 14 days. `, num(both),
-    ` coincidence${both === 1 ? "" : "s"} between a scheduled launch and a closure, in both time and place. `,
-    el("span", "tic-reading-at", "Live areas read " + fmt(snap.generated_at) + "."));
+  const line = [el("span", "tic-reading-k", "Today\u2019s reading"),
+    num(areas, ES.LANES.areas, "live closure areas"), ` live closure area${areas === 1 ? "" : "s"}, `,
+    num(tfr, ES.LANES.tfr, "FAA space-operations TFRs"), ` FAA space-operations TFR${tfr === 1 ? "" : "s"} and `,
+    num(up, ES.LANES.schedule, "launches scheduled in the next 14 days"), ` launch${up === 1 ? "" : "es"} scheduled in the next 14 days. `,
+    num(both, ES.LANES.matches, "coincidences in time and place"),
+    ` coincidence${both === 1 ? "" : "s"} between a scheduled launch and a closure, in both time and place. `];
+  if (unread) line.push("A dash means a source behind that figure has no current data. ");
+  $("reading").replaceChildren(...line, el("span", "tic-reading-at", "Live areas read " + fmt(snap.generated_at) + "."));
   laneNote();
 }
 
@@ -152,7 +174,10 @@ function nextCard() {
   const m = NL.nextLaunch(ix.records, { now: Date.now(), readAt: snap.generated_at, staleH: LC.STALE_H });
   const parts = [];
   if (m.state === "none") {
-    parts.push(el("p", "nl-none", "Next launch: no launch is scheduled in the next 14 days in this reading."));
+    const none = emptyNote(ES.LANES.schedule, "launches scheduled in the next 14 days");
+    none.className = "nl-none";
+    none.prepend("Next launch: ");
+    parts.push(none);
   } else {
     const r = m.r, b = el("button", "nl-go");
     b.type = "button";
@@ -444,8 +469,8 @@ function liveTables() {
       }
       const k = row.m.area_i !== undefined ? `live:${row.m.area}:${row.m.area_i}` : [...byKey.keys()].find((x) => x.startsWith("live:" + row.m.area + ":"));
       if (k) pickLive(k);
-    }) : muted(timeOnly ? "No scheduled launch coincides with a live closure area in time and place or grouped."
-    : "No scheduled launch coincides with a live closure area."));
+    }) : emptyNote(ES.LANES.matches, timeOnly ? "scheduled launches that coincide with a live closure area in time and place or grouped"
+    : "scheduled launches that coincide with a live closure area"));
   if (timeOnly) $("match-table").append(muted(`${timeOnly} time-only coincidence${timeOnly === 1 ? " is" : "s are"} left out by "Hide time-only coincidences" under the map's layers and filters.`));
   if (farN) {
     const b = el("button", "linkish small", showFar ? `Fold away the ${farN} far time-only coincidence${farN === 1 ? "" : "s"}`
@@ -468,7 +493,7 @@ function liveTables() {
   const shown = listAll ? every : kept;
   $("off-count").textContent = `(${off})`;
   put($("area-table"), shown.length ? table(["Source", "Notice", "Where", { label: "Windows", how: shown.some((r) => r.a.expect) && "liftoff" }], shown, (r) => pickLive(r.key))
-    : muted(every.length ? "No live area matches the filters over the map." : "No live areas."));
+    : every.length ? muted("No live area matches the filters over the map.") : emptyNote(ES.LANES.areas, "live closure areas"));
   if (kept.length < every.length) {
     const b = el("button", "linkish small", listAll ? `List only the ${kept.length} that match the filters over the map` : `List all ${every.length}`); b.type = "button";
     b.addEventListener("click", () => { listAll = !listAll; liveTables(); });
@@ -500,7 +525,7 @@ function testTable() {
       r.areas.map((a) => (r.areas.length > 1 ? a.name + ": " : "") + (a.precedent || "not read")).join("; ")] };
   });
   put($("test-table"), rows.length ? table(["Test area", "Closed", "Notices", "Flown there, by GCAT"], rows, (r) => pickLive(r.key))
-    : muted("No live NOTAM closure lies in a listed missile test area."));
+    : emptyNote(ES.LANES.tests, "live NOTAM closures in listed missile test areas"));
   if (rows.length && t.gcat_at) $("test-table").append(muted(`GCAT as of ${fmt(t.gcat_at, { time: false, year: true })}.`));
   testClaims(t.claims || []);
 }
@@ -531,7 +556,7 @@ function reportedTable() {
   put($("reported-table"), es.length ? table(["State", "First launch", "Reported by its neighbours", "Notices filed after it"],
     es.map((e) => ({ cells: [mark(e.state), (e.time_basis === "notice" ? "by " : "") + fmt(e.time), said(e),
       e.notices.map((n) => n.key).join(", ") || "None held"] })))
-    : muted("None reported in the past 30 days."));
+    : emptyNote(ES.LANES.notams, "missile launches reported in the past 30 days", "Ministry reports are entered by hand."));
 }
 
 // Closure with no listing (launch/unlisted.py): a closure and a schedule that shows nothing for it, never a launch.
@@ -547,7 +572,7 @@ function unlistedTable() {
       listedNote(u),
       (LC.vehicleCall(u) || { short: "—" }).short] })),
     (r) => { if (byKey.has(r.u.id)) { pickLive(r.u.id); return; } const k = [...byKey.keys()].find((x) => x.startsWith("live:" + r.u.notices[0].key + ":")); if (k) pickLive(k); })
-    : muted("No closure near a launch site is without a listed launch."));
+    : emptyNote(ES.LANES.matches, "closures near a launch site without a listed launch"));
 }
 
 // Route notices (launch/nms.py route_notice): launch-caused route closures with no area, beside the launch they may be
@@ -558,7 +583,7 @@ function routeTable() {
   const text = (r) => { const d = el("details", "small"); d.append(el("summary", "", (r.routes || []).join(", ") || "Text"), el("p", "", r.text || "")); return d; };
   put($("route-table"), rs.length ? table(["Notice", "State", "Kind", "Issued", "Window", "Routes and text", "May be for"],
     rs.map((r) => ({ cells: [`${r.number} ${r.fir || ""}`.trim(), mark(r.issuing_state), r.route_kind, fmt(r.issued), span(r.start, r.end), text(r), forCell(r)] })))
-    : muted("No route notice with a space-launch cause is in force."));
+    : emptyNote(ES.LANES.notams, "route notices with a space-launch cause in force"));
 }
 
 // Hours as hours under two days, else days; a negative lag is "before".
@@ -572,7 +597,7 @@ function filingTables() {
     `usually ${lagWords(e.median_h)} the launching state's first notice (${e.seen} of ${e.launches} launches from this site)`,
     e.in ? "In" : "None seen yet"] })));
   put($("filing-table"), rows.length ? table(["Launch", "Scheduled", "State", "FIR", "Earlier launches", "This launch"], rows)
-    : muted("No scheduled launch has a launching state's notice and a downrange state that filed before from its site."));
+    : emptyNote(ES.LANES.filing, "scheduled launches with a launching state's notice and a downrange state that filed before from the site"));
   put($("filing-history"), tab.length ? table(["Site", "State", "FIR", { label: "Launches", num: true }, { label: "Filed for", num: true }, "Median", "Range"],
     tab.map((t) => ({ cells: [t.site, mark(t.state === "?" ? null : t.state), (t.firs || []).join(", "), t.launches, t.seen, lagWords(t.median_h), `${lagWords(t.min_h)} to ${lagWords(t.max_h)}`] })))
     : muted("No launch in the record has notices from more than one state with issue times."));
@@ -598,7 +623,7 @@ function pastWeek() {
   };
   put($("past-table"), rows.length ? table(["Launched", "Launch", "Site", "Country", "Orbit", "Payloads", "Outcome"],
     rows.map((r) => ({ cells: [fmt(r.time), name(r), r.site || "", mark(r.actor), r.orbit || "", payloads(r), result(r)] })))
-    : muted("No launch is recorded in the past seven days."));
+    : emptyNote(ES.LANES.flown, "launches in the past seven days"));
 }
 
 // Elsewhere today (tic-related.js from the hub): the countries of the pads with launches scheduled in the next 14
@@ -1058,7 +1083,7 @@ function board() {
   put($("board-table"), rows.length ? table(["NET", "Launch", "Country", "Site", "Status", "NET moved", "Live closures"],
     rows.map((x) => ({ x, cells: [netText(x.net, x.precision), x.r.isNew ? withTag(x.r.label) : x.r.label, mark(x.actor), x.site, x.status, moved(x), BD.closureText(x)] })),
     (row) => { launchCard(row.x.r); const c = $("map-card"); if (c.scrollIntoView) c.scrollIntoView({ block: "start" }); })
-    : muted(all.length ? "No scheduled launch matches the map's filters." : "No launch is scheduled in the next 14 days."));
+    : all.length ? muted("No scheduled launch matches the map's filters.") : emptyNote(ES.LANES.schedule, "launches scheduled in the next 14 days"));
   if (rows.length && rows.length < all.length) $("board-table").append(muted(`${all.length - rows.length} more hidden by the map's filters.`));
   folds("board-card");
 }
@@ -1700,7 +1725,7 @@ function setupWatch() {
       const r = await fetch(s.feed, { cache: "no-cache" });
       const doc = new DOMParser().parseFromString(await r.text(), "application/xml");
       const es = [...doc.getElementsByTagNameNS(ATOM, "entry")];
-      if (!es.length) { empty(box, `No closure within ${idx.watch_nm} NM of ${s.name} first read in the last ${idx.feed_days} days.`); return; }
+      if (!es.length) { put(box, emptyNote(ES.LANES.notams, `closures within ${idx.watch_nm} NM of ${s.name} first read in the last ${idx.feed_days} days`)); return; }
       const txt = (e, k) => (e.getElementsByTagNameNS(ATOM, k)[0] || {}).textContent || "";
       putRows(box, ["First read", "Closure", "What Launch read"], es.map((e) => ({ cells: [fmt(txt(e, "published")), txt(e, "title"), lines(txt(e, "content"))] })));
     } catch (err) { empty(box, "The site's feed could not be read: " + err.message); }
@@ -1711,7 +1736,7 @@ function setupWatch() {
     if (!w) { box.textContent = ""; return; }
     try { closures = closures || await getJSON("data/nms-closures.json"); } catch (err) { empty(box, "Closures could not be read: " + err.message); return; }
     const ms = WT.matches(closures, w, now);
-    if (!ms.length) empty(box, `No closure within ${w.nm} NM of ${w.lat}, ${w.lon} first read in the last ${WT.DAYS} days.`);
+    if (!ms.length) put(box, emptyNote(ES.LANES.notams, `closures within ${w.nm} NM of ${w.lat}, ${w.lon} first read in the last ${WT.DAYS} days`));
     else putRows(box, ["First read", "NOTAM", { label: "NM", num: true }, "Window", "Note"], ms.map((m) => ({ cells: [
       (m.isNew ? "New: " : "") + fmt(m.first), m.fir ? `${m.number} (${m.fir})` : m.number, m.nm, `${fmt(m.start)} to ${fmt(m.end)}`,
       [m.cancelled ? "Cancelled" : "", m.offLive ? "Not shown as a launch closure: " + m.offLive : ""].filter(Boolean).join(". ")] })));
