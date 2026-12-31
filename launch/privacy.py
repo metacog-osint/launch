@@ -32,7 +32,8 @@ TEXT = {".py", ".js", ".mjs", ".css", ".html", ".htm", ".json", ".geojson", ".md
         ".toml", ".cfg", ".ini", ".svg", ".xml", ".kml", ""}
 SKIP = ("site_src/vendor/", "site/vendor/")
 SHARED = ("doctrine/kit/", "site_src/tic-nav.", "site_src/tic-time.", "site_src/tic-related.", "site_src/tic-swx.", "site/tic-swx.", "site/tic-nav.",
-          "site/tic-time.", "site/tic-related.")
+          "site/tic-time.", "site/tic-related.",
+          "site/tic-doctrine.js")
 # Lower-case words, by SHA-256: a person's name in its usual forms. Words are split at anything that is not a
 # letter and at a lower-to-upper change ("chartById" is chart, By, Id), so a key or an identifier counts too.
 WORD_SHA256 = frozenset({
